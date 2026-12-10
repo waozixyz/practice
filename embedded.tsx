@@ -226,27 +226,25 @@ function details(day: LinkDay): string {
 /** The embedded sessions panel: the practice targets and saved sessions of
     the installed app, rendered with the host's theme. */
 export function App(props: { session: PracticeTabSession; locale: () => number }) {
-  const session = props.session,
-    locale = props.locale();
-  const targets = session.targets(),
-    days = session.days();
+  const session = props.session;
+  const rows = () => session.days() ?? [];
   return (
     <section onFrame={session.frame}>
-      <p when={days === undefined} role="status">
-        {t(locale, "practice_links_unavailable")}
+      <p when={session.days() === undefined} role="status">
+        {t(props.locale(), "practice_links_unavailable")}
       </p>
-      <div when={days !== undefined} aria-busy={session.busy()}>
-        <p role="status" when={(days === undefined ? [] : days).length === 0}>
-          {t(locale, "practice_links_empty")}
+      <div when={session.days() !== undefined} aria-busy={session.busy()}>
+        <p role="status" when={rows().length === 0}>
+          {t(props.locale(), "practice_links_empty")}
         </p>
         <ul>
-          {(days === undefined ? [] : days).map((day) => (
+          {rows().map((day) => (
             <li key={day.id}>
-              <p>{rowHeading(locale, targets, day)}</p>
-              <p when={rowName(locale, targets, day) !== ""}>
-                {rowName(locale, targets, day)}
+              <p>{rowHeading(props.locale(), session.targets(), day)}</p>
+              <p when={rowName(props.locale(), session.targets(), day) !== ""}>
+                {rowName(props.locale(), session.targets(), day)}
               </p>
-              <p>{rowSummary(locale, targets, day)}</p>
+              <p>{rowSummary(props.locale(), session.targets(), day)}</p>
               <p when={details(day) !== ""}>{details(day)}</p>
             </li>
           ))}
