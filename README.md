@@ -43,7 +43,7 @@ are added.
 
 ## Embedded sessions panel
 
-Import `App` and `createPracticeTab` from `waozi-apps/practice/embedded`.
+Import `App` and `createPracticeTab` from `waozi/practice/embedded`.
 Create one session with a callback that returns the host's current Entity
 owner and node, or `undefined` for a guest. Render
 `<App session={session} locale={locale} />` inside the host's theme, where

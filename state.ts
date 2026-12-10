@@ -8,18 +8,18 @@ import {
   accountStatus,
   refreshAccount,
   startStandaloneAccounts
-} from "waozi-apps/entity/profile";
+} from "waozi/entity/profile";
 import { accountSync } from "ziran/mesh-module/inbe-sync";
 import type { AccountSync } from "ziran/mesh-module/inbe-sync";
 import type { AccountSyncStore } from "ziran/mesh-module/inbe-sync";
 import type { Status } from "ziran/rpc/reply";
-import { createLinkService } from "waozi-apps/habits/links";
+import { createLinkService } from "waozi/habits/links";
 import type {
   LinkEdit,
   LinkRead,
   LinkReceipt,
   LinkServiceSession
-} from "waozi-apps/habits/links";
+} from "waozi/habits/links";
 import { acceptsPractice, practiceAccount } from "./account";
 import type { Details } from "./sessions";
 import { practiceLinkProvider } from "./habits";

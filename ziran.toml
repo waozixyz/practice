@@ -9,9 +9,9 @@ ui = true
 xyz.waozi.habits.links = 1
 
 [dependencies]
-"waozi-apps/entity" = "latest"
+"waozi/entity" = "latest"
 "ziran/audio" = "latest"
-"waozi-apps/habits" = "latest"
+"waozi/habits" = "latest"
 "ziran/app" = "latest"
 "ziran/bytes" = "latest"
 "ziran/i18n" = "latest"

@@ -34,7 +34,7 @@ import type {
   LinkRead,
   LinkReceipt,
   LinkTarget
-} from "waozi-apps/habits/links";
+} from "waozi/habits/links";
 
 export const practiceSource = 1;
 const document = "practice-sessions-v1.json";

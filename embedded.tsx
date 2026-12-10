@@ -15,8 +15,8 @@ import {
   decodeLinkRead,
   installedLinksContract,
   installedLinksEndpoints
-} from "waozi-apps/habits/links";
-import type { LinkDay, LinkTarget } from "waozi-apps/habits/links";
+} from "waozi/habits/links";
+import type { LinkDay, LinkTarget } from "waozi/habits/links";
 import { t } from "./locale";
 
 const practice = "practice";

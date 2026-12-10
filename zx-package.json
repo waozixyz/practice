@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "name": "waozi-apps/practice",
+  "name": "waozi/practice",
   "description": "Embedded Practice sessions panel over the installed Practice app.",
   "entries": {
     "embedded": {
@@ -9,7 +9,7 @@
     }
   },
   "dependencies": {
-    "waozi-apps/habits": "latest",
+    "waozi/habits": "latest",
     "ziran/app": "latest",
     "ziran/i18n": "latest",
     "ziran/storage": "latest",

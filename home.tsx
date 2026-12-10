@@ -6,7 +6,7 @@ import {
   defaultRepetitions,
   defaultStartSeconds
 } from "./runners/salutation_rules";
-import { AccountSection } from "waozi-apps/entity/profile";
+import { AccountSection } from "waozi/entity/profile";
 import { activeAccount, snapshot, syncStatus, writeStatus, openHistory } from "./state";
 import { practices } from "./registry";
 import type { PracticeEntry } from "./registry";
