@@ -65,6 +65,7 @@ let previousTime = -1;
 let spoken = "";
 const repaint = signal(0);
 const library = signal(false);
+const homeRoutine = signal(0);
 const model = signal(0);
 const paused = signal(false);
 const exit = signal(false);
@@ -78,12 +79,15 @@ function identity(): string {
   ]);
 }
 
-export function workoutStart(): void {
+export function workoutStart(routine: number = 0): void {
   if (run !== undefined) {
     sessionMusic("workout", false, false);
   }
   run = undefined;
-  library.value = false;
+  homeRoutine.value = routine;
+  library.value =
+    routine === 2 &&
+    readWorkoutCheckpoint(workoutCheckpointText(identity())) === undefined;
   model.value = numberSetting("workout_character", 0, 0, 1);
   exit.value = false;
   paused.value = false;
@@ -421,7 +425,7 @@ function Setup(props: { locale: number }) {
         <div className="practice-actions">
           <button
             id="workout-full"
-            className="mui-filled"
+            className={homeRoutine.value === 0 ? "mui-filled" : "mui-tonal"}
             onClick={() =>
               begin(presetTimeline(false), 0, t(locale, "exercise_workout"))
             }
@@ -430,7 +434,7 @@ function Setup(props: { locale: number }) {
           </button>
           <button
             id="workout-short"
-            className="mui-tonal"
+            className={homeRoutine.value === 1 ? "mui-filled" : "mui-tonal"}
             onClick={() =>
               begin(presetTimeline(true), 1, w(locale, "exercise_workout_short"))
             }

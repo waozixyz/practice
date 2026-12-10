@@ -773,3 +773,5 @@ practice_music_volume|음악 음량
 practice_sound_volume|신호음 음량
 practice_music_missing|선택한 음악을 다운로드하면 연습 중에 들을 수 있어요.
 practice_music_failed|선택한 음악을 불러오거나 재생할 수 없어요.
+practice_home_previous|이전 수련
+practice_home_next|다음 수련

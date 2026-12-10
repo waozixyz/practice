@@ -1,4 +1,5 @@
 #include "banner.h"
+#include "banner_box.h"
 #include "banner_sky.h"
 
 #include <math.h>
@@ -14,16 +15,18 @@ typedef struct {
 typedef struct {
   ZxRuntime *runtime;
   PracticeSkyPainter painter;
-  BannerImage images[16];
+  BannerImage images[18];
   double seconds[8], hours[8];
   int widths[8], nights[8];
   int base, next;
+  int box_width, box_night;
+  double box_seconds;
 } BannerPool;
 
 static void dispose(void *data) {
   BannerPool *pool = data;
   zx_image_provider_close(pool->runtime, pool);
-  for (int i = 0; i < 16; i++) {
+  for (int i = 0; i < 18; i++) {
     free(pool->images[i].bytes);
   }
   free(pool->painter.density);
@@ -36,7 +39,7 @@ static const ZxClass banner_class = {.name = "Practice banner sky",
 static int image_load(void *data, int id, const unsigned char **bytes, size_t *length,
                       const char **mime, int *edge) {
   BannerPool *pool = data;
-  for (int i = 0; i < 16; i++) {
+  for (int i = 0; i < 18; i++) {
     const BannerImage *image = &pool->images[i];
     if (image->id == id && image->bytes) {
       *bytes = image->bytes;
@@ -65,7 +68,7 @@ static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int wid
     image->bytes[byte + 4] = (unsigned char)((unsigned)height >> (byte * 8));
   }
   /* Changed pixels need a fresh identity on every host. Unused image handles
-     expire through the existing bounded image caches; the pool owns 16 surfaces. */
+     expire through the existing bounded image caches; the pool owns 18 surfaces. */
   pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
   image->id = pool->base + pool->next;
   return image->bytes + 8;
@@ -85,8 +88,10 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   double unix_time = zx_check_number(args, count, 3, "practice.banner");
   double hour = zx_check_number(args, count, 4, "practice.banner");
   double screen_width = zx_check_number(args, count, 5, "practice.banner");
+  double sky_seconds = zx_check_number(args, count, 6, "practice.banner");
   if (index != floor(index) || index < 0 || index > 7 || (night != 0 && night != 1) ||
       !isfinite(seconds) || seconds < 0 || seconds > 1e12 || !isfinite(unix_time) ||
+      !isfinite(sky_seconds) || sky_seconds < 0 || sky_seconds > 1e12 ||
       !isfinite(hour) || hour < 0 || hour >= 24 || !isfinite(screen_width) ||
       screen_width < 1 || screen_width > 16384) {
     zx_error("invalid Practice banner frame");
@@ -104,18 +109,18 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   int height = (int)fmax(floor(width * view.height / 2 + 0.5), 8);
   BannerImage *sky_image = &pool->images[(int)index * 2];
   int changed = pool->widths[slot] != width || pool->nights[slot] != (int)night ||
-                pool->seconds[slot] != seconds || pool->hours[slot] != hour;
+                pool->seconds[slot] != sky_seconds || pool->hours[slot] != hour;
   if (changed) {
     PracticeBannerCanvas sky_canvas = {view, width, height,
                                        resize_image(pool, sky_image, width, height)};
-    PracticeSky sky = practice_sky_at(scene, hour, unix_time, seconds,
+    PracticeSky sky = practice_sky_at(scene, hour, unix_time, sky_seconds,
                                       (PracticeBannerView){0, 0, 1, 1});
     if (!practice_sky_paint(&pool->painter, &sky, sky_canvas)) {
       zx_error("cannot paint the Practice sky");
     }
     pool->widths[slot] = width;
     pool->nights[slot] = (int)night;
-    pool->seconds[slot] = seconds;
+    pool->seconds[slot] = sky_seconds;
     pool->hours[slot] = hour;
   }
   ZxValue steam = zx_void();
@@ -130,13 +135,38 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
       PracticeBannerCanvas canvas = {
           steam_view, steam_width, steam_height,
           resize_image(pool, steam_image, steam_width, steam_height)};
-      practice_steam_paint((int)night, seconds, canvas);
+      practice_steam_paint((int)night, sky_seconds, canvas);
     }
     steam = image_value(r, steam_image);
   }
-  ZxValue keys[] = {zx_utf8(r, "sky"), zx_utf8(r, "steam"), zx_utf8(r, "skyHeight")};
-  ZxValue values[] = {image_value(r, sky_image), steam, zx_number(view.height)};
-  return zx_object(r, keys, values, 3);
+  ZxValue outline = zx_void(), marker = zx_void();
+  if (index == 3) {
+    int box_width = width * 2, box_height = width;
+    int layout_changed = pool->box_width != box_width || pool->box_night != (int)night;
+    for (int foreground = 0; foreground < 2; foreground++) {
+      BannerImage *image = &pool->images[16 + foreground];
+      if (layout_changed || (foreground && pool->box_seconds != seconds)) {
+        PracticeBannerCanvas canvas = {
+            {0, 0, 1, 1},
+            box_width,
+            box_height,
+            resize_image(pool, image, box_width, box_height)};
+        if (!practice_box_paint((int)night, seconds, foreground, canvas)) {
+          zx_error("cannot paint the Practice breathing box");
+        }
+      }
+    }
+    pool->box_width = box_width;
+    pool->box_night = (int)night;
+    pool->box_seconds = seconds;
+    outline = image_value(r, &pool->images[16]);
+    marker = image_value(r, &pool->images[17]);
+  }
+  ZxValue keys[] = {zx_utf8(r, "sky"), zx_utf8(r, "steam"), zx_utf8(r, "skyHeight"),
+                    zx_utf8(r, "outline"), zx_utf8(r, "marker")};
+  ZxValue values[] = {image_value(r, sky_image), steam, zx_number(view.height), outline,
+                      marker};
+  return zx_object(r, keys, values, 5);
 }
 
 static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {

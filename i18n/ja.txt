@@ -773,3 +773,5 @@ practice_music_volume|音楽の音量
 practice_sound_volume|合図の音量
 practice_music_missing|選んだ音楽をダウンロードすると、この練習中に聴けます。
 practice_music_failed|選んだ音楽を読み込めないか、再生できませんでした。
+practice_home_previous|前の練習
+practice_home_next|次の練習

@@ -773,3 +773,5 @@ practice_music_volume|音乐音量
 practice_sound_volume|提示音音量
 practice_music_missing|下载所选音乐后，即可在练习时聆听。
 practice_music_failed|无法加载或播放所选音乐。
+practice_home_previous|上一个练习
+practice_home_next|下一个练习

@@ -245,8 +245,9 @@ function openRunner(key: string): void {
     taiChiStart();
   } else if (key === "astral_projection") {
     astralStart();
-  } else if (key === "workout") {
-    workoutStart();
+  } else if (key === "workout" || key === "workout-short" || key === "workout-custom") {
+    workoutStart(key === "workout-short" ? 1 : key === "workout-custom" ? 2 : 0);
+    key = "workout";
   } else {
     return;
   }

@@ -92,12 +92,6 @@
   gap: 12px;
 }
 
-.practice-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-}
-
 .practice-card {
   display: flex;
   flex-direction: column;
@@ -312,4 +306,65 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.practice-home-carousel {
+  width: 100%;
+  min-width: 0;
+}
+
+.practice-card.practice-hero {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.practice-home-art {
+  touch-action: pan-y;
+}
+
+.practice-home-art .practice-banner-scene {
+  border-radius: 0;
+  margin: 0;
+}
+
+.practice-hero-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.practice-hero-caption h2 {
+  font-size: var(--mui-font-20);
+}
+
+.practice-carousel-controls,
+.practice-carousel-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.practice-carousel-controls {
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.practice-carousel-controls button {
+  min-width: 40px;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.practice-carousel-dots button {
+  min-width: 32px;
+  width: 32px;
+  font-size: var(--mui-font-12);
+}
+
+#practice-kinds {
+  overflow-x: auto;
 }

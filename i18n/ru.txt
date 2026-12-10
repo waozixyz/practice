@@ -773,3 +773,5 @@ practice_music_volume|Громкость музыки
 practice_sound_volume|Громкость сигналов
 practice_music_missing|Скачайте выбранную музыку, чтобы слушать её во время практики.
 practice_music_failed|Не удалось загрузить или воспроизвести выбранную музыку.
+practice_home_previous|Предыдущая практика
+practice_home_next|Следующая практика

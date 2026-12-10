@@ -48,7 +48,9 @@
       "content/banner_scenes.c",
       "content/banner_stars.h",
       "content/preview.c",
-      "content/preview.h"
+      "content/preview.h",
+      "content/banner_box.c",
+      "content/banner_box.h"
     ]
   }
 }

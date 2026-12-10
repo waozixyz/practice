@@ -773,3 +773,5 @@ practice_music_volume|Hlasitost hudby
 practice_sound_volume|Hlasitost signálů
 practice_music_missing|Stáhni vybranou hudbu a poslouchej ji během tohoto cvičení.
 practice_music_failed|Vybranou hudbu se nepodařilo načíst nebo přehrát.
+practice_home_previous|Předchozí cvičení
+practice_home_next|Další cvičení

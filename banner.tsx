@@ -10,6 +10,8 @@ interface BannerFrame {
   sky: ImageHandle;
   steam?: ImageHandle;
   skyHeight: number;
+  outline?: ImageHandle;
+  marker?: ImageHandle;
 }
 
 const createPainter: () => (
@@ -18,7 +20,8 @@ const createPainter: () => (
   seconds: number,
   unixTime: number,
   hour: number,
-  width: number
+  width: number,
+  skySeconds: number
 ) => BannerFrame = native("practice.banner");
 const paint = createPainter();
 const tick = signal(0);
@@ -26,6 +29,7 @@ const motion = signal(true);
 let lastPaint = -1;
 let lastTime = -1;
 let elapsed = 0;
+let skyRate = 15;
 
 export function homeBannerFrame(
   time: number,
@@ -45,8 +49,9 @@ export function homeBannerFrame(
   if (delta >= 0 && delta <= 500) {
     elapsed += delta / 1000;
   }
-  // Original painting rates: every other desktop motion tick, every third on Android.
-  const frame = Math.floor(elapsed * (android ? 10 : 15));
+  // The breath marker runs at 30 Hz; C skies retain 15 Hz desktop / 10 Hz Android.
+  skyRate = android ? 10 : 15;
+  const frame = Math.floor(elapsed * 30);
   if (frame === lastPaint) {
     return changed;
   }
@@ -64,60 +69,81 @@ function bannerIndex(key: PracticeKey): number {
   return 0;
 }
 
-function frameFor(key: PracticeKey, dark: boolean): BannerFrame {
+function frameFor(key: PracticeKey, dark: boolean, short: boolean): BannerFrame {
   tick.value;
-  const index = bannerIndex(key);
+  const index = short ? 7 : bannerIndex(key);
   const unixTime = now();
-  const width = Math.max(220, Math.min(960, viewport().width - 64));
-  const columns = Math.max(1, Math.floor((width + 12) / 232));
   return paint(
     index,
     dark ? 1 : 0,
-    elapsed,
+    Math.floor(elapsed * 30) / 30,
     unixTime,
     Math.max(0, localMinute(unixTime) - 1) / 60,
-    (width - (columns - 1) * 12) / columns - 32
+    Math.max(1, Math.min(680, viewport().width) - 32),
+    Math.floor(elapsed * skyRate) / skyRate
   );
 }
 
-export function Banner(props: { practice: PracticeKey; dark: () => boolean }) {
-  const index = bannerIndex(props.practice);
-  const frame = () => frameFor(props.practice, props.dark());
+export function Banner(props: {
+  practice: PracticeKey;
+  dark: () => boolean;
+  short: () => boolean;
+  id: string;
+}) {
+  const index = props.short() ? 7 : bannerIndex(props.practice);
+  const id = props.id;
+  const frame = () => frameFor(props.practice, props.dark(), props.short());
   const layers = () => bannerLayers[index][props.dark() ? 1 : 0];
   return (
     <div className="practice-banner-scene" aria-hidden="true">
       <img
         className="practice-banner"
-        id={"practice-banner-" + props.practice}
+        id={"practice-banner-" + id}
         style="width:100%;height:auto;aspect-ratio:2;"
         src={practiceBanner(props.practice, props.dark())}
         alt=""
       />
       <img
         className="practice-banner-layer"
-        when={motion.value}
-        id={"practice-banner-sky-" + props.practice}
+        when={motion.value || props.short()}
+        id={"practice-banner-sky-" + id}
         style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
         src={frame().sky}
         alt=""
       />
       <img
         className="practice-banner-layer"
-        when={motion.value}
+        when={motion.value || props.short()}
         style="width:100%;height:100%;"
         src={layers()[0]}
         alt=""
       />
       <img
         className="practice-banner-layer"
-        when={motion.value}
+        id={"practice-banner-outline-" + id}
+        when={motion.value && frame().outline !== undefined}
+        style="width:100%;height:100%;"
+        src={frame().outline}
+        alt=""
+      />
+      <img
+        className="practice-banner-layer"
+        when={motion.value || props.short()}
         style="width:100%;height:100%;"
         src={layers()[1]}
         alt=""
       />
       <img
         className="practice-banner-layer"
-        id={"practice-banner-steam-" + props.practice}
+        id={"practice-banner-marker-" + id}
+        when={motion.value && frame().marker !== undefined}
+        style="width:100%;height:100%;"
+        src={frame().marker}
+        alt=""
+      />
+      <img
+        className="practice-banner-layer"
+        id={"practice-banner-steam-" + id}
         style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
         when={motion.value && frame().steam !== undefined}
         src={frame().steam}

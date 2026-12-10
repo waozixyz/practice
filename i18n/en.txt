@@ -773,3 +773,5 @@ practice_music_volume|Music volume
 practice_sound_volume|Cue volume
 practice_music_missing|Download the selected music to hear it during this practice.
 practice_music_failed|Could not load or play the selected music.
+practice_home_previous|Previous practice
+practice_home_next|Next practice

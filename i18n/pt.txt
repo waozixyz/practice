@@ -773,3 +773,5 @@ practice_music_volume|Volume da música
 practice_sound_volume|Volume dos sinais
 practice_music_missing|Baixe a música selecionada para ouvi-la durante esta prática.
 practice_music_failed|Não foi possível carregar ou reproduzir a música selecionada.
+practice_home_previous|Prática anterior
+practice_home_next|Próxima prática

@@ -773,3 +773,5 @@ practice_music_volume|Musiklautstärke
 practice_sound_volume|Signallautstärke
 practice_music_missing|Lade die ausgewählte Musik herunter, um sie bei dieser Übung zu hören.
 practice_music_failed|Die ausgewählte Musik konnte nicht geladen oder abgespielt werden.
+practice_home_previous|Vorherige Übung
+practice_home_next|Nächste Übung

@@ -108,3 +108,16 @@ selection retain their original values; no legacy runtime is used.
 Animation pauses while the home is hidden, keeps its phase on return and uses
 the original 15 Hz desktop / 10 Hz Android painting rates. The system's reduced
 motion preference displays the original still banner instead.
+
+The Steady Box Breath banner keeps its original light and dark box geometry,
+four glowing corners behind the figure and a marker in front. Its marker follows
+the four four-second phases clockwise at 30 Hz, sharing the banner's pause and
+reduced-motion preference while the sky keeps its lower painting rate.
+
+The home shows one painting at a time under the four original category tabs.
+Each tab remembers its selected practice in the selected preference scope.
+An unavailable guest keeps only temporary choices, cleared when that scope changes.
+Arrow buttons, left/right keys and horizontal swipes cycle through the full
+category order, including the full, four-minute and custom Workout cards.
+Vertical gestures continue scrolling the page. The custom card opens the routine
+library, with an unfinished Workout checkpoint taking precedence.

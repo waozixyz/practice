@@ -2,6 +2,7 @@
   "register": "zx_practice_register",
   "sources": [
     "content/banner.c",
+    "content/banner_box.c",
     "content/banner_sky.c",
     "content/banner_scenes.c",
     "content/preview.c",
