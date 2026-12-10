@@ -123,6 +123,8 @@ practice_edit_button|Изменить
 practice_history_title|История
 practice_not_in_build|Эта практика пока не входит в эту сборку.
 practice_back_home|Назад к Practice
+practice_links_empty|Синхронизированных сеансов Practice пока нет.
+practice_links_unavailable|Сеансы Practice недоступны для выбранной учётной записи.
 
 sun_salutation_breathe_in|Вдохните
 sun_salutation_breathe_out|Выдохните

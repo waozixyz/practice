@@ -123,6 +123,8 @@ practice_edit_button|編集
 practice_history_title|履歴
 practice_not_in_build|このプラクティスはまだこのビルドに含まれていません。
 practice_back_home|Practiceに戻る
+practice_links_empty|同期されたPracticeセッションはまだありません。
+practice_links_unavailable|選択したアカウントのPracticeセッションを利用できません。
 
 sun_salutation_breathe_in|息を吸って
 sun_salutation_breathe_out|息を吐いて

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "waozi-apps/practice",
-  "description": "Embedded Practice sessions view sharing the Habits link contracts.",
+  "description": "Embedded Practice sessions panel over the installed Practice app.",
   "entries": {
     "embedded": {
       "source": "embedded.tsx",
@@ -9,17 +9,10 @@
     }
   },
   "dependencies": {
-    "waozi-apps/entity": "latest",
-    "ziran/audio": "latest",
     "waozi-apps/habits": "latest",
+    "ziran/app": "latest",
     "ziran/i18n": "latest",
-    "ziran/json": "latest",
-    "ziran/mesh-module": "latest",
-    "ziran/mui": "latest",
-    "ziran/records": "latest",
-    "ziran/rpc": "latest",
     "ziran/storage": "latest",
-    "ziran/sync": "latest",
     "ziran/text": "latest",
     "ziran/time": "latest"
   }

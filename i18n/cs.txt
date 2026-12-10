@@ -123,6 +123,8 @@ practice_edit_button|Upravit
 practice_history_title|Historie
 practice_not_in_build|Tato procvičování zatím v tomto sestavení není.
 practice_back_home|Zpět na Practice
+practice_links_empty|Zatím žádné synchronizované relace Practice.
+practice_links_unavailable|Relace Practice nejsou pro vybraný účet k dispozici.
 
 sun_salutation_breathe_in|Nadechněte se
 sun_salutation_breathe_out|Vydechněte

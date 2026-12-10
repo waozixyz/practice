@@ -123,6 +123,8 @@ practice_edit_button|Modifier
 practice_history_title|Historique
 practice_not_in_build|Cette pratique n'est pas encore dans cette version.
 practice_back_home|Retour à Practice
+practice_links_empty|Aucune session Practice synchronisée pour le moment.
+practice_links_unavailable|Les sessions Practice ne sont pas disponibles pour le compte sélectionné.
 
 sun_salutation_breathe_in|Inspirez
 sun_salutation_breathe_out|Expirez

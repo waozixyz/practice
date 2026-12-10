@@ -123,6 +123,8 @@ practice_edit_button|편집
 practice_history_title|기록
 practice_not_in_build|이 연습은 아직 이 빌드에 포함되어 있지 않습니다.
 practice_back_home|Practice로 돌아가기
+practice_links_empty|동기화된 Practice 세션이 아직 없습니다.
+practice_links_unavailable|선택한 계정의 Practice 세션을 사용할 수 없습니다.
 
 sun_salutation_breathe_in|숨을 들이쉬세요
 sun_salutation_breathe_out|숨을 내쉬세요

@@ -123,6 +123,8 @@ practice_edit_button|Bearbeiten
 practice_history_title|Verlauf
 practice_not_in_build|Diese Übung ist in dieser Build-Version noch nicht enthalten.
 practice_back_home|Zurück zu Practice
+practice_links_empty|Noch keine synchronisierten Practice-Sitzungen.
+practice_links_unavailable|Practice-Sitzungen sind für das gewählte Konto nicht verfügbar.
 
 sun_salutation_breathe_in|Atme ein
 sun_salutation_breathe_out|Atme aus

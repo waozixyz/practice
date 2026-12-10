@@ -123,6 +123,8 @@ practice_edit_button|编辑
 practice_history_title|历史
 practice_not_in_build|此练习尚未包含在此版本中。
 practice_back_home|返回 Practice
+practice_links_empty|还没有同步的 Practice 会话。
+practice_links_unavailable|所选账户的 Practice 会话不可用。
 
 sun_salutation_breathe_in|吸气
 sun_salutation_breathe_out|呼气

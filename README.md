@@ -40,3 +40,16 @@ the exported `com.ziran.app.InstalledServiceProvider` (authority
 links contract metadata); `android/build.sh` is the stable APK invocation
 (package `xyz.waozi.practice`). UI text is English by design; no locale files
 are added.
+
+## Embedded sessions panel
+
+Import `App` and `createPracticeTab` from `waozi-apps/practice/embedded`.
+Create one session with a callback that returns the host's current Entity
+owner and node, or `undefined` for a guest. Render
+`<App session={session} locale={locale} />` inside the host's theme, where
+`locale` returns the current language index. The panel reads the practice
+targets and saved sessions from the installed Practice app's
+`xyz.waozi.habits.links` version 1 service and keeps only that presentation
+in the host; it never persists practice data, so a host sandbox holds no
+practice replica. Changing the host account clears the panel's previous
+sessions.
