@@ -144,6 +144,7 @@ const homeChange = signal(0);
 let down: { x: number; y: number; scope: string | undefined } | undefined;
 let homeScope: string | undefined;
 let homeScopeReady = false;
+let homeChosen = false;
 let homeSelected = "whm";
 let homeChoices = ["", "", "", ""];
 const homeKinds = [
@@ -153,18 +154,39 @@ const homeKinds = [
   "practice_kind_workout"
 ];
 
+function legacyHomeCard(activity: number): HomeCard {
+  const routine = activity === 6 ? numberSetting("workout_routine", 0, 0, 2) : 0;
+  for (let index = 0; index < homeCards.length; index++) {
+    const card = homeCards[index];
+    if (card.entry.activity === activity && card.routine === routine) {
+      return card;
+    }
+  }
+  return homeCards[0];
+}
+
 function selectedCard(): HomeCard {
   homeChange.value;
   const scope = practiceSettingsScope();
   if (!homeScopeReady || homeScope !== scope) {
     homeScopeReady = true;
     homeScope = scope;
-    homeSelected = textSetting("home_card", "whm");
+    homeChosen = false;
+    down = undefined;
+  }
+  // Legacy preferences may arrive after the host selects its account. Keep
+  // reading them until this view makes an explicit choice in that scope.
+  if (!homeChosen) {
+    const legacy = legacyHomeCard(numberSetting("exercise_type", 0, 0, 6));
+    const workout = legacyHomeCard(6);
+    homeSelected = textSetting("home_card", legacy.id);
     homeChoices = ["", "", "", ""];
     for (let kind = 1; kind <= 4; kind++) {
-      homeChoices[kind - 1] = textSetting("home_kind_" + String(kind), "");
+      homeChoices[kind - 1] = textSetting(
+        "home_kind_" + String(kind),
+        kind === 4 ? workout.id : legacy.entry.kind === kind ? legacy.id : ""
+      );
     }
-    down = undefined;
   }
   for (let index = 0; index < homeCards.length; index++) {
     const card = homeCards[index];
@@ -178,6 +200,7 @@ function selectedCard(): HomeCard {
 function chooseCard(card: HomeCard): void {
   selectedCard();
   down = undefined;
+  homeChosen = true;
   homeSelected = card.id;
   homeChoices[card.entry.kind - 1] = card.id;
   setTextSetting("home_card", card.id);

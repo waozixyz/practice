@@ -121,3 +121,6 @@ Arrow buttons, left/right keys and horizontal swipes cycle through the full
 category order, including the full, four-minute and custom Workout cards.
 Vertical gestures continue scrolling the page. The custom card opens the routine
 library, with an unfinished Workout checkpoint taking precedence.
+Until a scoped home choice is saved, the host's original `exercise_type` and
+`workout_routine` preferences restore the selected practice and Workout variant.
+Explicit home choices take precedence over those imported values.
