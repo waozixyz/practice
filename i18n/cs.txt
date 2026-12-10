@@ -18,6 +18,7 @@ practice_home_title_meditation|Meditace
 practice_home_title_patterns|Klidné čtvercové dýchání
 practice_home_title_sun_salutation|Pozdrav slunci
 practice_home_title_tai_chi|Tchaj-ťi
+practice_home_title_workout|Trénink
 practice_home_subtitle_wim_hof|Vedená kola pro energii
 practice_home_subtitle_meditation|Zklidněte se s tichým časovačem
 practice_home_subtitle_patterns|5 minut pro klidné soustředění

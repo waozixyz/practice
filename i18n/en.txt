@@ -18,6 +18,7 @@ practice_home_title_meditation|Meditation
 practice_home_title_patterns|Steady Box Breath
 practice_home_title_sun_salutation|Sun Salutation
 practice_home_title_tai_chi|Tai Chi
+practice_home_title_workout|Workout
 practice_home_subtitle_wim_hof|Guided rounds for energy
 practice_home_subtitle_meditation|Settle in with a quiet timer
 practice_home_subtitle_patterns|5 minutes for calm focus

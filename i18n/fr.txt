@@ -18,6 +18,7 @@ practice_home_title_meditation|Méditation
 practice_home_title_patterns|Respiration carrée stable
 practice_home_title_sun_salutation|Salutation au soleil
 practice_home_title_tai_chi|Tai-chi
+practice_home_title_workout|Entraînement
 practice_home_subtitle_wim_hof|Cycles guidés pour l'énergie
 practice_home_subtitle_meditation|Installez-vous avec un minuteur calme
 practice_home_subtitle_patterns|5 min pour une concentration calme

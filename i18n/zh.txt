@@ -18,6 +18,7 @@ practice_home_title_meditation|冥想
 practice_home_title_patterns|稳定方块呼吸
 practice_home_title_sun_salutation|拜日式
 practice_home_title_tai_chi|太极拳
+practice_home_title_workout|锻炼
 practice_home_subtitle_wim_hof|引导轮次，唤醒能量
 practice_home_subtitle_meditation|用安静计时器安定下来
 practice_home_subtitle_patterns|5 分钟，平静专注
