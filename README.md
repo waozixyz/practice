@@ -13,7 +13,8 @@ and `src/apps/habits_service_host.zi` in the [Breeze repository](https://git.wao
 ## Independent app
 
 Practice runs as its own installed application (`ziran.toml`: id `practice`,
-api 1, `ui = true`, capability `xyz.waozi.habits.links` 1). `app.tsx` opens the
+api 1, `ui = true`, capabilities `xyz.waozi.habits.links` 1 and
+`xyz.waozi.practice.sessions` 1). `app.tsx` opens the
 window, exports the default view and publishes `PracticeService`, the installed
 link service entrypoint: the `api` identity probe plus the Habits links v1
 operations (describe, read, edit with `habits.v1.links.edit-result` polling) of
@@ -37,19 +38,73 @@ window. It stops scheduling service work when those operations settle.
 `android/manifest.xml` installs the ZxActivity launch entry (`singleTask`) and
 the exported `com.ziran.app.InstalledServiceProvider` (authority
 `org.ziranlang.installedapp.practice`, installed-api 1, and the
-links contract metadata); `android/build.sh` is the stable APK invocation
-(package `xyz.waozi.practice`). UI text is English by design; no locale files
-are added.
+contract metadata); `android/build.sh` is the stable APK invocation
+(package `xyz.waozi.practice`). The UI includes the ten released locales.
 
-## Embedded sessions panel
+## Embedded Practice
 
 Import `App` and `createPracticeTab` from `waozi/practice/embedded`.
 Create one session with a callback that returns the host's current Entity
-owner and node, or `undefined` for a guest. Render
+owner, node and `current()` account-generation guard. An existing device-local
+Breeze user uses empty owner/node plus `localUser`; an unavailable selection
+returns `undefined`. Render
 `<App session={session} locale={locale} />` inside the host's theme, where
-`locale` returns the current language index. The panel reads the practice
-targets and saved sessions from the installed Practice app's
-`xyz.waozi.habits.links` version 1 service and keeps only that presentation
-in the host; it never persists practice data, so a host sandbox holds no
-practice replica. Changing the host account clears the panel's previous
-sessions.
+`locale` returns the current language index. This renders Practice's full
+configuration, runners, results and editable history. The installed Practice
+app owns session reads, durable writes and signed purchase operations through
+`xyz.waozi.practice.sessions` version 1. The host keeps presentation state and
+scoped preferences; it opens no Practice replica. Changing the account
+generation stops the active runner and clears previous history and ownership.
+Write receipts are polled by request ID without repeating uncertain writes.
+
+The optional second `createPracticeTab` argument accepts
+`{ legacySetting: (practiceKey) => string | undefined }`. Breeze can supply the
+selected legacy user's preferences by mapping the original keys. Practice
+validates them against its runner bounds. Explicit edits persist under the
+exact owner/node or local-user namespace and take precedence over imported
+preferences.
+
+`waozi/practice/legacy` imports bounded batches of original session rows through
+the installed provider. It preserves row IDs, timestamps, tombstones and JSON
+bytes. Equal-timestamp semantic duplicates retain existing stored bytes;
+different documents conflict. Local-user imports never enter a sync outbox.
+The import operation polls the exact accepted receipt and never resends an
+uncertain mutation.
+
+## Released media
+
+`content/catalog.txt` preserves the released 46-pack catalog, including expected
+sizes, SHA-256 hashes, languages, voices and purchase product IDs. Downloads use
+the Grants authenticated pack reader. The device cache writes bounded chunks
+before its completion marker, verifies content on every reopen and removes the
+marker before deleting chunks. Paid Tai Chi content requires current ownership.
+
+Recorded narration uses the selected language and voice. Free Tai Chi
+foundations and lessons 1–3 include the original 3,680 Opus clips in one indexed
+resource; only the requested recording is decoded. Regenerate that resource with
+`python3 content/pack-preview.py ORIGINAL_PREVIEW_DIRECTORY`. The browser native
+bridge maps resources separately for each main or embedded program.
+
+Sun Salutation reads the original transparent animation frames from its content
+pack and preserves their stage geometry, timing, character and alternating leg
+sets. `content/import-salutation.py ORIGINAL_SUN_SALUTATION_DIRECTORY` reproduces
+the geometry and frame inventory from the released source data. Both import
+scripts read original assets without using the legacy compiler or runtime.
+
+Background music keeps the released Elijah_K tracks in their original order
+and recording format. The optional 18.7 MB archive downloads in bounded chunks;
+its completion marker is durable only after ZIP validation and all three
+recording hashes match. Reopened tracks are checked again before decoding.
+Music follows each runner's pause, exit and account scope, with separate music
+and cue volume preferences. The original attribution is preserved in
+`content/music-LICENSE.md` and in the music controls (Free Music Archive,
+CC BY 4.0). Custom audio files are not included in that downloadable archive.
+
+Home banners retain the original landscape and character layers. The C renderer
+in `content/banner_sky.c` paints the original drifting cloud fields, Hipparcos
+stars, clock-dependent sun and moon, and cold vapour above the ice bath through
+the runtime's bounded RGBA image provider. Scene parameters and the 173-star
+selection retain their original values; no legacy runtime is used.
+Animation pauses while the home is hidden, keeps its phase on return and uses
+the original 15 Hz desktop / 10 Hz Android painting rates. The system's reduced
+motion preference displays the original still banner instead.

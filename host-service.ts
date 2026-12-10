@@ -1,0 +1,306 @@
+import { parseJson } from "ziran";
+import { isObject } from "ziran/json/json";
+import { validId } from "ziran/mesh/inbe-cursor";
+import { localDate } from "ziran/time/time";
+import type { LinkEdit, LinkRead, LinkReceipt } from "waozi/habits/links";
+import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
+import { createSessionDocument } from "./sessions";
+import type { Details } from "./sessions";
+import { practiceEndpoints } from "./host";
+import type { PracticeDataScope } from "./host";
+
+export interface PracticeProvider {
+  scope: PracticeDataScope;
+  current: () => boolean;
+  read: () => LinkRead;
+  edit: (change: LinkEdit) => LinkReceipt;
+  create: (
+    id: string,
+    activity: number,
+    startedAt: number,
+    rounds: number[],
+    details: Details
+  ) => LinkReceipt;
+  mood: (id: string, value: number) => LinkReceipt;
+  discard: (id: string) => LinkReceipt;
+  unlock: (action: UnlockAction) => UnlockOperation | undefined;
+}
+
+interface Write {
+  id: string;
+  request: string;
+  receipt: LinkReceipt;
+}
+
+interface Unlock {
+  id: string;
+  action: UnlockAction;
+  operation: UnlockOperation;
+}
+
+const unavailable = '{"status":"unavailable"}';
+const invalid = '{"status":"invalid"}';
+const pending = '{"status":"pending"}';
+
+function receipt(write: Write): string {
+  if (write.receipt.poll !== undefined) {
+    const settled = write.receipt.poll();
+    if (settled === undefined) {
+      return pending;
+    }
+    write.receipt = { status: settled.status, revision: settled.revision };
+  }
+  return JSON.stringify({
+    status: write.receipt.status,
+    data: { revision: write.receipt.revision }
+  });
+}
+
+function writeRequest(
+  provider: PracticeProvider,
+  value: unknown
+): LinkReceipt | undefined {
+  if (
+    !isObject(value) ||
+    typeof value.session !== "string" ||
+    !validId(value.session)
+  ) {
+    return undefined;
+  }
+  if (value.kind === "discard") {
+    return provider.discard(value.session);
+  }
+  if (value.kind === "edit") {
+    if (
+      typeof value.base !== "string" ||
+      typeof value.target !== "string" ||
+      typeof value.deleted !== "boolean" ||
+      !Array.isArray(value.rounds) ||
+      value.rounds.length > 12
+    ) {
+      return undefined;
+    }
+    const rounds: number[] = [];
+    for (let i = 0; i < value.rounds.length; i++) {
+      const seconds = value.rounds[i];
+      if (
+        typeof seconds !== "number" ||
+        Math.floor(seconds) !== seconds ||
+        seconds < 1 ||
+        seconds > 999
+      ) {
+        return undefined;
+      }
+      rounds.push(seconds);
+    }
+    return provider.edit({
+      base: value.base,
+      id: value.target,
+      session_id: value.session,
+      deleted: value.deleted,
+      rounds
+    });
+  }
+  if (value.kind === "mood") {
+    return typeof value.mood === "number" &&
+      Math.floor(value.mood) === value.mood &&
+      value.mood >= 1 &&
+      value.mood <= 5
+      ? provider.mood(value.session, value.mood)
+      : undefined;
+  }
+  if (
+    value.kind !== "create" ||
+    typeof value.activity !== "number" ||
+    typeof value.startedAt !== "number" ||
+    !Array.isArray(value.rounds) ||
+    value.rounds.length > 12 ||
+    !isObject(value.details)
+  ) {
+    return undefined;
+  }
+  const details = value.details;
+  if (
+    typeof details.duration_seconds !== "number" ||
+    typeof details.repetitions !== "number" ||
+    typeof details.start_seconds !== "number" ||
+    typeof details.end_seconds !== "number" ||
+    typeof details.cycles !== "number" ||
+    typeof details.item !== "string" ||
+    typeof details.title !== "string"
+  ) {
+    return undefined;
+  }
+  const checked: Details = {
+    version: 1,
+    duration_seconds: details.duration_seconds,
+    repetitions: details.repetitions,
+    start_seconds: details.start_seconds,
+    end_seconds: details.end_seconds,
+    cycles: details.cycles,
+    item: details.item,
+    title: details.title
+  };
+  const rounds: number[] = [];
+  for (let i = 0; i < value.rounds.length; i++) {
+    if (typeof value.rounds[i] !== "number") {
+      return undefined;
+    }
+    rounds.push(value.rounds[i]);
+  }
+  if (
+    createSessionDocument({
+      id: value.session,
+      activity: value.activity,
+      started_at: value.startedAt,
+      local_date: localDate(value.startedAt),
+      rounds,
+      details: checked,
+      mood: 0
+    }) === ""
+  ) {
+    return undefined;
+  }
+  return provider.create(
+    value.session,
+    value.activity,
+    value.startedAt,
+    rounds,
+    checked
+  );
+}
+
+/** Receipts are scoped to the exact account generation. A duplicate request
+    shares its original receipt; polling never repeats a purchase or write. */
+export function createPracticeService(
+  current: (scope: unknown) => PracticeProvider | undefined
+) {
+  let selected: PracticeProvider | undefined;
+  let writes: Write[] = [];
+  let unlocks: Unlock[] = [];
+  return (request: string): string | undefined => {
+    const parsed = parseJson(request);
+    const envelope = parsed.ok ? parsed.value : undefined;
+    if (
+      !isObject(envelope) ||
+      typeof envelope.endpoint !== "string" ||
+      !envelope.endpoint.startsWith("practice.v1.")
+    ) {
+      return undefined;
+    }
+    const provider = current(envelope.scope);
+    if (selected !== provider || (selected !== undefined && !selected.current())) {
+      for (let i = 0; i < unlocks.length; i++) {
+        unlocks[i].operation.cancel();
+      }
+      selected = provider;
+      writes = [];
+      unlocks = [];
+    }
+    if (
+      provider === undefined ||
+      !provider.current() ||
+      !isObject(envelope.scope) ||
+      envelope.scope.owner !== provider.scope.owner ||
+      envelope.scope.node !== provider.scope.node ||
+      envelope.scope.localUser !== provider.scope.localUser
+    ) {
+      return unavailable;
+    }
+    if (envelope.endpoint === practiceEndpoints.read) {
+      return JSON.stringify(provider.read());
+    }
+    if (typeof envelope.request !== "string" || envelope.request.length > 8192) {
+      return invalid;
+    }
+    const decoded = parseJson(envelope.request);
+    const value = decoded.ok ? decoded.value : undefined;
+    if (!isObject(value) || typeof value.id !== "string" || !validId(value.id)) {
+      return invalid;
+    }
+    if (
+      envelope.endpoint === practiceEndpoints.write ||
+      envelope.endpoint === practiceEndpoints.result
+    ) {
+      for (let i = 0; i < writes.length; i++) {
+        if (writes[i].id === value.id) {
+          if (
+            envelope.endpoint === practiceEndpoints.write &&
+            writes[i].request !== envelope.request
+          ) {
+            return invalid;
+          }
+          return receipt(writes[i]);
+        }
+      }
+      if (envelope.endpoint === practiceEndpoints.result) {
+        return unavailable;
+      }
+      for (let i = 0; i < writes.length; i++) {
+        if (receipt(writes[i]) === pending) {
+          return unavailable;
+        }
+      }
+      const result = writeRequest(provider, value);
+      if (result === undefined) {
+        return invalid;
+      }
+      const entry = { id: value.id, request: envelope.request, receipt: result };
+      if (writes.length >= 32) {
+        const retained: Write[] = [];
+        for (let i = 1; i < writes.length; i++) {
+          retained.push(writes[i]);
+        }
+        writes = retained;
+      }
+      writes.push(entry);
+      return receipt(entry);
+    }
+    for (let i = 0; i < unlocks.length; i++) {
+      const entry = unlocks[i];
+      if (entry.id === value.id) {
+        if (
+          envelope.endpoint === practiceEndpoints.unlock &&
+          entry.action !== value.action
+        ) {
+          return invalid;
+        }
+        if (envelope.endpoint === practiceEndpoints.cancelUnlock) {
+          return JSON.stringify(entry.operation.cancel());
+        }
+        if (
+          envelope.endpoint === practiceEndpoints.unlock ||
+          envelope.endpoint === practiceEndpoints.unlockResult
+        ) {
+          return JSON.stringify(entry.operation.poll());
+        }
+        return invalid;
+      }
+    }
+    if (
+      envelope.endpoint !== practiceEndpoints.unlock ||
+      (value.action !== "read" && value.action !== "buy" && value.action !== "grant")
+    ) {
+      return unavailable;
+    }
+    // Do not discard an active purchase receipt to make room for another call.
+    if (unlocks.length >= 32) {
+      if (unlocks[0].operation.poll().state === "pending") {
+        return unavailable;
+      }
+      const retained: Unlock[] = [];
+      for (let i = 1; i < unlocks.length; i++) {
+        retained.push(unlocks[i]);
+      }
+      unlocks = retained;
+    }
+    const action: UnlockAction =
+      value.action === "buy" ? "buy" : value.action === "grant" ? "grant" : "read";
+    const operation = provider.unlock(action);
+    if (operation === undefined) {
+      return unavailable;
+    }
+    unlocks.push({ id: value.id, action, operation });
+    return JSON.stringify(operation.poll());
+  };
+}

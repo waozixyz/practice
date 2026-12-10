@@ -1,0 +1,158 @@
+#include "banner.h"
+#include "banner_sky.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+  unsigned char *bytes;
+  size_t length;
+  int id;
+} BannerImage;
+
+typedef struct {
+  ZxRuntime *runtime;
+  PracticeSkyPainter painter;
+  BannerImage images[16];
+  double seconds[8], hours[8];
+  int widths[8], nights[8];
+  int base, next;
+} BannerPool;
+
+static void dispose(void *data) {
+  BannerPool *pool = data;
+  zx_image_provider_close(pool->runtime, pool);
+  for (int i = 0; i < 16; i++) {
+    free(pool->images[i].bytes);
+  }
+  free(pool->painter.density);
+  free(pool);
+}
+
+static const ZxClass banner_class = {.name = "Practice banner sky",
+                                     .finalize = dispose};
+
+static int image_load(void *data, int id, const unsigned char **bytes, size_t *length,
+                      const char **mime, int *edge) {
+  BannerPool *pool = data;
+  for (int i = 0; i < 16; i++) {
+    const BannerImage *image = &pool->images[i];
+    if (image->id == id && image->bytes) {
+      *bytes = image->bytes;
+      *length = image->length;
+      *mime = "image/x-ziran-rgba";
+      *edge = 0;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int width,
+                                   int height) {
+  size_t size = 8 + (size_t)width * height * 4;
+  if (size != image->length) {
+    unsigned char *bytes = realloc(image->bytes, size);
+    if (!bytes) {
+      zx_error("cannot allocate Practice banner pixels");
+    }
+    image->bytes = bytes;
+    image->length = size;
+  }
+  for (int byte = 0; byte < 4; byte++) {
+    image->bytes[byte] = (unsigned char)((unsigned)width >> (byte * 8));
+    image->bytes[byte + 4] = (unsigned char)((unsigned)height >> (byte * 8));
+  }
+  /* Changed pixels need a fresh identity on every host. Unused image handles
+     expire through the existing bounded image caches; the pool owns 16 surfaces. */
+  pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
+  image->id = pool->base + pool->next;
+  return image->bytes + 8;
+}
+
+static ZxValue image_value(ZxRuntime *r, const BannerImage *image) {
+  ZxValue keys[] = {zx_utf8(r, "__ziranImage"), zx_utf8(r, "mime")};
+  ZxValue values[] = {zx_number(image->id), zx_utf8(r, "image/x-ziran-rgba")};
+  return zx_object(r, keys, values, 2);
+}
+
+static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  BannerPool *pool = zx_userdata_data(self.heap->items[0], &banner_class);
+  double index = zx_check_number(args, count, 0, "practice.banner");
+  double night = zx_check_number(args, count, 1, "practice.banner");
+  double seconds = zx_check_number(args, count, 2, "practice.banner");
+  double unix_time = zx_check_number(args, count, 3, "practice.banner");
+  double hour = zx_check_number(args, count, 4, "practice.banner");
+  double screen_width = zx_check_number(args, count, 5, "practice.banner");
+  if (index != floor(index) || index < 0 || index > 7 || (night != 0 && night != 1) ||
+      !isfinite(seconds) || seconds < 0 || seconds > 1e12 || !isfinite(unix_time) ||
+      !isfinite(hour) || hour < 0 || hour >= 24 || !isfinite(screen_width) ||
+      screen_width < 1 || screen_width > 16384) {
+    zx_error("invalid Practice banner frame");
+  }
+#if defined(__ANDROID__)
+  const int maximum_width = 256;
+#else
+  const int maximum_width = 448;
+#endif
+  int width = (int)fmin(fmax(ceil(screen_width * 0.5 / 16) * 16, 32), maximum_width);
+  int slot = (int)index;
+  const PracticeSkyScenery *scene =
+      &practice_banner_scenery[(int)index * 2 + (int)night];
+  PracticeBannerView view = {0, 0, 1, scene->horizon_line + 0.03};
+  int height = (int)fmax(floor(width * view.height / 2 + 0.5), 8);
+  BannerImage *sky_image = &pool->images[(int)index * 2];
+  int changed = pool->widths[slot] != width || pool->nights[slot] != (int)night ||
+                pool->seconds[slot] != seconds || pool->hours[slot] != hour;
+  if (changed) {
+    PracticeBannerCanvas sky_canvas = {view, width, height,
+                                       resize_image(pool, sky_image, width, height)};
+    PracticeSky sky = practice_sky_at(scene, hour, unix_time, seconds,
+                                      (PracticeBannerView){0, 0, 1, 1});
+    if (!practice_sky_paint(&pool->painter, &sky, sky_canvas)) {
+      zx_error("cannot paint the Practice sky");
+    }
+    pool->widths[slot] = width;
+    pool->nights[slot] = (int)night;
+    pool->seconds[slot] = seconds;
+    pool->hours[slot] = hour;
+  }
+  ZxValue steam = zx_void();
+  if (index == 0) {
+    /* Original PracticeSteamView for the 28-puff ice-bath source. */
+    PracticeBannerView steam_view = {0.238, 0.105, 0.524, 0.68};
+    int steam_width = (int)fmax(ceil(width * steam_view.width / 16) * 16, 32);
+    int steam_height = (int)fmax(
+        floor(steam_width * steam_view.height / (2 * steam_view.width) + 0.5), 8);
+    BannerImage *steam_image = &pool->images[1];
+    if (changed) {
+      PracticeBannerCanvas canvas = {
+          steam_view, steam_width, steam_height,
+          resize_image(pool, steam_image, steam_width, steam_height)};
+      practice_steam_paint((int)night, seconds, canvas);
+    }
+    steam = image_value(r, steam_image);
+  }
+  ZxValue keys[] = {zx_utf8(r, "sky"), zx_utf8(r, "steam"), zx_utf8(r, "skyHeight")};
+  ZxValue values[] = {image_value(r, sky_image), steam, zx_number(view.height)};
+  return zx_object(r, keys, values, 3);
+}
+
+static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  BannerPool *pool = calloc(1, sizeof *pool);
+  if (!pool) {
+    zx_error("cannot allocate the Practice banner painter");
+  }
+  pool->runtime = r;
+  pool->base = zx_image_provider(r, image_load, NULL, pool);
+  ZxValue owner = zx_userdata(r, &banner_class, pool, zx_void());
+  return zx_native_closure(r, paint, &owner, 1);
+}
+
+void zx_practice_banner_register(ZxRuntime *r) {
+  zx_register_native(r, "practice.banner", create);
+}

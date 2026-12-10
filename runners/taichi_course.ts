@@ -63,7 +63,9 @@ export interface Course {
 export interface TaiChiCourse {
   outline: () => Course;
   /** Builds the item's timeline; its duration, or -1 when it cannot play. */
-  play: (item: number) => number;
+  play: (item: number, owned: boolean) => number;
+  /** Foundations and the first three form lessons are the free preview. */
+  free: (item: number) => boolean;
   /** The string of the step words at a time of the playing item, or -1. */
   cue: (time: number) => number;
   /** The start of the cued step after or before a time, for the skips. */

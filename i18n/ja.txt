@@ -734,3 +734,42 @@ astral_text_roll_out_12|重さ、軽さ、圧迫感、痺れ、めまい、動�
 astral_text_roll_out_13|部分的に体から出ている、あるいは肉体の近くで引っかかっているように感じても、あわてて引っ込まないでください。よりはっきり感じられる側へ、さらに転がります。感じられている体全体で、離れる動きを完了させます。手足のひとつが自由になったように感じられたら、体全体をいっしょに連れて行きます。肉体の筋肉は完全に静止させたままにします。
 astral_text_roll_out_14|分離が完了したように思えたら、落ち着いたままで、体験を短くとどめます。いまの位置を心に留め、それから体へ直接戻ることを選びます。探索のために長居をしないこと。戻りは起こるにまかせます。戻りながら、心のなかで「はっきり覚えています」と唱えます。それから、無理をせず記憶を沈めていきましょう。
 astral_text_roll_out_15|回転を終わりにします。いつもの呼吸と、体の下の支えを感じます。指と足の指を軽く動かし、それから手首と足首を動かします。ゆっくりと伸びをして、目を開けます。すぐに書き留めましょう。はっきりしていた側、回転の強さ、サイン、部分的な分離、戻り、そして思い出せたイメージや動き。まずはキーワードを、解釈はあとで。
+tai_chi_free_item|無料
+tai_chi_unlock_title|コースを解放
+tai_chi_unlock_message|1回の購入でレッスン4〜8と全套路を解放できます。最初の3レッスンは引き続き無料です。
+practice_unlock_button|ロック解除 · %s Dew
+practice_unlock_busy|ロック解除中…
+practice_unlock_account|ロック解除にはWaoziアカウントのDewが必要です。プロフィールでDewを追加してください。
+practice_unlock_funds|Dewが不足しています。プロフィールでDewを追加してください。
+practice_unlock_error|ロック解除できませんでした。もう一度お試しください。
+practice_local_history|この端末の履歴
+practice_write_conflict|セッションが別の場所で変更されました。確認してから再度編集してください。
+practice_write_pending|セッションを保存しています。
+practice_sync_retry|同期に失敗しました。再試行しています。
+practice_downloads|ダウンロードと音声
+practice_pack_content|練習コンテンツ
+practice_voice_male|男性の声
+practice_voice_default|標準の声
+practice_narration|音声ガイド
+practice_voice_on|オン
+practice_voice_off|オフ
+practice_voice_select|この声を使う
+practice_pack_pending|ダウンロードを確認中…
+practice_pack_missing|未ダウンロード
+practice_pack_installed|ダウンロード済み
+practice_pack_failed|パックを読み込むか保存することができませんでした。もう一度ダウンロードしてください。
+practice_pack_downloading|ダウンロード中…
+practice_pack_saving|保存中…
+practice_pack_removing|削除中…
+practice_pack_download|ダウンロード
+practice_pack_remove|ダウンロードを削除
+practice_voice_missing|録音された言語をダウンロードして選択すると、ガイドを聞くことができます。
+practice_voice_failed|録音されたガイドを再生できませんでした。
+practice_voice_preview|無料の入門レッスン · 音声を収録
+practice_music|音楽とサウンド
+practice_music_attribution|音楽：Elijah_K · Free Music Archive · CC BY 4.0 · オリジナル録音
+practice_music_none|音楽なし
+practice_music_volume|音楽の音量
+practice_sound_volume|合図の音量
+practice_music_missing|選んだ音楽をダウンロードすると、この練習中に聴けます。
+practice_music_failed|選んだ音楽を読み込めないか、再生できませんでした。

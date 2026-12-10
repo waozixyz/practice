@@ -1534,11 +1534,9 @@ static double far_share(double depth, double other) {
   return taichi_smooth_ramp(other - depth, 0.0, 0.07);
 }
 
-void taichi_flat_paint(TaiChiFlatFrame *frame, const TaiChiSolved *solved,
-                       const TaiChiRig *rig, const char *id, int id_length,
-                       TaiChiCamera camera) {
-  frame->op_count = 0;
-  frame->point_count = 0;
+void taichi_flat_append(TaiChiFlatFrame *frame, const TaiChiSolved *solved,
+                        const TaiChiRig *rig, const char *id, int id_length,
+                        TaiChiCamera camera) {
   static Painter painter;
   taichi_flat_view_set(&painter.view, camera);
   painter.look = look_named(id, id_length);
@@ -1638,4 +1636,12 @@ void taichi_flat_paint(TaiChiFlatFrame *frame, const TaiChiSolved *solved,
       arm_paint(&painter, &arms[front[index]], clips, CLIP_STATIONS);
     }
   }
+}
+
+void taichi_flat_paint(TaiChiFlatFrame *frame, const TaiChiSolved *solved,
+                       const TaiChiRig *rig, const char *id, int id_length,
+                       TaiChiCamera camera) {
+  frame->op_count = 0;
+  frame->point_count = 0;
+  taichi_flat_append(frame, solved, rig, id, id_length, camera);
 }

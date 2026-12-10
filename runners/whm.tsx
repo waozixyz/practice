@@ -11,6 +11,7 @@ import {
   setNumberSetting
 } from "../settings";
 import { finishSession, goHome } from "../state";
+import { sessionMusic } from "../music";
 import { t } from "../locale";
 import { emptyDetails } from "../sessions";
 import { stepper } from "./controls";
@@ -85,6 +86,7 @@ export function whmStart(): void {
 }
 
 export function whmFrame(time: number): boolean {
+  sessionMusic("whm", session.completed === 0, exitOpen.value);
   if (session.completed !== 0 || exitOpen.value) {
     return false;
   }

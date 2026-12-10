@@ -734,3 +734,42 @@ astral_text_roll_out_12|Peso, leveza, pressão, formigamento, vertigem ou sensa�
 astral_text_roll_out_13|Se você se sentir parcialmente fora ou preso perto do corpo físico, não se puxe de volta em pânico. Role mais para longe, para o lado mais claro. Deixe o corpo sentido por inteiro completar o movimento para fora. Se um membro parecer livre, leve o corpo inteiro junto com ele. Mantenha os músculos físicos completamente imóveis.
 astral_text_roll_out_14|Se a separação parecer completa, mantenha a calma e torne a experiência breve. Note a sua posição e então escolha retornar diretamente ao corpo. Não demore explorando. Deixe o retorno acontecer. Ao voltar, diga interiormente: eu me lembro com clareza. Depois deixe a memória assentar, sem forçar.
 astral_text_roll_out_15|Deixe o rolamento terminar. Sinta a respiração comum e o apoio sob você. Mexa os dedos das mãos e dos pés, depois mova pulsos e tornozelos. Espreguice-se lentamente e abra os olhos. Escreva imediatamente: lado mais claro, força do rolamento, sinais, separação parcial, retorno e qualquer imagem ou movimento lembrado. Primeiro as palavras-chave; a interpretação, depois.
+tai_chi_free_item|Grátis
+tai_chi_unlock_title|Desbloquear o curso
+tai_chi_unlock_message|Desbloqueie as lições 4–8 e a forma completa com uma compra única. As três primeiras lições continuam gratuitas.
+practice_unlock_button|Desbloquear · %s Dew
+practice_unlock_busy|Desbloqueando…
+practice_unlock_account|Para desbloquear, você precisa de Dew na sua conta Waozi. Adicione Dew no Perfil.
+practice_unlock_funds|Dew insuficiente. Adicione Dew no Perfil.
+practice_unlock_error|Não foi possível desbloquear. Tente novamente.
+practice_local_history|Histórico neste dispositivo
+practice_write_conflict|A sessão foi alterada em outro lugar. Confira e edite novamente.
+practice_write_pending|Salvando a sessão.
+practice_sync_retry|A sincronização falhou. Tentando novamente.
+practice_downloads|Downloads e voz
+practice_pack_content|Conteúdo da prática
+practice_voice_male|Voz masculina
+practice_voice_default|Voz padrão
+practice_narration|Narração
+practice_voice_on|Ativada
+practice_voice_off|Desativada
+practice_voice_select|Usar esta voz
+practice_pack_pending|Verificando downloads…
+practice_pack_missing|Não baixado
+practice_pack_installed|Baixado
+practice_pack_failed|Não foi possível ler ou salvar o pacote. Tente baixá-lo novamente.
+practice_pack_downloading|Baixando…
+practice_pack_saving|Salvando…
+practice_pack_removing|Removendo…
+practice_pack_download|Baixar
+practice_pack_remove|Remover download
+practice_voice_missing|Baixe e selecione um idioma gravado para ouvir este guia.
+practice_voice_failed|Não foi possível reproduzir o guia gravado.
+practice_voice_preview|Aulas introdutórias gratuitas · vozes incluídas
+practice_music|Música e som
+practice_music_attribution|Música de Elijah_K · Free Music Archive · CC BY 4.0 · Gravações originais
+practice_music_none|Sem música
+practice_music_volume|Volume da música
+practice_sound_volume|Volume dos sinais
+practice_music_missing|Baixe a música selecionada para ouvi-la durante esta prática.
+practice_music_failed|Não foi possível carregar ou reproduzir a música selecionada.

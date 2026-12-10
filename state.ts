@@ -1,6 +1,8 @@
 import { randomId, signal } from "ziran";
 import type { AccountScope } from "ziran/storage/accounts";
 import { documents } from "ziran/storage/documents";
+import type { DocumentStorage } from "ziran/storage/documents";
+import { isObject } from "ziran/json/json";
 import { now } from "ziran/time/time";
 import {
   accountOwner,
@@ -9,9 +11,10 @@ import {
   refreshAccount,
   startStandaloneAccounts
 } from "waozi/entity/profile";
-import { accountSync } from "ziran/mesh-module/inbe-sync";
-import type { AccountSync } from "ziran/mesh-module/inbe-sync";
-import type { AccountSyncStore } from "ziran/mesh-module/inbe-sync";
+import { accountSync } from "ziran/mesh/inbe-sync";
+import { nodeOrigin } from "ziran/mesh/origin";
+import type { AccountSync } from "ziran/mesh/inbe-sync";
+import type { AccountSyncStore } from "ziran/mesh/inbe-sync";
 import type { Status } from "ziran/rpc/reply";
 import { createLinkService } from "waozi/habits/links";
 import type {
@@ -23,6 +26,18 @@ import type {
 import { acceptsPractice, practiceAccount } from "./account";
 import type { Details } from "./sessions";
 import { practiceLinkProvider } from "./habits";
+import { accountSigner } from "ziran/mesh/keys";
+import { generate, publicKey, sign, verify } from "ziran/mldsa44/keys";
+import { start, poll, cancel } from "ziran/http/text";
+import { startUnlock } from "waozi/grants/node";
+import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
+import { practiceGrants } from "waozi/grants/grants";
+import { stopSessionSounds } from "./runners/cues";
+import type { PracticeHost } from "./host";
+import { createPracticeService } from "./host-service";
+import type { PracticeProvider } from "./host-service";
+import { createLegacyService, localPracticeScope } from "./legacy-service";
+import { connectPracticeSettings } from "./settings";
 
 interface Replica {
   read: () => LinkRead;
@@ -80,7 +95,34 @@ export function summaryWithMood(summary: ResultSummary, mood: number): ResultSum
   };
 }
 
-const storage = documents("practice");
+let storage: DocumentStorage | undefined;
+let host: PracticeHost | undefined;
+let hostedProvider: PracticeProvider | undefined;
+let deviceProvider: PracticeProvider | undefined;
+let deviceReplica: Replica | undefined;
+
+function localStorage(): DocumentStorage {
+  const current = storage;
+  if (current !== undefined) {
+    return current;
+  }
+  const opened = documents("practice");
+  storage = opened;
+  return opened;
+}
+
+/** Connect the installed provider before starting a hosted view. */
+export function connectPracticeHost(value: PracticeHost): void {
+  if (host !== value) {
+    stop();
+    host = value;
+    connectPracticeSettings(value);
+  }
+}
+
+export function practiceIsHosted(): boolean {
+  return host !== undefined;
+}
 
 const unavailableSnapshot: LinkRead = { status: "unavailable" };
 export const snapshot = signal<LinkRead>(unavailableSnapshot);
@@ -242,11 +284,16 @@ function pumpSettled(): void {
 }
 
 function stop(): void {
+  // A running session belongs to the account that started it. Never let a
+  // completion or results action write into a newly selected account.
+  stopSessionSounds();
+  goHome();
   if (active !== undefined) {
     active.stop();
   }
   active = undefined;
   replica = undefined;
+  hostedProvider = undefined;
   session = undefined;
   readReplica = undefined;
   deferred = undefined;
@@ -262,17 +309,86 @@ function stop(): void {
   syncStatus.value = "unavailable";
 }
 
+/** A transient ownership context. It expires even when the same account is
+    selected again after a sign-out or a preferred-node change. */
+export function practiceUnlockContext():
+  { key: string; current: () => boolean } | undefined {
+  if (host !== undefined) {
+    return host.unlockContext();
+  }
+  const account = accountSession();
+  const scope = activeAccount.value;
+  if (account === undefined || scope === undefined || account.owner !== scope.owner) {
+    return undefined;
+  }
+  const key = selected;
+  return { key, current: () => selected === key && account.current() };
+}
+
+/** Use the same bound Mesh session and identity as Practice's signed sync. */
+export function startPracticeUnlock(action: UnlockAction): UnlockOperation | undefined {
+  if (host !== undefined) {
+    return host.unlock(action);
+  }
+  const account = accountSession();
+  const scope = activeAccount.value;
+  const bound = active === undefined ? undefined : active.session();
+  if (account === undefined || scope === undefined || bound === undefined) {
+    return undefined;
+  }
+  const saved = account.store.read();
+  if (
+    !saved.ok ||
+    saved.keys === undefined ||
+    saved.keys.accountId !== scope.owner ||
+    bound.accountId !== scope.owner ||
+    bound.origin !== nodeOrigin(scope.node)
+  ) {
+    return undefined;
+  }
+  const key = selected;
+  const operation = startUnlock(
+    {
+      origin: bound.origin,
+      identity: {
+        accountId: scope.owner,
+        publicKey: saved.keys.publicKey,
+        clientId: bound.clientId,
+        restore: false
+      },
+      session: bound,
+      sign: accountSigner(saved.keys, { generate, publicKey, sign, verify }),
+      now
+    },
+    action,
+    "inbe.practice.taichi",
+    practiceGrants,
+    { start, poll, cancel }
+  );
+  if (operation === undefined) {
+    return undefined;
+  }
+  return {
+    poll: () =>
+      selected === key && account.current() ? operation.poll() : operation.cancel(),
+    cancel: operation.cancel
+  };
+}
+
 function failSelection(): boolean {
   if (selected === "invalid") {
     return false;
   }
-  stop();
+  if (activeAccount.value !== undefined) {
+    stop();
+  }
   selected = "invalid";
   setSnapshot({ status: "failed" });
   return true;
 }
 
 function select(): boolean {
+  const storage = localStorage();
   if (storage.failed()) {
     return failSelection();
   }
@@ -287,7 +403,9 @@ function select(): boolean {
     if (selected === "guest") {
       return false;
     }
-    stop();
+    if (activeAccount.value !== undefined) {
+      stop();
+    }
     selected = "guest";
     return true;
   }
@@ -372,6 +490,33 @@ function select(): boolean {
     }
   };
   current = account.current;
+  hostedProvider = {
+    scope,
+    current: account.current,
+    read: () =>
+      session === undefined ? { status: "unavailable" } : session.provider.read(),
+    edit: (change) => {
+      const receipt = practice.edit(change);
+      applyReceipt(receipt);
+      return receipt;
+    },
+    create: (id, activity, startedAt, rounds, details) => {
+      const receipt = practice.create(id, activity, startedAt, rounds, details, 0);
+      applyReceipt(receipt);
+      return receipt;
+    },
+    mood: (id, value) => {
+      const receipt = practice.mood(id, value);
+      applyReceipt(receipt);
+      return receipt;
+    },
+    discard: (id) => {
+      const receipt = practice.discard(id);
+      applyReceipt(receipt);
+      return receipt;
+    },
+    unlock: startPracticeUnlock
+  };
   activeAccount.value = { owner, node };
   nextRefresh = now() + 5;
   refresh();
@@ -389,8 +534,61 @@ const service = createLinkService("practice", () => {
 });
 
 export function practiceService(request: string): string {
-  return service(request);
+  return legacyService(request) ?? hostedService(request) ?? service(request);
 }
+
+const legacyService = createLegacyService(localStorage);
+
+const hostedService = createPracticeService((requested: unknown) => {
+  startPracticeAccounts();
+  refreshAccount();
+  select();
+  if (
+    accountOwner.value === "" &&
+    accountStatus.value === "ok" &&
+    isObject(requested) &&
+    requested.owner === "" &&
+    requested.node === "" &&
+    typeof requested.localUser === "string" &&
+    requested.localUser.length > 0 &&
+    requested.localUser.length <= 128
+  ) {
+    const user = requested.localUser;
+    if (deviceProvider === undefined || deviceProvider.scope.localUser !== user) {
+      const local = practiceAccount(localStorage(), localPracticeScope(user), true);
+      deviceReplica = local;
+      deviceProvider = {
+        scope: { owner: "", node: "", localUser: user },
+        current: () => accountOwner.value === "" && accountStatus.value === "ok",
+        read: () => practiceLinkProvider(local.read, local.edit).read(),
+        edit: (change) => {
+          const receipt = local.edit(change);
+          applyReceipt(receipt);
+          return receipt;
+        },
+        create: (id, activity, startedAt, rounds, details) => {
+          const receipt = local.create(id, activity, startedAt, rounds, details, 0);
+          applyReceipt(receipt);
+          return receipt;
+        },
+        mood: (id, value) => {
+          const receipt = local.mood(id, value);
+          applyReceipt(receipt);
+          return receipt;
+        },
+        discard: (id) => {
+          const receipt = local.discard(id);
+          applyReceipt(receipt);
+          return receipt;
+        },
+        unlock: () => undefined
+      };
+    }
+    replica = deviceReplica;
+    return deviceProvider;
+  }
+  return hostedProvider;
+});
 
 export function practiceServiceFrame(): boolean {
   if (servicePending()) {
@@ -427,6 +625,10 @@ function startPracticeAccounts(): () => boolean {
 
 /** Apply one link edit through the active account's provider. */
 export function editSession(change: LinkEdit): Status {
+  if (host !== undefined) {
+    writeStatus.value = host.edit(change);
+    return writeStatus.value;
+  }
   if (session === undefined || replica === undefined) {
     return "unavailable";
   }
@@ -439,6 +641,42 @@ export function editSession(change: LinkEdit): Status {
     signed sync, and return the frame driver shared by the view and the
     installed service transport. */
 export function startPractice(): () => boolean {
+  if (host !== undefined) {
+    const connected = host;
+    return () => {
+      const changed = connected.frame(now() * 1000);
+      const scope = connected.scope();
+      const context = connected.unlockContext();
+      const key =
+        scope === undefined || context === undefined
+          ? ""
+          : scope.owner +
+            "\n" +
+            scope.node +
+            "\n" +
+            (scope.localUser ?? "") +
+            "\n" +
+            context.key;
+      const selectionChanged = key !== selected;
+      if (selectionChanged) {
+        stop();
+        selected = key;
+        activeAccount.value = scope;
+      }
+      const updated = setSnapshot(connected.read());
+      const beforeWrite = writeStatus.value,
+        beforeSync = syncStatus.value;
+      writeStatus.value = connected.writeStatus();
+      syncStatus.value = connected.syncStatus();
+      return (
+        selectionChanged ||
+        changed ||
+        updated ||
+        beforeWrite !== writeStatus.value ||
+        beforeSync !== syncStatus.value
+      );
+    };
+  }
   // The returned account poll drives Entity reads and profile polling on
   // every frame, including while storage is still opening.
   const frameAccounts = startPracticeAccounts();
@@ -450,7 +688,7 @@ export function startPractice(): () => boolean {
     const at = now();
     let changed = false;
     if (at >= nextRefresh || accountsChanged) {
-      nextRefresh = at + (storage.ready() ? 5 : 1);
+      nextRefresh = at + (localStorage().ready() ? 5 : 1);
       refreshAccount();
       changed = select();
       refresh();
@@ -492,6 +730,7 @@ export function openHistory(): void {
 }
 
 export function goHome(): void {
+  stopSessionSounds();
   configured.value = "";
   result.value = undefined;
   screen.value = "home";
@@ -504,8 +743,10 @@ export function finishSession(
   startedAt: number,
   rounds: number[],
   details: Details,
-  savable: boolean
-): void {
+  savable: boolean,
+  id?: string
+): string {
+  stopSessionSounds();
   const summary: ResultSummary = {
     activity,
     title: details.title,
@@ -516,10 +757,11 @@ export function finishSession(
     mood: 0
   };
   if (savable) {
-    summary.sessionId = saveSession(activity, startedAt, rounds, details);
+    summary.sessionId = saveSession(activity, startedAt, rounds, details, id);
   }
   result.value = summary;
   screen.value = "results";
+  return summary.sessionId;
 }
 
 // Store a run for the selected account without opening the results, as an
@@ -528,19 +770,44 @@ export function saveSession(
   activity: number,
   startedAt: number,
   rounds: number[],
-  details: Details
+  details: Details,
+  sessionId?: string
 ): string {
+  const id = sessionId ?? "practice-" + randomId();
+  if (host !== undefined) {
+    if (host.scope() === undefined) {
+      return "";
+    }
+    writeStatus.value = host.create(id, activity, startedAt, rounds, details);
+    return writeStatus.value === "ok" ||
+      (sessionId === undefined && writeStatus.value === "unavailable")
+      ? id
+      : "";
+  }
   if (replica === undefined || accountOwner.value === "") {
     return "";
   }
-  const id = "practice-" + randomId();
   const status = applyReceipt(
     replica.create(id, activity, startedAt, rounds, details, 0)
   );
-  return status === "ok" || status === "unavailable" ? id : "";
+  return status === "ok" || (sessionId === undefined && status === "unavailable")
+    ? id
+    : "";
 }
 
 export function saveMood(id: string, mood: number): void {
+  if (host !== undefined) {
+    writeStatus.value = host.mood(id, mood);
+    const summary = result.value;
+    if (
+      (writeStatus.value === "ok" || writeStatus.value === "unavailable") &&
+      summary !== undefined &&
+      summary.sessionId === id
+    ) {
+      result.value = summaryWithMood(summary, mood);
+    }
+    return;
+  }
   if (replica === undefined || id === "") {
     return;
   }
@@ -552,6 +819,10 @@ export function saveMood(id: string, mood: number): void {
 }
 
 export function discardSession(id: string): void {
+  if (host !== undefined) {
+    writeStatus.value = host.discard(id);
+    return;
+  }
   if (replica === undefined || id === "") {
     return;
   }

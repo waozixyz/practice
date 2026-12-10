@@ -1,0 +1,88 @@
+exercise_workout_short|4-Minuten-Training
+workout_character_man|Mann
+workout_character_woman|Frau
+workout_custom_add_block|Block hinzufügen
+workout_custom_block_rest|%s · Pause %s s
+workout_custom_blocks|Zurück zum Workout
+workout_custom_choose|Tippe Blöcke an, um sie auszuwählen, dann Gruppieren.
+workout_custom_discard|Änderungen verwerfen
+workout_custom_down|Nach unten verschieben
+workout_custom_duplicate|Verdoppeln
+workout_custom_empty|Füge Blöcke hinzu, um deine Routine zu bauen.
+workout_custom_entry|Eigenes Workout
+workout_custom_exercises|Übungen
+workout_custom_full|Die Workout-Bibliothek ist voll.
+workout_custom_group|Gruppieren
+workout_custom_group_detail|%s Runden · %s aktiv · %s Übungen
+workout_custom_group_end|%s Runden · %s s Pause zwischen Runden
+workout_custom_group_name|Gruppe
+workout_custom_invalid|Gib einen Namen ein und füge mindestens eine Übung hinzu.
+workout_custom_left|Linke Seite
+workout_custom_length|Dauer
+workout_custom_library|Gespeicherte Workouts
+workout_custom_manage|Workouts verwalten
+workout_custom_name|Name des Workouts
+workout_custom_new|Neues Workout
+workout_custom_play|Workout starten
+workout_custom_remove_block|Entfernen
+workout_custom_rest|Pause danach
+workout_custom_right|Rechte Seite
+workout_custom_round_rest|Pause zwischen Runden
+workout_custom_rounds|Runden
+workout_custom_rounds_value|%s Runden
+workout_custom_routine_detail|%s · %s Übungen
+workout_custom_save_failed|Das Workout konnte nicht gespeichert werden.
+workout_custom_saved|Workout gespeichert.
+workout_custom_seconds_value|%s s
+workout_custom_select|Auswählen
+workout_custom_shallow|Weniger tief
+workout_custom_standard|Normale Ausführung
+workout_custom_summary|%s gesamt · %s aktiv · %s Übungen
+workout_custom_too_long|Eine Routine spielt höchstens 30 Übungen, Wiederholungen eingeschlossen.
+workout_custom_transition|Übergang zur nächsten Übung
+workout_custom_unavailable|Workout nicht verfügbar
+workout_custom_ungroup|Gruppe auflösen
+workout_custom_up|Nach oben verschieben
+workout_exercise_number|Übung %s von %s
+workout_get_into_position|Geh in Position
+workout_go|Los!
+workout_loading_scene|Training wird geladen…
+workout_name_back_taps|Rückwärtiges Tippen
+workout_name_crunches|Crunches
+workout_name_easy_march|Locker auf der Stelle gehen
+workout_name_heel_raises|Fersenheben
+workout_name_high_knees|Kniehebelauf
+workout_name_jumping_jacks|Hampelmann
+workout_name_lunges|Ausfallschritte
+workout_name_mini_squats|Kleine Kniebeugen
+workout_name_plank|Unterarmstütz
+workout_name_push_up_rotation|Liegestütz mit Drehung
+workout_name_push_ups|Liegestütze
+workout_name_side_plank|Seitstütz
+workout_name_side_reaches|Seitliches Armstrecken
+workout_name_squats|Kniebeugen
+workout_name_step_jacks|Seitwärtsschritte mit Armheben
+workout_name_step_ups|Step-ups
+workout_name_triceps_dips|Trizeps-Dips
+workout_name_wall_sit|Wandsitzen
+workout_rest_before_next|Pause vor der nächsten Übung
+workout_starting_in|Start in
+workout_switch_sides|Seite wechseln
+workout_tip_back_taps|Tippe hinter dir mit einem Fuß auf, hol ihn zurück und wechsle den Fuß. Das Gewicht bleibt auf dem vorderen Fuß.
+workout_tip_crunches|Füße flach, greif Richtung Knie, während sich die Schultern heben, dann langsam absenken.
+workout_tip_easy_march|Hebe einen Fuß etwas an, setze ihn ab und wechsle den Fuß. Lass die Arme locker mitschwingen.
+workout_tip_heel_raises|Drück dich langsam auf beide Fußballen hoch und senke dann die Fersen.
+workout_tip_high_knees|Lauf auf der Stelle und heb jedes Knie bis auf Hüfthöhe.
+workout_tip_jumping_jacks|Spring mit den Füßen auseinander, während die Arme über den Kopf schwingen, und spring wieder zusammen.
+workout_tip_lunges|Mach einen Schritt nach vorn und senk dich, bis beide Knie im rechten Winkel sind. Beine abwechseln.
+workout_tip_mini_squats|Schieb die Hüfte etwas nach hinten und lass die Fersen am Boden. Richte dich langsam auf.
+workout_tip_plank|Ellbogen unter den Schultern, Körper gerade von Kopf bis Fersen. Atme weiter.
+workout_tip_push_up_rotation|Mach einen Liegestütz, dreh dich dann und streck einen Arm zur Decke. Seiten abwechseln.
+workout_tip_push_ups|Halte den Körper in einer geraden Linie, senk die Brust und drück dich hoch. Auf den Knien ist auch gut.
+workout_tip_side_plank|Hand unter der Schulter, Hüfte in einer geraden Linie angehoben. Wechsle nach der Hälfte die Seite.
+workout_tip_side_reaches|Streck einen Arm auf Schulterhöhe zur Seite. Geh zur Mitte zurück und wechsle die Seite.
+workout_tip_squats|Füße hüftbreit, Arme gestreckt nach vorn. Schieb die Hüfte nach hinten und unten, Brust aufrecht, dann aufstehen.
+workout_tip_step_jacks|Mach einen Seitwärtsschritt und hebe die Arme etwas. Geh zur Mitte zurück und wechsle ohne Sprung die Seite.
+workout_tip_step_ups|Steig auf einen stabilen Stuhl oder eine Stufe, richte dich auf und steig wieder hinunter.
+workout_tip_triceps_dips|Hände auf die Kante eines stabilen Stuhls. Beug die Ellbogen zum Absenken und drück dich wieder hoch.
+workout_tip_wall_sit|Rücken flach an der Wand, Knie im rechten Winkel. Halte die Position.

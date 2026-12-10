@@ -1,0 +1,88 @@
+exercise_workout_short|Entrenamiento de 4 minutos
+workout_character_man|Hombre
+workout_character_woman|Mujer
+workout_custom_add_block|Añadir bloque
+workout_custom_block_rest|%s · descanso %s s
+workout_custom_blocks|Volver a la rutina
+workout_custom_choose|Toca bloques para elegirlos y luego Agrupar.
+workout_custom_discard|Descartar cambios
+workout_custom_down|Mover hacia abajo
+workout_custom_duplicate|Duplicar
+workout_custom_empty|Añade bloques para crear tu rutina.
+workout_custom_entry|Rutina personalizada
+workout_custom_exercises|Ejercicios
+workout_custom_full|La biblioteca de rutinas está llena.
+workout_custom_group|Agrupar
+workout_custom_group_detail|%s rondas · %s de actividad · %s ejercicios
+workout_custom_group_end|%s rondas · %s s de descanso entre rondas
+workout_custom_group_name|Grupo
+workout_custom_invalid|Añade un nombre y al menos un ejercicio.
+workout_custom_left|Lado izquierdo
+workout_custom_length|Duración
+workout_custom_library|Rutinas guardadas
+workout_custom_manage|Gestionar rutinas
+workout_custom_name|Nombre de la rutina
+workout_custom_new|Nueva rutina
+workout_custom_play|Iniciar rutina
+workout_custom_remove_block|Quitar
+workout_custom_rest|Descanso después
+workout_custom_right|Lado derecho
+workout_custom_round_rest|Descanso entre rondas
+workout_custom_rounds|Rondas
+workout_custom_rounds_value|%s rondas
+workout_custom_routine_detail|%s · %s ejercicios
+workout_custom_save_failed|No se pudo guardar la rutina.
+workout_custom_saved|Rutina guardada.
+workout_custom_seconds_value|%s s
+workout_custom_select|Seleccionar
+workout_custom_shallow|Poca profundidad
+workout_custom_standard|Forma habitual
+workout_custom_summary|%s en total · %s de actividad · %s ejercicios
+workout_custom_too_long|Una rutina reproduce como máximo 30 ejercicios, con repeticiones.
+workout_custom_transition|Transición al siguiente ejercicio
+workout_custom_unavailable|Rutina no disponible
+workout_custom_ungroup|Desagrupar
+workout_custom_up|Mover hacia arriba
+workout_exercise_number|Ejercicio %s de %s
+workout_get_into_position|Ponte en posición
+workout_go|¡Ya!
+workout_loading_scene|Cargando el entrenamiento…
+workout_name_back_taps|Toques hacia atrás
+workout_name_crunches|Abdominales
+workout_name_easy_march|Marcha suave
+workout_name_heel_raises|Elevación de talones
+workout_name_high_knees|Rodillas arriba
+workout_name_jumping_jacks|Saltos de tijera
+workout_name_lunges|Zancadas
+workout_name_mini_squats|Sentadillas cortas
+workout_name_plank|Plancha
+workout_name_push_up_rotation|Flexión con rotación
+workout_name_push_ups|Flexiones
+workout_name_side_plank|Plancha lateral
+workout_name_side_reaches|Alcances laterales
+workout_name_squats|Sentadillas
+workout_name_step_jacks|Pasos laterales con brazos
+workout_name_step_ups|Subidas al escalón
+workout_name_triceps_dips|Fondos de tríceps
+workout_name_wall_sit|Sentadilla en la pared
+workout_rest_before_next|Descansa antes del siguiente ejercicio
+workout_starting_in|Empieza en
+workout_switch_sides|Cambia de lado
+workout_tip_back_taps|Toca el suelo detrás de ti con un pie, vuelve al centro y cambia de pie. Carga el peso en el pie delantero.
+workout_tip_crunches|Pies apoyados; lleva las manos hacia las rodillas mientras subes los hombros y baja despacio.
+workout_tip_easy_march|Levanta un poco un pie, bájalo y levanta el otro. Deja que los brazos se muevan con naturalidad.
+workout_tip_heel_raises|Sube despacio sobre la parte delantera de ambos pies y baja los talones.
+workout_tip_high_knees|Corre en el sitio subiendo cada rodilla hasta la altura de la cadera.
+workout_tip_jumping_jacks|Abre los pies de un salto mientras los brazos suben por encima de la cabeza y vuelve a juntarlos.
+workout_tip_lunges|Da un paso adelante y baja hasta que ambas rodillas formen un ángulo recto. Alterna las piernas.
+workout_tip_mini_squats|Lleva un poco la cadera atrás con los talones apoyados. Enderézate despacio.
+workout_tip_plank|Codos bajo los hombros, cuerpo recto de la cabeza a los talones. Sigue respirando.
+workout_tip_push_up_rotation|Haz una flexión, luego gira y estira un brazo hacia el techo. Alterna los lados.
+workout_tip_push_ups|Mantén el cuerpo en línea recta, baja el pecho y empuja hacia arriba. Con las rodillas apoyadas también vale.
+workout_tip_side_plank|Mano bajo el hombro, cadera elevada en línea recta. Cambia de lado a la mitad.
+workout_tip_side_reaches|Estira un brazo hacia un lado a la altura del hombro. Vuelve al centro y cambia de lado.
+workout_tip_squats|Pies a la anchura de la cadera, brazos estirados al frente. Lleva la cadera atrás y abajo, pecho arriba, y vuelve a subir.
+workout_tip_step_jacks|Da un paso lateral y levanta un poco los brazos. Vuelve al centro y alterna los lados sin saltar.
+workout_tip_step_ups|Sube a una silla firme o a un escalón, estírate del todo y vuelve a bajar.
+workout_tip_triceps_dips|Manos en el borde de una silla firme. Dobla los codos para bajar y empuja para subir.
+workout_tip_wall_sit|Espalda pegada a la pared, rodillas en ángulo recto. Mantén la posición.

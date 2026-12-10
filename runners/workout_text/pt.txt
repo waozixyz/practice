@@ -1,0 +1,88 @@
+exercise_workout_short|Treino de 4 minutos
+workout_character_man|Homem
+workout_character_woman|Mulher
+workout_custom_add_block|Adicionar bloco
+workout_custom_block_rest|%s · descanso %s s
+workout_custom_blocks|Voltar à rotina
+workout_custom_choose|Toque nos blocos para escolhê-los e depois em Agrupar.
+workout_custom_discard|Descartar alterações
+workout_custom_down|Mover para baixo
+workout_custom_duplicate|Duplicar exercício
+workout_custom_empty|Adicione blocos para montar sua rotina.
+workout_custom_entry|Treino personalizado
+workout_custom_exercises|Exercícios
+workout_custom_full|A biblioteca de rotinas está cheia.
+workout_custom_group|Agrupar
+workout_custom_group_detail|%s rodadas · %s ativo · %s exercícios
+workout_custom_group_end|%s rodadas · %s s de descanso entre rodadas
+workout_custom_group_name|Grupo
+workout_custom_invalid|Adicione um nome e pelo menos um exercício.
+workout_custom_left|Lado esquerdo
+workout_custom_length|Duração
+workout_custom_library|Rotinas salvas
+workout_custom_manage|Gerir treinos
+workout_custom_name|Nome da rotina
+workout_custom_new|Nova rotina
+workout_custom_play|Iniciar rotina
+workout_custom_remove_block|Remover
+workout_custom_rest|Descanso depois
+workout_custom_right|Lado direito
+workout_custom_round_rest|Descanso entre rodadas
+workout_custom_rounds|Rodadas
+workout_custom_rounds_value|%s rodadas
+workout_custom_routine_detail|%s · %s exercícios
+workout_custom_save_failed|Não foi possível salvar esta rotina.
+workout_custom_saved|Rotina salva.
+workout_custom_seconds_value|%s s
+workout_custom_select|Selecionar
+workout_custom_shallow|Menos profundo
+workout_custom_standard|Forma padrão
+workout_custom_summary|%s no total · %s ativo · %s exercícios
+workout_custom_too_long|Uma rotina reproduz no máximo 30 exercícios, repetições incluídas.
+workout_custom_transition|Transição para o próximo exercício
+workout_custom_unavailable|Rotina indisponível
+workout_custom_ungroup|Desagrupar
+workout_custom_up|Mover para cima
+workout_exercise_number|Exercício %s de %s
+workout_get_into_position|Fique em posição
+workout_go|Já!
+workout_loading_scene|Carregando o treino…
+workout_name_back_taps|Toques para trás
+workout_name_crunches|Abdominais
+workout_name_easy_march|Marcha leve
+workout_name_heel_raises|Elevação dos calcanhares
+workout_name_high_knees|Joelhos altos
+workout_name_jumping_jacks|Polichinelos
+workout_name_lunges|Afundos
+workout_name_mini_squats|Agachamentos curtos
+workout_name_plank|Prancha
+workout_name_push_up_rotation|Flexão com rotação
+workout_name_push_ups|Flexões
+workout_name_side_plank|Prancha lateral
+workout_name_side_reaches|Alcances laterais
+workout_name_squats|Agachamentos
+workout_name_step_jacks|Passos laterais com braços
+workout_name_step_ups|Subidas no degrau
+workout_name_triceps_dips|Mergulhos de tríceps
+workout_name_wall_sit|Agachamento na parede
+workout_rest_before_next|Descanse antes do próximo exercício
+workout_starting_in|Começa em
+workout_switch_sides|Troque de lado
+workout_tip_back_taps|Toque o chão atrás de si com um pé, volte e troque de pé. Mantenha o peso no pé da frente.
+workout_tip_crunches|Pés apoiados, leve as mãos em direção aos joelhos enquanto sobe os ombros e desça devagar.
+workout_tip_easy_march|Levante um pé um pouco, baixe-o e levante o outro. Deixe os braços balançarem naturalmente.
+workout_tip_heel_raises|Eleve-se devagar sobre a parte da frente dos dois pés e baixe os calcanhares.
+workout_tip_high_knees|Corra no lugar, levando cada joelho à altura do quadril.
+workout_tip_jumping_jacks|Salte afastando os pés enquanto os braços sobem acima da cabeça e volte a juntá-los.
+workout_tip_lunges|Dê um passo à frente e desça até os dois joelhos formarem um ângulo reto. Alterne as pernas.
+workout_tip_mini_squats|Leve o quadril um pouco para trás e mantenha os calcanhares no chão. Endireite-se devagar.
+workout_tip_plank|Cotovelos sob os ombros, corpo reto da cabeça aos calcanhares. Continue respirando.
+workout_tip_push_up_rotation|Faça uma flexão, depois gire e estenda um braço para o teto. Alterne os lados.
+workout_tip_push_ups|Mantenha o corpo em linha reta, desça o peito e empurre para cima. Com os joelhos no chão também vale.
+workout_tip_side_plank|Mão sob o ombro, quadril elevado em linha reta. Troque de lado na metade.
+workout_tip_side_reaches|Estenda um braço para o lado na altura do ombro. Volte ao centro e troque de lado.
+workout_tip_squats|Pés na largura do quadril, braços esticados à frente. Leve o quadril para trás e para baixo, peito erguido, e suba.
+workout_tip_step_jacks|Dê um passo para o lado e levante um pouco os braços. Volte ao centro e alterne sem pular.
+workout_tip_step_ups|Suba numa cadeira firme ou num degrau, estique o corpo e desça de novo.
+workout_tip_triceps_dips|Mãos na borda de uma cadeira firme. Dobre os cotovelos para descer e empurre para subir.
+workout_tip_wall_sit|Costas apoiadas na parede, joelhos em ângulo reto. Mantenha a posição.

@@ -11,6 +11,7 @@ import {
   setNumberSetting
 } from "../settings";
 import { finishSession, goHome } from "../state";
+import { sessionMusic } from "../music";
 import { t } from "../locale";
 import { playBell, stopSessionSounds } from "./cues";
 import "../practice.css";
@@ -151,6 +152,11 @@ function meditationFinish(): void {
 }
 
 export function meditationFrame(time: number): boolean {
+  sessionMusic(
+    "meditation",
+    true,
+    state.paused || (state.completeWaiting && !state.overtime) || exitOpen.value
+  );
   if (state.paused || (state.completeWaiting && !state.overtime) || exitOpen.value) {
     return false;
   }

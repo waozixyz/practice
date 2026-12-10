@@ -4,7 +4,7 @@ import { orderedIndices } from "ziran/records/order";
 import { accountDocuments } from "ziran/storage/accounts";
 import type { AccountScope } from "ziran/storage/accounts";
 import type { DocumentStorage } from "ziran/storage/documents";
-import type { DocumentWrite } from "ziran/storage/documents";
+import type { DocumentWrite, DocumentVersion } from "ziran/storage/documents";
 import { createInbox } from "ziran/sync/inbox";
 import type { Page, RemoteWrite } from "ziran/sync/inbox";
 import { acknowledge, emptyOutbox, enqueue, validOutbox } from "ziran/sync/outbox";
@@ -20,13 +20,8 @@ import {
   validRounds
 } from "./sessions";
 import type { Details } from "./sessions";
-import { validCursor, validId } from "ziran/mesh-module/inbe-cursor";
-import type {
-  AccountSyncStore,
-  Exchange,
-  Request,
-  Upload
-} from "ziran/mesh-module/inbe-sync";
+import { validCursor, validId } from "ziran/mesh/inbe-cursor";
+import type { AccountSyncStore, Exchange, Request, Upload } from "ziran/mesh/inbe-sync";
 import type { Status } from "ziran/rpc/reply";
 import type {
   LinkDay,
@@ -38,6 +33,11 @@ import type {
 
 export const practiceSource = 1;
 const document = "practice-sessions-v1.json";
+
+export interface ImportReceipt extends LinkReceipt {
+  /** A durable compare-and-write lost; the importer may reread and retry. */
+  retryable?: boolean;
+}
 
 interface Snapshot {
   [field: string]: unknown;
@@ -151,27 +151,76 @@ function revision(snapshot: Snapshot): string {
   return "practice-" + snapshot.revision;
 }
 
+function sameImportedValue(a: unknown, b: unknown, depth: number): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (depth >= 64) {
+    return false;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) {
+      return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+      if (!sameImportedValue(a[i], b[i], depth + 1)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (!isObject(a) || !isObject(b)) {
+    return false;
+  }
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) {
+    return false;
+  }
+  for (let i = 0; i < keys.length; i++) {
+    if (!sameImportedValue(a[keys[i]], b[keys[i]], depth + 1)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sameImportedDocument(a: string, b: string): boolean {
+  if (a === b) {
+    return true;
+  }
+  const first = parseJson(a),
+    second = parseJson(b);
+  return first.ok && second.ok && sameImportedValue(first.value, second.value, 0);
+}
+
 // Linked sessions keep their own replica and outbox. The Habits document and
 // its cursor can advance independently, including on an upgraded installation.
-export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
+export function practiceAccount(
+  storage: DocumentStorage,
+  scope: AccountScope,
+  local = false
+) {
   const scoped = accountDocuments(storage, scope);
+  let expected: DocumentVersion | undefined;
   function load(): Snapshot | undefined {
     const saved = scoped.read(document);
+    expected = undefined;
     if (!saved.ok) {
       return undefined;
     }
+    expected = saved.missing ? { missing: true } : { text: saved.text };
     if (saved.missing) {
-      return { server: 0, revision: 0, rows: {}, outbox: emptyOutbox() };
+      return { server: 0, revision: local ? 1 : 0, rows: {}, outbox: emptyOutbox() };
     }
     const parsed = parseJson(saved.text);
     return parsed.ok && validSnapshot(parsed.value) ? parsed.value : undefined;
   }
 
   function save(snapshot: Snapshot): DocumentWrite | undefined {
-    if (!integer(snapshot.revision)) {
+    if (!integer(snapshot.revision) || expected === undefined) {
       return undefined;
     }
-    return scoped.write(document, JSON.stringify(snapshot));
+    return scoped.writeIf(document, JSON.stringify(snapshot), expected);
   }
 
   function read(): LinkRead {
@@ -303,13 +352,15 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
       updated_at: stamp * 1000,
       deleted_at: change.deleted ? stamp : 0
     };
-    const pending = enqueue(before.outbox, [
-      {
-        collection: row.collection,
-        id: row.id,
-        document: JSON.stringify(updated)
-      }
-    ]);
+    const pending = local
+      ? before.outbox
+      : enqueue(before.outbox, [
+          {
+            collection: row.collection,
+            id: row.id,
+            document: JSON.stringify(updated)
+          }
+        ]);
     if (pending === undefined) {
       return { status: "failed", revision: base };
     }
@@ -343,7 +394,8 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
     details: Details,
     mood: number
   ): LinkReceipt {
-    const base = "create";
+    const base =
+      "create:" + JSON.stringify({ id, activity, startedAt, rounds, details, mood });
     if (pendingEdit !== undefined) {
       if (pendingEdit.token === base) {
         return heldReceipt(pendingEdit.write, pendingEdit.revision);
@@ -375,6 +427,12 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
     });
     if (document === "") {
       return { status: "invalid", revision: revision(before) };
+    }
+    const previous = before.rows["$" + id];
+    if (previous !== undefined) {
+      const same =
+        previous.deleted_at === 0 && sameImportedDocument(previous.document, document);
+      return { status: same ? "ok" : "conflict", revision: revision(before) };
     }
     return writeRow(before, id, document, stamp, 0, base);
   }
@@ -474,13 +532,15 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
         updated_at: stamp * 1000,
         deleted_at: deletedAt
       };
-    const pending = enqueue(before.outbox, [
-      {
-        collection: row.collection,
-        id: row.id,
-        document: JSON.stringify(row)
-      }
-    ]);
+    const pending = local
+      ? before.outbox
+      : enqueue(before.outbox, [
+          {
+            collection: row.collection,
+            id: row.id,
+            document: JSON.stringify(row)
+          }
+        ]);
     if (pending === undefined) {
       return { status: "failed", revision: revision(before) };
     }
@@ -602,6 +662,10 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
           pendingWrite = undefined;
           return "failed";
         }
+        if (pendingWrite.conflict()) {
+          pendingWrite = undefined;
+          return "conflict";
+        }
         return "pending";
       }
       if (!progress.complete) {
@@ -675,6 +739,9 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
         if (write.failed()) {
           return "failed";
         }
+        if (write.conflict()) {
+          return "conflict";
+        }
         if (!write.done()) {
           pendingWrite = write;
           return "pending";
@@ -686,5 +753,93 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
     return { status: "ok", exchange: { request, stage, finish } };
   }
   const store: AccountSyncStore = { uploads, startSync };
-  return { read, edit, create, mood, discard, settle, store };
+
+  /** Import exact released rows without changing their IDs, timestamps or JSON.
+      Newer local rows win; an equal-timestamp disagreement is surfaced. */
+  function importRows(changes: RemoteWrite[]): ImportReceipt {
+    const token = "import:" + JSON.stringify(changes);
+    if (pendingEdit !== undefined) {
+      if (pendingEdit.token === token) {
+        const receipt = heldReceipt(pendingEdit.write, pendingEdit.revision);
+        return {
+          status: receipt.status,
+          revision: receipt.revision,
+          poll: receipt.poll,
+          retryable: true
+        };
+      }
+      return { status: "unavailable", revision: "" };
+    }
+    const before = load();
+    if (before === undefined) {
+      return { status: "failed", revision: "" };
+    }
+    if (changes.length > 16) {
+      return { status: "invalid", revision: revision(before) };
+    }
+    const rows = copyObject(before.rows) as Record<string, RemoteWrite>;
+    const outgoing: { collection: string; id: string; document: string }[] = [];
+    const seen: Record<string, boolean> = {};
+    for (let i = 0; i < changes.length; i++) {
+      const row = changes[i];
+      if (
+        !validRow(row) ||
+        (row.deleted_at === 0 && readSession(row.id, row.document) === undefined) ||
+        seen["$" + row.id]
+      ) {
+        return { status: "invalid", revision: revision(before) };
+      }
+      seen["$" + row.id] = true;
+      const previous = rows["$" + row.id];
+      if (previous !== undefined && previous.updated_at > row.updated_at) {
+        continue;
+      }
+      if (previous !== undefined && previous.updated_at === row.updated_at) {
+        if (
+          !sameImportedDocument(previous.document, row.document) ||
+          previous.deleted_at !== row.deleted_at
+        ) {
+          return { status: "conflict", revision: revision(before) };
+        }
+        continue;
+      }
+      rows["$" + row.id] = row;
+      outgoing.push({
+        collection: row.collection,
+        id: row.id,
+        document: JSON.stringify(row)
+      });
+    }
+    if (outgoing.length === 0 && before.revision > 0) {
+      return { status: "ok", revision: revision(before) };
+    }
+    const outbox = local ? before.outbox : enqueue(before.outbox, outgoing);
+    if (outbox === undefined) {
+      return { status: "failed", revision: revision(before) };
+    }
+    before.rows = rows;
+    before.outbox = outbox;
+    before.revision++;
+    const write = save(before);
+    const rev = revision(before);
+    if (write === undefined || write.failed()) {
+      return { status: "failed", revision: "" };
+    }
+    if (write.conflict()) {
+      return { status: "conflict", revision: "", retryable: true };
+    }
+    if (write.done()) {
+      return { status: "ok", revision: rev };
+    }
+    pendingEdit = { write, revision: rev, token };
+    const receipt = heldReceipt(write, rev);
+    return {
+      status: receipt.status,
+      revision: receipt.revision,
+      poll: receipt.poll,
+      retryable: true
+    };
+  }
+
+  return { read, edit, create, mood, discard, settle, store, importRows };
 }

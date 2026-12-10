@@ -734,3 +734,42 @@ astral_text_roll_out_12|可能出现沉重、轻盈、压迫、麻刺、眩晕�
 astral_text_roll_out_13|若你感觉自己已出来一部分，或卡在肉体近旁，不要惊慌地缩回去。向更清晰的那一侧滚得更远。让整个感受中的身体完成离开的动作。若某个肢体似乎已获自由，让它带着整个身体一同移动。保持肉体肌肉完全静止。
 astral_text_roll_out_14|若分离似乎已经完成，保持平静，让这次体验保持简短。留意你所在的位置，然后选择直接回到身体。不要逗留探索。让回体自然发生。回归时，在心里默念：我记得很清楚。然后让记忆自然沉淀，不必强求。
 astral_text_roll_out_15|让翻滚结束。感受平常的呼吸与身下的承托。动一动手指与脚趾，再活动手腕与脚踝。缓慢伸展身体，睁开眼睛。立即写下：更清晰的一侧、翻滚力度、征兆、部分分离、回归，以及记得的任何画面或动作。先记关键词，之后再解读。
+tai_chi_free_item|免费
+tai_chi_unlock_title|解锁课程
+tai_chi_unlock_message|一次购买即可解锁第4至8课和完整套路。前三课始终免费。
+practice_unlock_button|解锁 · %s Dew
+practice_unlock_busy|正在解锁…
+practice_unlock_account|解锁需要Waozi账户中的Dew。请在个人资料中添加Dew。
+practice_unlock_funds|Dew不足，请在个人资料中添加Dew。
+practice_unlock_error|解锁失败，请重试。
+practice_local_history|此设备上的历史记录
+practice_write_conflict|此练习已在其他位置更改。请检查后重新编辑。
+practice_write_pending|正在保存练习。
+practice_sync_retry|同步失败，正在重试。
+practice_downloads|下载和语音
+practice_pack_content|练习内容
+practice_voice_male|男声
+practice_voice_default|默认语音
+practice_narration|语音引导
+practice_voice_on|开启
+practice_voice_off|关闭
+practice_voice_select|使用此语音
+practice_pack_pending|正在检查下载…
+practice_pack_missing|未下载
+practice_pack_installed|已下载
+practice_pack_failed|无法读取或保存内容包。请尝试重新下载。
+practice_pack_downloading|正在下载…
+practice_pack_saving|正在保存…
+practice_pack_removing|正在删除…
+practice_pack_download|下载
+practice_pack_remove|删除下载
+practice_voice_missing|下载并选择已录制的语言，即可收听此引导。
+practice_voice_failed|无法播放已录制的引导。
+practice_voice_preview|免费入门课程 · 内置语音
+practice_music|音乐与声音
+practice_music_attribution|音乐：Elijah_K · Free Music Archive · CC BY 4.0 · 原始录音
+practice_music_none|无音乐
+practice_music_volume|音乐音量
+practice_sound_volume|提示音音量
+practice_music_missing|下载所选音乐后，即可在练习时聆听。
+practice_music_failed|无法加载或播放所选音乐。

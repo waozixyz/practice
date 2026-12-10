@@ -734,3 +734,42 @@ astral_text_roll_out_12|Heaviness, lightness, pressure, tingling, vertigo, or mo
 astral_text_roll_out_13|If you feel partly out or stuck close to the physical body, do not pull back in panic. Roll farther to the clearer side. Let the whole felt body complete the movement away. If a limb seems free, bring the entire body with it. Keep physical muscles completely still.
 astral_text_roll_out_14|If separation seems complete, remain calm and make the experience brief. Note your position, then choose to return directly to the body. Do not linger to explore. Let reentry happen. As you return, say inwardly: I remember clearly. Then let memory settle without forcing.
 astral_text_roll_out_15|Let rolling end. Feel ordinary breath and the support beneath you. Wiggle fingers and toes, then move wrists and ankles. Stretch slowly and open your eyes. Immediately write: clearer side, roll strength, signs, partial separation, return, and any image or movement remembered. Keywords first; interpretation later.
+tai_chi_free_item|Free
+tai_chi_unlock_title|Unlock course
+tai_chi_unlock_message|Unlock lessons 4–8 and the full form with a one-time purchase. The first three lessons stay free.
+practice_unlock_button|Unlock · %s Dew
+practice_unlock_busy|Unlocking…
+practice_unlock_account|Unlocking needs Dew in your Waozi account. Add Dew in Profile.
+practice_unlock_funds|Not enough Dew. Add Dew in Profile.
+practice_unlock_error|Could not unlock. Try again.
+practice_local_history|History on this device
+practice_write_conflict|The session changed elsewhere; review it and edit again.
+practice_write_pending|Saving the session.
+practice_sync_retry|Sync failed; retrying.
+practice_downloads|Downloads and voice
+practice_pack_content|Practice content
+practice_voice_male|Male voice
+practice_voice_default|Default voice
+practice_narration|Narration
+practice_voice_on|On
+practice_voice_off|Off
+practice_voice_select|Use this voice
+practice_pack_pending|Checking downloads…
+practice_pack_missing|Not downloaded
+practice_pack_installed|Downloaded
+practice_pack_failed|Could not read or save the pack. Try downloading it again.
+practice_pack_downloading|Downloading…
+practice_pack_saving|Saving…
+practice_pack_removing|Removing…
+practice_pack_download|Download
+practice_pack_remove|Remove download
+practice_voice_missing|Download and select a recorded language to hear this guide.
+practice_voice_failed|Could not play the recorded guide.
+practice_voice_preview|Free introductory lessons · bundled voices
+practice_music|Music and sound
+practice_music_attribution|Music by Elijah_K · Free Music Archive · CC BY 4.0 · Original recordings
+practice_music_none|No music
+practice_music_volume|Music volume
+practice_sound_volume|Cue volume
+practice_music_missing|Download the selected music to hear it during this practice.
+practice_music_failed|Could not load or play the selected music.

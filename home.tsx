@@ -7,11 +7,20 @@ import {
   defaultStartSeconds
 } from "./runners/salutation_rules";
 import { AccountSection } from "waozi/entity/profile";
-import { activeAccount, snapshot, syncStatus, writeStatus, openHistory } from "./state";
+import {
+  activeAccount,
+  snapshot,
+  syncStatus,
+  writeStatus,
+  openHistory,
+  practiceIsHosted
+} from "./state";
 import { practices } from "./registry";
 import type { PracticeEntry } from "./registry";
 import { t } from "./locale";
 import { numberSetting } from "./settings";
+import { PackSettings } from "./downloads";
+import { Banner } from "./banner";
 
 // The Practice home: one card per activity of the original catalog, with
 // its kind, its description line, the session metadata and the start
@@ -94,37 +103,47 @@ function metadata(locale: () => number, entry: PracticeEntry): string {
   return "";
 }
 
-function accountLine(): string {
+function accountLine(locale: number): string {
   const account = activeAccount.value;
-  return account === undefined ? "Practice is unavailable for guests." : account.node;
+  return account === undefined
+    ? t(locale, "practice_links_unavailable")
+    : account.node === ""
+      ? t(locale, "practice_local_history")
+      : account.node;
 }
 
-function statusText(): string {
+function statusText(locale: number): string {
   const status = writeStatus.value;
   if (status === "conflict") {
-    return "The session changed elsewhere; review it and edit again.";
+    return t(locale, "practice_write_conflict");
   }
   if (status === "unavailable") {
-    return "Saving the session.";
+    return t(locale, "practice_write_pending");
   }
   if (status === "failed") {
-    return t(0, "results_write_failed");
+    return t(locale, "results_write_failed");
   }
   if (syncStatus.value === "failed") {
-    return "Sync failed; retrying.";
+    return t(locale, "practice_sync_retry");
   }
   return "";
 }
 
-export function Home(props: { locale: () => number; onStart: (key: string) => void }) {
+export function Home(props: {
+  locale: () => number;
+  onStart: (key: string) => void;
+  dark: () => boolean;
+}) {
   const locale = props.locale;
   return (
     <div className="practice-home">
-      <h1>Practice</h1>
-      <AccountSection locale={locale} />
-      <p className="practice-account">{accountLine()}</p>
-      <p className="practice-alert" role="alert" when={statusText() !== ""}>
-        {statusText()}
+      <h1>{t(locale(), "tab_practice")}</h1>
+      <div when={!practiceIsHosted()}>
+        <AccountSection locale={locale} />
+      </div>
+      <p className="practice-account">{accountLine(locale())}</p>
+      <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
+        {statusText(locale())}
       </p>
       <p className="practice-muted" when={snapshot.value.status === "failed"}>
         {t(locale(), "results_write_failed")}
@@ -141,6 +160,7 @@ export function Home(props: { locale: () => number; onStart: (key: string) => vo
       <div className="practice-cards">
         {practices.map((entry) => (
           <section className="practice-card" key={entry.key}>
+            <Banner practice={entry.key} dark={props.dark} />
             <p className="practice-kind">{t(locale(), kindKey(entry))}</p>
             <h2>{t(locale(), titleKey(entry))}</h2>
             <p className="practice-subtitle">{t(locale(), subtitleKey(entry))}</p>
@@ -158,6 +178,7 @@ export function Home(props: { locale: () => number; onStart: (key: string) => vo
             <p className="practice-muted" when={!entry.available}>
               {t(locale(), "practice_not_in_build")}
             </p>
+            <PackSettings practice={entry.key} locale={locale} />
           </section>
         ))}
       </div>

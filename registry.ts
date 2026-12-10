@@ -30,7 +30,7 @@ export const practices: PracticeEntry[] = [
   { key: "patterns", activity: 3, kind: kindMeditation, available: true },
   { key: "taichi", activity: 4, kind: kindMartialArts, available: true },
   { key: "astral_projection", activity: 5, kind: kindMeditation, available: true },
-  { key: "workout", activity: 6, kind: kindWorkout, available: false }
+  { key: "workout", activity: 6, kind: kindWorkout, available: true }
 ];
 
 export function practiceFor(key: string): PracticeEntry | undefined {

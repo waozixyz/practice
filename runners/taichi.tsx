@@ -13,6 +13,16 @@ import {
 } from "../settings";
 import { finishSession, goHome } from "../state";
 import { t } from "../locale";
+import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
+import { sessionMusic } from "../music";
+import {
+  buyTaiChi,
+  refreshUnlocks,
+  taiChiOwned,
+  taiChiPrice,
+  unlockBusy,
+  unlockNotice
+} from "../unlocks";
 import { Canvas } from "ziran/three/fiber";
 import {
   courseString,
@@ -65,6 +75,25 @@ let playback: Playback = { time: 0, practised: 0, duration: 0 };
 let startedAt = 0;
 let lastTime = 0;
 let paused = false;
+let spoken = -1;
+
+function narrate(): void {
+  const currentCourse = course;
+  const currentNative = natives;
+  if (currentCourse === undefined || currentNative === undefined || playing < 0) {
+    return;
+  }
+  const cue = currentNative.cue(playback.time);
+  if (cue !== spoken) {
+    spoken = cue;
+    if (cue >= 0) {
+      say("taichi", courseString(currentCourse, cue));
+    } else {
+      stopNarration();
+    }
+  }
+}
+
 let finished = false;
 let language: () => number = () => 0;
 
@@ -74,6 +103,9 @@ const selectedLesson = signal(-1);
 const exitOpen = signal(false);
 const view = signal(0);
 const character = signal(0);
+const unlockOpen = signal(false);
+const playError = signal(false);
+let lockedItem = -1;
 
 function lessonOf(item: number): number {
   if (course === undefined) {
@@ -93,6 +125,7 @@ function repaint(): void {
 }
 
 export function taiChiStart(): void {
+  refreshUnlocks();
   natives = taiChiCourse();
   course = taiChiOutline();
   done = readProgress(textSetting("taichi_progress", ""));
@@ -103,6 +136,9 @@ export function taiChiStart(): void {
   paused = false;
   finished = false;
   exitOpen.value = false;
+  unlockOpen.value = false;
+  playError.value = false;
+  lockedItem = -1;
   courseOpen.value = course !== undefined;
   selectedLesson.value =
     course === undefined ? -1 : lessonOf(itemToPlay(course, done, chosen));
@@ -131,10 +167,19 @@ function play(index: number): void {
   ) {
     return;
   }
-  const duration = natives.play(index);
-  if (duration < 0) {
+  if (!taiChiOwned.value && !natives.free(index)) {
+    lockedItem = index;
+    courseOpen.value = false;
+    unlockOpen.value = true;
+    refreshUnlocks();
     return;
   }
+  const duration = natives.play(index, taiChiOwned.value);
+  if (duration < 0) {
+    playError.value = true;
+    return;
+  }
+  playError.value = false;
   chosen = index;
   setNumberSetting("taichi_item", index, -1, itemCapacity - 1);
   playing = index;
@@ -144,6 +189,8 @@ function play(index: number): void {
   paused = false;
   finished = false;
   courseOpen.value = false;
+  spoken = -1;
+  narrate();
   repaint();
 }
 
@@ -178,6 +225,19 @@ function taiChiFinish(): void {
 }
 
 export function taiChiFrame(time: number): boolean {
+  sessionMusic("taichi", playing >= 0 && !finished, paused || exitOpen.value);
+  if (paused || exitOpen.value) {
+    pauseNarration();
+  } else {
+    resumeNarration();
+  }
+  if (unlockOpen.value && taiChiOwned.value && lockedItem >= 0) {
+    unlockOpen.value = false;
+    const item = lockedItem;
+    lockedItem = -1;
+    play(item);
+    return true;
+  }
   if (playing < 0 || finished || paused || exitOpen.value) {
     return false;
   }
@@ -192,6 +252,8 @@ export function taiChiFrame(time: number): boolean {
   }
   if (advance(playback, seconds)) {
     taiChiFinish();
+  } else {
+    narrate();
   }
   repaint();
   return true;
@@ -200,6 +262,8 @@ export function taiChiFrame(time: number): boolean {
 function stepBack(): void {
   if (natives !== undefined && playing >= 0 && playback.time > 0) {
     seek(playback, natives.nextStep(playback.time, false));
+    spoken = -1;
+    narrate();
     repaint();
   }
 }
@@ -207,6 +271,8 @@ function stepBack(): void {
 function stepForward(): void {
   if (natives !== undefined && playing >= 0) {
     seek(playback, natives.nextStep(playback.time, true));
+    spoken = -1;
+    narrate();
     repaint();
   }
 }
@@ -232,6 +298,11 @@ function characterName(locale: () => number): string {
 
 function pauseToggle(): void {
   paused = !paused;
+  if (paused) {
+    pauseNarration();
+  } else {
+    resumeNarration();
+  }
   lastTime = 0;
   repaint();
 }
@@ -280,6 +351,24 @@ function subtitleText(locale: () => number): string {
   }
   const subtitle = subtitleAt(course, item, playback.time);
   return subtitle < 0 ? "" : t(locale(), courseString(course, subtitle));
+}
+
+function unlockPriceText(locale: number): string {
+  const price = taiChiPrice.value;
+  if (price === undefined) {
+    return t(locale, "tai_chi_unlock_title");
+  }
+  const template = t(locale, "practice_unlock_button");
+  for (let i = 0; i + 1 < template.length; i++) {
+    if (template.charCodeAt(i) === 37 && template.charCodeAt(i + 1) === 115) {
+      return (
+        template.slice(0, i) +
+        String(price.priceUnits / 1000000) +
+        template.slice(i + 2)
+      );
+    }
+  }
+  return template;
 }
 
 function progressValue(): number {
@@ -336,6 +425,12 @@ function ItemRow(props: { locale: () => number; index: number; next: number }) {
   }
   const item = course.items[props.index];
   const mark = done[props.index] ? "✓ " : "";
+  const access =
+    taiChiOwned.value || natives === undefined
+      ? ""
+      : natives.free(props.index)
+        ? " · " + t(locale(), "tai_chi_free_item")
+        : " · " + t(locale(), "tai_chi_unlock_title");
   return (
     <button
       id={"practice-taichi-item-" + props.index}
@@ -346,7 +441,7 @@ function ItemRow(props: { locale: () => number; index: number; next: number }) {
       }
       onClick={() => play(props.index)}
     >
-      {mark + itemTitle(locale, item) + " · " + itemDetail(locale, item)}
+      {mark + itemTitle(locale, item) + " · " + itemDetail(locale, item) + access}
     </button>
   );
 }
@@ -468,6 +563,9 @@ export function TaiChiRunner(props: { locale: () => number }) {
         </button>
       </div>
       <p className="practice-round-label">{subtitleText(locale)}</p>
+      <p className="practice-alert" role="alert" when={playError.value}>
+        {t(locale(), "tai_chi_course_unavailable")}
+      </p>
       <h2 className="practice-pose">
         {item === undefined ? t(locale(), "exercise_tai_chi") : itemTitle(locale, item)}
       </h2>
@@ -513,6 +611,59 @@ export function TaiChiRunner(props: { locale: () => number }) {
           {t(locale(), "skip_button")}
         </button>
       </div>
+      <Dialog
+        id="practice-taichi-unlock-dialog"
+        open={() => unlockOpen.value}
+        label={() => t(locale(), "tai_chi_unlock_title")}
+        width={() => Math.min(420, viewport().width - 32)}
+        onCancel={() => {
+          unlockOpen.value = false;
+          courseOpen.value = true;
+        }}
+      >
+        <h2>{t(locale(), "tai_chi_unlock_title")}</h2>
+        <p>{t(locale(), "tai_chi_unlock_message")}</p>
+        <p
+          className="practice-alert"
+          role="status"
+          when={unlockNotice.value !== "" || unlockBusy.value}
+        >
+          {unlockBusy.value
+            ? t(locale(), "practice_unlock_busy")
+            : t(locale(), unlockNotice.value)}
+        </p>
+        <DialogActions>
+          <button
+            id="practice-taichi-unlock-back"
+            className="mui-text"
+            onClick={() => {
+              unlockOpen.value = false;
+              courseOpen.value = true;
+            }}
+          >
+            {t(locale(), "back_button")}
+          </button>
+          <button
+            id="practice-taichi-unlock-retry"
+            className="mui-text"
+            when={unlockNotice.value !== ""}
+            disabled={unlockBusy.value}
+            onClick={refreshUnlocks}
+          >
+            {t(locale(), "retry_button")}
+          </button>
+          <button
+            id="practice-taichi-unlock-buy"
+            className="mui-filled"
+            disabled={
+              unlockBusy.value || taiChiPrice.value === undefined || taiChiOwned.value
+            }
+            onClick={buyTaiChi}
+          >
+            {unlockPriceText(locale())}
+          </button>
+        </DialogActions>
+      </Dialog>
       <Dialog
         id="practice-taichi-course-dialog"
         open={() => courseOpen.value}

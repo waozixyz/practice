@@ -7,6 +7,8 @@ import { filled } from "ziran/text/format";
 import { setTextSetting, textSetting } from "../settings";
 import { finishSession, goHome, saveSession } from "../state";
 import { t } from "../locale";
+import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
+import { sessionMusic } from "../music";
 import {
   advancePlayback,
   astralCatalogue,
@@ -40,6 +42,18 @@ let startedAt = 0;
 let lastTime = 0;
 let paused = false;
 let finished = false;
+let spoken = -1;
+
+function narrate(): void {
+  if (course === undefined) {
+    return;
+  }
+  const cue = cueAt(course, elapsed());
+  if (cue !== spoken) {
+    spoken = cue;
+    say("astral_projection", course.cues[cue].key);
+  }
+}
 
 const paint = signal(0);
 const choosing = signal(false);
@@ -90,6 +104,8 @@ function begin(): void {
   paused = false;
   finished = false;
   choosing.value = false;
+  spoken = -1;
+  narrate();
   repaint();
 }
 
@@ -122,6 +138,16 @@ function astralFinish(): void {
 }
 
 export function astralFrame(time: number): boolean {
+  sessionMusic(
+    "astral_projection",
+    course !== undefined && !finished,
+    paused || exitOpen.value
+  );
+  if (paused || exitOpen.value) {
+    pauseNarration();
+  } else {
+    resumeNarration();
+  }
   if (course === undefined || finished || paused || exitOpen.value) {
     return false;
   }
@@ -138,6 +164,7 @@ export function astralFrame(time: number): boolean {
   const end = course.duration * 1000;
   const reached = playback.position < end;
   advancePlayback(playback, milliseconds, course.duration);
+  narrate();
   if (reached && playback.position >= end && practisedSeconds() >= 60) {
     astralFinish();
     return true;
@@ -151,13 +178,21 @@ export function astralFrame(time: number): boolean {
 
 function seek(second: number): void {
   if (course !== undefined) {
+    stopNarration();
     seekPlayback(playback, second, course.duration);
+    spoken = -1;
+    narrate();
     repaint();
   }
 }
 
 function pauseToggle(): void {
   paused = !paused;
+  if (paused) {
+    pauseNarration();
+  } else {
+    resumeNarration();
+  }
   lastTime = 0;
   repaint();
 }

@@ -1,0 +1,160 @@
+import { signal } from "ziran";
+import { load, play, pause, resume, stop, release, setVolume } from "ziran/audio/audio";
+import type { LoadedSound, LoadResult } from "ziran/audio/audio";
+import { numberSetting, setNumberSetting, practiceSettingsScope } from "./settings";
+import {
+  closeMusicArchive,
+  musicLibraryStatus,
+  musicTrackBytes
+} from "./music-library";
+
+const practices = [
+  "whm",
+  "meditation",
+  "sunsalutation",
+  "patterns",
+  "taichi",
+  "astral_projection",
+  "workout"
+];
+const keys = ["wim_hof", "meditation", "sun_salutation", "3", "tai_chi", "5", "6"];
+export const musicNotice = signal("");
+export const musicPreferenceChanged = signal(0);
+let selected = -1;
+let target = "";
+let scope: string | undefined;
+let decoding: { poll: () => LoadResult; cancel: () => void } | undefined;
+let sound: LoadedSound | undefined;
+let voice = 0;
+let held = false;
+let attempted = false;
+let volume = -1;
+
+function indexFor(practice: string): number {
+  for (let i = 0; i < practices.length; i++) {
+    if (practices[i] === practice) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+export function selectedMusic(practice: string): number {
+  const index = indexFor(practice);
+  if (index < 0) {
+    return -1;
+  }
+  const mask = numberSetting("practice_music_mask", 2, 0, 127);
+  return (mask & (1 << index)) === 0
+    ? -1
+    : numberSetting(
+        "practice_music_track_" + keys[index],
+        index === 1 ? 0 : -1,
+        -1,
+        18
+      );
+}
+
+export function chooseMusic(practice: string, track: number): void {
+  const index = indexFor(practice);
+  if (index < 0 || track < -1 || track > 2) {
+    return;
+  }
+  setNumberSetting("practice_music_track_" + keys[index], track, -1, 2);
+  const mask = numberSetting("practice_music_mask", 2, 0, 127);
+  setNumberSetting(
+    "practice_music_mask",
+    track < 0 ? mask & ~(1 << index) : mask | (1 << index),
+    0,
+    127
+  );
+  musicPreferenceChanged.value++;
+  stopMusic();
+}
+
+export function stopMusic(): void {
+  if (voice > 0) {
+    stop(voice);
+  }
+  voice = 0;
+  decoding?.cancel();
+  decoding = undefined;
+  if (sound !== undefined) {
+    release(sound);
+  }
+  sound = undefined;
+  closeMusicArchive();
+  selected = -1;
+  target = "";
+  attempted = false;
+  held = false;
+  musicNotice.value = "";
+}
+
+/** Called by the active runner, including its pause and exit-dialog states. */
+export function sessionMusic(practice: string, active: boolean, paused: boolean): void {
+  if (!active) {
+    stopMusic();
+    return;
+  }
+  const next = selectedMusic(practice);
+  const currentScope = practiceSettingsScope();
+  if (next !== selected || target !== practice || scope !== currentScope) {
+    stopMusic();
+    selected = next;
+    target = practice;
+    scope = currentScope;
+  }
+  if (held !== paused) {
+    held = paused;
+    if (held) {
+      pause(voice);
+    } else {
+      resume(voice);
+    }
+  }
+  if (selected < 0) {
+    return;
+  }
+  if (selected > 2) {
+    musicNotice.value = "practice_music_missing";
+    return;
+  }
+  if (musicLibraryStatus.value !== "installed") {
+    musicNotice.value =
+      musicLibraryStatus.value === "failed"
+        ? "practice_music_failed"
+        : "practice_music_missing";
+    return;
+  }
+  const nextVolume = numberSetting("music_volume", 50, 0, 100) / 100;
+  if (nextVolume !== volume) {
+    volume = nextVolume;
+    setVolume(voice, volume);
+  }
+  if (sound === undefined && decoding === undefined && !attempted) {
+    const bytes = musicTrackBytes(selected);
+    if (bytes === undefined) {
+      return;
+    }
+    decoding = load(bytes);
+    attempted = true;
+    closeMusicArchive();
+  }
+  if (decoding !== undefined) {
+    const result = decoding.poll();
+    if (result.state === "pending") {
+      return;
+    }
+    decoding = undefined;
+    if (result.state === "failed") {
+      musicNotice.value = "practice_music_failed";
+      return;
+    }
+    sound = result.sound;
+  }
+  if (sound !== undefined && voice === 0 && !held) {
+    voice = play(sound, { loop: true, volume: nextVolume });
+    musicNotice.value = voice === 0 ? "practice_music_failed" : "";
+  }
+}

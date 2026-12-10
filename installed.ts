@@ -1,0 +1,355 @@
+import { parseJson, randomId } from "ziran";
+import { invokeInstalledContract, listInstalledApps } from "ziran/app/installed";
+import type { InstalledApi, InstalledInvocation } from "ziran/app/installed";
+import { isObject } from "ziran/json/json";
+import type { Status } from "ziran/rpc/reply";
+import { decodeLinkRead } from "waozi/habits/links";
+import type { LinkRead } from "waozi/habits/links";
+import { parsePrices } from "waozi/grants/grants";
+import type { UnlockAction, UnlockOutcome } from "waozi/grants/node";
+import { practiceContract, practiceEndpoints } from "./host";
+import type { PracticeDataScope } from "./host";
+import type { PracticeHost } from "./host";
+
+export interface PracticeScope extends PracticeDataScope {
+  /** Entity's exact account generation, invalidated even after selecting it again. */
+  current: () => boolean;
+}
+
+interface Write {
+  id: string;
+  request: string;
+  invocation: InstalledInvocation | undefined;
+  accepted: boolean;
+}
+
+function status(value: unknown): Status {
+  if (value === "ok") {
+    return "ok";
+  }
+  if (value === "invalid") {
+    return "invalid";
+  }
+  if (value === "conflict") {
+    return "conflict";
+  }
+  if (value === "missing") {
+    return "missing";
+  }
+  if (value === "unavailable") {
+    return "unavailable";
+  }
+  return "failed";
+}
+
+function unlockOutcome(text: string | undefined): UnlockOutcome {
+  const parsed = text === undefined ? undefined : parseJson(text);
+  const value = parsed !== undefined && parsed.ok ? parsed.value : undefined;
+  if (!isObject(value)) {
+    return { state: "failed" };
+  }
+  if (
+    value.state === "owned" &&
+    typeof value.owned === "boolean" &&
+    Array.isArray(value.prices)
+  ) {
+    // Reuse the Grants wire validator for price bounds and product identities.
+    const prices = parsePrices(
+      JSON.stringify({
+        products: value.prices.map((price) => {
+          if (!isObject(price)) {
+            return price;
+          }
+          return {
+            product: price.product,
+            price_units: price.priceUnits,
+            regular_price_units: price.regularPriceUnits,
+            trial_until: price.trialUntil
+          };
+        })
+      })
+    );
+    return prices === undefined
+      ? { state: "failed" }
+      : { state: "owned", owned: value.owned, prices };
+  }
+  if (
+    value.state === "granted" &&
+    typeof value.grant === "string" &&
+    typeof value.expiresAt === "number"
+  ) {
+    return { state: "granted", grant: value.grant, expiresAt: value.expiresAt };
+  }
+  if (value.state === "pending") {
+    return { state: "pending" };
+  }
+  if (value.state === "cancelled") {
+    return { state: "cancelled" };
+  }
+  if (value.state === "signin") {
+    return { state: "signin" };
+  }
+  if (value.state === "offline") {
+    return { state: "offline" };
+  }
+  if (value.state === "insufficient") {
+    return { state: "insufficient" };
+  }
+  if (value.state === "refused") {
+    return { state: "refused" };
+  }
+  if (value.state === "unlocked") {
+    return { state: "unlocked" };
+  }
+  return { state: "failed" };
+}
+
+/** The full Practice UI uses this provider without creating a replica in its host. */
+export function createInstalledPractice(
+  selected: () => PracticeScope | undefined
+): PracticeHost {
+  let scope: PracticeScope | undefined;
+  let generation = 0;
+  let data: LinkRead = { status: "unavailable" };
+  let writing: Status = "ok";
+  let syncing: Status = "unavailable";
+  let reading: InstalledInvocation | undefined;
+  let nextRead = 0;
+  let queue: Write[] = [];
+
+  function matches(): boolean {
+    const value = selected();
+    return (
+      scope !== undefined &&
+      scope.current() &&
+      value !== undefined &&
+      value.current() &&
+      value.owner === scope.owner &&
+      value.node === scope.node &&
+      value.localUser === scope.localUser
+    );
+  }
+
+  function select(): boolean {
+    if (matches()) {
+      return false;
+    }
+    const value = selected();
+    if (scope === undefined && value === undefined) {
+      return false;
+    }
+    generation++;
+    scope = value !== undefined && value.current() ? value : undefined;
+    data = { status: "unavailable" };
+    writing = "ok";
+    syncing = "unavailable";
+    reading = undefined;
+    queue = [];
+    nextRead = 0;
+    return true;
+  }
+
+  function provider(contract: string, version: number): InstalledApi | undefined {
+    const apps = listInstalledApps(contract, version);
+    if (apps !== undefined) {
+      for (let i = 0; i < apps.length; i++) {
+        if (apps[i].id === "practice") {
+          return apps[i];
+        }
+      }
+    }
+    return undefined;
+  }
+
+  function invoke(
+    contract: string,
+    version: number,
+    endpoint: string,
+    request: string
+  ): InstalledInvocation | undefined {
+    const app = provider(contract, version);
+    return app === undefined || scope === undefined
+      ? undefined
+      : invokeInstalledContract(
+          app,
+          contract,
+          version,
+          JSON.stringify({
+            endpoint,
+            request,
+            scope: { owner: scope.owner, node: scope.node, localUser: scope.localUser }
+          }),
+          false
+        );
+  }
+
+  function call(endpoint: string, request: string): InstalledInvocation | undefined {
+    return invoke(practiceContract.name, practiceContract.version, endpoint, request);
+  }
+
+  function enqueue(value: Record<string, unknown>): Status {
+    select();
+    if (scope === undefined || queue.length >= 32) {
+      return "unavailable";
+    }
+    const id = "practice-write-" + randomId();
+    value.id = id;
+    queue.push({
+      id,
+      request: JSON.stringify(value),
+      invocation: undefined,
+      accepted: false
+    });
+    writing = "unavailable";
+    return writing;
+  }
+
+  function writeFrame(): boolean {
+    if (queue.length === 0) {
+      return false;
+    }
+    const write = queue[0];
+    if (write.invocation === undefined) {
+      write.invocation = call(
+        write.accepted ? practiceEndpoints.result : practiceEndpoints.write,
+        write.accepted ? JSON.stringify({ id: write.id }) : write.request
+      );
+      if (write.invocation === undefined) {
+        writing = "unavailable";
+        queue = [];
+        return true;
+      }
+      // A write is sent once. A missing receipt is never a reason to resubmit.
+      write.accepted = true;
+    }
+    const invocation = write.invocation;
+    if (invocation === undefined) {
+      return false;
+    }
+    const result = invocation.poll();
+    if (result.state === "pending") {
+      return false;
+    }
+    write.invocation = undefined;
+    const parsed = result.reply === undefined ? undefined : parseJson(result.reply);
+    const value = parsed !== undefined && parsed.ok ? parsed.value : undefined;
+    if (isObject(value) && value.status === "pending") {
+      return false;
+    }
+    writing = isObject(value) ? status(value.status) : "unavailable";
+    const retained: Write[] = [];
+    for (let i = 1; i < queue.length; i++) {
+      retained.push(queue[i]);
+    }
+    queue = retained;
+    // Dependent writes (for example a mood after create) only follow a durable success.
+    if (writing !== "ok") {
+      queue = [];
+    } else if (queue.length > 0) {
+      writing = "unavailable";
+    }
+    nextRead = 0;
+    return true;
+  }
+
+  return {
+    frame: (time) => {
+      let changed = select();
+      if (scope === undefined) {
+        return changed;
+      }
+      changed = writeFrame() || changed;
+      if (reading === undefined && time >= nextRead) {
+        nextRead = time + 2000;
+        reading = call(practiceEndpoints.read, "{}");
+        if (reading === undefined) {
+          data = { status: "unavailable" };
+          syncing = "unavailable";
+          changed = true;
+        }
+      }
+      if (reading !== undefined) {
+        const result = reading.poll();
+        if (result.state !== "pending") {
+          reading = undefined;
+          data = decodeLinkRead(result.reply);
+          syncing = data.status;
+          changed = true;
+        }
+      }
+      return changed;
+    },
+    scope: () => (matches() ? scope : undefined),
+    read: () => (matches() ? data : { status: "unavailable" }),
+    writeStatus: () => writing,
+    syncStatus: () => syncing,
+    edit: (change) =>
+      enqueue({
+        kind: "edit",
+        session: change.session_id,
+        target: change.id,
+        base: change.base,
+        deleted: change.deleted,
+        rounds: change.rounds
+      }),
+    create: (id, activity, startedAt, rounds, details) =>
+      enqueue({ kind: "create", session: id, activity, startedAt, rounds, details }),
+    mood: (id, mood) => enqueue({ kind: "mood", session: id, mood }),
+    discard: (id) => enqueue({ kind: "discard", session: id }),
+    unlockContext: () => {
+      select();
+      if (scope === undefined) {
+        return undefined;
+      }
+      const at = generation;
+      return { key: String(at), current: () => at === generation && matches() };
+    },
+    unlock: (action: UnlockAction) => {
+      select();
+      if (scope === undefined || scope.localUser !== undefined) {
+        return undefined;
+      }
+      const at = generation;
+      const id = "practice-unlock-" + randomId();
+      let invocation = call(practiceEndpoints.unlock, JSON.stringify({ id, action }));
+      let final: UnlockOutcome | undefined;
+      if (invocation === undefined) {
+        return undefined;
+      }
+      return {
+        poll: () => {
+          if (at !== generation || !matches()) {
+            final = { state: "cancelled" };
+          }
+          if (final !== undefined) {
+            return final;
+          }
+          if (invocation === undefined) {
+            invocation = call(practiceEndpoints.unlockResult, JSON.stringify({ id }));
+          }
+          if (invocation === undefined) {
+            final = { state: "offline" };
+            return final;
+          }
+          const result = invocation.poll();
+          if (result.state === "pending") {
+            return { state: "pending" };
+          }
+          invocation = undefined;
+          const outcome = unlockOutcome(result.reply);
+          if (outcome.state !== "pending") {
+            final = outcome;
+          }
+          return outcome;
+        },
+        cancel: () => {
+          if (final === undefined && at === generation && matches()) {
+            call(practiceEndpoints.cancelUnlock, JSON.stringify({ id }));
+          }
+          final = { state: "cancelled" };
+          return final;
+        }
+      };
+    }
+  };
+}

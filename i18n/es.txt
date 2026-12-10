@@ -734,3 +734,42 @@ astral_text_roll_out_12|Pueden surgir pesadez, ligereza, presión, hormigueo, v�
 astral_text_roll_out_13|Si sientes que estás parcialmente afuera o que la salida se detiene cerca del cuerpo físico, no retrocedas en pánico. Rueda más lejos hacia el lado más claro. Deja que todo el cuerpo sentido complete el movimiento hacia afuera. Si una extremidad parece libre, lleva con ella todo el cuerpo. Mantén los músculos físicos completamente quietos.
 astral_text_roll_out_14|Si la separación parece completa, mantén la calma y haz que la experiencia sea breve. Toma nota de tu posición y luego elige regresar directamente al cuerpo. No te demores explorando. Permite que el reingreso ocurra. Mientras regresas, di en tu interior: Recuerdo con claridad. Luego deja que la memoria se asiente sin forzarla.
 astral_text_roll_out_15|Deja que la rodadura termine. Siente la respiración habitual y el apoyo debajo de ti. Mueve un poco los dedos de las manos y de los pies, y luego las muñecas y los tobillos. Estírate despacio y abre los ojos. Escribe de inmediato: lado más claro, fuerza de la rodadura, señales, separación parcial, regreso y cualquier imagen o movimiento recordado. Primero las palabras clave; la interpretación, después.
+tai_chi_free_item|Gratis
+tai_chi_unlock_title|Desbloquear el curso
+tai_chi_unlock_message|Desbloquea las lecciones 4–8 y la forma completa con una compra única. Las primeras tres lecciones siguen siendo gratis.
+practice_unlock_button|Desbloquear · %s Dew
+practice_unlock_busy|Desbloqueando…
+practice_unlock_account|Para desbloquear necesitas Dew en tu cuenta de Waozi. Añade Dew en Perfil.
+practice_unlock_funds|No tienes suficiente Dew. Añade Dew en Perfil.
+practice_unlock_error|No se pudo desbloquear. Inténtalo de nuevo.
+practice_local_history|Historial en este dispositivo
+practice_write_conflict|La sesión cambió en otro lugar. Revísala y vuelve a editarla.
+practice_write_pending|Guardando la sesión.
+practice_sync_retry|La sincronización falló. Reintentando.
+practice_downloads|Descargas y voz
+practice_pack_content|Contenido de la práctica
+practice_voice_male|Voz masculina
+practice_voice_default|Voz predeterminada
+practice_narration|Narración
+practice_voice_on|Activada
+practice_voice_off|Desactivada
+practice_voice_select|Usar esta voz
+practice_pack_pending|Comprobando descargas…
+practice_pack_missing|Sin descargar
+practice_pack_installed|Descargado
+practice_pack_failed|No se pudo leer o guardar el paquete. Intenta descargarlo de nuevo.
+practice_pack_downloading|Descargando…
+practice_pack_saving|Guardando…
+practice_pack_removing|Eliminando…
+practice_pack_download|Descargar
+practice_pack_remove|Eliminar descarga
+practice_voice_missing|Descarga y selecciona un idioma grabado para escuchar esta guía.
+practice_voice_failed|No se pudo reproducir la guía grabada.
+practice_voice_preview|Lecciones introductorias gratuitas · voces incluidas
+practice_music|Música y sonido
+practice_music_attribution|Música de Elijah_K · Free Music Archive · CC BY 4.0 · Grabaciones originales
+practice_music_none|Sin música
+practice_music_volume|Volumen de la música
+practice_sound_volume|Volumen de las señales
+practice_music_missing|Descarga la música seleccionada para escucharla durante esta práctica.
+practice_music_failed|No se pudo cargar o reproducir la música seleccionada.

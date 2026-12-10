@@ -113,6 +113,35 @@
   font-size: var(--mui-font-16);
 }
 
+.practice-banner {
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.practice-banner-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2;
+  overflow: hidden;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.practice-banner-scene .practice-banner {
+  display: block;
+  margin: 0;
+}
+
+.practice-banner-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
 .practice-kind {
   margin: 0;
   font-size: var(--mui-font-12);

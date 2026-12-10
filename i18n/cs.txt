@@ -734,3 +734,42 @@ astral_text_roll_out_12|Mohou se objevit těžkost, lehkost, tlak, brnění, zá
 astral_text_roll_out_13|Pokud cítíš, že jsi částečně venku nebo vězíš blízko fyzického těla, netahej se v panice zpět. Zval se dál na jasnější stranu. Nech celé pocitové tělo dokončit pohyb pryč. Pokud se zdá, že končetina je volná, vezmi s ní celé tělo. Fyzické svaly drž úplně v klidu.
 astral_text_roll_out_14|Pokud se oddělení jeví úplné, zůstaň v klidu a nech zážitek krátký. Poznamenej si svou polohu a pak se rozhodni vrátit se přímo do těla. Nezdržuj se zkoumáním. Nech návrat proběhnout. Při návratu řekni v duchu: Pamatuji si jasně. Pak nech vzpomínku usednout bez nutění.
 astral_text_roll_out_15|Nech valení skončit. Cítíš obyčejný dech a oporu pod sebou. Zatřep prsty na rukou a nohou, pak pohni zápěstími a kotníky. Pomalu se protáhni a otevři oči. Okamžitě napiš: jasnější stranu, sílu valení, příznaky, částečné oddělení, návrat a jakoukoli zapamatovanou představu či pohyb. Nejdřív klíčová slova; interpretace později.
+tai_chi_free_item|Zdarma
+tai_chi_unlock_title|Odemknout kurz
+tai_chi_unlock_message|Jednorázovým nákupem odemknete lekce 4–8 a celou sestavu. První tři lekce zůstávají zdarma.
+practice_unlock_button|Odemknout · %s Dew
+practice_unlock_busy|Odemykání…
+practice_unlock_account|K odemčení potřebujete Dew ve svém účtu Waozi. Dew přidáte v Profilu.
+practice_unlock_funds|Nedostatek Dew. Dew přidáte v Profilu.
+practice_unlock_error|Odemčení se nezdařilo. Zkuste to znovu.
+practice_local_history|Historie v tomto zařízení
+practice_write_conflict|Relace byla změněna jinde. Zkontrolujte ji a upravte znovu.
+practice_write_pending|Ukládání relace.
+practice_sync_retry|Synchronizace selhala. Zkoušíme to znovu.
+practice_downloads|Stahování a hlas
+practice_pack_content|Obsah cvičení
+practice_voice_male|Mužský hlas
+practice_voice_default|Výchozí hlas
+practice_narration|Hlasový průvodce
+practice_voice_on|Zapnuto
+practice_voice_off|Vypnuto
+practice_voice_select|Použít tento hlas
+practice_pack_pending|Kontrola stažených souborů…
+practice_pack_missing|Nestaženo
+practice_pack_installed|Staženo
+practice_pack_failed|Balíček nelze přečíst nebo uložit. Zkuste jej stáhnout znovu.
+practice_pack_downloading|Stahování…
+practice_pack_saving|Ukládání…
+practice_pack_removing|Odstraňování…
+practice_pack_download|Stáhnout
+practice_pack_remove|Odstranit stažený obsah
+practice_voice_missing|Stáhněte a vyberte nahraný jazyk pro poslech průvodce.
+practice_voice_failed|Nahraného průvodce nelze přehrát.
+practice_voice_preview|Bezplatné úvodní lekce · hlasy v aplikaci
+practice_music|Hudba a zvuk
+practice_music_attribution|Hudba od Elijah_K · Free Music Archive · CC BY 4.0 · Původní nahrávky
+practice_music_none|Bez hudby
+practice_music_volume|Hlasitost hudby
+practice_sound_volume|Hlasitost signálů
+practice_music_missing|Stáhni vybranou hudbu a poslouchej ji během tohoto cvičení.
+practice_music_failed|Vybranou hudbu se nepodařilo načíst nebo přehrát.

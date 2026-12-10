@@ -60,4 +60,9 @@ void taichi_flat_paint(TaiChiFlatFrame *frame, const TaiChiSolved *solved,
                        const TaiChiRig *rig, const char *id, int id_length,
                        TaiChiCamera camera);
 
+/* Append the figure to a frame that already contains its equipment. */
+void taichi_flat_append(TaiChiFlatFrame *frame, const TaiChiSolved *solved,
+                        const TaiChiRig *rig, const char *id, int id_length,
+                        TaiChiCamera camera);
+
 #endif

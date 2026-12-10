@@ -1,11 +1,56 @@
 import { readData, writeData } from "ziran";
+import type { PracticeHost } from "./host";
 
-// Practice keeps its per-installation settings in the host data store.
-// Values are validated on both the write and the read so a corrupted
-// store falls back to the default cleanly.
+// Standalone settings retain their installation namespace. Embedded settings
+// belong to the selected account or existing device-local Breeze user.
+let host: PracticeHost | undefined;
+
+export function connectPracticeSettings(value: PracticeHost): void {
+  host = value;
+}
+
+export function practiceSettingsScope(): string | undefined {
+  if (host === undefined) {
+    return "practice";
+  }
+  const scope = host.scope();
+  return scope === undefined
+    ? undefined
+    : "practice.scope:" +
+        JSON.stringify([scope.owner, scope.node, scope.localUser ?? ""]);
+}
+
+function scopedValue(key: string): string | undefined {
+  const scope = practiceSettingsScope();
+  if (scope === undefined) {
+    return undefined;
+  }
+  const saved = readData("practice", JSON.stringify([scope, key]), "");
+  if (saved.startsWith("v:")) {
+    return saved.slice(2);
+  }
+  return host?.preferences?.legacySetting(key);
+}
+
+function write(key: string, value: number | string): void {
+  const scope = practiceSettingsScope();
+  if (scope !== undefined) {
+    if (host === undefined) {
+      writeData("practice", key, value);
+    } else {
+      writeData("practice", JSON.stringify([scope, key]), "v:" + String(value));
+    }
+  }
+}
 
 function number(key: string, fallback: number, min: number, max: number): number {
-  const value = readData("practice", key, fallback);
+  const saved = host === undefined ? undefined : scopedValue(key);
+  const value =
+    host === undefined
+      ? readData("practice", key, fallback)
+      : saved === undefined || saved === ""
+        ? fallback
+        : Number(saved);
   return value >= min && value <= max ? value : fallback;
 }
 
@@ -25,23 +70,33 @@ export function setNumberSetting(
   max: number
 ): void {
   if (value >= min && value <= max) {
-    writeData("practice", key, Math.floor(value));
+    write(key, Math.floor(value));
   }
 }
 
 export function flagSetting(key: string, fallback: boolean): boolean {
-  const value = readData("practice", key, fallback ? 1 : 0);
+  const saved = host === undefined ? undefined : scopedValue(key);
+  const value =
+    host === undefined
+      ? readData("practice", key, fallback ? 1 : 0)
+      : saved === undefined || saved === ""
+        ? fallback
+          ? 1
+          : 0
+        : Number(saved);
   return value === 1 || value === 0 ? value === 1 : fallback;
 }
 
 export function setFlagSetting(key: string, value: boolean): void {
-  writeData("practice", key, value ? 1 : 0);
+  write(key, value ? 1 : 0);
 }
 
 export function textSetting(key: string, fallback: string): string {
-  return readData("practice", key, fallback);
+  return host === undefined
+    ? readData("practice", key, fallback)
+    : (scopedValue(key) ?? fallback);
 }
 
 export function setTextSetting(key: string, value: string): void {
-  writeData("practice", key, value);
+  write(key, value);
 }

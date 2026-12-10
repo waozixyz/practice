@@ -734,3 +734,42 @@ astral_text_roll_out_12|Schwere, Leichtigkeit, Druck, Kribbeln, Schwindel oder B
 astral_text_roll_out_13|Wenn du dich teilweise draußen fühlst oder nahe am physischen Körper feststeckst, ziehe dich nicht in Panik zurück. Rolle weiter zur klareren Seite. Lass den ganzen gefühlten Körper die Bewegung fort vom Körper vollenden. Wenn sich ein Glied frei anfühlt, bringe den gesamten Körper mit. Halte die physischen Muskeln völlig still.
 astral_text_roll_out_14|Wenn die Trennung vollständig erscheint, bleibe ruhig und halte die Erfahrung kurz. Nimm deine Position wahr und entscheide dich dann, direkt zum Körper zurückzukehren. Verweile nicht, um zu erkunden. Lass das Wiedereintreten geschehen. Sage beim Zurückkehren innerlich: Ich erinnere mich klar. Lass dann die Erinnerung sich festigen, ohne sie zu erzwingen.
 astral_text_roll_out_15|Lass das Rollen enden. Fühle den gewöhnlichen Atem und den Halt unter dir. Wackele mit Fingern und Zehen, dann bewege Handgelenke und Fußgelenke. Strecke dich langsam und öffne die Augen. Schreibe sofort auf: klarere Seite, Stärke des Rollens, Anzeichen, teilweise Trennung, Rückkehr sowie jedes erinnerte Bild und jede erinnerte Bewegung. Zuerst die Stichworte; die Deutung später.
+tai_chi_free_item|Kostenlos
+tai_chi_unlock_title|Kurs freischalten
+tai_chi_unlock_message|Schalte die Lektionen 4–8 und die vollständige Form mit einem einmaligen Kauf frei. Die ersten drei Lektionen bleiben kostenlos.
+practice_unlock_button|Freischalten · %s Dew
+practice_unlock_busy|Wird freigeschaltet…
+practice_unlock_account|Zum Freischalten brauchst du Dew in deinem Waozi-Konto. Füge Dew im Profil hinzu.
+practice_unlock_funds|Nicht genug Dew. Füge Dew im Profil hinzu.
+practice_unlock_error|Freischalten fehlgeschlagen. Versuche es erneut.
+practice_local_history|Verlauf auf diesem Gerät
+practice_write_conflict|Die Sitzung wurde andernorts geändert. Prüfe sie und bearbeite sie erneut.
+practice_write_pending|Die Sitzung wird gespeichert.
+practice_sync_retry|Synchronisierung fehlgeschlagen. Neuer Versuch.
+practice_downloads|Downloads und Stimme
+practice_pack_content|Übungsinhalt
+practice_voice_male|Männliche Stimme
+practice_voice_default|Standardstimme
+practice_narration|Sprachanleitung
+practice_voice_on|An
+practice_voice_off|Aus
+practice_voice_select|Diese Stimme verwenden
+practice_pack_pending|Downloads werden geprüft…
+practice_pack_missing|Nicht heruntergeladen
+practice_pack_installed|Heruntergeladen
+practice_pack_failed|Das Paket konnte nicht gelesen oder gespeichert werden. Lade es erneut herunter.
+practice_pack_downloading|Wird heruntergeladen…
+practice_pack_saving|Wird gespeichert…
+practice_pack_removing|Wird entfernt…
+practice_pack_download|Herunterladen
+practice_pack_remove|Download entfernen
+practice_voice_missing|Lade eine aufgenommene Sprache herunter und wähle sie aus, um die Anleitung zu hören.
+practice_voice_failed|Die aufgenommene Anleitung konnte nicht abgespielt werden.
+practice_voice_preview|Kostenlose Einführungslektionen · enthaltene Stimmen
+practice_music|Musik und Klang
+practice_music_attribution|Musik von Elijah_K · Free Music Archive · CC BY 4.0 · Originalaufnahmen
+practice_music_none|Keine Musik
+practice_music_volume|Musiklautstärke
+practice_sound_volume|Signallautstärke
+practice_music_missing|Lade die ausgewählte Musik herunter, um sie bei dieser Übung zu hören.
+practice_music_failed|Die ausgewählte Musik konnte nicht geladen oder abgespielt werden.

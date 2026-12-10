@@ -1,0 +1,42 @@
+import type { AccountScope } from "ziran/storage/accounts";
+import type { Status } from "ziran/rpc/reply";
+import type { LinkEdit, LinkRead } from "waozi/habits/links";
+import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
+import type { Details } from "./sessions";
+
+/** A presentation host never opens or syncs a second Practice replica. */
+export interface PracticeHost {
+  preferences?: { legacySetting: (key: string) => string | undefined };
+  frame: (time: number) => boolean;
+  scope: () => PracticeDataScope | undefined;
+  read: () => LinkRead;
+  writeStatus: () => Status;
+  syncStatus: () => Status;
+  edit: (change: LinkEdit) => Status;
+  create: (
+    id: string,
+    activity: number,
+    startedAt: number,
+    rounds: number[],
+    details: Details
+  ) => Status;
+  mood: (id: string, value: number) => Status;
+  discard: (id: string) => Status;
+  unlockContext: () => { key: string; current: () => boolean } | undefined;
+  unlock: (action: UnlockAction) => UnlockOperation | undefined;
+}
+
+/** localUser identifies an existing device-local Breeze user, never an Entity account. */
+export interface PracticeDataScope extends AccountScope {
+  localUser?: string;
+}
+
+export const practiceContract = { name: "xyz.waozi.practice.sessions", version: 1 };
+export const practiceEndpoints = {
+  read: "practice.v1.read",
+  write: "practice.v1.write",
+  result: "practice.v1.write-result",
+  unlock: "practice.v1.unlock",
+  unlockResult: "practice.v1.unlock-result",
+  cancelUnlock: "practice.v1.unlock-cancel"
+};

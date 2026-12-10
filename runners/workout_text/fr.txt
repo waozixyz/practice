@@ -1,0 +1,88 @@
+exercise_workout_short|Entraînement de 4 minutes
+workout_character_man|Homme
+workout_character_woman|Femme
+workout_custom_add_block|Ajouter un bloc
+workout_custom_block_rest|%s · repos %s s
+workout_custom_blocks|Retour à la séance
+workout_custom_choose|Touchez des blocs pour les choisir, puis Grouper.
+workout_custom_discard|Ignorer les modifications
+workout_custom_down|Déplacer vers le bas
+workout_custom_duplicate|Dupliquer
+workout_custom_empty|Ajoutez des blocs pour créer votre routine.
+workout_custom_entry|Séance personnalisée
+workout_custom_exercises|Exercices
+workout_custom_full|La bibliothèque de séances est pleine.
+workout_custom_group|Grouper
+workout_custom_group_detail|%s tours · %s actif · %s exercices
+workout_custom_group_end|%s tours · %s s de repos entre les tours
+workout_custom_group_name|Groupe
+workout_custom_invalid|Ajoutez un nom et au moins un exercice.
+workout_custom_left|Côté gauche
+workout_custom_length|Durée
+workout_custom_library|Séances enregistrées
+workout_custom_manage|Gérer les séances
+workout_custom_name|Nom de la séance
+workout_custom_new|Nouvelle séance
+workout_custom_play|Démarrer la séance
+workout_custom_remove_block|Retirer
+workout_custom_rest|Repos après
+workout_custom_right|Côté droit
+workout_custom_round_rest|Repos entre les tours
+workout_custom_rounds|Tours
+workout_custom_rounds_value|%s tours
+workout_custom_routine_detail|%s · %s exercices
+workout_custom_save_failed|Impossible d’enregistrer cette séance.
+workout_custom_saved|Séance enregistrée.
+workout_custom_seconds_value|%s s
+workout_custom_select|Sélectionner
+workout_custom_shallow|Amplitude réduite
+workout_custom_standard|Forme habituelle
+workout_custom_summary|%s au total · %s actif · %s exercices
+workout_custom_too_long|Une routine joue au plus 30 exercices, répétitions comprises.
+workout_custom_transition|Transition vers l’exercice suivant
+workout_custom_unavailable|Séance indisponible
+workout_custom_ungroup|Dissocier
+workout_custom_up|Déplacer vers le haut
+workout_exercise_number|Exercice %s sur %s
+workout_get_into_position|Mets-toi en position
+workout_go|Vas-y !
+workout_loading_scene|Chargement de l’entraînement…
+workout_name_back_taps|Pas pointés en arrière
+workout_name_crunches|Crunchs
+workout_name_easy_march|Marche douce
+workout_name_heel_raises|Montées sur les pointes
+workout_name_high_knees|Montées de genoux
+workout_name_jumping_jacks|Sauts en étoile
+workout_name_lunges|Fentes
+workout_name_mini_squats|Petites flexions
+workout_name_plank|Planche
+workout_name_push_up_rotation|Pompe avec rotation
+workout_name_push_ups|Pompes
+workout_name_side_plank|Planche latérale
+workout_name_side_reaches|Bras tendus sur les côtés
+workout_name_squats|Squats
+workout_name_step_jacks|Pas latéraux avec les bras
+workout_name_step_ups|Montées sur chaise
+workout_name_triceps_dips|Dips des triceps
+workout_name_wall_sit|Chaise contre le mur
+workout_rest_before_next|Reposez-vous avant le prochain exercice
+workout_starting_in|Départ dans
+workout_switch_sides|Change de côté
+workout_tip_back_taps|Touchez le sol derrière vous avec un pied, ramenez-le et changez de pied. Gardez le poids sur le pied avant.
+workout_tip_crunches|Pieds au sol, tends les mains vers les genoux en enroulant les épaules, puis redescends lentement.
+workout_tip_easy_march|Soulevez légèrement un pied, reposez-le et changez de pied. Laissez les bras se balancer.
+workout_tip_heel_raises|Montez lentement sur la pointe des deux pieds, puis reposez les talons.
+workout_tip_high_knees|Cours sur place en montant chaque genou à hauteur de hanche.
+workout_tip_jumping_jacks|Écarte les pieds en sautant pendant que les bras montent au-dessus de la tête, puis reviens pieds joints.
+workout_tip_lunges|Fais un pas en avant et descends jusqu'à ce que les deux genoux forment un angle droit. Alterne les jambes.
+workout_tip_mini_squats|Reculez un peu les hanches en gardant les talons au sol. Redressez-vous lentement.
+workout_tip_plank|Coudes sous les épaules, corps droit de la tête aux talons. Continue de respirer.
+workout_tip_push_up_rotation|Fais une pompe, puis pivote et tends un bras vers le plafond. Alterne les côtés.
+workout_tip_push_ups|Garde le corps bien aligné, descends la poitrine puis pousse. Sur les genoux, c'est très bien aussi.
+workout_tip_side_plank|Main sous l'épaule, hanches levées bien alignées. Change de côté à mi-parcours.
+workout_tip_side_reaches|Tendez un bras sur le côté à hauteur d’épaule. Revenez au centre et changez de côté.
+workout_tip_squats|Pieds écartés à largeur de hanches, bras tendus devant toi. Recule les hanches vers le bas, poitrine haute, puis remonte.
+workout_tip_step_jacks|Faites un pas de côté en levant un peu les bras. Revenez au centre et alternez sans sauter.
+workout_tip_step_ups|Monte sur une chaise solide ou une marche, redresse-toi, puis redescends.
+workout_tip_triceps_dips|Mains sur le bord d'une chaise solide. Plie les coudes pour descendre, puis pousse pour remonter.
+workout_tip_wall_sit|Dos plaqué contre le mur, genoux à angle droit. Tiens la position.

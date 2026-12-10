@@ -734,3 +734,42 @@ astral_text_roll_out_12|무거움, 가벼움, 압박감, 저림, 어지러움, �
 astral_text_roll_out_13|부분적으로 빠져나왔거나 육체 가까이에 걸려 있다고 느껴지면, 당황하여 안으로 끌어들이지 마세요. 더 선명한 쪽으로 더 멀리 구르세요. 느껴지는 몸 전체가 멀어지는 움직임을 완성하게 하세요. 팔다리 하나가 자유로워 보이면 몸 전체를 함께 데려가세요. 육체의 근육은 완전히 가만히 두세요.
 astral_text_roll_out_14|분리가 완전해 보이면 침착함을 유지하고 경험을 짧게 하세요. 위치를 알아차린 뒤, 몸으로 곧바로 돌아가기를 선택하세요. 탐색하며 머무르지 마세요. 재진입이 일어나게 하세요. 돌아오면서 마음속으로 이렇게 말하세요: 나는 분명히 기억한다. 그런 다음 힘주지 않은 채 기억이 가라앉게 하세요.
 astral_text_roll_out_15|굴림이 끝나게 하세요. 평범한 호흡과 몸을 받쳐 주는 지지를 느끼세요. 손가락과 발가락을 움직였다가, 이어 손목과 발목을 움직이세요. 천천히 몸을 펴고 눈을 뜨세요. 즉시 적어 두세요: 더 선명한 쪽, 굴림의 강도, 신호, 부분 분리 여부, 복귀, 그리고 기억나는 이미지나 움직임. 먼저 키워드, 해석은 나중에.
+tai_chi_free_item|무료
+tai_chi_unlock_title|과정 잠금 해제
+tai_chi_unlock_message|한 번 구매하면 강습 4~8과 전체 투로가 잠금 해제돼요. 처음 세 강습은 계속 무료예요.
+practice_unlock_button|잠금 해제 · %s Dew
+practice_unlock_busy|잠금 해제 중…
+practice_unlock_account|잠금 해제하려면 Waozi 계정에 Dew가 필요합니다. 프로필에서 Dew를 추가하세요.
+practice_unlock_funds|Dew가 부족합니다. 프로필에서 Dew를 추가하세요.
+practice_unlock_error|잠금 해제하지 못했습니다. 다시 시도하세요.
+practice_local_history|이 기기의 기록
+practice_write_conflict|다른 곳에서 세션이 변경되었습니다. 확인한 후 다시 수정하세요.
+practice_write_pending|세션을 저장하고 있습니다.
+practice_sync_retry|동기화에 실패했습니다. 다시 시도하고 있습니다.
+practice_downloads|다운로드 및 음성
+practice_pack_content|연습 콘텐츠
+practice_voice_male|남성 음성
+practice_voice_default|기본 음성
+practice_narration|음성 안내
+practice_voice_on|켜짐
+practice_voice_off|꺼짐
+practice_voice_select|이 음성 사용
+practice_pack_pending|다운로드 확인 중…
+practice_pack_missing|다운로드되지 않음
+practice_pack_installed|다운로드됨
+practice_pack_failed|팩을 읽거나 저장할 수 없습니다. 다시 다운로드해 주세요.
+practice_pack_downloading|다운로드 중…
+practice_pack_saving|저장 중…
+practice_pack_removing|삭제 중…
+practice_pack_download|다운로드
+practice_pack_remove|다운로드 삭제
+practice_voice_missing|녹음된 언어를 다운로드하고 선택하면 안내를 들을 수 있습니다.
+practice_voice_failed|녹음된 안내를 재생할 수 없습니다.
+practice_voice_preview|무료 입문 레슨 · 포함된 음성
+practice_music|음악 및 소리
+practice_music_attribution|음악: Elijah_K · Free Music Archive · CC BY 4.0 · 원본 녹음
+practice_music_none|음악 없음
+practice_music_volume|음악 음량
+practice_sound_volume|신호음 음량
+practice_music_missing|선택한 음악을 다운로드하면 연습 중에 들을 수 있어요.
+practice_music_failed|선택한 음악을 불러오거나 재생할 수 없어요.

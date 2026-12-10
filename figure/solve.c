@@ -1,7 +1,7 @@
 /* Turns a sampled Tai Chi pose into joint positions and segment rotations,
    as the course studio's solver does. */
 
-#include "taichi.h"
+#include "solve.h"
 
 #define KNEE_GIVE 0.03
 /* How far a loaded front knee may pass the toes, in metres. */
@@ -14,24 +14,8 @@
 /* A foot's placement in the pose: floor point under the ankle, yaw, pitch
    (positive raises the toes about the heel, negative the heel about the
    ball) and lift, for the reference figure. */
-typedef struct {
-  double x, z, yaw, pitch, lift;
-} FootPose;
-
 /* A foot set on the floor (or lifted): its ankle, frame and contact
    points. */
-typedef struct {
-  TaiChiVec3 ankle;
-  TaiChiQuat quat;
-  TaiChiVec3 heel;
-  TaiChiVec3 ball;
-  TaiChiVec3 toe_tip;
-  TaiChiQuat toes_quat;
-  TaiChiVec3 forward;
-  double yaw;
-  double pitch;
-} PlacedFoot;
-
 TaiChiRig taichi_rig_for(const TaiChiCourse *course, int character) {
   const double *values = course->characters[character].rig;
   TaiChiRig rig;
@@ -72,11 +56,11 @@ static int hand_base(int side) {
   return side == 0 ? TAICHI_HAND_LEFT : TAICHI_HAND_RIGHT;
 }
 
-static double side_sign(int side) {
+double taichi_side_sign(int side) {
   return side == 0 ? 1.0 : -1.0;
 }
 
-static TaiChiVec3 forward_of(double yaw) {
+TaiChiVec3 taichi_forward_of(double yaw) {
   return taichi_v3(sin(yaw), 0.0, cos(yaw));
 }
 
@@ -90,7 +74,7 @@ static TaiChiQuat yaw_quat(double yaw) {
 
 /* Yaw, then forward lean about the local left axis, then side bend about
    the local forward axis (positive bends toward the left). */
-static TaiChiQuat body_quat(double yaw, double lean, double bend) {
+TaiChiQuat taichi_body_quat(double yaw, double lean, double bend) {
   TaiChiQuat q = yaw_quat(yaw);
   q = taichi_multiply(q, taichi_axis_angle(taichi_v3(1.0, 0.0, 0.0), lean));
   return taichi_multiply(q, taichi_axis_angle(taichi_v3(0.0, 0.0, 1.0), -bend));
@@ -98,7 +82,7 @@ static TaiChiQuat body_quat(double yaw, double lean, double bend) {
 
 /* A frame whose +Y is `y_axis` and whose +Z is as close to `z_hint` as
    possible, then `fallback_z`. */
-static TaiChiQuat frame_quat(TaiChiVec3 y_axis, TaiChiVec3 z_hint,
+TaiChiQuat taichi_frame_quat(TaiChiVec3 y_axis, TaiChiVec3 z_hint,
                              TaiChiVec3 fallback_z) {
   TaiChiVec3 y = taichi_normalize3(y_axis);
   TaiChiVec3 z = taichi_add_scaled3(z_hint, y, -taichi_dot3(z_hint, y));
@@ -114,13 +98,8 @@ static TaiChiQuat frame_quat(TaiChiVec3 y_axis, TaiChiVec3 z_hint,
   return taichi_from_basis(x, y, z);
 }
 
-typedef struct {
-  TaiChiVec3 middle;
-  TaiChiVec3 end;
-} TwoBone;
-
 /* Two-bone inverse kinematics: the middle joint and the clamped end. */
-static TwoBone solve_two_bone(TaiChiVec3 root, TaiChiVec3 target, double upper,
+TwoBone taichi_solve_two_bone(TaiChiVec3 root, TaiChiVec3 target, double upper,
                               double lower, TaiChiVec3 pole, double soft_end) {
   TaiChiVec3 to_target = taichi_sub3(target, root);
   double distance = taichi_length3(to_target);
@@ -166,9 +145,9 @@ static FootPose foot_pose_of(const TaiChiPose *pose, int side) {
   return foot;
 }
 
-static PlacedFoot place_foot(FootPose foot, const TaiChiRig *rig) {
+PlacedFoot taichi_place_foot(FootPose foot, const TaiChiRig *rig) {
   TaiChiVec3 up = taichi_v3(0.0, 1.0, 0.0);
-  TaiChiVec3 forward = forward_of(foot.yaw);
+  TaiChiVec3 forward = taichi_forward_of(foot.yaw);
   TaiChiVec3 left = left_of(foot.yaw);
   TaiChiVec3 ground = taichi_v3(foot.x * rig->scale, 0.0, foot.z * rig->scale);
   double lift = foot.lift * rig->scale;
@@ -251,23 +230,23 @@ static double groundedness(FootPose foot) {
   return 1.0 - taichi_smooth_ramp(foot.lift, 0.0, 0.12);
 }
 
-static TaiChiVec3 hip_offset(int side, TaiChiQuat pelvis_quat, const TaiChiRig *rig) {
+TaiChiVec3 taichi_hip_offset(int side, TaiChiQuat pelvis_quat, const TaiChiRig *rig) {
   return taichi_rotate(
-      taichi_v3(side_sign(side) * rig->hip_half_width, -rig->hip_drop, 0.0),
+      taichi_v3(taichi_side_sign(side) * rig->hip_half_width, -rig->hip_drop, 0.0),
       pelvis_quat);
 }
 
 static TaiChiVec3 hip_joint(int side, TaiChiVec3 pelvis_xz, double height,
                             TaiChiQuat pelvis_quat, const TaiChiRig *rig) {
   return taichi_add3(taichi_v3(pelvis_xz.x, height, pelvis_xz.z),
-                     hip_offset(side, pelvis_quat, rig));
+                     taichi_hip_offset(side, pelvis_quat, rig));
 }
 
 static double reach_with(FootPose foot, double extra, TaiChiVec3 hip,
                          const TaiChiRig *rig) {
   FootPose raised = foot;
   raised.pitch = foot.pitch - extra;
-  return taichi_distance3(place_foot(raised, rig).ankle, hip);
+  return taichi_distance3(taichi_place_foot(raised, rig).ankle, hip);
 }
 
 /* A lightly loaded foot that cannot reach the floor from the hip rolls up
@@ -316,7 +295,7 @@ static int raise_heel_to_reach(int side, FootPose foot, double share,
   }
   FootPose raised = foot;
   raised.pitch = foot.pitch - raise;
-  *placed = place_foot(raised, rig);
+  *placed = taichi_place_foot(raised, rig);
   return 1;
 }
 
@@ -333,7 +312,7 @@ static double reachable_pelvis_height(double target, TaiChiVec3 pelvis_xz,
     if (weight <= 0.0) {
       continue;
     }
-    TaiChiVec3 offset = hip_offset(side, pelvis_quat, rig);
+    TaiChiVec3 offset = taichi_hip_offset(side, pelvis_quat, rig);
     double dx = pelvis_xz.x + offset.x - feet[side].ankle.x;
     double dz = pelvis_xz.z + offset.z - feet[side].ankle.z;
     double horizontal = taichi_hypot(dx, dz);
@@ -350,7 +329,7 @@ static double reachable_pelvis_height(double target, TaiChiVec3 pelvis_xz,
 }
 
 static TaiChiVec3 leg_pole(const PlacedFoot *foot, int side) {
-  TaiChiVec3 foot_side = taichi_scale3(left_of(foot->yaw), side_sign(side));
+  TaiChiVec3 foot_side = taichi_scale3(left_of(foot->yaw), taichi_side_sign(side));
   return taichi_add3(taichi_add_scaled3(foot->forward, foot_side, 0.1),
                      taichi_v3(0.0, 0.05, 0.0));
 }
@@ -359,9 +338,9 @@ static double knee_past_toes(int side, const PlacedFoot *foot, TaiChiVec3 toward
                              TaiChiVec3 pelvis_xz, double height,
                              TaiChiQuat pelvis_quat, const TaiChiRig *rig) {
   TaiChiVec3 hip = hip_joint(side, pelvis_xz, height, pelvis_quat, rig);
-  TaiChiVec3 knee =
-      solve_two_bone(hip, foot->ankle, rig->thigh, rig->shin, leg_pole(foot, side), 1.0)
-          .middle;
+  TaiChiVec3 knee = taichi_solve_two_bone(hip, foot->ankle, rig->thigh, rig->shin,
+                                          leg_pole(foot, side), 1.0)
+                        .middle;
   return taichi_dot3(taichi_flat3(taichi_sub3(knee, foot->ankle)), toward) -
          rig->toe_tip;
 }
@@ -375,7 +354,7 @@ static double knee_safe_pelvis_height(double height, TaiChiVec3 pelvis_xz,
                                       const FootPose *foot_poses, double load,
                                       double facing_yaw, const TaiChiRig *rig) {
   double raise = 0.0;
-  TaiChiVec3 facing = forward_of(facing_yaw);
+  TaiChiVec3 facing = taichi_forward_of(facing_yaw);
   for (int side = 0; side < 2; side++) {
     const PlacedFoot *foot = &feet[side];
     double share = side == 0 ? load : 1.0 - load;
@@ -469,7 +448,7 @@ static Gaze gaze_angles(TaiChiLook look, double chest_yaw, TaiChiVec3 head_base,
 
 static TaiChiVec3 chest_local(int side, double x, double y, double z,
                               TaiChiQuat chest_quat) {
-  return taichi_rotate(taichi_v3(x * side_sign(side), y, z), chest_quat);
+  return taichi_rotate(taichi_v3(x * taichi_side_sign(side), y, z), chest_quat);
 }
 
 static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
@@ -480,7 +459,7 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
   PlacedFoot feet[2];
   for (int side = 0; side < 2; side++) {
     foot_poses[side] = foot_pose_of(pose, side);
-    feet[side] = place_foot(foot_poses[side], rig);
+    feet[side] = taichi_place_foot(foot_poses[side], rig);
   }
 
   /* Pelvis: over the weighted support point of the feet. */
@@ -492,7 +471,7 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
   TaiChiVec3 pelvis_xz =
       taichi_add3(taichi_scale3(support(&feet[0], flat_ramp, scale), load),
                   taichi_scale3(support(&feet[1], flat_ramp, scale), 1.0 - load));
-  pelvis_xz = taichi_add_scaled3(pelvis_xz, forward_of(facing),
+  pelvis_xz = taichi_add_scaled3(pelvis_xz, taichi_forward_of(facing),
                                  pose->channels[TAICHI_SHIFT_FORWARD] * scale);
   pelvis_xz = taichi_add_scaled3(pelvis_xz, left_of(facing),
                                  pose->channels[TAICHI_SHIFT_SIDE] * scale);
@@ -502,7 +481,7 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
   double chest_yaw = facing + pose->channels[TAICHI_CHEST];
   double lean = pose->channels[TAICHI_LEAN];
   double bend = pose->channels[TAICHI_BEND];
-  TaiChiQuat pelvis_quat = body_quat(hip_yaw, lean * 0.4, bend * 0.3);
+  TaiChiQuat pelvis_quat = taichi_body_quat(hip_yaw, lean * 0.4, bend * 0.3);
   double target_height = rig->pelvis_height - pose->channels[TAICHI_SINK] * scale;
   int raised[2] = {0, 0};
   for (int side = 0; side < 2; side++) {
@@ -522,7 +501,7 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
     for (int side = 0; side < 2; side++) {
       double share = side == 0 ? load : 1.0 - load;
       double ramp = raised[side] ? 14.0 * TAICHI_DEGREE : flat_ramp;
-      PlacedFoot unraised = place_foot(foot_poses[side], rig);
+      PlacedFoot unraised = taichi_place_foot(foot_poses[side], rig);
       moved = taichi_add_scaled3(moved, support(&feet[side], ramp, scale), share);
       before = taichi_add_scaled3(before, support(&unraised, flat_ramp, scale), share);
     }
@@ -549,7 +528,7 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
   for (int index = 0; index < 3; index++) {
     double yaw = hip_yaw + (chest_yaw - hip_yaw) * twist_share[index];
     TaiChiQuat quat =
-        body_quat(yaw, lean * lean_share[index], bend * bend_share[index]);
+        taichi_body_quat(yaw, lean * lean_share[index], bend * bend_share[index]);
     if (index == 1) {
       solved.spine1 = origin;
     }
@@ -586,15 +565,16 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
     TaiChiVec3 palm_normal =
         taichi_normalize3(chest_local(side, channels[palm_at], channels[palm_at + 1],
                                       channels[palm_at + 2], chest_quat));
-    TaiChiQuat hand_quat = frame_quat(taichi_scale3(fingers, -1.0), palm_normal,
-                                      chest_local(side, 0.0, 0.0, 1.0, chest_quat));
+    TaiChiQuat hand_quat =
+        taichi_frame_quat(taichi_scale3(fingers, -1.0), palm_normal,
+                          chest_local(side, 0.0, 0.0, 1.0, chest_quat));
     TaiChiVec3 hand_y = taichi_axis(hand_quat, 0.0, 1.0, 0.0);
     TaiChiVec3 hand_z = taichi_axis(hand_quat, 0.0, 0.0, 1.0);
     double hook_share = channels[shape + 2];
     double palm_offset = rig->palm_offset * (1.0 - 0.45 * hook_share);
     TaiChiVec3 wrist_target = taichi_add_scaled3(
         taichi_add_scaled3(palm, hand_y, palm_offset), hand_z, -0.008 * rig->height);
-    double sign = side_sign(side);
+    double sign = taichi_side_sign(side);
     TaiChiVec3 shoulder_rest = taichi_add3(
         shoulder_center, taichi_rotate(taichi_v3(sign * rig->shoulder_half_width, 0.0,
                                                  -0.004 * rig->height),
@@ -607,8 +587,8 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
         taichi_min(excess * 0.4, 0.03 * rig->height));
     TaiChiVec3 pole = chest_local(side, channels[elbow_at], channels[elbow_at + 1],
                                   channels[elbow_at + 2], chest_quat);
-    TwoBone arm = solve_two_bone(shoulder, wrist_target, rig->upper_arm, rig->fore_arm,
-                                 pole, 1.0);
+    TwoBone arm = taichi_solve_two_bone(shoulder, wrist_target, rig->upper_arm,
+                                        rig->fore_arm, pole, 1.0);
     solved.shoulders[side] = shoulder;
     solved.elbows[side] = arm.middle;
     solved.wrists[side] = arm.end;
@@ -633,7 +613,7 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
      the lean. */
   double head_pitch =
       look_from.pitch + (look_to.pitch - look_from.pitch) * blend + lean * 0.35;
-  TaiChiQuat head_quat = body_quat(head_yaw, head_pitch, bend * 0.5);
+  TaiChiQuat head_quat = taichi_body_quat(head_yaw, head_pitch, bend * 0.5);
   TaiChiQuat neck_quat = taichi_slerp(chest_quat, head_quat, 0.5);
   TaiChiVec3 head_pivot =
       taichi_add3(neck_base, taichi_rotate(taichi_v3(0.0, rig->neck, 0.0), neck_quat));
@@ -651,7 +631,7 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
            2.0 * rig->thigh * rig->shin * cos(126.0 * TAICHI_DEGREE));
   for (int side = 0; side < 2; side++) {
     const PlacedFoot *foot = &feet[side];
-    TaiChiVec3 hip = taichi_add3(pelvis, hip_offset(side, pelvis_quat, rig));
+    TaiChiVec3 hip = taichi_add3(pelvis, taichi_hip_offset(side, pelvis_quat, rig));
     /* Ease an airborne ankle away from its hip when the knee folds too
        far. Grounded contacts stay anchored while the pelvis handles their
        reach. */
@@ -666,8 +646,8 @@ static TaiChiSolved solve_body(const TaiChiPose *pose, const TaiChiRig *rig,
                                : taichi_v3(0.0, -1.0, 0.0);
     TaiChiVec3 target = taichi_add_scaled3(foot->ankle, direction, push);
     TwoBone leg =
-        solve_two_bone(hip, target, rig->thigh, rig->shin, leg_pole(foot, side),
-                       taichi_smooth_ramp(lift, 0.0, 0.03));
+        taichi_solve_two_bone(hip, target, rig->thigh, rig->shin, leg_pole(foot, side),
+                              taichi_smooth_ramp(lift, 0.0, 0.03));
     /* If the leg could not reach, the foot hangs from the real ankle. */
     TaiChiVec3 offset = taichi_sub3(leg.end, foot->ankle);
     solved.hips[side] = hip;

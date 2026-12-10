@@ -7,7 +7,20 @@ import { filled } from "ziran/text/format";
 import { numberSetting, setNumberSetting } from "../settings";
 import { finishSession, goHome } from "../state";
 import { t } from "../locale";
+import { say, pauseNarration, resumeNarration } from "../narration";
+import { sessionMusic } from "../music";
 import { stepper } from "./controls";
+import { practiceImages } from "../images";
+import { PackSettings } from "../downloads";
+import { salutationPicture } from "./salutation_assets";
+import {
+  stageWidth,
+  stageHeight,
+  stepX,
+  stepY,
+  stepW,
+  stepH
+} from "../content/salutation-data";
 import {
   breathIn,
   breathOut,
@@ -21,11 +34,14 @@ import {
   salutationBack,
   salutationBackLeg,
   salutationBreathAt,
+  salutationBreathSeconds,
   salutationCueKey,
   salutationDurationSeconds,
   salutationForward,
   salutationGuideAdvance,
   salutationGuideBreathAt,
+  salutationGuideBreathIndex,
+  salutationOtherSide,
   salutationGuideFor,
   salutationGuideNext,
   salutationInit,
@@ -49,6 +65,22 @@ import "../practice.css";
 // like the original exit prompt.
 
 const activity = 2;
+const pictures = practiceImages("sunsalutation");
+
+function pictureStyle(pose: number, width: number): string {
+  const scale = width / stageWidth;
+  return (
+    "position:absolute;left:" +
+    String(stepX[pose] * scale) +
+    "px;top:" +
+    String(stepY[pose] * scale) +
+    "px;width:" +
+    String(stepW[pose] * scale) +
+    "px;height:" +
+    String(stepH[pose] * scale) +
+    "px;"
+  );
+}
 
 let state: SalutationState;
 let guide: SalutationGuide;
@@ -56,6 +88,64 @@ let startedAt = 0;
 let lastTime = 0;
 let paused = false;
 let finished = false;
+let spoken = "";
+const voiceKeys = [
+  "mountain_start",
+  "salute",
+  "fold",
+  "lunge_right",
+  "plank",
+  "knees_chest_chin",
+  "cobra",
+  "downward_dog",
+  "step_forward_right",
+  "fold",
+  "rise",
+  "mountain_end"
+];
+
+function narrate(): void {
+  let key = "sun_salutation_voice_closing";
+  let position = String(guide.phase);
+  if (guide.phase === phaseIntro) {
+    const breath = salutationGuideBreathIndex(guide, state);
+    key = "sun_salutation_voice_intro_" + String(breath + 1);
+    position += ":" + String(breath);
+  } else if (guide.phase === phaseRounds) {
+    const breath = salutationBreathAt(state);
+    let suffix = voiceKeys[state.step];
+    if (state.step === 4 && breath.direction === breathIn) {
+      suffix = "plank_hold";
+    } else if (salutationOtherSide(state) && state.step === 3) {
+      suffix = "lunge_left";
+    } else if (salutationOtherSide(state) && state.step === 8) {
+      suffix = "step_forward_left";
+    }
+    key = "sun_salutation_voice_" + suffix;
+    position +=
+      ":" +
+      String(state.repetition) +
+      ":" +
+      String(state.step) +
+      ":" +
+      String(breath.direction);
+  }
+  if (position !== spoken) {
+    spoken = position;
+    if (guide.phase === phaseRounds && state.repetition > 0) {
+      say(
+        "sunsalutation",
+        key,
+        salutationBreathSeconds(state),
+        currentBreath().direction === breathIn
+          ? "sun_salutation_voice_breathe_in"
+          : "sun_salutation_voice_breathe_out"
+      );
+    } else {
+      say("sunsalutation", key);
+    }
+  }
+}
 
 const paint = signal(0);
 const exitOpen = signal(false);
@@ -88,6 +178,8 @@ export function salutationStart(): void {
   finished = false;
   exitOpen.value = false;
   configOpen.value = false;
+  spoken = "";
+  narrate();
   paint.value = paint.value + 1;
 }
 
@@ -145,8 +237,19 @@ function advanceSeconds(seconds: number): boolean {
 }
 
 export function salutationFrame(time: number): boolean {
+  sessionMusic("sunsalutation", !finished, paused || exitOpen.value);
+  if (!finished) {
+    const picture = salutationPicture(state, guide);
+    pictures.request(picture.path, picture.pose);
+  }
+  const imageChanged = pictures.frame();
+  if (paused || exitOpen.value) {
+    pauseNarration();
+  } else {
+    resumeNarration();
+  }
   if (finished || paused || exitOpen.value) {
-    return false;
+    return imageChanged;
   }
   if (lastTime === 0) {
     lastTime = time;
@@ -155,13 +258,16 @@ export function salutationFrame(time: number): boolean {
   const seconds = Math.min(300, (time - lastTime) / 1000);
   lastTime = time;
   if (seconds <= 0) {
-    return false;
+    return imageChanged;
   }
   if (advanceSeconds(seconds)) {
+    if (!finished) {
+      narrate();
+    }
     paint.value = paint.value + 1;
     return true;
   }
-  return false;
+  return imageChanged;
 }
 
 // The breath being taken now: the rounds breathe through the steps and
@@ -259,6 +365,11 @@ function stepForward(): void {
 
 function pauseToggle(): void {
   paused = !paused;
+  if (paused) {
+    pauseNarration();
+  } else {
+    resumeNarration();
+  }
   lastTime = 0;
   paint.value = paint.value + 1;
 }
@@ -312,6 +423,7 @@ export function SalutationRunner(props: { locale: () => number }) {
   const end = state.endSeconds;
   const character = state.character;
   const backEnabled = canBack();
+  const artWidth = Math.max(80, Math.min(560, viewport().width - 64));
   return (
     <div className="practice-runner">
       <div className="practice-heading">
@@ -336,6 +448,46 @@ export function SalutationRunner(props: { locale: () => number }) {
       </div>
       <p className="practice-round-label">{stepText(locale)}</p>
       <h2 className="practice-pose">{headingText(locale)}</h2>
+      <div
+        id="practice-salutation-stage"
+        className="practice-salutation-stage"
+        style={
+          "position:relative;align-self:center;width:" +
+          String(artWidth) +
+          "px;height:" +
+          String((artWidth * stageHeight) / stageWidth) +
+          "px;"
+        }
+      >
+        <img
+          id="practice-salutation-art"
+          when={pictures.source() !== undefined}
+          src={pictures.source()}
+          alt={headingText(locale)}
+          style={pictureStyle(pictures.tag(), artWidth)}
+        />
+        <img
+          id="practice-salutation-art-incoming"
+          when={pictures.incoming() !== undefined}
+          src={pictures.incoming()}
+          alt={headingText(locale)}
+          style={pictureStyle(pictures.incomingTag(), artWidth)}
+        />
+      </div>
+      <p
+        role="status"
+        when={pictures.source() === undefined && pictures.incoming() === undefined}
+      >
+        {t(
+          locale(),
+          pictures.status() === "failed"
+            ? "practice_pack_failed"
+            : pictures.status() === "missing"
+              ? "practice_pack_missing"
+              : "practice_pack_pending"
+        )}
+      </p>
+      <PackSettings practice="sunsalutation" locale={locale} />
       <div className="practice-circle">
         <CircularProgress
           id="practice-salutation-circle"

@@ -12,6 +12,7 @@ import {
   setNumberSetting
 } from "../settings";
 import { finishSession, goHome } from "../state";
+import { sessionMusic } from "../music";
 import { t } from "../locale";
 import { playBell, playBreathIn, playBreathOut, stopSessionSounds } from "./cues";
 import "../practice.css";
@@ -194,6 +195,7 @@ function patternsFinish(): void {
 }
 
 export function patternsFrame(time: number): boolean {
+  sessionMusic("patterns", state.active, state.paused || exitOpen.value);
   if (!state.active || state.paused || exitOpen.value) {
     return false;
   }

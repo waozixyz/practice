@@ -734,3 +734,42 @@ astral_text_roll_out_12|Une lourdeur, une légèreté, une pression, des picotem
 astral_text_roll_out_13|Si vous vous sentez partiellement sorti(e) ou bloqué(e) près du corps physique, ne vous repliez pas dans la panique. Roulez plus loin du côté le plus clair. Laissez tout le corps ressenti achever le mouvement d'éloignement. Si un membre semble libre, emmenez le corps entier avec lui. Gardez les muscles physiques parfaitement immobiles.
 astral_text_roll_out_14|Si la séparation semble complète, restez calme et rendez l'expérience brève. Notez votre position, puis choisissez de revenir directement au corps. Ne vous attardez pas pour explorer. Laissez le retour se faire. En revenant, dites intérieurement : Je me souviens clairement. Puis laissez la mémoire se déposer, sans forcer.
 astral_text_roll_out_15|Laissez le roulis s'achever. Ressentez la respiration ordinaire et le soutien sous vous. Remuez les doigts et les orteils, puis bougez les poignets et les chevilles. Étirez-vous lentement et ouvrez les yeux. Écrivez immédiatement : le côté le plus clair, la force du roulis, les signes, la séparation partielle, le retour, et toute image ou tout mouvement dont vous vous souvenez. D'abord les mots-clés ; l'interprétation ensuite.
+tai_chi_free_item|Gratuit
+tai_chi_unlock_title|Débloquer le cours
+tai_chi_unlock_message|Débloque les leçons 4 à 8 et la forme complète avec un achat unique. Les trois premières leçons restent gratuites.
+practice_unlock_button|Débloquer · %s Dew
+practice_unlock_busy|Déblocage…
+practice_unlock_account|Le déblocage nécessite du Dew sur votre compte Waozi. Ajoutez du Dew dans Profil.
+practice_unlock_funds|Dew insuffisant. Ajoutez du Dew dans Profil.
+practice_unlock_error|Échec du déblocage. Réessayez.
+practice_local_history|Historique sur cet appareil
+practice_write_conflict|La séance a été modifiée ailleurs. Vérifiez-la et modifiez-la à nouveau.
+practice_write_pending|Enregistrement de la séance.
+practice_sync_retry|Échec de la synchronisation. Nouvelle tentative.
+practice_downloads|Téléchargements et voix
+practice_pack_content|Contenu de la pratique
+practice_voice_male|Voix masculine
+practice_voice_default|Voix par défaut
+practice_narration|Narration
+practice_voice_on|Activée
+practice_voice_off|Désactivée
+practice_voice_select|Utiliser cette voix
+practice_pack_pending|Vérification des téléchargements…
+practice_pack_missing|Non téléchargé
+practice_pack_installed|Téléchargé
+practice_pack_failed|Impossible de lire ou d’enregistrer le pack. Essayez de le télécharger à nouveau.
+practice_pack_downloading|Téléchargement…
+practice_pack_saving|Enregistrement…
+practice_pack_removing|Suppression…
+practice_pack_download|Télécharger
+practice_pack_remove|Supprimer le téléchargement
+practice_voice_missing|Téléchargez et sélectionnez une langue enregistrée pour écouter ce guide.
+practice_voice_failed|Impossible de lire le guide enregistré.
+practice_voice_preview|Leçons d’introduction gratuites · voix incluses
+practice_music|Musique et son
+practice_music_attribution|Musique par Elijah_K · Free Music Archive · CC BY 4.0 · Enregistrements originaux
+practice_music_none|Sans musique
+practice_music_volume|Volume de la musique
+practice_sound_volume|Volume des signaux
+practice_music_missing|Télécharge la musique sélectionnée pour l’écouter pendant cette pratique.
+practice_music_failed|Impossible de charger ou de lire la musique sélectionnée.

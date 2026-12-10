@@ -1,11 +1,16 @@
 {
   "register": "zx_practice_register",
   "sources": [
+    "content/banner.c",
+    "content/banner_sky.c",
+    "content/banner_scenes.c",
+    "content/preview.c",
     "figure/course.c",
     "figure/timeline.c",
     "figure/solve.c",
     "figure/flat.c",
     "figure/stage.c",
+    "figure/workout.c",
     "figure/natives.c"
   ]
 }

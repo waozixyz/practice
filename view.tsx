@@ -14,12 +14,12 @@ import { systemTheme } from "ziran/mui/system";
 import { clockText, dateText, localMinute } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
 import { filled } from "ziran/text/format";
-import { AccountSection } from "waozi/entity/profile";
 import { integer } from "ziran/text/ascii";
 import type { LinkDay, LinkTarget, LinkView } from "waozi/habits/links";
 import { activeAccount, editSession, goHome, openPractice, snapshot } from "./state";
 import { screen, configured } from "./state";
 import { Home } from "./home";
+import { homeBannerFrame } from "./banner";
 import { Results } from "./results";
 import { t } from "./locale";
 import { WhmRunner, whmFrame, whmStart } from "./runners/whm";
@@ -36,18 +36,31 @@ import {
 } from "./runners/salutation";
 import { TaiChiRunner, taiChiFrame, taiChiStart } from "./runners/taichi";
 import { AstralRunner, astralFrame, astralStart } from "./runners/astral";
+import { WorkoutRunner, workoutFrame, workoutStart } from "./runners/workout";
+import { unlockFrame, taiChiOwned } from "./unlocks";
+import { packsFrame, connectPackHost } from "./packs";
+import { practiceUnlockContext, startPracticeUnlock } from "./state";
+import { narrationFrame, narrationNotice } from "./narration";
+import { MusicSettings } from "./music-settings";
+import { musicLibraryFrame } from "./music-library";
+import { musicNotice } from "./music";
 import "./practice.css";
 
 export const appearance = systemTheme();
+connectPackHost({
+  owned: () => taiChiOwned.value,
+  context: practiceUnlockContext,
+  grant: () => startPracticeUnlock("grant")
+});
 
 const activityNames = [
-  "Wim Hof breathing",
-  "Meditation",
-  "Sun salutation",
-  "Patterns",
-  "Tai chi",
-  "Astral projection",
-  "Workout"
+  "exercise_wim_hof",
+  "exercise_meditation",
+  "exercise_sun_salutation",
+  "exercise_patterns",
+  "exercise_tai_chi",
+  "exercise_astral_projection",
+  "exercise_workout"
 ];
 
 interface RoundDraft {
@@ -58,9 +71,9 @@ interface RoundDraft {
 
 const draft = signal<RoundDraft | undefined>(undefined);
 
-function activityName(activity: number): string {
+function activityName(locale: number, activity: number): string {
   return activity >= 0 && activity < activityNames.length
-    ? activityNames[activity]
+    ? t(locale, activityNames[activity])
     : String(activity);
 }
 
@@ -86,7 +99,7 @@ function viewOf(target: LinkTarget): LinkView {
   return target.view === undefined ? "rounds" : target.view;
 }
 
-function summary(day: LinkDay): string {
+function summary(locale: number, day: LinkDay): string {
   const target = targetFor(day);
   if (target === undefined) {
     return "";
@@ -99,7 +112,7 @@ function summary(day: LinkDay): string {
         : day.rounds.length > 0
           ? day.rounds[0]
           : 1;
-    return filled("%d repetitions", repetitions);
+    return filled(t(locale, "results_repetitions"), repetitions);
   }
   if (view === "duration") {
     let seconds = day.details.duration_seconds;
@@ -110,7 +123,7 @@ function summary(day: LinkDay): string {
     }
     return durationText(seconds);
   }
-  return filled("%d rounds", day.rounds.length);
+  return filled(t(locale, "results_rounds"), day.rounds.length);
 }
 
 function details(day: LinkDay): string {
@@ -232,6 +245,8 @@ function openRunner(key: string): void {
     taiChiStart();
   } else if (key === "astral_projection") {
     astralStart();
+  } else if (key === "workout") {
+    workoutStart();
   } else {
     return;
   }
@@ -262,6 +277,9 @@ function runnerFrame(time: number): boolean {
   if (configured.value === "astral_projection") {
     return astralFrame(time);
   }
+  if (configured.value === "workout") {
+    return workoutFrame(time);
+  }
   return false;
 }
 
@@ -284,12 +302,12 @@ function History(props: { locale: () => number }) {
         }
       >
         {snapshot.value.status === "failed"
-          ? "Practice sessions are unavailable for the selected account."
-          : "No synced practice sessions yet."}
+          ? t(locale(), "practice_links_unavailable")
+          : t(locale(), "practice_links_empty")}
       </p>
       {groups().map((group) => (
         <section className="practice-group" key={group.target.id}>
-          <h2>{activityName(group.target.activity)}</h2>
+          <h2>{activityName(locale(), group.target.activity)}</h2>
           {group.days.map((day) => (
             <section
               className="practice-session"
@@ -302,14 +320,14 @@ function History(props: { locale: () => number }) {
                     " " +
                     clockText(localMinute(day.started_at) - 1)}
                 </p>
-                <p className="practice-summary">{summary(day)}</p>
+                <p className="practice-summary">{summary(locale(), day)}</p>
                 <button
                   id={"practice-delete-session-" + day.id}
                   className="mui-text"
                   when={!editingAny()}
                   onClick={() => deleteSession(day)}
                 >
-                  Delete
+                  {t(locale(), "delete_button")}
                 </button>
               </div>
               <p className="practice-details" when={details(day) !== ""}>
@@ -322,9 +340,9 @@ function History(props: { locale: () => number }) {
                     id={"practice-round-" + day.id + "-" + String(index)}
                     key={String(index)}
                   >
-                    <p>{filled("Round %d", index + 1)}</p>
+                    <p>{filled(t(locale(), "session_round_label"), index + 1)}</p>
                     <p className="practice-summary" when={!editing(day, index)}>
-                      {filled("%d s", seconds)}
+                      {filled(t(locale(), "results_metric_seconds"), seconds)}
                     </p>
                     <div className="practice-actions" when={!editing(day, index)}>
                       <button
@@ -333,7 +351,7 @@ function History(props: { locale: () => number }) {
                         when={!editingAny()}
                         onClick={() => beginRound(day, index)}
                       >
-                        Edit
+                        {t(locale(), "practice_edit_button")}
                       </button>
                       <button
                         id={"practice-delete-round-" + day.id + "-" + String(index)}
@@ -341,7 +359,7 @@ function History(props: { locale: () => number }) {
                         when={!editingAny()}
                         onClick={() => deleteRound(day, index)}
                       >
-                        Delete
+                        {t(locale(), "delete_button")}
                       </button>
                     </div>
                     <div className="practice-editor" when={editing(day, index)}>
@@ -350,7 +368,10 @@ function History(props: { locale: () => number }) {
                         type="text"
                         inputMode="numeric"
                         maxLength={3}
-                        aria-label={filled("Round %d", index + 1)}
+                        aria-label={filled(
+                          t(locale(), "session_round_label"),
+                          index + 1
+                        )}
                         value={draft.value === undefined ? "" : draft.value.text}
                         onInput={setDraftText}
                         onKeyDown={(event) => {
@@ -375,7 +396,7 @@ function History(props: { locale: () => number }) {
                         }
                         onClick={() => saveRound(day)}
                       >
-                        Save
+                        {t(locale(), "save_button")}
                       </button>
                       <button
                         className="mui-text"
@@ -383,7 +404,7 @@ function History(props: { locale: () => number }) {
                           draft.value = undefined;
                         }}
                       >
-                        Cancel
+                        {t(locale(), "cancel_button")}
                       </button>
                     </div>
                   </div>
@@ -416,7 +437,15 @@ function Runner(props: { locale: () => number }) {
   if (configured.value === "astral_projection") {
     return <AstralRunner locale={props.locale} />;
   }
+  if (configured.value === "workout") {
+    return <WorkoutRunner locale={props.locale} dark={workoutDark} />;
+  }
   return null;
+}
+
+function workoutDark(): boolean {
+  const system = appearance.result.value;
+  return system.state === "ready" && system.theme.mode === "dark";
 }
 
 export function App(props: { frame: () => boolean; locale: () => number }) {
@@ -427,12 +456,38 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
       onFrame={(time) => {
         const themeChanged = appearance.frame(time);
         const dataChanged = props.frame();
+        const ownershipChanged = unlockFrame();
+        const downloadsChanged = packsFrame();
+        const musicChanged = musicLibraryFrame();
+        const narrationChanged = narrationFrame(props.locale());
         const sessionChanged = runnerFrame(time);
-        return themeChanged || dataChanged || sessionChanged;
+        const system = appearance.result.value;
+        const bannerChanged = homeBannerFrame(
+          time,
+          system.state === "ready" && system.theme.reducedMotion,
+          system.state === "ready" && system.theme.source === "android",
+          screen.value === "home"
+        );
+        return (
+          themeChanged ||
+          dataChanged ||
+          ownershipChanged ||
+          downloadsChanged ||
+          musicChanged ||
+          narrationChanged ||
+          sessionChanged ||
+          bannerChanged
+        );
       }}
     >
+      <p className="practice-alert" role="status" when={narrationNotice.value !== ""}>
+        {t(props.locale(), narrationNotice.value)}
+      </p>
+      <p className="practice-alert" role="status" when={musicNotice.value !== ""}>
+        {t(props.locale(), musicNotice.value)}
+      </p>
       {screen.value === "home" ? (
-        <Home locale={props.locale} onStart={openRunner} />
+        <Home locale={props.locale} onStart={openRunner} dark={workoutDark} />
       ) : screen.value === "history" ? (
         <History locale={props.locale} />
       ) : screen.value === "runner" ? (
@@ -440,6 +495,9 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
       ) : (
         <Results locale={props.locale} />
       )}
+      <div when={screen.value === "runner"}>
+        <MusicSettings practice={() => configured.value} locale={props.locale} />
+      </div>
     </main>
   );
 }
