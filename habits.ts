@@ -5,7 +5,7 @@ import type {
   LinkReceipt,
   LinkTarget,
   LinkView
-} from "../habits/links/service";
+} from "waozi-apps/habits/links";
 import { practiceSource } from "./account";
 
 function presentation(target: LinkTarget): LinkTarget {

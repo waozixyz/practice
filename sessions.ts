@@ -1,10 +1,10 @@
 import { parseJson } from "ziran";
-import { copyObject, isObject } from "../../../modules/json/json";
-import { orderedIndices } from "../../../modules/records/order";
-import { byteLength } from "../../../modules/text/utf8";
-import { calendarDate, dayOrdinal } from "../../../modules/time/calendar";
-import { parseRfc3339 } from "../../../modules/time/rfc3339";
-import { formatUtc } from "../../../modules/time/utc";
+import { copyObject, isObject } from "ziran/json/json";
+import { orderedIndices } from "ziran/records/order";
+import { byteLength } from "ziran/text/utf8";
+import { calendarDate, dayOrdinal } from "ziran/time/calendar";
+import { parseRfc3339 } from "ziran/time/rfc3339";
+import { formatUtc } from "ziran/time/utc";
 
 // These names and IDs are part of the original Breeze Practice data format.
 export const sessionCollection = "private.inbe.v1.sessions";

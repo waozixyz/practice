@@ -1,20 +1,15 @@
 import { parseJson } from "ziran";
-import { copyObject, isObject } from "../../../modules/json/json";
-import { orderedIndices } from "../../../modules/records/order";
-import { accountDocuments } from "../../../modules/storage/accounts";
-import type { AccountScope } from "../../../modules/storage/accounts";
-import type { DocumentStorage } from "../../../modules/storage/documents";
-import type { DocumentWrite } from "../../../modules/storage/documents";
-import { createInbox } from "../../../modules/sync/inbox";
-import type { Page, RemoteWrite } from "../../../modules/sync/inbox";
-import {
-  acknowledge,
-  emptyOutbox,
-  enqueue,
-  validOutbox
-} from "../../../modules/sync/outbox";
-import type { Outbox } from "../../../modules/sync/outbox";
-import { now } from "../../../modules/time/time";
+import { copyObject, isObject } from "ziran/json/json";
+import { orderedIndices } from "ziran/records/order";
+import { accountDocuments } from "ziran/storage/accounts";
+import type { AccountScope } from "ziran/storage/accounts";
+import type { DocumentStorage } from "ziran/storage/documents";
+import type { DocumentWrite } from "ziran/storage/documents";
+import { createInbox } from "ziran/sync/inbox";
+import type { Page, RemoteWrite } from "ziran/sync/inbox";
+import { acknowledge, emptyOutbox, enqueue, validOutbox } from "ziran/sync/outbox";
+import type { Outbox } from "ziran/sync/outbox";
+import { now } from "ziran/time/time";
 import {
   activities,
   readSession,
@@ -22,21 +17,21 @@ import {
   sessionCollection,
   validRounds
 } from "./sessions";
-import { validCursor, validId } from "../../../modules/mesh/inbe-cursor";
+import { validCursor, validId } from "ziran/mesh-module/inbe-cursor";
 import type {
   AccountSyncStore,
   Exchange,
   Request,
   Upload
-} from "../../../modules/mesh/inbe-store";
-import type { Status } from "../../../modules/rpc/reply";
+} from "ziran/mesh-module/inbe-sync";
+import type { Status } from "ziran/rpc/reply";
 import type {
   LinkDay,
   LinkEdit,
   LinkRead,
   LinkReceipt,
   LinkTarget
-} from "../habits/links/service";
+} from "waozi-apps/habits/links";
 
 export const practiceSource = 1;
 const document = "practice-sessions-v1.json";

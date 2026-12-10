@@ -7,3 +7,16 @@ ui = true
 
 [capabilities]
 xyz.waozi.habits.links = 1
+
+[dependencies]
+"waozi-apps/entity" = "latest"
+"waozi-apps/habits" = "latest"
+"ziran/json" = "latest"
+"ziran/mesh-module" = "latest"
+"ziran/mui" = "latest"
+"ziran/records" = "latest"
+"ziran/rpc" = "latest"
+"ziran/storage" = "latest"
+"ziran/sync" = "latest"
+"ziran/text" = "latest"
+"ziran/time" = "latest"

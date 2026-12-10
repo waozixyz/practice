@@ -1,25 +1,25 @@
-import { signal } from "ziran/ui";
-import type { AccountScope } from "../../../modules/storage/accounts";
-import { documents } from "../../../modules/storage/documents";
-import { now } from "../../../modules/time/time";
+import { signal } from "ziran";
+import type { AccountScope } from "ziran/storage/accounts";
+import { documents } from "ziran/storage/documents";
+import { now } from "ziran/time/time";
 import {
   accountOwner,
   accountSession,
   accountStatus,
-  refreshAccount
-} from "../entity/account/state";
-import { startStandaloneAccounts } from "../entity/account/standalone";
-import { accountSync } from "../../../modules/mesh/inbe-sync";
-import type { AccountSync } from "../../../modules/mesh/inbe-sync";
-import type { AccountSyncStore } from "../../../modules/mesh/inbe-store";
-import type { Status } from "../../../modules/rpc/reply";
-import { createLinkService } from "../habits/links/service";
+  refreshAccount,
+  startStandaloneAccounts
+} from "waozi-apps/entity/profile";
+import { accountSync } from "ziran/mesh-module/inbe-sync";
+import type { AccountSync } from "ziran/mesh-module/inbe-sync";
+import type { AccountSyncStore } from "ziran/mesh-module/inbe-sync";
+import type { Status } from "ziran/rpc/reply";
+import { createLinkService } from "waozi-apps/habits/links";
 import type {
   LinkEdit,
   LinkRead,
   LinkReceipt,
   LinkServiceSession
-} from "../habits/links/service";
+} from "waozi-apps/habits/links";
 import { acceptsPractice, practiceAccount } from "./account";
 import { practiceLinkProvider } from "./habits";
 
