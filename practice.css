@@ -278,3 +278,9 @@
   gap: 4px;
   align-self: stretch;
 }
+
+.practice-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

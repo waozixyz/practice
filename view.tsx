@@ -35,6 +35,7 @@ import {
   salutationStart
 } from "./runners/salutation";
 import { TaiChiRunner, taiChiFrame, taiChiStart } from "./runners/taichi";
+import { AstralRunner, astralFrame, astralStart } from "./runners/astral";
 import "./practice.css";
 
 export const appearance = systemTheme();
@@ -229,6 +230,8 @@ function openRunner(key: string): void {
     salutationStart();
   } else if (key === "taichi") {
     taiChiStart();
+  } else if (key === "astral_projection") {
+    astralStart();
   } else {
     return;
   }
@@ -255,6 +258,9 @@ function runnerFrame(time: number): boolean {
   }
   if (configured.value === "taichi") {
     return taiChiFrame(time);
+  }
+  if (configured.value === "astral_projection") {
+    return astralFrame(time);
   }
   return false;
 }
@@ -406,6 +412,9 @@ function Runner(props: { locale: () => number }) {
   }
   if (configured.value === "taichi") {
     return <TaiChiRunner locale={props.locale} />;
+  }
+  if (configured.value === "astral_projection") {
+    return <AstralRunner locale={props.locale} />;
   }
   return null;
 }

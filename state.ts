@@ -515,17 +515,29 @@ export function finishSession(
     sessionId: "",
     mood: 0
   };
-  if (savable && replica !== undefined && accountOwner.value !== "") {
-    const id = "practice-" + randomId();
-    const status = applyReceipt(
-      replica.create(id, activity, startedAt, rounds, details, 0)
-    );
-    if (status === "ok" || status === "unavailable") {
-      summary.sessionId = id;
-    }
+  if (savable) {
+    summary.sessionId = saveSession(activity, startedAt, rounds, details);
   }
   result.value = summary;
   screen.value = "results";
+}
+
+// Store a run for the selected account without opening the results, as an
+// exit that keeps the session does; its id, or "" when nothing was kept.
+export function saveSession(
+  activity: number,
+  startedAt: number,
+  rounds: number[],
+  details: Details
+): string {
+  if (replica === undefined || accountOwner.value === "") {
+    return "";
+  }
+  const id = "practice-" + randomId();
+  const status = applyReceipt(
+    replica.create(id, activity, startedAt, rounds, details, 0)
+  );
+  return status === "ok" || status === "unavailable" ? id : "";
 }
 
 export function saveMood(id: string, mood: number): void {
