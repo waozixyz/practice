@@ -26,7 +26,7 @@ export interface PracticeEntry {
 export const practices: PracticeEntry[] = [
   { key: "whm", activity: 0, kind: kindMeditation, available: true },
   { key: "meditation", activity: 1, kind: kindMeditation, available: true },
-  { key: "sunsalutation", activity: 2, kind: kindYoga, available: false },
+  { key: "sunsalutation", activity: 2, kind: kindYoga, available: true },
   { key: "patterns", activity: 3, kind: kindMeditation, available: true },
   { key: "taichi", activity: 4, kind: kindMartialArts, available: false },
   { key: "astral_projection", activity: 5, kind: kindMeditation, available: false },

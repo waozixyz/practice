@@ -122,3 +122,47 @@ practice_edit_button|Modifier
 practice_history_title|Historique
 practice_not_in_build|Cette pratique n'est pas encore dans cette version.
 practice_back_home|Retour à Practice
+
+sun_salutation_breathe_in|Inspirez
+sun_salutation_breathe_out|Expirez
+sun_salutation_character_bun_woman|Femme avec un chignon
+sun_salutation_character_label|Personnage
+sun_salutation_character_short_hair_man|Homme aux cheveux courts
+sun_salutation_closing_cue|Bras le long du corps, laissez le souffle s'apaiser
+sun_salutation_closing_title|Repos
+sun_salutation_cue_1|Pieds joints, paumes jointes devant la poitrine
+sun_salutation_cue_10|Ramenez le pied arrière et penchez-vous
+sun_salutation_cue_11|Redressez-vous le dos long, bras levés
+sun_salutation_cue_12|Paumes jointes devant la poitrine, grandissez-vous
+sun_salutation_cue_2|Bras levés, ouvrez la poitrine et cambrez doucement
+sun_salutation_cue_3|Pliez depuis les hanches, mains au sol
+sun_salutation_cue_4|Genou arrière au sol, hanches vers l'avant
+sun_salutation_cue_5|Reculez, le corps en une longue ligne
+sun_salutation_cue_6|Genoux au sol, puis poitrine et menton ; hanches hautes
+sun_salutation_cue_7|Coudes serrés, poitrine vers l'avant
+sun_salutation_cue_8|Hanches hautes, talons vers le sol
+sun_salutation_cue_9|Pied avant entre les mains, genou arrière au sol
+sun_salutation_duration_label|Durée estimée
+sun_salutation_duration_value|%d min %d s
+sun_salutation_end_speed_label|Dernier cycle
+sun_salutation_intro_cue|Tenez-vous à l'avant du tapis, pieds joints
+sun_salutation_intro_title|Installez-vous
+sun_salutation_repetitions_label|Cycles
+sun_salutation_seconds_per_breath|%d s / souffle
+sun_salutation_side_left|Jambe gauche en arrière
+sun_salutation_side_right|Jambe droite en arrière
+sun_salutation_start_speed_label|Premier cycle
+sun_salutation_step_1|Posture de la montagne
+sun_salutation_step_10|Flexion avant debout
+sun_salutation_step_11|Salut vers le haut
+sun_salutation_step_12|Posture de la montagne
+sun_salutation_step_2|Salut vers le haut
+sun_salutation_step_3|Flexion avant debout
+sun_salutation_step_4|Fente basse
+sun_salutation_step_5|Planche
+sun_salutation_step_6|Genoux, poitrine et menton
+sun_salutation_step_7|Posture du cobra
+sun_salutation_step_8|Chien tete en bas
+sun_salutation_step_9|Fente basse
+sun_salutation_step_number|Étape %d
+sun_salutation_timing_label|Rythme

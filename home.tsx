@@ -1,4 +1,10 @@
 import { filled } from "ziran/text/format";
+import {
+  salutationDurationSeconds,
+  defaultEndSeconds,
+  defaultRepetitions,
+  defaultStartSeconds
+} from "./runners/salutation_rules";
 import { AccountSection } from "waozi-apps/entity/profile";
 import { activeAccount, snapshot, syncStatus, writeStatus, openHistory } from "./state";
 import { practices } from "./registry";
@@ -63,6 +69,23 @@ function metadata(locale: () => number, entry: PracticeEntry): string {
   if (entry.key === "patterns") {
     const minutes = numberSetting("patterns_minutes", 5, 0, 120);
     return minutes > 0 ? filled(t(locale(), "practice_home_minutes"), minutes) : "";
+  }
+  if (entry.key === "sunsalutation") {
+    const total = salutationDurationSeconds({
+      character: numberSetting("sun_character", 0, 0, 1),
+      step: 0,
+      repetition: 0,
+      repetitions: numberSetting("sun_rounds", defaultRepetitions, 2, 12),
+      startSeconds: numberSetting("sun_start", defaultStartSeconds, 3, 12),
+      endSeconds: numberSetting("sun_end", defaultEndSeconds, 3, 12),
+      stepTicks: 0,
+      tickFraction: 0
+    });
+    return filled(
+      t(locale(), "sun_salutation_duration_value"),
+      Math.floor(total / 60),
+      total % 60
+    );
   }
   return "";
 }

@@ -77,6 +77,15 @@ function metrics(
       </div>
     );
   }
+  if (activity === 2) {
+    const repetitions = rounds.length > 0 ? rounds[0] : 0;
+    return (
+      <div className="practice-metrics">
+        <p>{filled(t(locale(), "results_repetitions"), repetitions)}</p>
+        <p className="practice-meta">{durationText(durationSeconds)}</p>
+      </div>
+    );
+  }
   return (
     <div className="practice-metrics">
       <p>{t(locale(), "results_duration") + " " + durationText(durationSeconds)}</p>

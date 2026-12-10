@@ -29,6 +29,11 @@ import {
   meditationStart
 } from "./runners/meditation";
 import { PatternsRunner, patternsFrame, patternsStart } from "./runners/patterns";
+import {
+  SalutationRunner,
+  salutationFrame,
+  salutationStart
+} from "./runners/salutation";
 import "./practice.css";
 
 export const appearance = systemTheme();
@@ -219,6 +224,8 @@ function openRunner(key: string): void {
     meditationStart();
   } else if (key === "patterns") {
     patternsStart();
+  } else if (key === "sunsalutation") {
+    salutationStart();
   } else {
     return;
   }
@@ -239,6 +246,9 @@ function runnerFrame(time: number): boolean {
   }
   if (configured.value === "patterns") {
     return patternsFrame(time);
+  }
+  if (configured.value === "sunsalutation") {
+    return salutationFrame(time);
   }
   return false;
 }
@@ -384,6 +394,9 @@ function Runner(props: { locale: () => number }) {
   }
   if (configured.value === "patterns") {
     return <PatternsRunner locale={props.locale} />;
+  }
+  if (configured.value === "sunsalutation") {
+    return <SalutationRunner locale={props.locale} />;
   }
   return null;
 }

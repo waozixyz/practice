@@ -122,3 +122,47 @@ practice_edit_button|편집
 practice_history_title|기록
 practice_not_in_build|이 연습은 아직 이 빌드에 포함되어 있지 않습니다.
 practice_back_home|Practice로 돌아가기
+
+sun_salutation_breathe_in|숨을 들이쉬세요
+sun_salutation_breathe_out|숨을 내쉬세요
+sun_salutation_character_bun_woman|올림머리 여성
+sun_salutation_character_label|캐릭터
+sun_salutation_character_short_hair_man|짧은 머리 남성
+sun_salutation_closing_cue|팔을 옆에 두고 호흡을 가라앉히세요
+sun_salutation_closing_title|휴식
+sun_salutation_cue_1|발을 모으고 가슴 앞에서 손바닥을 모으세요
+sun_salutation_cue_10|뒷발을 앞으로 모으고 앞으로 굽히세요
+sun_salutation_cue_11|등을 길게 펴고 일어나 팔을 위로
+sun_salutation_cue_12|가슴 앞에서 손바닥을 모으고 바르게 서세요
+sun_salutation_cue_2|팔을 올리고 가슴을 열어 부드럽게 젖히세요
+sun_salutation_cue_3|엉덩이부터 앞으로 굽혀 손을 바닥에 두세요
+sun_salutation_cue_4|뒤쪽 무릎을 내리고 골반을 앞으로 낮추세요
+sun_salutation_cue_5|뒤로 물러나 몸을 한 줄로 길게
+sun_salutation_cue_6|무릎, 가슴, 턱 순서로 내리고 골반은 높게
+sun_salutation_cue_7|팔꿈치를 붙이고 가슴을 앞으로
+sun_salutation_cue_8|골반은 높게, 발뒤꿈치는 바닥 쪽으로
+sun_salutation_cue_9|앞발을 두 손 사이에 두고 뒤 무릎을 내리세요
+sun_salutation_duration_label|예상 소요 시간
+sun_salutation_duration_value|%d분 %d초
+sun_salutation_end_speed_label|마지막 반복
+sun_salutation_intro_cue|매트 앞쪽에 서서 발을 모으세요
+sun_salutation_intro_title|준비
+sun_salutation_repetitions_label|반복 횟수
+sun_salutation_seconds_per_breath|호흡당 %d초
+sun_salutation_side_left|왼 다리 뒤로
+sun_salutation_side_right|오른 다리 뒤로
+sun_salutation_start_speed_label|첫 번째 반복
+sun_salutation_step_1|산 자세
+sun_salutation_step_10|선 전굴
+sun_salutation_step_11|위로 올리는 인사
+sun_salutation_step_12|산 자세
+sun_salutation_step_2|위로 올리는 인사
+sun_salutation_step_3|선 전굴
+sun_salutation_step_4|로우 런지
+sun_salutation_step_5|플랭크
+sun_salutation_step_6|무릎, 가슴, 턱
+sun_salutation_step_7|코브라 자세
+sun_salutation_step_8|다운독
+sun_salutation_step_9|로우 런지
+sun_salutation_step_number|%d단계
+sun_salutation_timing_label|속도

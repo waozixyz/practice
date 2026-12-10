@@ -122,3 +122,47 @@ practice_edit_button|Bearbeiten
 practice_history_title|Verlauf
 practice_not_in_build|Diese Übung ist in dieser Build-Version noch nicht enthalten.
 practice_back_home|Zurück zu Practice
+
+sun_salutation_breathe_in|Atme ein
+sun_salutation_breathe_out|Atme aus
+sun_salutation_character_bun_woman|Frau mit Dutt
+sun_salutation_character_label|Figur
+sun_salutation_character_short_hair_man|Mann mit kurzen Haaren
+sun_salutation_closing_cue|Arme seitlich, lass den Atem zur Ruhe kommen
+sun_salutation_closing_title|Ruhe
+sun_salutation_cue_1|Füße zusammen, Handflächen vor der Brust
+sun_salutation_cue_10|Hinteren Fuß nach vorn holen und beugen
+sun_salutation_cue_11|Mit langem Rücken aufrichten, Arme hoch
+sun_salutation_cue_12|Handflächen vor der Brust, aufrecht stehen
+sun_salutation_cue_2|Arme hoch, Brust heben, sanft nach hinten beugen
+sun_salutation_cue_3|Aus der Hüfte beugen, Hände zum Boden
+sun_salutation_cue_4|Hinteres Knie ab, Hüfte sinkt nach vorn
+sun_salutation_cue_5|Schritt zurück, Körper in einer langen Linie
+sun_salutation_cue_6|Knie ab, dann Brust und Kinn; Hüfte bleibt oben
+sun_salutation_cue_7|Ellbogen nah am Körper, Brust nach vorn
+sun_salutation_cue_8|Hüfte hoch, Fersen Richtung Boden
+sun_salutation_cue_9|Vorderer Fuß zwischen die Hände, hinteres Knie ab
+sun_salutation_duration_label|Geschätzte Dauer
+sun_salutation_duration_value|%d Min. %d Sek.
+sun_salutation_end_speed_label|Letzte Runde
+sun_salutation_intro_cue|Stell dich vorn auf die Matte, Füße zusammen
+sun_salutation_intro_title|Ankommen
+sun_salutation_repetitions_label|Runden
+sun_salutation_seconds_per_breath|%d Sek. / Atemzug
+sun_salutation_side_left|Linkes Bein zurück
+sun_salutation_side_right|Rechtes Bein zurück
+sun_salutation_start_speed_label|Erste Runde
+sun_salutation_step_1|Berghaltung
+sun_salutation_step_10|Vorbeuge im Stand
+sun_salutation_step_11|Gestreckte Berghaltung
+sun_salutation_step_12|Berghaltung
+sun_salutation_step_2|Gestreckte Berghaltung
+sun_salutation_step_3|Vorbeuge im Stand
+sun_salutation_step_4|Tiefer Ausfallschritt
+sun_salutation_step_5|Planke
+sun_salutation_step_6|Knie, Brust und Kinn
+sun_salutation_step_7|Kobra
+sun_salutation_step_8|Herabschauender Hund
+sun_salutation_step_9|Tiefer Ausfallschritt
+sun_salutation_step_number|Schritt %d
+sun_salutation_timing_label|Tempo

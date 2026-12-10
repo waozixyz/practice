@@ -122,3 +122,47 @@ practice_edit_button|Upravit
 practice_history_title|Historie
 practice_not_in_build|Tato procvičování zatím v tomto sestavení není.
 practice_back_home|Zpět na Practice
+
+sun_salutation_breathe_in|Nadechněte se
+sun_salutation_breathe_out|Vydechněte
+sun_salutation_character_bun_woman|Žena s drdolem
+sun_salutation_character_label|Postava
+sun_salutation_character_short_hair_man|Muž s krátkými vlasy
+sun_salutation_closing_cue|Paže podél těla, nechte dech zklidnit
+sun_salutation_closing_title|Odpočinek
+sun_salutation_cue_1|Chodidla u sebe, dlaně spojené před hrudí
+sun_salutation_cue_10|Přisuňte zadní chodidlo dopředu a předkloňte se
+sun_salutation_cue_11|Zvedněte se s dlouhými zády, paže nahoru
+sun_salutation_cue_12|Dlaně spojené před hrudí, stůjte vzpřímeně
+sun_salutation_cue_2|Paže nahoru, zvedněte hrudník a jemně se prohněte
+sun_salutation_cue_3|Předkloňte se z kyčlí, ruce na zem
+sun_salutation_cue_4|Zadní koleno na zem, boky klesají vpřed
+sun_salutation_cue_5|Ustupte dozadu, tělo v jedné dlouhé linii
+sun_salutation_cue_6|Kolena na zem, pak hrudník a brada; boky zůstávají nahoře
+sun_salutation_cue_7|Lokty u těla, hrudník vpřed
+sun_salutation_cue_8|Boky nahoru, paty k zemi
+sun_salutation_cue_9|Přední chodidlo mezi dlaně, zadní koleno na zem
+sun_salutation_duration_label|Odhadovaná délka
+sun_salutation_duration_value|%d min %d s
+sun_salutation_end_speed_label|Poslední kolo
+sun_salutation_intro_cue|Postavte se na přední okraj podložky, chodidla u sebe
+sun_salutation_intro_title|Zklidněte se
+sun_salutation_repetitions_label|Kola
+sun_salutation_seconds_per_breath|%d s / dech
+sun_salutation_side_left|Levá noha vzad
+sun_salutation_side_right|Pravá noha vzad
+sun_salutation_start_speed_label|První kolo
+sun_salutation_step_1|Hora
+sun_salutation_step_10|Predklon ve stoje
+sun_salutation_step_11|Pozdrav vzhuru
+sun_salutation_step_12|Hora
+sun_salutation_step_2|Pozdrav vzhuru
+sun_salutation_step_3|Predklon ve stoje
+sun_salutation_step_4|Nizky vypad
+sun_salutation_step_5|Prkno
+sun_salutation_step_6|Kolena, hrudnik a brada
+sun_salutation_step_7|Kobra
+sun_salutation_step_8|Pes hlavou dolu
+sun_salutation_step_9|Nizky vypad
+sun_salutation_step_number|Krok %d
+sun_salutation_timing_label|Tempo

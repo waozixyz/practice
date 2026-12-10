@@ -122,3 +122,47 @@ practice_edit_button|Editar
 practice_history_title|Histórico
 practice_not_in_build|Esta prática ainda não está nesta compilação.
 practice_back_home|Voltar a Practice
+
+sun_salutation_breathe_in|Inspire
+sun_salutation_breathe_out|Expire
+sun_salutation_character_bun_woman|Mulher com coque
+sun_salutation_character_label|Personagem
+sun_salutation_character_short_hair_man|Homem de cabelo curto
+sun_salutation_closing_cue|Braços ao lado do corpo, deixe a respiração se acalmar
+sun_salutation_closing_title|Descanse
+sun_salutation_cue_1|Pés juntos, palmas unidas diante do peito
+sun_salutation_cue_10|Traga o pé de trás à frente e dobre-se
+sun_salutation_cue_11|Suba com a coluna longa, braços para cima
+sun_salutation_cue_12|Palmas unidas diante do peito, coluna alongada
+sun_salutation_cue_2|Braços para cima, erga o peito e arqueie suavemente
+sun_salutation_cue_3|Dobre-se a partir do quadril, mãos no chão
+sun_salutation_cue_4|Joelho de trás no chão, quadril desce para a frente
+sun_salutation_cue_5|Dê um passo para trás, corpo em uma linha longa
+sun_salutation_cue_6|Joelhos no chão, depois peito e queixo; quadril para cima
+sun_salutation_cue_7|Cotovelos junto ao corpo, peito para a frente
+sun_salutation_cue_8|Quadril alto, calcanhares em direção ao chão
+sun_salutation_cue_9|Pé da frente entre as mãos, joelho de trás no chão
+sun_salutation_duration_label|Duração estimada
+sun_salutation_duration_value|%d min e %d s
+sun_salutation_end_speed_label|Última volta
+sun_salutation_intro_cue|Fique na frente do tapete, pés juntos
+sun_salutation_intro_title|Prepare-se
+sun_salutation_repetitions_label|Voltas
+sun_salutation_seconds_per_breath|%d s / respiração
+sun_salutation_side_left|Perna esquerda atrás
+sun_salutation_side_right|Perna direita atrás
+sun_salutation_start_speed_label|Primeira volta
+sun_salutation_step_1|Postura da montanha
+sun_salutation_step_10|Flexão para a frente
+sun_salutation_step_11|Saudação para cima
+sun_salutation_step_12|Postura da montanha
+sun_salutation_step_2|Saudação para cima
+sun_salutation_step_3|Flexão para a frente
+sun_salutation_step_4|Avanço baixo
+sun_salutation_step_5|Prancha
+sun_salutation_step_6|Joelhos, peito e queixo
+sun_salutation_step_7|Postura da cobra
+sun_salutation_step_8|Cão olhando para baixo
+sun_salutation_step_9|Avanço baixo
+sun_salutation_step_number|Passo %d
+sun_salutation_timing_label|Ritmo

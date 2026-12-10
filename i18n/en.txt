@@ -122,3 +122,47 @@ practice_edit_button|Edit
 practice_history_title|History
 practice_not_in_build|This practice is not in this build yet.
 practice_back_home|Back to Practice
+
+sun_salutation_breathe_in|Breathe in
+sun_salutation_breathe_out|Breathe out
+sun_salutation_character_bun_woman|Woman with bun
+sun_salutation_character_label|Character
+sun_salutation_character_short_hair_man|Man with short hair
+sun_salutation_closing_cue|Arms by your sides, let your breath settle
+sun_salutation_closing_title|Rest
+sun_salutation_cue_1|Feet together, palms together at your chest
+sun_salutation_cue_10|Bring the back foot forward and fold
+sun_salutation_cue_11|Rise with a long back, arms up
+sun_salutation_cue_12|Palms together at your chest, stand tall
+sun_salutation_cue_2|Arms up, lift your chest and arch gently
+sun_salutation_cue_3|Hinge at the hips, hands to the floor
+sun_salutation_cue_4|Back knee down, hips sink forward
+sun_salutation_cue_5|Step back, body in one long line
+sun_salutation_cue_6|Knees down, then chest and chin; hips stay up
+sun_salutation_cue_7|Elbows close, chest forward
+sun_salutation_cue_8|Hips high, heels reach for the floor
+sun_salutation_cue_9|Front foot between your hands, back knee down
+sun_salutation_duration_label|Estimated duration
+sun_salutation_duration_value|%d min %d sec
+sun_salutation_end_speed_label|Last round
+sun_salutation_intro_cue|Stand at the front of your mat, feet together
+sun_salutation_intro_title|Settle in
+sun_salutation_repetitions_label|Rounds
+sun_salutation_seconds_per_breath|%d s / breath
+sun_salutation_side_left|Left leg back
+sun_salutation_side_right|Right leg back
+sun_salutation_start_speed_label|First round
+sun_salutation_step_1|Mountain pose
+sun_salutation_step_10|Standing forward fold
+sun_salutation_step_11|Upward salute
+sun_salutation_step_12|Mountain pose
+sun_salutation_step_2|Upward salute
+sun_salutation_step_3|Standing forward fold
+sun_salutation_step_4|Low lunge
+sun_salutation_step_5|Plank
+sun_salutation_step_6|Knees, chest and chin
+sun_salutation_step_7|Cobra pose
+sun_salutation_step_8|Downward-facing dog
+sun_salutation_step_9|Low lunge
+sun_salutation_step_number|Step %d
+sun_salutation_timing_label|Timing

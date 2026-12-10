@@ -122,3 +122,47 @@ practice_edit_button|Изменить
 practice_history_title|История
 practice_not_in_build|Эта практика пока не входит в эту сборку.
 practice_back_home|Назад к Practice
+
+sun_salutation_breathe_in|Вдохните
+sun_salutation_breathe_out|Выдохните
+sun_salutation_character_bun_woman|Женщина с пучком
+sun_salutation_character_label|Персонаж
+sun_salutation_character_short_hair_man|Коротковолосый мужчина
+sun_salutation_closing_cue|Руки вдоль тела, дайте дыханию успокоиться
+sun_salutation_closing_title|Отдых
+sun_salutation_cue_1|Стопы вместе, ладони сложены у груди
+sun_salutation_cue_10|Приставьте заднюю стопу вперёд и наклонитесь
+sun_salutation_cue_11|Поднимитесь с длинной спиной, руки вверх
+sun_salutation_cue_12|Ладони у груди, встаньте прямо
+sun_salutation_cue_2|Руки вверх, раскройте грудь и мягко прогнитесь
+sun_salutation_cue_3|Наклонитесь от бёдер, ладони на пол
+sun_salutation_cue_4|Заднее колено на пол, таз опускается вперёд
+sun_salutation_cue_5|Шаг назад, тело в одну длинную линию
+sun_salutation_cue_6|Колени на пол, затем грудь и подбородок; таз поднят
+sun_salutation_cue_7|Локти прижаты, грудь вперёд
+sun_salutation_cue_8|Таз высоко, пятки тянутся к полу
+sun_salutation_cue_9|Передняя стопа между ладонями, заднее колено на пол
+sun_salutation_duration_label|Примерная длительность
+sun_salutation_duration_value|%d мин %d с
+sun_salutation_end_speed_label|Последний круг
+sun_salutation_intro_cue|Встаньте в начале коврика, стопы вместе
+sun_salutation_intro_title|Настройтесь
+sun_salutation_repetitions_label|Круги
+sun_salutation_seconds_per_breath|%d с / вдох или выдох
+sun_salutation_side_left|Левая нога назад
+sun_salutation_side_right|Правая нога назад
+sun_salutation_start_speed_label|Первый круг
+sun_salutation_step_1|Поза горы
+sun_salutation_step_10|Наклон вперед стоя
+sun_salutation_step_11|Вытяжение вверх
+sun_salutation_step_12|Поза горы
+sun_salutation_step_2|Вытяжение вверх
+sun_salutation_step_3|Наклон вперед стоя
+sun_salutation_step_4|Низкий выпад
+sun_salutation_step_5|Планка
+sun_salutation_step_6|Колени, грудь и подбородок
+sun_salutation_step_7|Поза кобры
+sun_salutation_step_8|Собака мордой вниз
+sun_salutation_step_9|Низкий выпад
+sun_salutation_step_number|Шаг %d
+sun_salutation_timing_label|Темп

@@ -171,12 +171,22 @@
   font-size: var(--mui-font-16);
 }
 
+.practice-pose {
+  margin: 0;
+  font-size: var(--mui-font-20);
+  text-align: center;
+}
+
 .practice-dialog-actions {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
+}
+
+.practice-dialog-actions .mui-text {
+  color: var(--mui-tone);
 }
 
 .practice-setting {

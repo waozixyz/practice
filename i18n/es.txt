@@ -122,3 +122,47 @@ practice_edit_button|Editar
 practice_history_title|Historial
 practice_not_in_build|Esta práctica todavía no está en esta compilación.
 practice_back_home|Volver a Practice
+
+sun_salutation_breathe_in|Inhala
+sun_salutation_breathe_out|Exhala
+sun_salutation_character_bun_woman|Mujer con moño
+sun_salutation_character_label|Personaje
+sun_salutation_character_short_hair_man|Hombre de pelo corto
+sun_salutation_closing_cue|Brazos a los lados, deja que la respiración se calme
+sun_salutation_closing_title|Descansa
+sun_salutation_cue_1|Pies juntos, palmas unidas frente al pecho
+sun_salutation_cue_10|Trae el pie de atrás adelante y flexiona
+sun_salutation_cue_11|Sube con la espalda larga, brazos arriba
+sun_salutation_cue_12|Palmas unidas frente al pecho, estira la columna
+sun_salutation_cue_2|Brazos arriba, eleva el pecho y arquéate suavemente
+sun_salutation_cue_3|Flexiona desde la cadera, manos al suelo
+sun_salutation_cue_4|Rodilla de atrás al suelo, caderas hacia delante y abajo
+sun_salutation_cue_5|Da un paso atrás, cuerpo en una línea larga
+sun_salutation_cue_6|Rodillas al suelo, luego pecho y barbilla; caderas arriba
+sun_salutation_cue_7|Codos pegados, pecho hacia delante
+sun_salutation_cue_8|Caderas altas, talones hacia el suelo
+sun_salutation_cue_9|Pie delantero entre las manos, rodilla de atrás al suelo
+sun_salutation_duration_label|Duración estimada
+sun_salutation_duration_value|%d min %d s
+sun_salutation_end_speed_label|Última vuelta
+sun_salutation_intro_cue|Ponte de pie al frente de la esterilla, pies juntos
+sun_salutation_intro_title|Prepárate
+sun_salutation_repetitions_label|Vueltas
+sun_salutation_seconds_per_breath|%d s / respiración
+sun_salutation_side_left|Pierna izquierda atrás
+sun_salutation_side_right|Pierna derecha atrás
+sun_salutation_start_speed_label|Primera vuelta
+sun_salutation_step_1|Postura de la montana
+sun_salutation_step_10|Flexion hacia delante
+sun_salutation_step_11|Saludo hacia arriba
+sun_salutation_step_12|Postura de la montana
+sun_salutation_step_2|Saludo hacia arriba
+sun_salutation_step_3|Flexion hacia delante
+sun_salutation_step_4|Estocada baja
+sun_salutation_step_5|Plancha
+sun_salutation_step_6|Rodillas, pecho y barbilla
+sun_salutation_step_7|Postura de la cobra
+sun_salutation_step_8|Perro boca abajo
+sun_salutation_step_9|Estocada baja
+sun_salutation_step_number|Paso %d
+sun_salutation_timing_label|Ritmo

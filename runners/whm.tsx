@@ -13,6 +13,7 @@ import {
 import { finishSession, goHome } from "../state";
 import { t } from "../locale";
 import { emptyDetails } from "../sessions";
+import { stepper } from "./controls";
 import { playBell, playBreathIn, playBreathOut, stopSessionSounds } from "./cues";
 import {
   animationInOut,
@@ -164,46 +165,9 @@ function holdHint(locale: () => number): string {
     : "";
 }
 
-function stepper(
-  id: string,
-  label: string,
-  value: number,
-  min: number,
-  max: number,
-  step: number,
-  apply: (value: number) => void
-) {
-  return (
-    <div className="practice-setting" key={id}>
-      <p className="practice-setting-label">{label}</p>
-      <div className="practice-stepper">
-        <button
-          id={id + "-minus"}
-          className="mui-tonal"
-          disabled={value <= min}
-          onClick={() => {
-            apply(Math.max(min, value - step));
-            paint.value = paint.value + 1;
-          }}
-        >
-          −
-        </button>
-        <p className="practice-setting-value">{String(value)}</p>
-        <button
-          id={id + "-plus"}
-          className="mui-tonal"
-          disabled={value >= max}
-          onClick={() => {
-            apply(Math.min(max, value + step));
-            paint.value = paint.value + 1;
-          }}
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
-}
+const repaint = (): void => {
+  paint.value = paint.value + 1;
+};
 
 function toggle(
   id: string,
@@ -369,7 +333,8 @@ export function WhmRunner(props: { locale: () => number }) {
           (value) => {
             setNumberSetting("whm_speed", value, 1, 8);
             session.speedLevel = value;
-          }
+          },
+          repaint
         )}
         {stepper(
           "practice-whm-breaths",
@@ -381,7 +346,8 @@ export function WhmRunner(props: { locale: () => number }) {
           (value) => {
             setNumberSetting("whm_breaths", value, 1, 999);
             session.maxBreaths = value;
-          }
+          },
+          repaint
         )}
         {stepper(
           "practice-whm-rounds",
@@ -393,7 +359,8 @@ export function WhmRunner(props: { locale: () => number }) {
           (value) => {
             setNumberSetting("whm_rounds", value, 1, 12);
             session.maxRounds = value;
-          }
+          },
+          repaint
         )}
         {stepper(
           "practice-whm-pause",
@@ -405,7 +372,8 @@ export function WhmRunner(props: { locale: () => number }) {
           (value) => {
             setNumberSetting("whm_pause", value, 0, 60);
             session.pauseSeconds = value;
-          }
+          },
+          repaint
         )}
         {toggle(
           "practice-whm-progressive",
@@ -426,7 +394,8 @@ export function WhmRunner(props: { locale: () => number }) {
           (value) => {
             setNumberSetting("whm_start_speed", value, 1, 8);
             session.progressiveStartSpeed = value;
-          }
+          },
+          repaint
         )}
         <div className="practice-setting">
           <p className="practice-setting-label">
