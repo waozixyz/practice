@@ -16,6 +16,12 @@ const moodKeys = [
   "results_mood_5"
 ];
 
+// Three moods, then two, so each word keeps its width on a phone.
+const moodRows = [
+  [0, 1, 2],
+  [3, 4]
+];
+
 function average(rounds: number[]): number {
   let total = 0;
   for (let i = 0; i < rounds.length; i++) {
@@ -134,24 +140,26 @@ export function Results(props: { locale: () => number }) {
       </section>
       <section className="practice-group">
         <h2>{t(locale(), "results_mood_title")}</h2>
-        <div className="practice-moods">
-          {moodKeys.map((key, index) => (
-            <button
-              id={"practice-mood-" + String(index + 1)}
-              key={key}
-              className={summary.mood === index + 1 ? "mui-filled" : "mui-tonal"}
-              onClick={() => {
-                if (saved) {
-                  saveMood(summary.sessionId, index + 1);
-                } else {
-                  result.value = summaryWithMood(summary, index + 1);
-                }
-              }}
-            >
-              {t(locale(), key)}
-            </button>
-          ))}
-        </div>
+        {moodRows.map((row) => (
+          <div className="practice-moods">
+            {row.map((index) => (
+              <button
+                id={"practice-mood-" + String(index + 1)}
+                key={moodKeys[index]}
+                className={summary.mood === index + 1 ? "mui-filled" : "mui-tonal"}
+                onClick={() => {
+                  if (saved) {
+                    saveMood(summary.sessionId, index + 1);
+                  } else {
+                    result.value = summaryWithMood(summary, index + 1);
+                  }
+                }}
+              >
+                {t(locale(), moodKeys[index])}
+              </button>
+            ))}
+          </div>
+        ))}
       </section>
       <p className="practice-alert" role="alert" when={failed}>
         {t(locale(), "results_write_failed")}

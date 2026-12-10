@@ -233,8 +233,16 @@
 
 .practice-moods {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+}
+
+.practice-moods + .practice-moods {
+  margin-top: 8px;
+}
+
+.practice-moods button {
+  flex-grow: 1;
+  white-space: nowrap;
 }
 
 .practice-course {
