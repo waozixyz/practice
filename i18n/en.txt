@@ -1,0 +1,124 @@
+exercise_wim_hof|Wim Hof Breathing
+exercise_meditation|Meditation
+exercise_sun_salutation|Sun Salutation
+exercise_patterns|Breathing Patterns
+exercise_tai_chi|Tai Chi
+exercise_astral_projection|Astral Projection
+exercise_workout|7-Minute Workout
+practice_kind_meditation|Meditation
+practice_kind_yoga|Yoga
+practice_kind_martial_arts|Martial arts
+practice_kind_workout|Workout
+tab_practice|Practice
+practice_start_button|Start Practice
+practice_manual_button|How to
+practice_configure_button|Customize
+practice_home_title_wim_hof|Wim Hof Breathing
+practice_home_title_meditation|Meditation
+practice_home_title_patterns|Steady Box Breath
+practice_home_title_sun_salutation|Sun Salutation
+practice_home_title_tai_chi|Tai Chi
+practice_home_subtitle_wim_hof|Guided rounds for energy
+practice_home_subtitle_meditation|Settle in with a quiet timer
+practice_home_subtitle_patterns|5 minutes for calm focus
+practice_home_subtitle_sun_salutation|Move with breath through each pose
+practice_home_subtitle_tai_chi|Learn the 24-form step by step
+practice_home_subtitle_astral_projection|Guided relaxation and a floating visualization.
+practice_home_subtitle_workout|Twelve short exercises with a chair and a wall.
+practice_home_subtitle_workout_short|Six standing exercises. No equipment needed.
+practice_home_minutes|%d min
+practice_home_repetitions|%d reps
+practice_home_wim_hof_metadata|%d rounds / %d breaths
+breath_button|BREATH
+double_tap_to_breathe_hint|Double tap screen to breathe
+save_completed_rounds_message|Save completed rounds before exit?
+all_progress_lost_message|All progress will be lost.
+session_round_label|ROUND %d
+round_result_label|Round %d  %ds
+round_times_title|Round times
+notification_hold_seconds|Hold: %ds
+whm_hold_reminder_label|Breath-hold reminder
+whm_hold_reminder_off|Off
+whm_hold_reminder_30s|Every 30 seconds
+whm_hold_reminder_60s|Every minute
+exit_session_title|Exit Session?
+exit_button|Exit
+results_title|RESULTS
+results_rounds|%d rounds
+results_duration|Duration %s
+results_cycles|%d cycles
+results_repetitions|%d repetitions
+results_pattern|Pattern %s
+results_avg|avg %ds
+results_best|best %ds
+results_metric_rounds|Rounds
+results_metric_seconds|%ds
+results_metric_average|Average
+results_metric_best|Best
+results_mood_title|How did you feel?
+results_mood_1|Awful
+results_mood_2|Low
+results_mood_3|Okay
+results_mood_4|Good
+results_mood_5|Great
+results_saved_status|Saved to history
+results_unsaved_status|Not saved (under one minute)
+results_write_failed|Could not save changes. Please try again.
+close_button|Close
+finish_button|Finish
+back_button|Back
+done_button|Done
+delete_button|Delete
+cancel_button|Cancel
+save_button|Save
+discard_button|Discard
+pause_button|Pause
+skip_button|Skip
+ok_button|OK
+retry_button|Retry
+save_results_button|Save
+speed_label|Speed
+progressive_speed_label|Progressive speed
+progressive_start_speed_label|Start speed
+breath_animation_label|Breathing animation
+breath_animation_linear|Linear
+breath_animation_in_out|In / Out
+max_rounds_label|Max rounds
+max_breaths_label|Max breaths
+pause_after_round_label|Pause after round
+double_tap_to_breathe_label|Double tap to breathe
+cue_volume_label|Cue volume
+meditation_duration_setting|Meditation length
+meditation_duration_custom|Custom
+meditation_custom_minutes|Custom time
+meditation_interval_bell_label|Interval bell
+meditation_interval_bell_off|Off
+meditation_overtime_label|Continue counting up after timer ends
+meditation_extend_controls_label|Show add-time buttons during meditation
+meditation_title|Meditation
+patterns_preset_label|Pattern
+patterns_preset_box|Box
+patterns_preset_478|4-7-8
+patterns_preset_coherent|Coherent
+patterns_preset_extended_exhale|Extended exhale
+patterns_preset_custom|Custom
+patterns_custom_label|Custom pattern (seconds)
+patterns_duration_label|Duration (minutes)
+patterns_duration_open|Open
+patterns_phase_inhale|Inhale
+patterns_phase_exhale|Exhale
+patterns_phase_hold_in|Hold
+patterns_phase_hold_out|Hold
+patterns_cycle_label|Cycle
+patterns_pause_button|Pause
+patterns_resume_button|Resume
+patterns_ready_label|Ready
+patterns_title|Breathing Patterns
+meditation_save_elapsed_message|Save this meditation before exit?
+meditation_under_minute_exit_message|This will not be saved.
+patterns_save_elapsed_message|Save the elapsed time before exiting?
+patterns_under_minute_exit_message|Session under one minute.
+practice_edit_button|Edit
+practice_history_title|History
+practice_not_in_build|This practice is not in this build yet.
+practice_back_home|Back to Practice

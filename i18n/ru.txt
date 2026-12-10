@@ -1,0 +1,124 @@
+exercise_wim_hof|Дыхание Вима Хофа
+exercise_meditation|Медитация
+exercise_sun_salutation|Приветствие солнцу
+exercise_patterns|Дыхательные паттерны
+exercise_tai_chi|Тайцзи
+exercise_astral_projection|Астральная проекция
+exercise_workout|7-минутная тренировка
+practice_kind_meditation|Медитация
+practice_kind_yoga|Йога
+practice_kind_martial_arts|Боевые искусства
+practice_kind_workout|Тренировка
+tab_practice|Практика
+practice_start_button|Начать практику
+practice_manual_button|Как делать
+practice_configure_button|Настроить
+practice_home_title_wim_hof|Дыхание Вима Хофа
+practice_home_title_meditation|Медитация
+practice_home_title_patterns|Ровное дыхание по квадрату
+practice_home_title_sun_salutation|Приветствие солнцу
+practice_home_title_tai_chi|Тайцзи
+practice_home_subtitle_wim_hof|Ведомые раунды для энергии
+practice_home_subtitle_meditation|Настройтесь с тихим таймером
+practice_home_subtitle_patterns|5 минут для спокойной сосредоточенности
+practice_home_subtitle_sun_salutation|Двигайтесь с дыханием в каждой позе
+practice_home_subtitle_tai_chi|Изучайте форму из 24 движений шаг за шагом
+practice_home_subtitle_astral_projection|Расслабление с голосовым сопровождением и визуализацией парения.
+practice_home_subtitle_workout|Двенадцать коротких упражнений со стулом и стеной.
+practice_home_subtitle_workout_short|Шесть упражнений стоя. Без инвентаря.
+practice_home_minutes|%d мин
+practice_home_repetitions|%d повторов
+practice_home_wim_hof_metadata|%d раундов / %d дыханий
+breath_button|ДЫШАТЬ
+double_tap_to_breathe_hint|Коснитесь экрана дважды, чтобы вдохнуть
+save_completed_rounds_message|Сохранить завершенные раунды перед выходом?
+all_progress_lost_message|Весь прогресс будет потерян.
+session_round_label|РАУНД %d
+round_result_label|Раунд %d  %dс
+round_times_title|Время раундов
+notification_hold_seconds|Задержка: %dс
+whm_hold_reminder_label|Сигнал при задержке дыхания
+whm_hold_reminder_off|Выключен
+whm_hold_reminder_30s|Каждые 30 секунд
+whm_hold_reminder_60s|Каждую минуту
+exit_session_title|Выйти из сессии?
+exit_button|Выйти
+results_title|ИТОГИ
+results_rounds|%d раундов
+results_duration|Длительность %s
+results_cycles|%d циклов
+results_repetitions|%d повторений
+results_pattern|Паттерн %s
+results_avg|среднее %dс
+results_best|лучшее %dс
+results_metric_rounds|Раунды
+results_metric_seconds|%dс
+results_metric_average|Среднее
+results_metric_best|Лучший
+results_mood_title|Как вы себя чувствовали?
+results_mood_1|Ужасно
+results_mood_2|Плохо
+results_mood_3|Нормально
+results_mood_4|Хорошо
+results_mood_5|Отлично
+results_saved_status|Сохранено в истории
+results_unsaved_status|Не сохранено (меньше одной минуты)
+results_write_failed|Не удалось сохранить изменения. Повторите попытку.
+close_button|Закрыть
+finish_button|Завершить
+back_button|Назад
+done_button|Готово
+delete_button|Удалить
+cancel_button|Отмена
+save_button|Сохранить
+discard_button|Сбросить
+pause_button|Пауза
+skip_button|Пропустить
+ok_button|OK
+retry_button|Синхронизировать
+save_results_button|Сохранить
+speed_label|Скорость
+progressive_speed_label|Постепенная скорость
+progressive_start_speed_label|Начальная скорость
+breath_animation_label|Анимация дыхания
+breath_animation_linear|Линейная
+breath_animation_in_out|Вдох / выдох
+max_rounds_label|Макс. раундов
+max_breaths_label|Макс. вдохов
+pause_after_round_label|Пауза после раунда
+double_tap_to_breathe_label|Двойное касание для вдоха
+cue_volume_label|Громкость сигналов
+meditation_duration_setting|Длительность медитации
+meditation_duration_custom|Особый
+meditation_custom_minutes|Своё время
+meditation_interval_bell_label|Интервальный колокольчик
+meditation_interval_bell_off|Выкл.
+meditation_overtime_label|Продолжать отсчёт после окончания таймера
+meditation_extend_controls_label|Показывать кнопки добавления времени во время медитации
+meditation_title|Медитация
+patterns_preset_label|Паттерн
+patterns_preset_box|Квадрат
+patterns_preset_478|4-7-8
+patterns_preset_coherent|Когерентное
+patterns_preset_extended_exhale|Удлинённый выдох
+patterns_preset_custom|Особый
+patterns_custom_label|Свой паттерн (секунды)
+patterns_duration_label|Длительность (минуты)
+patterns_duration_open|Без ограничения
+patterns_phase_inhale|Вдох
+patterns_phase_exhale|Выдох
+patterns_phase_hold_in|Задержка
+patterns_phase_hold_out|Задержка
+patterns_cycle_label|Цикл
+patterns_pause_button|Пауза
+patterns_resume_button|Продолжить
+patterns_ready_label|Готово
+patterns_title|Дыхательные паттерны
+meditation_save_elapsed_message|Сохранить эту медитацию перед выходом?
+meditation_under_minute_exit_message|Это не будет сохранено.
+patterns_save_elapsed_message|Сохранить прошедшее время перед выходом?
+patterns_under_minute_exit_message|Сеанс короче минуты.
+practice_edit_button|Изменить
+practice_history_title|История
+practice_not_in_build|Эта практика пока не входит в эту сборку.
+practice_back_home|Назад к Practice

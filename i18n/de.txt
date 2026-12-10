@@ -1,0 +1,124 @@
+exercise_wim_hof|Wim-Hof-Atmung
+exercise_meditation|Meditation
+exercise_sun_salutation|Sonnengruß
+exercise_patterns|Atemmuster
+exercise_tai_chi|Tai-Chi
+exercise_astral_projection|Astralprojektion
+exercise_workout|7-Minuten-Workout
+practice_kind_meditation|Meditation
+practice_kind_yoga|Yoga
+practice_kind_martial_arts|Kampfkunst
+practice_kind_workout|Training
+tab_practice|Praxis
+practice_start_button|Praxis starten
+practice_manual_button|Anleitung
+practice_configure_button|Anpassen
+practice_home_title_wim_hof|Wim-Hof-Atmung
+practice_home_title_meditation|Meditation
+practice_home_title_patterns|Ruhiger Boxatem
+practice_home_title_sun_salutation|Sonnengruß
+practice_home_title_tai_chi|Tai-Chi
+practice_home_subtitle_wim_hof|Geführte Runden für Energie
+practice_home_subtitle_meditation|Mit einem ruhigen Timer ankommen
+practice_home_subtitle_patterns|5 Minuten für ruhigen Fokus
+practice_home_subtitle_sun_salutation|Bewege dich mit dem Atem durch jede Haltung
+practice_home_subtitle_tai_chi|Lerne die 24er-Form Schritt für Schritt
+practice_home_subtitle_astral_projection|Geführte Entspannung und eine Schwebevisualisierung.
+practice_home_subtitle_workout|Zwölf kurze Übungen mit Stuhl und Wand.
+practice_home_subtitle_workout_short|Sechs Übungen im Stehen. Ohne Geräte.
+practice_home_minutes|%d Min.
+practice_home_repetitions|%d Wdh.
+practice_home_wim_hof_metadata|%d Runden / %d Atemzüge
+breath_button|ATEM
+double_tap_to_breathe_hint|Doppeltippe auf den Bildschirm, um zu atmen
+save_completed_rounds_message|Abgeschlossene Runden vor dem Beenden speichern?
+all_progress_lost_message|Alle Fortschritte gehen verloren.
+session_round_label|RUNDE %d
+round_result_label|Runde %d  %ds
+round_times_title|Rundenzeiten
+notification_hold_seconds|Halten: %ds
+whm_hold_reminder_label|Erinnerung beim Atemanhalten
+whm_hold_reminder_off|Aus
+whm_hold_reminder_30s|Alle 30 Sekunden
+whm_hold_reminder_60s|Jede Minute
+exit_session_title|Sitzung beenden?
+exit_button|Beenden
+results_title|ERGEBNISSE
+results_rounds|%d Runden
+results_duration|Dauer %s
+results_cycles|%d Zyklen
+results_repetitions|%d Wiederholungen
+results_pattern|Muster %s
+results_avg|durchschn. %ds
+results_best|beste %ds
+results_metric_rounds|Runden
+results_metric_seconds|%ds
+results_metric_average|Durchschnitt
+results_metric_best|Bestwert
+results_mood_title|Wie hast du dich gefühlt?
+results_mood_1|Furchtbar
+results_mood_2|Mies
+results_mood_3|Geht so
+results_mood_4|Gut
+results_mood_5|Super
+results_saved_status|In der Historie gespeichert
+results_unsaved_status|Nicht gespeichert (unter einer Minute)
+results_write_failed|Änderungen konnten nicht gespeichert werden. Bitte erneut versuchen.
+close_button|Schließen
+finish_button|Fertig
+back_button|Zurück
+done_button|Fertig
+delete_button|Löschen
+cancel_button|Abbrechen
+save_button|Speichern
+discard_button|Verwerfen
+pause_button|Pause
+skip_button|Überspringen
+ok_button|OK
+retry_button|Erneut versuchen
+save_results_button|Speichern
+speed_label|Geschwindigkeit
+progressive_speed_label|Progressive Geschwindigkeit
+progressive_start_speed_label|Startgeschwindigkeit
+breath_animation_label|Atemanimation
+breath_animation_linear|Gleichmäßig
+breath_animation_in_out|Ein / Aus
+max_rounds_label|Max. Runden
+max_breaths_label|Max. Atemzüge
+pause_after_round_label|Pause nach Runde
+double_tap_to_breathe_label|Doppeltippen zum Atmen
+cue_volume_label|Hinweislautstärke
+meditation_duration_setting|Meditationsdauer
+meditation_duration_custom|Benutzerdefiniert
+meditation_custom_minutes|Eigene Zeit
+meditation_interval_bell_label|Intervallglocke
+meditation_interval_bell_off|Aus
+meditation_overtime_label|Nach Ablauf des Timers weiter hochzählen
+meditation_extend_controls_label|Zeit-Hinzufügen-Tasten während der Meditation anzeigen
+meditation_title|Meditation
+patterns_preset_label|Muster
+patterns_preset_box|Box
+patterns_preset_478|4-7-8
+patterns_preset_coherent|Kohärent
+patterns_preset_extended_exhale|Verlängertes Ausatmen
+patterns_preset_custom|Benutzerdefiniert
+patterns_custom_label|Eigenes Muster (Sekunden)
+patterns_duration_label|Dauer (Minuten)
+patterns_duration_open|Offen
+patterns_phase_inhale|Einatmen
+patterns_phase_exhale|Ausatmen
+patterns_phase_hold_in|Halten
+patterns_phase_hold_out|Halten
+patterns_cycle_label|Zyklus
+patterns_pause_button|Pause
+patterns_resume_button|Fortsetzen
+patterns_ready_label|Bereit
+patterns_title|Atemmuster
+meditation_save_elapsed_message|Diese Meditation vor dem Beenden speichern?
+meditation_under_minute_exit_message|Dies wird nicht gespeichert.
+patterns_save_elapsed_message|Verstrichene Zeit vor dem Beenden speichern?
+patterns_under_minute_exit_message|Sitzung unter einer Minute.
+practice_edit_button|Bearbeiten
+practice_history_title|Verlauf
+practice_not_in_build|Diese Übung ist in dieser Build-Version noch nicht enthalten.
+practice_back_home|Zurück zu Practice

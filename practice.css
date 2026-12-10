@@ -82,3 +82,147 @@
   width: 64px;
   flex-grow: 0;
 }
+
+.practice-home,
+.practice-history,
+.practice-results,
+.practice-runner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.practice-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.practice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--mui-divider);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.practice-card h2 {
+  margin: 0;
+  font-size: var(--mui-font-16);
+}
+
+.practice-kind {
+  margin: 0;
+  font-size: var(--mui-font-12);
+  color: var(--mui-primary-main);
+}
+
+.practice-subtitle {
+  margin: 0;
+  color: var(--muted);
+}
+
+.practice-card .practice-meta,
+.practice-card .practice-muted {
+  margin: 0;
+}
+
+.practice-card .practice-muted {
+  color: var(--muted);
+}
+
+.practice-card button {
+  align-self: flex-start;
+}
+
+.practice-round-label {
+  margin: 0;
+  color: var(--muted);
+}
+
+.practice-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.practice-runner {
+  align-items: center;
+}
+
+.practice-runner .practice-heading {
+  align-self: stretch;
+}
+
+.practice-hint {
+  margin: 0;
+  min-height: 20px;
+  color: var(--muted);
+}
+
+.practice-breath-button {
+  min-width: 160px;
+}
+
+.practice-phase {
+  margin: 0;
+  font-size: var(--mui-font-16);
+}
+
+.practice-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.practice-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.practice-setting-label {
+  flex-grow: 1;
+  margin: 0;
+}
+
+.practice-setting-value {
+  min-width: 36px;
+  margin: 0;
+  text-align: center;
+}
+
+.practice-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.practice-custom-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.practice-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.practice-metrics p {
+  margin: 0;
+}
+
+.practice-moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

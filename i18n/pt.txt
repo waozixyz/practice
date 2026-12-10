@@ -1,0 +1,124 @@
+exercise_wim_hof|Respiração Wim Hof
+exercise_meditation|Meditação
+exercise_sun_salutation|Saudação ao sol
+exercise_patterns|Padrões de respiração
+exercise_tai_chi|Tai Chi
+exercise_astral_projection|Projeção astral
+exercise_workout|Treino de 7 minutos
+practice_kind_meditation|Meditação
+practice_kind_yoga|Yoga
+practice_kind_martial_arts|Artes marciais
+practice_kind_workout|Treino
+tab_practice|Prática
+practice_start_button|Iniciar prática
+practice_manual_button|Como fazer
+practice_configure_button|Personalizar
+practice_home_title_wim_hof|Respiração Wim Hof
+practice_home_title_meditation|Meditação
+practice_home_title_patterns|Respiração quadrada tranquila
+practice_home_title_sun_salutation|Saudação ao sol
+practice_home_title_tai_chi|Tai Chi
+practice_home_subtitle_wim_hof|Rodadas guiadas para energia
+practice_home_subtitle_meditation|Acomode-se com um temporizador tranquilo
+practice_home_subtitle_patterns|5 min para foco calmo
+practice_home_subtitle_sun_salutation|Mova-se com a respiração em cada postura
+practice_home_subtitle_tai_chi|Aprenda a forma de 24 movimentos passo a passo
+practice_home_subtitle_astral_projection|Relaxamento guiado e visualização de flutuação.
+practice_home_subtitle_workout|Doze exercícios curtos com uma cadeira e uma parede.
+practice_home_subtitle_workout_short|Seis exercícios em pé. Sem equipamento.
+practice_home_minutes|%d min
+practice_home_repetitions|%d rep.
+practice_home_wim_hof_metadata|%d rodadas / %d respirações
+breath_button|RESPIRAR
+double_tap_to_breathe_hint|Toque duas vezes na tela para respirar
+save_completed_rounds_message|Salvar rodadas concluídas antes de sair?
+all_progress_lost_message|Todo o progresso será perdido.
+session_round_label|RODADA %d
+round_result_label|Rodada %d  %ds
+round_times_title|Tempos das rodadas
+notification_hold_seconds|Segure: %ds
+whm_hold_reminder_label|Lembrete ao prender a respiração
+whm_hold_reminder_off|Desativado
+whm_hold_reminder_30s|A cada 30 segundos
+whm_hold_reminder_60s|A cada minuto
+exit_session_title|Sair da sessão?
+exit_button|Sair
+results_title|RESULTADOS
+results_rounds|%d rodadas
+results_duration|Duração %s
+results_cycles|%d ciclos
+results_repetitions|%d repetições
+results_pattern|Padrão %s
+results_avg|média %ds
+results_best|melhor %ds
+results_metric_rounds|Rodadas
+results_metric_seconds|%ds
+results_metric_average|Média
+results_metric_best|Melhor
+results_mood_title|Como você se sentiu?
+results_mood_1|Péssimo
+results_mood_2|Mal
+results_mood_3|Normal
+results_mood_4|Bem
+results_mood_5|Ótimo
+results_saved_status|Salvo no histórico
+results_unsaved_status|Não salvo (menos de um minuto)
+results_write_failed|Não foi possível salvar as alterações. Tente novamente.
+close_button|Fechar
+finish_button|Concluir
+back_button|Voltar
+done_button|Concluído
+delete_button|Excluir
+cancel_button|Cancelar
+save_button|Salvar
+discard_button|Descartar
+pause_button|Pausar
+skip_button|Pular
+ok_button|OK
+retry_button|Sincronizar agora
+save_results_button|Salvar
+speed_label|Velocidade
+progressive_speed_label|Velocidade progressiva
+progressive_start_speed_label|Velocidade inicial
+breath_animation_label|Animação da respiração
+breath_animation_linear|Constante
+breath_animation_in_out|Entrada / saída
+max_rounds_label|Máx. de rodadas
+max_breaths_label|Máx. de respirações
+pause_after_round_label|Pausa após rodada
+double_tap_to_breathe_label|Toque duplo para respirar
+cue_volume_label|Volume dos sinais
+meditation_duration_setting|Duração da meditação
+meditation_duration_custom|Personalizado
+meditation_custom_minutes|Tempo personalizado
+meditation_interval_bell_label|Sino de intervalo
+meditation_interval_bell_off|Desligado
+meditation_overtime_label|Continuar contando após o fim do temporizador
+meditation_extend_controls_label|Mostrar botões de adicionar tempo durante a meditação
+meditation_title|Meditação
+patterns_preset_label|Padrão
+patterns_preset_box|Caixa
+patterns_preset_478|4-7-8
+patterns_preset_coherent|Coerente
+patterns_preset_extended_exhale|Expiração prolongada
+patterns_preset_custom|Personalizado
+patterns_custom_label|Padrão personalizado (segundos)
+patterns_duration_label|Duração (minutos)
+patterns_duration_open|Livre
+patterns_phase_inhale|Inspire
+patterns_phase_exhale|Expire
+patterns_phase_hold_in|Segure
+patterns_phase_hold_out|Segure
+patterns_cycle_label|Ciclo
+patterns_pause_button|Pausar
+patterns_resume_button|Retomar
+patterns_ready_label|Pronto
+patterns_title|Padrões de respiração
+meditation_save_elapsed_message|Salvar esta meditação antes de sair?
+meditation_under_minute_exit_message|Isso não será salvo.
+patterns_save_elapsed_message|Salvar o tempo decorrido antes de sair?
+patterns_under_minute_exit_message|Sessão com menos de um minuto.
+practice_edit_button|Editar
+practice_history_title|Histórico
+practice_not_in_build|Esta prática ainda não está nesta compilação.
+practice_back_home|Voltar a Practice

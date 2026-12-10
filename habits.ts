@@ -10,10 +10,10 @@ import { practiceSource } from "./account";
 
 function presentation(target: LinkTarget): LinkTarget {
   const view: LinkView =
-    target.activity === 2
-      ? "repetitions"
-      : target.activity === 0 || target.activity === 3
-        ? "rounds"
+    target.activity === 0
+      ? "rounds"
+      : target.activity === 2
+        ? "repetitions"
         : "duration";
   return {
     source: target.source,

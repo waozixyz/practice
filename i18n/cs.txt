@@ -1,0 +1,124 @@
+exercise_wim_hof|Wim Hofovo dýchání
+exercise_meditation|Meditace
+exercise_sun_salutation|Pozdrav slunci
+exercise_patterns|Dechové vzorce
+exercise_tai_chi|Tchaj-ťi
+exercise_astral_projection|Astrální projekce
+exercise_workout|Sedmiminutový trénink
+practice_kind_meditation|Meditace
+practice_kind_yoga|Jóga
+practice_kind_martial_arts|Bojová umění
+practice_kind_workout|Trénink
+tab_practice|Cvičení
+practice_start_button|Spustit cvičení
+practice_manual_button|Jak na to
+practice_configure_button|Přizpůsobit
+practice_home_title_wim_hof|Wim Hofovo dýchání
+practice_home_title_meditation|Meditace
+practice_home_title_patterns|Klidné čtvercové dýchání
+practice_home_title_sun_salutation|Pozdrav slunci
+practice_home_title_tai_chi|Tchaj-ťi
+practice_home_subtitle_wim_hof|Vedená kola pro energii
+practice_home_subtitle_meditation|Zklidněte se s tichým časovačem
+practice_home_subtitle_patterns|5 minut pro klidné soustředění
+practice_home_subtitle_sun_salutation|Pohybujte se s dechem v každé pozici
+practice_home_subtitle_tai_chi|Naučte se sestavu 24 pohybů krok za krokem
+practice_home_subtitle_astral_projection|Vedená relaxace a představa vznášení.
+practice_home_subtitle_workout|Dvanáct krátkých cviků se židlí a zdí.
+practice_home_subtitle_workout_short|Šest cviků ve stoje. Bez pomůcek.
+practice_home_minutes|%d min
+practice_home_repetitions|%d opakování
+practice_home_wim_hof_metadata|%d kol / %d dechů
+breath_button|DÝCHAT
+double_tap_to_breathe_hint|Dvakrát klepněte na obrazovku pro nádech
+save_completed_rounds_message|Uložit dokončená kola před ukončením?
+all_progress_lost_message|Veškerý postup bude ztracen.
+session_round_label|KOLO %d
+round_result_label|Kolo %d  %ds
+round_times_title|Časy kol
+notification_hold_seconds|Zadrz: %ds
+whm_hold_reminder_label|Připomenutí při zadržení dechu
+whm_hold_reminder_off|Vypnuto
+whm_hold_reminder_30s|Každých 30 sekund
+whm_hold_reminder_60s|Každou minutu
+exit_session_title|Ukončit sezení?
+exit_button|Ukončit
+results_title|VÝSLEDKY
+results_rounds|%d kol
+results_duration|Délka %s
+results_cycles|%d cyklů
+results_repetitions|%d opakování
+results_pattern|Vzor %s
+results_avg|průměr %ds
+results_best|nejlépe %ds
+results_metric_rounds|Kola
+results_metric_seconds|%ds
+results_metric_average|Průměr
+results_metric_best|Nejlepší
+results_mood_title|Jak jste se cítili?
+results_mood_1|Příšerně
+results_mood_2|Špatně
+results_mood_3|Ujde to
+results_mood_4|Dobře
+results_mood_5|Skvěle
+results_saved_status|Uloženo do historie
+results_unsaved_status|Neuloženo (méně než jedna minuta)
+results_write_failed|Změny se nepodařilo uložit. Zkuste to znovu.
+close_button|Zavřít
+finish_button|Dokončit
+back_button|Zpět
+done_button|Hotovo
+delete_button|Smazat
+cancel_button|Zrušit
+save_button|Uložit
+discard_button|Zahodit
+pause_button|Pozastavit
+skip_button|Přeskočit
+ok_button|OK
+retry_button|Zkusit znovu
+save_results_button|Uložit
+speed_label|Rychlost
+progressive_speed_label|Progresivni rychlost
+progressive_start_speed_label|Pocatecni rychlost
+breath_animation_label|Animace dýchání
+breath_animation_linear|Lineární
+breath_animation_in_out|Nádech / výdech
+max_rounds_label|Max. kol
+max_breaths_label|Max. nádechů
+pause_after_round_label|Pauza po kole
+double_tap_to_breathe_label|Dvojí klepnutí pro nádech
+cue_volume_label|Hlasitost pokynů
+meditation_duration_setting|Délka meditace
+meditation_duration_custom|Vlastní
+meditation_custom_minutes|Vlastní čas
+meditation_interval_bell_label|Intervalový zvonek
+meditation_interval_bell_off|Vypnuto
+meditation_overtime_label|Pokračovat v počítání po vypršení časovače
+meditation_extend_controls_label|Zobrazit tlačítka pro přidání času během meditace
+meditation_title|Meditace
+patterns_preset_label|Vzorec
+patterns_preset_box|Čtverec
+patterns_preset_478|4-7-8
+patterns_preset_coherent|Koherentní
+patterns_preset_extended_exhale|Prodloužený výdech
+patterns_preset_custom|Vlastní
+patterns_custom_label|Vlastní vzorec (sekundy)
+patterns_duration_label|Trvání (minuty)
+patterns_duration_open|Bez limitu
+patterns_phase_inhale|Nádech
+patterns_phase_exhale|Výdech
+patterns_phase_hold_in|Zádrž
+patterns_phase_hold_out|Zádrž
+patterns_cycle_label|Cyklus
+patterns_pause_button|Pozastavit
+patterns_resume_button|Pokračovat
+patterns_ready_label|Připraveno
+patterns_title|Dechové vzorce
+meditation_save_elapsed_message|Uložit tuto meditaci před ukončením?
+meditation_under_minute_exit_message|Toto se neuloží.
+patterns_save_elapsed_message|Uložit uplynulý čas před ukončením?
+patterns_under_minute_exit_message|Relace kratší než minuta.
+practice_edit_button|Upravit
+practice_history_title|Historie
+practice_not_in_build|Tato procvičování zatím v tomto sestavení není.
+practice_back_home|Zpět na Practice

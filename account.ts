@@ -9,14 +9,17 @@ import { createInbox } from "ziran/sync/inbox";
 import type { Page, RemoteWrite } from "ziran/sync/inbox";
 import { acknowledge, emptyOutbox, enqueue, validOutbox } from "ziran/sync/outbox";
 import type { Outbox } from "ziran/sync/outbox";
-import { now } from "ziran/time/time";
+import { localDate, now } from "ziran/time/time";
 import {
   activities,
+  createSessionDocument,
   readSession,
+  replaceMood,
   replaceRounds,
   sessionCollection,
   validRounds
 } from "./sessions";
+import type { Details } from "./sessions";
 import { validCursor, validId } from "ziran/mesh-module/inbe-cursor";
 import type {
   AccountSyncStore,
@@ -123,9 +126,6 @@ function days(rows: Record<string, RemoteWrite>): LinkDay[] | undefined {
     if (session === undefined) {
       return undefined;
     }
-    if (session.rounds.length === 0) {
-      continue;
-    }
     dates.push(String(1000000000000 - session.started_at) + "\0" + row.id);
     result.push({
       source: practiceSource,
@@ -197,28 +197,12 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
   interface PendingEdit {
     write: DocumentWrite;
     revision: string;
-    change: LinkEdit;
+    // Identifies the one logical write whose outcome is pending; an
+    // identical retry shares the held handle.
+    token: string;
   }
 
   let pendingEdit: PendingEdit | undefined;
-
-  function sameChange(a: LinkEdit, b: LinkEdit): boolean {
-    if (
-      a.base !== b.base ||
-      a.id !== b.id ||
-      a.session_id !== b.session_id ||
-      a.deleted !== b.deleted ||
-      a.rounds.length !== b.rounds.length
-    ) {
-      return false;
-    }
-    for (let i = 0; i < a.rounds.length; i++) {
-      if (a.rounds[i] !== b.rounds[i]) {
-        return false;
-      }
-    }
-    return true;
-  }
 
   function heldReceipt(write: DocumentWrite, rev: string): LinkReceipt {
     const poll = (): LinkReceipt | undefined => {
@@ -262,11 +246,15 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
   }
 
   function edit(change: LinkEdit): LinkReceipt {
+    let token = change.session_id + ":" + String(change.deleted);
+    for (let i = 0; i < change.rounds.length; i++) {
+      token += ":" + String(change.rounds[i]);
+    }
     if (pendingEdit !== undefined) {
       // One accepted write at a time. Only an identical retry shares the
       // held handle; any other edit waits without a receipt so it can
       // never be credited with this write's outcome.
-      if (sameChange(pendingEdit.change, change)) {
+      if (pendingEdit.token === token) {
         return heldReceipt(pendingEdit.write, pendingEdit.revision);
       }
       return { status: "unavailable", revision: "" };
@@ -341,7 +329,178 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
     if (write.conflict()) {
       return { status: "conflict", revision: base };
     }
-    pendingEdit = { write, revision: revision(before), change };
+    pendingEdit = { write, revision: revision(before), token };
+    return heldReceipt(write, revision(before));
+  }
+
+  // A new session in the original Breeze Practice data format. The
+  // document keeps the legacy field names so older installations read it.
+  function create(
+    id: string,
+    activity: number,
+    startedAt: number,
+    rounds: number[],
+    details: Details,
+    mood: number
+  ): LinkReceipt {
+    const base = "create";
+    if (pendingEdit !== undefined) {
+      if (pendingEdit.token === base) {
+        return heldReceipt(pendingEdit.write, pendingEdit.revision);
+      }
+      return { status: "unavailable", revision: "" };
+    }
+    const before = load();
+    if (before === undefined) {
+      return { status: "failed", revision: "" };
+    }
+    if (before.revision === 0) {
+      return { status: "unavailable", revision: "" };
+    }
+    if (!validId(id)) {
+      return { status: "invalid", revision: revision(before) };
+    }
+    const stamp = Math.max(now(), startedAt);
+    if (stamp > 253402300799) {
+      return { status: "invalid", revision: revision(before) };
+    }
+    const document = createSessionDocument({
+      id,
+      activity,
+      started_at: startedAt,
+      local_date: localDate(startedAt),
+      rounds,
+      details,
+      mood
+    });
+    if (document === "") {
+      return { status: "invalid", revision: revision(before) };
+    }
+    return writeRow(before, id, document, stamp, 0, base);
+  }
+
+  function mood(id: string, value: number): LinkReceipt {
+    const token = "mood:" + id + ":" + String(value);
+    if (pendingEdit !== undefined) {
+      if (pendingEdit.token === token) {
+        return heldReceipt(pendingEdit.write, pendingEdit.revision);
+      }
+      return { status: "unavailable", revision: "" };
+    }
+    const before = load();
+    if (before === undefined) {
+      return { status: "failed", revision: "" };
+    }
+    if (before.revision === 0) {
+      return { status: "unavailable", revision: "" };
+    }
+    if (!validId(id) || value < 1 || value > 5) {
+      return { status: "invalid", revision: revision(before) };
+    }
+    const key = "$" + id,
+      row = before.rows[key];
+    if (row === undefined || row.deleted_at !== 0) {
+      return { status: "missing", revision: revision(before) };
+    }
+    const session = readSession(row.id, row.document);
+    if (session === undefined) {
+      return { status: "missing", revision: revision(before) };
+    }
+    const stamp = Math.max(
+      now(),
+      Math.floor(row.updated_at / 1000) + 1,
+      session.updated_at + 1
+    );
+    if (stamp > 253402300799) {
+      return { status: "failed", revision: revision(before) };
+    }
+    const text = replaceMood(row.id, row.document, value, stamp);
+    if (text === undefined) {
+      return { status: "failed", revision: revision(before) };
+    }
+    return writeRow(before, id, text, stamp, 0, token);
+  }
+
+  function discard(id: string): LinkReceipt {
+    const token = "discard:" + id;
+    if (pendingEdit !== undefined) {
+      if (pendingEdit.token === token) {
+        return heldReceipt(pendingEdit.write, pendingEdit.revision);
+      }
+      return { status: "unavailable", revision: "" };
+    }
+    const before = load();
+    if (before === undefined) {
+      return { status: "failed", revision: "" };
+    }
+    if (before.revision === 0) {
+      return { status: "unavailable", revision: "" };
+    }
+    if (!validId(id)) {
+      return { status: "invalid", revision: revision(before) };
+    }
+    const key = "$" + id,
+      row = before.rows[key];
+    if (row === undefined || row.deleted_at !== 0) {
+      return { status: "missing", revision: revision(before) };
+    }
+    const session = readSession(row.id, row.document);
+    const stamp = Math.max(
+      now(),
+      Math.floor(row.updated_at / 1000) + 1,
+      session === undefined ? 0 : session.updated_at + 1
+    );
+    if (stamp > 253402300799) {
+      return { status: "failed", revision: revision(before) };
+    }
+    return writeRow(before, id, "", stamp, stamp, token);
+  }
+
+  // Store one accepted replica row, enqueue its signed upload and return
+  // the held-write receipt machinery result shared by every operation.
+  function writeRow(
+    before: Snapshot,
+    id: string,
+    document: string,
+    stamp: number,
+    deletedAt: number,
+    token: string
+  ): LinkReceipt {
+    const key = "$" + id,
+      row = {
+        collection: sessionCollection,
+        id,
+        document,
+        updated_at: stamp * 1000,
+        deleted_at: deletedAt
+      };
+    const pending = enqueue(before.outbox, [
+      {
+        collection: row.collection,
+        id: row.id,
+        document: JSON.stringify(row)
+      }
+    ]);
+    if (pending === undefined) {
+      return { status: "failed", revision: revision(before) };
+    }
+    before.rows[key] = row;
+    before.outbox = pending;
+    before.revision++;
+    const write = save(before);
+    if (write === undefined) {
+      return { status: "failed", revision: revision(before) };
+    }
+    if (write.done()) {
+      return { status: "ok", revision: revision(before) };
+    }
+    if (write.failed()) {
+      return { status: "failed", revision: revision(before) };
+    }
+    if (write.conflict()) {
+      return { status: "conflict", revision: revision(before) };
+    }
+    pendingEdit = { write, revision: revision(before), token };
     return heldReceipt(write, revision(before));
   }
 
@@ -527,5 +686,5 @@ export function practiceAccount(storage: DocumentStorage, scope: AccountScope) {
     return { status: "ok", exchange: { request, stage, finish } };
   }
   const store: AccountSyncStore = { uploads, startSync };
-  return { read, edit, settle, store };
+  return { read, edit, create, mood, discard, settle, store };
 }

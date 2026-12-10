@@ -1,0 +1,124 @@
+exercise_wim_hof|윔 호프 호흡법
+exercise_meditation|명상
+exercise_sun_salutation|태양 경배
+exercise_patterns|호흡 패턴
+exercise_tai_chi|태극권
+exercise_astral_projection|유체이탈 명상
+exercise_workout|7분 운동
+practice_kind_meditation|명상
+practice_kind_yoga|요가
+practice_kind_martial_arts|무술
+practice_kind_workout|운동
+tab_practice|연습
+practice_start_button|연습 시작
+practice_manual_button|사용 방법
+practice_configure_button|맞춤 설정
+practice_home_title_wim_hof|빔 호프 호흡
+practice_home_title_meditation|명상
+practice_home_title_patterns|안정된 박스 호흡
+practice_home_title_sun_salutation|태양 경배
+practice_home_title_tai_chi|태극권
+practice_home_subtitle_wim_hof|에너지를 위한 안내 라운드
+practice_home_subtitle_meditation|조용한 타이머와 함께 가라앉기
+practice_home_subtitle_patterns|차분한 집중을 위한 5분
+practice_home_subtitle_sun_salutation|호흡에 맞춰 각 자세로 이동
+practice_home_subtitle_tai_chi|24식을 한 단계씩 배우기
+practice_home_subtitle_astral_projection|안내에 따라 이완하며 떠오르는 느낌을 상상하세요.
+practice_home_subtitle_workout|의자와 벽을 활용한 12개의 짧은 운동.
+practice_home_subtitle_workout_short|서서 하는 6가지 운동. 도구 없이.
+practice_home_minutes|%d분
+practice_home_repetitions|%d회
+practice_home_wim_hof_metadata|%d 라운드 / %d 호흡
+breath_button|호흡
+double_tap_to_breathe_hint|화면을 두 번 탭해 호흡
+save_completed_rounds_message|완료된 라운드를 저장하고 종료하시겠습니까?
+all_progress_lost_message|모든 진행 상황이 손실됩니다.
+session_round_label|%d 라운드
+round_result_label|%d 라운드  %ds
+round_times_title|라운드 시간
+notification_hold_seconds|홀드: %d초
+whm_hold_reminder_label|숨 참기 알림
+whm_hold_reminder_off|끄기
+whm_hold_reminder_30s|30초마다
+whm_hold_reminder_60s|1분마다
+exit_session_title|세션을 종료하시겠습니까?
+exit_button|종료
+results_title|결과
+results_rounds|%d 라운드
+results_duration|시간 %s
+results_cycles|%d회 사이클
+results_repetitions|%d회 반복
+results_pattern|패턴 %s
+results_avg|평균 %ds
+results_best|최고 %ds
+results_metric_rounds|라운드
+results_metric_seconds|%d초
+results_metric_average|평균
+results_metric_best|최고
+results_mood_title|기분이 어땠나요?
+results_mood_1|최악
+results_mood_2|별로
+results_mood_3|보통
+results_mood_4|좋음
+results_mood_5|최고
+results_saved_status|기록에 저장됨
+results_unsaved_status|저장되지 않음(1분 미만)
+results_write_failed|변경 사항을 저장하지 못했습니다. 다시 시도해 주세요.
+close_button|닫기
+finish_button|완료
+back_button|뒤로
+done_button|완료
+delete_button|삭제
+cancel_button|취소
+save_button|저장
+discard_button|삭제
+pause_button|일시정지
+skip_button|건너뛰기
+ok_button|확인
+retry_button|다시 시도
+save_results_button|저장
+speed_label|속도
+progressive_speed_label|점진적 속도
+progressive_start_speed_label|시작 속도
+breath_animation_label|호흡 애니메이션
+breath_animation_linear|선형
+breath_animation_in_out|들이마심 / 내쉼
+max_rounds_label|최대 라운드
+max_breaths_label|최대 호흡
+pause_after_round_label|라운드 후 일시정지
+double_tap_to_breathe_label|두 번 탭해 호흡
+cue_volume_label|안내음 음량
+meditation_duration_setting|명상 시간
+meditation_duration_custom|맞춤
+meditation_custom_minutes|사용자 지정 시간
+meditation_interval_bell_label|간격 종
+meditation_interval_bell_off|끄기
+meditation_overtime_label|타이머 종료 후에도 계속 카운트업
+meditation_extend_controls_label|명상 중 시간 추가 버튼 표시
+meditation_title|명상
+patterns_preset_label|패턴
+patterns_preset_box|박스
+patterns_preset_478|4-7-8
+patterns_preset_coherent|코히어런트
+patterns_preset_extended_exhale|길게 내쉬기
+patterns_preset_custom|맞춤
+patterns_custom_label|사용자 지정 패턴(초)
+patterns_duration_label|시간(분)
+patterns_duration_open|제한 없음
+patterns_phase_inhale|들이마시기
+patterns_phase_exhale|내쉬기
+patterns_phase_hold_in|참기
+patterns_phase_hold_out|참기
+patterns_cycle_label|주기
+patterns_pause_button|일시정지
+patterns_resume_button|계속
+patterns_ready_label|준비 완료
+patterns_title|호흡 패턴
+meditation_save_elapsed_message|나가기 전에 이 명상을 저장할까요?
+meditation_under_minute_exit_message|저장되지 않습니다.
+patterns_save_elapsed_message|종료하기 전에 경과 시간을 저장하시겠습니까?
+patterns_under_minute_exit_message|세션이 1분 미만입니다.
+practice_edit_button|편집
+practice_history_title|기록
+practice_not_in_build|이 연습은 아직 이 빌드에 포함되어 있지 않습니다.
+practice_back_home|Practice로 돌아가기

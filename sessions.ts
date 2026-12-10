@@ -208,3 +208,99 @@ export function replaceRounds(
   row.updated_at = formatUtc(updated * 1000);
   return JSON.stringify(row);
 }
+
+// A new session in the original Breeze Practice data format.
+export interface SessionDraft {
+  id: string;
+  activity: number;
+  started_at: number;
+  local_date: number;
+  rounds: number[];
+  details: Details;
+  mood: number;
+}
+
+function roundsHash(rounds: number[]): string {
+  let hash = 2166136261;
+  for (let i = 0; i < rounds.length; i++) {
+    const seconds = rounds[i];
+    hash = multiplyHash(hash ^ (seconds & 255));
+    hash = multiplyHash(hash ^ ((seconds >>> 8) & 255));
+  }
+  return String(hash);
+}
+
+// Builds the session row Practice stores and syncs. Returns "" when the
+// draft does not fit the stored format.
+export function createSessionDocument(draft: SessionDraft): string {
+  if (
+    !bounded(draft.activity, 0, 2147483647) ||
+    !bounded(draft.started_at, 1, 253402300799) ||
+    !bounded(draft.local_date, 10101, 99991231) ||
+    calendarDate(dayOrdinal(draft.local_date)) !== draft.local_date ||
+    !bounded(draft.mood, 0, 5)
+  ) {
+    return "";
+  }
+  if (draft.rounds.length > 0 && !validRounds(draft.rounds)) {
+    return "";
+  }
+  const recorded: { round_index: number; breaths: number; hold_seconds: number }[] = [];
+  for (let i = 0; i < draft.rounds.length; i++) {
+    recorded.push({ round_index: i, breaths: 0, hold_seconds: draft.rounds[i] });
+  }
+  const details: Details = {
+    version: 1,
+    duration_seconds: draft.details.duration_seconds,
+    repetitions: draft.details.repetitions,
+    start_seconds: draft.details.start_seconds,
+    end_seconds: draft.details.end_seconds,
+    cycles: draft.details.cycles,
+    item: draft.details.item,
+    title: draft.details.title
+  };
+  if (sessionDetails(details) === undefined) {
+    return "";
+  }
+  const row: Record<string, unknown> = {
+    id: draft.id,
+    activity: draft.activity,
+    local_date: draft.local_date,
+    started_at: formatUtc(draft.started_at * 1000),
+    updated_at: formatUtc(draft.started_at * 1000),
+    rounds: recorded,
+    rounds_hash: roundsHash(draft.rounds),
+    details
+  };
+  if (draft.mood >= 1) {
+    row.mood_after = draft.mood;
+  }
+  return JSON.stringify(row);
+}
+
+// Change the mood of the original payload without rewriting fields owned
+// by Practice.
+export function replaceMood(
+  id: string,
+  text: string,
+  mood: number,
+  updated: number
+): string | undefined {
+  if (!bounded(mood, 1, 5) || !bounded(updated, 1, 253402300799)) {
+    return undefined;
+  }
+  const current = readSession(id, text),
+    parsed = parseJson(text);
+  if (
+    current === undefined ||
+    updated <= current.updated_at ||
+    !parsed.ok ||
+    !isObject(parsed.value)
+  ) {
+    return undefined;
+  }
+  const row = copyObject(parsed.value);
+  row.mood_after = mood;
+  row.updated_at = formatUtc(updated * 1000);
+  return JSON.stringify(row);
+}

@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "waozi-apps/entity": "latest",
+    "ziran/audio": "latest",
     "waozi-apps/habits": "latest",
+    "ziran/i18n": "latest",
     "ziran/json": "latest",
     "ziran/mesh-module": "latest",
     "ziran/mui": "latest",

@@ -1,4 +1,4 @@
-import { signal } from "ziran";
+import { randomId, signal } from "ziran";
 import type { AccountScope } from "ziran/storage/accounts";
 import { documents } from "ziran/storage/documents";
 import { now } from "ziran/time/time";
@@ -21,11 +21,22 @@ import type {
   LinkServiceSession
 } from "waozi-apps/habits/links";
 import { acceptsPractice, practiceAccount } from "./account";
+import type { Details } from "./sessions";
 import { practiceLinkProvider } from "./habits";
 
 interface Replica {
   read: () => LinkRead;
   edit: (change: LinkEdit) => LinkReceipt;
+  create: (
+    id: string,
+    activity: number,
+    startedAt: number,
+    rounds: number[],
+    details: Details,
+    mood: number
+  ) => LinkReceipt;
+  mood: (id: string, value: number) => LinkReceipt;
+  discard: (id: string) => LinkReceipt;
   settle: () => LinkReceipt | "held" | undefined;
   store: AccountSyncStore;
 }
@@ -33,6 +44,40 @@ interface Replica {
 export interface ActiveAccount {
   owner: string;
   node: string;
+}
+
+// The home, the history, a running session and the results screen.
+export type Screen = "home" | "history" | "runner" | "results";
+
+export const screen = signal<Screen>("home");
+export const configured = signal<string>("");
+
+export interface ResultSummary {
+  activity: number;
+  title: string;
+  item: string;
+  rounds: number[];
+  details: Details;
+  // The stored session id, "" when the run stayed below its save rule.
+  sessionId: string;
+  // The mood chosen on the results screen, 0 before one is picked.
+  mood: number;
+}
+
+export const result = signal<ResultSummary | undefined>(undefined);
+
+// A copy of the summary with one mood; the ziran compiler has no object
+// spreads, so the summary rebuilds field by field.
+export function summaryWithMood(summary: ResultSummary, mood: number): ResultSummary {
+  return {
+    activity: summary.activity,
+    title: summary.title,
+    item: summary.item,
+    rounds: summary.rounds,
+    details: summary.details,
+    sessionId: summary.sessionId,
+    mood
+  };
 }
 
 const storage = documents("practice");
@@ -419,4 +464,84 @@ export function startPractice(): () => boolean {
       beforeSync !== syncStatus.value
     );
   };
+}
+
+// Apply one accepted replica write from the runners, reporting its polled
+// completion through the shared pump like the link edits do.
+function applyReceipt(receipt: LinkReceipt): Status {
+  if (receipt.status === "unavailable" && receipt.poll !== undefined) {
+    pendingPoll = receipt.poll;
+    writeStatus.value = "unavailable";
+  } else {
+    writeStatus.value = receipt.status;
+    if (receipt.status === "ok") {
+      refresh();
+      requestSync();
+    }
+  }
+  return receipt.status;
+}
+
+export function openPractice(key: string): void {
+  configured.value = key;
+  screen.value = "runner";
+}
+
+export function openHistory(): void {
+  screen.value = "history";
+}
+
+export function goHome(): void {
+  configured.value = "";
+  result.value = undefined;
+  screen.value = "home";
+}
+
+// Store a finished run and open the results screen. The save rules are the
+// runner's: WHM keeps completed rounds, timed sessions keep a full minute.
+export function finishSession(
+  activity: number,
+  startedAt: number,
+  rounds: number[],
+  details: Details,
+  savable: boolean
+): void {
+  const summary: ResultSummary = {
+    activity,
+    title: details.title,
+    item: details.item,
+    rounds,
+    details,
+    sessionId: "",
+    mood: 0
+  };
+  if (savable && replica !== undefined && accountOwner.value !== "") {
+    const id = "practice-" + randomId();
+    const status = applyReceipt(
+      replica.create(id, activity, startedAt, rounds, details, 0)
+    );
+    if (status === "ok" || status === "unavailable") {
+      summary.sessionId = id;
+    }
+  }
+  result.value = summary;
+  screen.value = "results";
+}
+
+export function saveMood(id: string, mood: number): void {
+  if (replica === undefined || id === "") {
+    return;
+  }
+  const status = applyReceipt(replica.mood(id, mood));
+  const summary = result.value;
+  if (status === "ok" && summary !== undefined && summary.sessionId === id) {
+    result.value = summaryWithMood(summary, mood);
+  }
+}
+
+export function discardSession(id: string): void {
+  if (replica === undefined || id === "") {
+    return;
+  }
+  applyReceipt(replica.discard(id));
 }

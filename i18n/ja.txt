@@ -1,0 +1,124 @@
+exercise_wim_hof|ヴィム・ホフ呼吸法
+exercise_meditation|瞑想
+exercise_sun_salutation|太陽礼拝
+exercise_patterns|呼吸パターン
+exercise_tai_chi|太極拳
+exercise_astral_projection|アストラル投射
+exercise_workout|7分間ワークアウト
+practice_kind_meditation|瞑想
+practice_kind_yoga|ヨガ
+practice_kind_martial_arts|武術
+practice_kind_workout|ワークアウト
+tab_practice|練習
+practice_start_button|プラクティスを開始
+practice_manual_button|使い方
+practice_configure_button|カスタマイズ
+practice_home_title_wim_hof|ヴィム・ホフ呼吸
+practice_home_title_meditation|瞑想
+practice_home_title_patterns|安定のボックス呼吸
+practice_home_title_sun_salutation|太陽礼拝
+practice_home_title_tai_chi|太極拳
+practice_home_subtitle_wim_hof|エネルギーを高めるガイド付きラウンド
+practice_home_subtitle_meditation|静かなタイマーで落ち着く
+practice_home_subtitle_patterns|落ち着いた集中のための5分
+practice_home_subtitle_sun_salutation|呼吸に合わせて各ポーズへ
+practice_home_subtitle_tai_chi|24式を一歩ずつ学ぶ
+practice_home_subtitle_astral_projection|音声ガイドでリラックスし、浮遊をイメージします。
+practice_home_subtitle_workout|椅子と壁を使った12の短いエクササイズ。
+practice_home_subtitle_workout_short|立って行う6つのエクササイズ。器具なし。
+practice_home_minutes|%d分
+practice_home_repetitions|%d回
+practice_home_wim_hof_metadata|%d ラウンド / %d 呼吸
+breath_button|呼吸
+double_tap_to_breathe_hint|画面をダブルタップして呼吸
+save_completed_rounds_message|完了したラウンドを保存してから終了しますか？
+all_progress_lost_message|すべての進捗が失われます。
+session_round_label|ラウンド %d
+round_result_label|ラウンド %d  %ds
+round_times_title|ラウンド時間
+notification_hold_seconds|ホールド: %d秒
+whm_hold_reminder_label|息止め中の合図
+whm_hold_reminder_off|オフ
+whm_hold_reminder_30s|30秒ごと
+whm_hold_reminder_60s|1分ごと
+exit_session_title|セッションを終了しますか？
+exit_button|終了
+results_title|結果
+results_rounds|%d ラウンド
+results_duration|時間 %s
+results_cycles|%d サイクル
+results_repetitions|%d 回
+results_pattern|パターン %s
+results_avg|平均 %ds
+results_best|最速 %ds
+results_metric_rounds|ラウンド
+results_metric_seconds|%d秒
+results_metric_average|平均
+results_metric_best|最長
+results_mood_title|気分はどうでしたか？
+results_mood_1|最低
+results_mood_2|いまいち
+results_mood_3|ふつう
+results_mood_4|良い
+results_mood_5|最高
+results_saved_status|履歴に保存しました
+results_unsaved_status|保存されませんでした（1分未満）
+results_write_failed|変更を保存できませんでした。もう一度お試しください。
+close_button|閉じる
+finish_button|完了
+back_button|戻る
+done_button|完了
+delete_button|削除
+cancel_button|キャンセル
+save_button|保存
+discard_button|破棄
+pause_button|一時停止
+skip_button|スキップ
+ok_button|OK
+retry_button|同期する
+save_results_button|保存
+speed_label|速度
+progressive_speed_label|プログレッシブ速度
+progressive_start_speed_label|開始速度
+breath_animation_label|呼吸アニメーション
+breath_animation_linear|リニア
+breath_animation_in_out|吸う / 吐く
+max_rounds_label|最大ラウンド数
+max_breaths_label|最大呼吸回数
+pause_after_round_label|各ラウンド後に一時停止
+double_tap_to_breathe_label|ダブルタップで呼吸
+cue_volume_label|合図の音量
+meditation_duration_setting|瞑想の長さ
+meditation_duration_custom|カスタム
+meditation_custom_minutes|カスタム時間
+meditation_interval_bell_label|インターバルベル
+meditation_interval_bell_off|オフ
+meditation_overtime_label|タイマー終了後もカウントアップを続ける
+meditation_extend_controls_label|瞑想中に時間追加ボタンを表示
+meditation_title|瞑想
+patterns_preset_label|パターン
+patterns_preset_box|ボックス
+patterns_preset_478|4-7-8
+patterns_preset_coherent|コヒーレント
+patterns_preset_extended_exhale|長い吐き
+patterns_preset_custom|カスタム
+patterns_custom_label|カスタムパターン（秒）
+patterns_duration_label|所要時間（分）
+patterns_duration_open|制限なし
+patterns_phase_inhale|吸う
+patterns_phase_exhale|吐く
+patterns_phase_hold_in|止める
+patterns_phase_hold_out|止める
+patterns_cycle_label|サイクル
+patterns_pause_button|一時停止
+patterns_resume_button|再開
+patterns_ready_label|準備完了
+patterns_title|呼吸パターン
+meditation_save_elapsed_message|終了する前にこの瞑想を保存しますか？
+meditation_under_minute_exit_message|これは保存されません。
+patterns_save_elapsed_message|終了する前に経過時間を保存しますか？
+patterns_under_minute_exit_message|セッションが1分未満です。
+practice_edit_button|編集
+practice_history_title|履歴
+practice_not_in_build|このプラクティスはまだこのビルドに含まれていません。
+practice_back_home|Practiceに戻る

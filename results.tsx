@@ -1,0 +1,153 @@
+import { filled } from "ziran/text/format";
+import { durationText } from "ziran/time/duration";
+import { writeStatus } from "./state";
+import { discardSession, goHome, result, saveMood, summaryWithMood } from "./state";
+import { t } from "./locale";
+import "./practice.css";
+
+// The results screen: the metrics of the finished run in the original
+// results layout, the mood question, and Done or Discard.
+
+const moodKeys = [
+  "results_mood_1",
+  "results_mood_2",
+  "results_mood_3",
+  "results_mood_4",
+  "results_mood_5"
+];
+
+function average(rounds: number[]): number {
+  let total = 0;
+  for (let i = 0; i < rounds.length; i++) {
+    total += rounds[i];
+  }
+  return rounds.length > 0 ? Math.floor(total / rounds.length) : 0;
+}
+
+function best(rounds: number[]): number {
+  let value = 0;
+  for (let i = 0; i < rounds.length; i++) {
+    if (rounds[i] > value) {
+      value = rounds[i];
+    }
+  }
+  return value;
+}
+
+function roundRows(rounds: number[]) {
+  return rounds.map((seconds, index) => (
+    <p className="practice-round" key={String(index)}>
+      {filled(t(0, "round_result_label"), index + 1, seconds)}
+    </p>
+  ));
+}
+
+function metrics(
+  locale: () => number,
+  activity: number,
+  title: string,
+  rounds: number[],
+  durationSeconds: number,
+  cycles: number
+) {
+  if (activity === 0) {
+    return (
+      <div className="practice-metrics">
+        <p>{filled(t(locale(), "results_rounds"), rounds.length)}</p>
+        {roundRows(rounds)}
+        <p when={rounds.length > 0} className="practice-meta">
+          {t(locale(), "results_metric_average") +
+            " " +
+            filled(t(locale(), "results_metric_seconds"), average(rounds))}
+        </p>
+        <p when={rounds.length > 0} className="practice-meta">
+          {t(locale(), "results_metric_best") +
+            " " +
+            filled(t(locale(), "results_metric_seconds"), best(rounds))}
+        </p>
+      </div>
+    );
+  }
+  if (activity === 3) {
+    return (
+      <div className="practice-metrics">
+        <p>{t(locale(), "results_duration") + " " + durationText(durationSeconds)}</p>
+        <p>{filled(t(locale(), "results_cycles"), cycles)}</p>
+        <p when={title !== ""}>{t(locale(), "results_pattern") + " " + title}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="practice-metrics">
+      <p>{t(locale(), "results_duration") + " " + durationText(durationSeconds)}</p>
+    </div>
+  );
+}
+
+export function Results(props: { locale: () => number }) {
+  const locale = props.locale;
+  const summary = result.value;
+  if (summary === undefined) {
+    return null;
+  }
+  const saved = summary.sessionId !== "";
+  const failed = writeStatus.value === "failed" || writeStatus.value === "conflict";
+  return (
+    <div className="practice-results">
+      <h1>{t(locale(), "results_title")}</h1>
+      <section className="practice-group">
+        {metrics(
+          locale,
+          summary.activity,
+          summary.title,
+          summary.rounds,
+          summary.details.duration_seconds,
+          summary.details.cycles
+        )}
+      </section>
+      <section className="practice-group">
+        <h2>{t(locale(), "results_mood_title")}</h2>
+        <div className="practice-moods">
+          {moodKeys.map((key, index) => (
+            <button
+              id={"practice-mood-" + String(index + 1)}
+              key={key}
+              className={summary.mood === index + 1 ? "mui-filled" : "mui-tonal"}
+              onClick={() => {
+                if (saved) {
+                  saveMood(summary.sessionId, index + 1);
+                } else {
+                  result.value = summaryWithMood(summary, index + 1);
+                }
+              }}
+            >
+              {t(locale(), key)}
+            </button>
+          ))}
+        </div>
+      </section>
+      <p className="practice-alert" role="alert" when={failed}>
+        {t(locale(), "results_write_failed")}
+      </p>
+      <p className="practice-muted">
+        {t(locale(), saved ? "results_saved_status" : "results_unsaved_status")}
+      </p>
+      <div className="practice-actions">
+        <button id="practice-results-done" className="mui-filled" onClick={goHome}>
+          {t(locale(), "done_button")}
+        </button>
+        <button
+          id="practice-results-discard"
+          className="mui-tonal"
+          when={saved}
+          onClick={() => {
+            discardSession(summary.sessionId);
+            goHome();
+          }}
+        >
+          {t(locale(), "discard_button")}
+        </button>
+      </div>
+    </div>
+  );
+}

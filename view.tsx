@@ -17,7 +17,18 @@ import { filled } from "ziran/text/format";
 import { AccountSection } from "waozi-apps/entity/profile";
 import { integer } from "ziran/text/ascii";
 import type { LinkDay, LinkTarget, LinkView } from "waozi-apps/habits/links";
-import { activeAccount, editSession, snapshot, syncStatus, writeStatus } from "./state";
+import { activeAccount, editSession, goHome, openPractice, snapshot } from "./state";
+import { screen, configured } from "./state";
+import { Home } from "./home";
+import { Results } from "./results";
+import { t } from "./locale";
+import { WhmRunner, whmFrame, whmStart } from "./runners/whm";
+import {
+  MeditationRunner,
+  meditationFrame,
+  meditationStart
+} from "./runners/meditation";
+import { PatternsRunner, patternsFrame, patternsStart } from "./runners/patterns";
 import "./practice.css";
 
 export const appearance = systemTheme();
@@ -192,28 +203,6 @@ function deleteSession(day: LinkDay): void {
   draft.value = undefined;
 }
 
-function accountLine(): string {
-  const account = activeAccount.value;
-  return account === undefined ? "Practice is unavailable for guests." : account.node;
-}
-
-function statusText(): string {
-  const status = writeStatus.value;
-  if (status === "conflict") {
-    return "The session changed elsewhere; review it and edit again.";
-  }
-  if (status === "unavailable") {
-    return "Saving the session.";
-  }
-  if (status !== "ok") {
-    return "Saving failed.";
-  }
-  if (syncStatus.value === "failed") {
-    return "Sync failed; retrying.";
-  }
-  return "";
-}
-
 function editing(day: LinkDay, round: number): boolean {
   const editing = draft.value;
   return editing !== undefined && editing.session === day.id && editing.round === round;
@@ -223,23 +212,47 @@ function editingAny(): boolean {
   return draft.value !== undefined;
 }
 
-export function App(props: { frame: () => boolean; locale: () => number }) {
+function openRunner(key: string): void {
+  if (key === "whm") {
+    whmStart();
+  } else if (key === "meditation") {
+    meditationStart();
+  } else if (key === "patterns") {
+    patternsStart();
+  } else {
+    return;
+  }
+  openPractice(key);
+}
+
+// The runner screens tick through the shared frame so the machine keeps
+// the original 60 Hz pacing while the screen is up.
+function runnerFrame(time: number): boolean {
+  if (screen.value !== "runner") {
+    return false;
+  }
+  if (configured.value === "whm") {
+    return whmFrame(time);
+  }
+  if (configured.value === "meditation") {
+    return meditationFrame(time);
+  }
+  if (configured.value === "patterns") {
+    return patternsFrame(time);
+  }
+  return false;
+}
+
+function History(props: { locale: () => number }) {
+  const locale = props.locale;
   return (
-    <main
-      className={appearance.className() + " practice"}
-      style={appearance.style()}
-      onFrame={(time) => {
-        const themeChanged = appearance.frame(time);
-        const dataChanged = props.frame();
-        return themeChanged || dataChanged;
-      }}
-    >
-      <h1>Practice</h1>
-      <AccountSection locale={props.locale} />
-      <p className="practice-account">{accountLine()}</p>
-      <p className="practice-alert" role="alert" when={statusText() !== ""}>
-        {statusText()}
-      </p>
+    <div className="practice-history">
+      <div className="practice-heading">
+        <button id="practice-history-back" className="mui-text" onClick={goHome}>
+          {t(locale(), "practice_back_home")}
+        </button>
+        <h1>{t(locale(), "practice_history_title")}</h1>
+      </div>
       <p
         className="practice-muted"
         when={
@@ -358,6 +371,44 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
           ))}
         </section>
       ))}
+    </div>
+  );
+}
+
+function Runner(props: { locale: () => number }) {
+  if (configured.value === "whm") {
+    return <WhmRunner locale={props.locale} />;
+  }
+  if (configured.value === "meditation") {
+    return <MeditationRunner locale={props.locale} />;
+  }
+  if (configured.value === "patterns") {
+    return <PatternsRunner locale={props.locale} />;
+  }
+  return null;
+}
+
+export function App(props: { frame: () => boolean; locale: () => number }) {
+  return (
+    <main
+      className={appearance.className() + " practice"}
+      style={appearance.style()}
+      onFrame={(time) => {
+        const themeChanged = appearance.frame(time);
+        const dataChanged = props.frame();
+        const sessionChanged = runnerFrame(time);
+        return themeChanged || dataChanged || sessionChanged;
+      }}
+    >
+      {screen.value === "home" ? (
+        <Home locale={props.locale} onStart={openRunner} />
+      ) : screen.value === "history" ? (
+        <History locale={props.locale} />
+      ) : screen.value === "runner" ? (
+        <Runner locale={props.locale} />
+      ) : (
+        <Results locale={props.locale} />
+      )}
     </main>
   );
 }

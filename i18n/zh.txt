@@ -1,0 +1,124 @@
+exercise_wim_hof|Wim Hof 呼吸
+exercise_meditation|冥想
+exercise_sun_salutation|拜日式
+exercise_patterns|呼吸模式
+exercise_tai_chi|太极拳
+exercise_astral_projection|星体投射
+exercise_workout|7分钟训练
+practice_kind_meditation|冥想
+practice_kind_yoga|瑜伽
+practice_kind_martial_arts|武术
+practice_kind_workout|健身
+tab_practice|练习
+practice_start_button|开始练习
+practice_manual_button|使用方法
+practice_configure_button|自定义
+practice_home_title_wim_hof|Wim Hof 呼吸
+practice_home_title_meditation|冥想
+practice_home_title_patterns|稳定方块呼吸
+practice_home_title_sun_salutation|拜日式
+practice_home_title_tai_chi|太极拳
+practice_home_subtitle_wim_hof|引导轮次，唤醒能量
+practice_home_subtitle_meditation|用安静计时器安定下来
+practice_home_subtitle_patterns|5 分钟，平静专注
+practice_home_subtitle_sun_salutation|跟随呼吸完成每个体式
+practice_home_subtitle_tai_chi|一步步学习二十四式
+practice_home_subtitle_astral_projection|跟随引导放松，想象轻盈漂浮。
+practice_home_subtitle_workout|十二个使用椅子和墙壁的短时练习。
+practice_home_subtitle_workout_short|六个站立练习，无需器械。
+practice_home_minutes|%d 分钟
+practice_home_repetitions|%d 次
+practice_home_wim_hof_metadata|%d 轮 / %d 次呼吸
+breath_button|呼吸
+double_tap_to_breathe_hint|双击屏幕开始呼吸
+save_completed_rounds_message|退出前保存已完成的轮次？
+all_progress_lost_message|所有进度都会丢失。
+session_round_label|第%d轮
+round_result_label|第%d轮  %ds
+round_times_title|轮次时间
+notification_hold_seconds|屏息: %d秒
+whm_hold_reminder_label|屏息提醒
+whm_hold_reminder_off|关闭
+whm_hold_reminder_30s|每30秒
+whm_hold_reminder_60s|每分钟
+exit_session_title|退出本次练习？
+exit_button|退出
+results_title|结果
+results_rounds|%d 轮
+results_duration|时长 %s
+results_cycles|%d 个循环
+results_repetitions|%d 次重复
+results_pattern|模式 %s
+results_avg|平均 %ds
+results_best|最佳 %ds
+results_metric_rounds|轮次
+results_metric_seconds|%d秒
+results_metric_average|平均
+results_metric_best|最佳
+results_mood_title|你感觉怎么样？
+results_mood_1|很差
+results_mood_2|低落
+results_mood_3|普通
+results_mood_4|不错
+results_mood_5|很好
+results_saved_status|已保存到历史记录
+results_unsaved_status|未保存（少于一分钟）
+results_write_failed|无法保存更改，请立即同步。
+close_button|关闭
+finish_button|完成
+back_button|返回
+done_button|完成
+delete_button|删除
+cancel_button|取消
+save_button|保存
+discard_button|丢弃
+pause_button|暂停
+skip_button|跳过
+ok_button|确定
+retry_button|重试
+save_results_button|保存
+speed_label|速度
+progressive_speed_label|渐进速度
+progressive_start_speed_label|起始速度
+breath_animation_label|呼吸动画
+breath_animation_linear|线性
+breath_animation_in_out|吸气 / 呼气
+max_rounds_label|最大轮次
+max_breaths_label|最大呼吸次数
+pause_after_round_label|每轮后暂停
+double_tap_to_breathe_label|双击呼吸
+cue_volume_label|提示音量
+meditation_duration_setting|冥想时长
+meditation_duration_custom|自定义
+meditation_custom_minutes|自定义时间
+meditation_interval_bell_label|间隔铃声
+meditation_interval_bell_off|关闭
+meditation_overtime_label|计时结束后继续正计时
+meditation_extend_controls_label|冥想期间显示增加时间按钮
+meditation_title|冥想
+patterns_preset_label|模式
+patterns_preset_box|方形
+patterns_preset_478|4-7-8
+patterns_preset_coherent|相干
+patterns_preset_extended_exhale|延长呼气
+patterns_preset_custom|自定义
+patterns_custom_label|自定义模式（秒）
+patterns_duration_label|时长（分钟）
+patterns_duration_open|不限时
+patterns_phase_inhale|吸气
+patterns_phase_exhale|呼气
+patterns_phase_hold_in|屏息
+patterns_phase_hold_out|屏息
+patterns_cycle_label|循环
+patterns_pause_button|暂停
+patterns_resume_button|继续
+patterns_ready_label|准备就绪
+patterns_title|呼吸模式
+meditation_save_elapsed_message|退出前保存这次冥想吗？
+meditation_under_minute_exit_message|这不会保存。
+patterns_save_elapsed_message|退出前保存已用时间？
+patterns_under_minute_exit_message|练习不足一分钟。
+practice_edit_button|编辑
+practice_history_title|历史
+practice_not_in_build|此练习尚未包含在此版本中。
+practice_back_home|返回 Practice
