@@ -5,6 +5,7 @@
   "ziran/audio":"latest",
   "waozi-apps/habits":"latest",
   "ziran/app":"latest",
+  "ziran/bytes":"latest",
   "ziran/i18n":"latest",
   "ziran/json":"latest",
   "ziran/mesh-module":"latest",

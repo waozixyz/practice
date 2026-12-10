@@ -1,4 +1,5 @@
 import { filled } from "ziran/text/format";
+import { taiChiProgressLine } from "./runners/taichi";
 import {
   salutationDurationSeconds,
   defaultEndSeconds,
@@ -86,6 +87,9 @@ function metadata(locale: () => number, entry: PracticeEntry): string {
       Math.floor(total / 60),
       total % 60
     );
+  }
+  if (entry.key === "taichi") {
+    return taiChiProgressLine(locale());
   }
   return "";
 }

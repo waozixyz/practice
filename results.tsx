@@ -42,6 +42,16 @@ function roundRows(rounds: number[]) {
   ));
 }
 
+// "Duration 5:00": the catalog places the time at its %s.
+function durationLine(locale: () => number, seconds: number): string {
+  const template = t(locale(), "results_duration");
+  const at = template.indexOf("%s");
+  const time = durationText(seconds);
+  return at < 0
+    ? template + " " + time
+    : template.slice(0, at) + time + template.slice(at + 2);
+}
+
 function metrics(
   locale: () => number,
   activity: number,
@@ -71,7 +81,7 @@ function metrics(
   if (activity === 3) {
     return (
       <div className="practice-metrics">
-        <p>{t(locale(), "results_duration") + " " + durationText(durationSeconds)}</p>
+        <p>{durationLine(locale, durationSeconds)}</p>
         <p>{filled(t(locale(), "results_cycles"), cycles)}</p>
         <p when={title !== ""}>{t(locale(), "results_pattern") + " " + title}</p>
       </div>
@@ -86,9 +96,17 @@ function metrics(
       </div>
     );
   }
+  if (activity === 4) {
+    return (
+      <div className="practice-metrics">
+        <p when={title !== ""}>{title}</p>
+        <p>{durationLine(locale, durationSeconds)}</p>
+      </div>
+    );
+  }
   return (
     <div className="practice-metrics">
-      <p>{t(locale(), "results_duration") + " " + durationText(durationSeconds)}</p>
+      <p>{durationLine(locale, durationSeconds)}</p>
     </div>
   );
 }

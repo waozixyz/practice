@@ -2,7 +2,7 @@
 id = "practice"
 source = "app.tsx"
 api = 1
-sequence = 9
+sequence = 10
 ui = true
 
 [capabilities]
@@ -13,6 +13,7 @@ xyz.waozi.habits.links = 1
 "ziran/audio" = "latest"
 "waozi-apps/habits" = "latest"
 "ziran/app" = "latest"
+"ziran/bytes" = "latest"
 "ziran/i18n" = "latest"
 "ziran/json" = "latest"
 "ziran/mesh-module" = "latest"

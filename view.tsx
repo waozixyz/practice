@@ -34,6 +34,7 @@ import {
   salutationFrame,
   salutationStart
 } from "./runners/salutation";
+import { TaiChiRunner, taiChiFrame, taiChiStart } from "./runners/taichi";
 import "./practice.css";
 
 export const appearance = systemTheme();
@@ -226,6 +227,8 @@ function openRunner(key: string): void {
     patternsStart();
   } else if (key === "sunsalutation") {
     salutationStart();
+  } else if (key === "taichi") {
+    taiChiStart();
   } else {
     return;
   }
@@ -249,6 +252,9 @@ function runnerFrame(time: number): boolean {
   }
   if (configured.value === "sunsalutation") {
     return salutationFrame(time);
+  }
+  if (configured.value === "taichi") {
+    return taiChiFrame(time);
   }
   return false;
 }
@@ -397,6 +403,9 @@ function Runner(props: { locale: () => number }) {
   }
   if (configured.value === "sunsalutation") {
     return <SalutationRunner locale={props.locale} />;
+  }
+  if (configured.value === "taichi") {
+    return <TaiChiRunner locale={props.locale} />;
   }
   return null;
 }

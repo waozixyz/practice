@@ -37,3 +37,11 @@ export function flagSetting(key: string, fallback: boolean): boolean {
 export function setFlagSetting(key: string, value: boolean): void {
   writeData("practice", key, value ? 1 : 0);
 }
+
+export function textSetting(key: string, fallback: string): string {
+  return readData("practice", key, fallback);
+}
+
+export function setTextSetting(key: string, value: string): void {
+  writeData("practice", key, value);
+}
