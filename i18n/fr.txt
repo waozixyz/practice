@@ -563,3 +563,8 @@ tai_chi_text_eb9b2fda|Femme jade
 tai_chi_text_467b4722|Homme indigo
 tai_chi_text_b3b5932b|Femme tibétaine
 tai_chi_text_664dce00|Moine tibétain
+tai_chi_character_label|Personnage
+tai_chi_view_front|Face
+tai_chi_view_back|Dos
+tai_chi_view_side|Profil
+tai_chi_view_angled|De biais

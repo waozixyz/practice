@@ -563,3 +563,8 @@ tai_chi_text_eb9b2fda|Женщина в нефритовом
 tai_chi_text_467b4722|Мужчина в индиго
 tai_chi_text_b3b5932b|Тибетская женщина
 tai_chi_text_664dce00|Тибетский монах
+tai_chi_character_label|Персонаж
+tai_chi_view_front|Спереди
+tai_chi_view_back|Сзади
+tai_chi_view_side|Сбоку
+tai_chi_view_angled|Наискосок

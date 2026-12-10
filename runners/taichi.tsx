@@ -1,6 +1,6 @@
 import { signal } from "ziran";
 import { viewport } from "ziran";
-import { CircularProgress } from "ziran/mui/circular-progress";
+import { LinearProgress } from "ziran/mui/linear-progress";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { now } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
@@ -13,44 +13,55 @@ import {
 } from "../settings";
 import { finishSession, goHome } from "../state";
 import { t } from "../locale";
+import { Canvas } from "ziran/three/fiber";
 import {
   courseString,
   itemCapacity,
   taiChiCourse,
+  taiChiOutline,
   type Course,
-  type CourseItem
+  type CourseItem,
+  type TaiChiCourse
 } from "./taichi_course";
 import {
   advance,
-  cueAt,
   itemToPlay,
   lessonProgress,
-  nextStepTime,
+  movementTitle,
   progressText,
   readProgress,
   seek,
   subtitleAt,
-  timelineFor,
-  type Playback,
-  type Timeline
+  type Playback
 } from "./taichi_rules";
+import flatEdge from "../taichi/flat-edge.png";
 import "../practice.css";
 
 // The Tai Chi runner: the original course of modules, lessons and their
 // demo, breakdown and follow-along items, each played on the original
 // timeline with its step words or movement names, and the Back, Pause and
-// Skip controls of the original movement view. An item played to its end
+// Skip controls of the original movement view. The flat painted figure
+// plays the item from the chosen camera view. An item played to its end
 // counts as practised and is recorded for the Tai Chi habit; exiting keeps
 // nothing, like the original exit prompt.
 
 const activity = 4;
 
+// The characters offered, in the original order: Jade woman, Indigo man.
+const characterCount = 2;
+const viewKeys = [
+  "tai_chi_view_front",
+  "tai_chi_view_back",
+  "tai_chi_view_side",
+  "tai_chi_view_angled"
+];
+
 let course: Course | undefined;
+let natives: TaiChiCourse | undefined;
 let done: boolean[] = [];
 let chosen = -1;
 let playing = -1;
-let timeline: Timeline | undefined;
-let playback: Playback = { time: 0, practised: 0 };
+let playback: Playback = { time: 0, practised: 0, duration: 0 };
 let startedAt = 0;
 let lastTime = 0;
 let paused = false;
@@ -61,6 +72,8 @@ const paint = signal(0);
 const courseOpen = signal(false);
 const selectedLesson = signal(-1);
 const exitOpen = signal(false);
+const view = signal(0);
+const character = signal(0);
 
 function lessonOf(item: number): number {
   if (course === undefined) {
@@ -80,11 +93,13 @@ function repaint(): void {
 }
 
 export function taiChiStart(): void {
-  course = taiChiCourse();
+  natives = taiChiCourse();
+  course = taiChiOutline();
   done = readProgress(textSetting("taichi_progress", ""));
   chosen = numberSetting("taichi_item", -1, -1, itemCapacity - 1);
+  view.value = numberSetting("taichi_view", 0, 0, viewKeys.length - 1);
+  character.value = numberSetting("taichi_character", 0, 0, characterCount - 1);
   playing = -1;
-  timeline = undefined;
   paused = false;
   finished = false;
   exitOpen.value = false;
@@ -96,7 +111,7 @@ export function taiChiStart(): void {
 
 /** "3 of 23 lessons practised" for the home card; empty without a course. */
 export function taiChiProgressLine(locale: number): string {
-  const loaded = taiChiCourse();
+  const loaded = taiChiOutline();
   if (loaded === undefined) {
     return "";
   }
@@ -108,18 +123,22 @@ export function taiChiProgressLine(locale: number): string {
 }
 
 function play(index: number): void {
-  if (course === undefined || index < 0 || index >= course.items.length) {
+  if (
+    course === undefined ||
+    natives === undefined ||
+    index < 0 ||
+    index >= course.items.length
+  ) {
     return;
   }
-  const built = timelineFor(course, course.items[index]);
-  if (built === undefined) {
+  const duration = natives.play(index);
+  if (duration < 0) {
     return;
   }
   chosen = index;
   setNumberSetting("taichi_item", index, -1, itemCapacity - 1);
   playing = index;
-  timeline = built;
-  playback = { time: 0, practised: 0 };
+  playback = { time: 0, practised: 0, duration: duration };
   startedAt = now();
   lastTime = 0;
   paused = false;
@@ -159,7 +178,7 @@ function taiChiFinish(): void {
 }
 
 export function taiChiFrame(time: number): boolean {
-  if (timeline === undefined || finished || paused || exitOpen.value) {
+  if (playing < 0 || finished || paused || exitOpen.value) {
     return false;
   }
   if (lastTime === 0) {
@@ -171,7 +190,7 @@ export function taiChiFrame(time: number): boolean {
   if (seconds <= 0) {
     return false;
   }
-  if (advance(playback, timeline, seconds)) {
+  if (advance(playback, seconds)) {
     taiChiFinish();
   }
   repaint();
@@ -179,17 +198,36 @@ export function taiChiFrame(time: number): boolean {
 }
 
 function stepBack(): void {
-  if (timeline !== undefined && playback.time > 0) {
-    seek(playback, timeline, nextStepTime(timeline, playback.time, false));
+  if (natives !== undefined && playing >= 0 && playback.time > 0) {
+    seek(playback, natives.nextStep(playback.time, false));
     repaint();
   }
 }
 
 function stepForward(): void {
-  if (timeline !== undefined) {
-    seek(playback, timeline, nextStepTime(timeline, playback.time, true));
+  if (natives !== undefined && playing >= 0) {
+    seek(playback, natives.nextStep(playback.time, true));
     repaint();
   }
+}
+
+function chooseView(value: number): void {
+  view.value = value;
+  setNumberSetting("taichi_view", value, 0, viewKeys.length - 1);
+  repaint();
+}
+
+function nextCharacter(): void {
+  const value = (character.value + 1) % characterCount;
+  character.value = value;
+  setNumberSetting("taichi_character", value, 0, characterCount - 1);
+}
+
+function characterName(locale: () => number): string {
+  if (course === undefined || character.value >= course.characters.length) {
+    return "";
+  }
+  return t(locale(), courseString(course, course.characters[character.value].name));
 }
 
 function pauseToggle(): void {
@@ -221,12 +259,17 @@ function lessonMeta(locale: () => number, subtitle: number, first: CourseItem): 
   return text === "" ? detail : text + " · " + detail;
 }
 
+// The words on screen: the current step's in an item taught step by step,
+// else the movement's name, since steps at the form's tempo pass too
+// quickly to read.
 function cueText(locale: () => number): string {
   const item = playingItem();
-  if (course === undefined || item === undefined || timeline === undefined) {
+  if (course === undefined || natives === undefined || item === undefined) {
     return "";
   }
-  const cue = cueAt(course, item, timeline, playback.time);
+  const cue = item.stepWords
+    ? natives.cue(playback.time)
+    : movementTitle(course, item, playback.time);
   return cue < 0 ? "" : t(locale(), courseString(course, cue));
 }
 
@@ -240,20 +283,49 @@ function subtitleText(locale: () => number): string {
 }
 
 function progressValue(): number {
-  if (timeline === undefined || timeline.duration <= 0) {
+  if (playback.duration <= 0) {
     return 0;
   }
-  return (playback.time / timeline.duration) * 100;
+  return (playback.time / playback.duration) * 100;
 }
 
 function clockText(): string {
-  if (timeline === undefined) {
-    return "";
-  }
   return (
     durationText(Math.floor(playback.time)) +
     " / " +
-    durationText(Math.floor(timeline.duration + 0.5))
+    durationText(Math.floor(playback.duration + 0.5))
+  );
+}
+
+function figureWidth(): number {
+  return Math.min(360, viewport().width - 32);
+}
+
+function figureHeight(): number {
+  return Math.floor(figureWidth() * 1.2);
+}
+
+// The painted figure at the playing moment, from the chosen view.
+function Figure() {
+  return (
+    <Canvas
+      id="practice-taichi-figure"
+      orthographic={true}
+      flat={true}
+      linear={true}
+      style={() => "width: " + figureWidth() + "px; height: " + figureHeight() + "px"}
+    >
+      {paint.value >= 0 && natives !== undefined && playing >= 0
+        ? natives.figure(
+            playback.time,
+            character.value,
+            view.value,
+            figureWidth(),
+            figureHeight(),
+            flatEdge
+          )
+        : null}
+    </Canvas>
   );
 }
 
@@ -400,17 +472,29 @@ export function TaiChiRunner(props: { locale: () => number }) {
         {item === undefined ? t(locale(), "exercise_tai_chi") : itemTitle(locale, item)}
       </h2>
       <div className="practice-circle" when={item !== undefined}>
-        <CircularProgress
-          id="practice-taichi-circle"
-          label={() => t(locale(), "exercise_tai_chi")}
-          value={progressValue}
-          size={() => Math.min(300, viewport().width - 64)}
-          thickness={10}
-          track
-          valueText={clockText}
-        />
+        <Figure />
+      </div>
+      <div className="practice-actions" when={item !== undefined}>
+        {viewKeys.map((key, index) => (
+          <button
+            id={"practice-taichi-view-" + index}
+            className={view.value === index ? "mui-tonal" : "mui-text"}
+            aria-pressed={view.value === index}
+            onClick={() => chooseView(index)}
+          >
+            {t(locale(), key)}
+          </button>
+        ))}
       </div>
       <p className="practice-hint">{cueText(locale)}</p>
+      <div className="practice-progress" when={item !== undefined}>
+        <LinearProgress
+          id="practice-taichi-progress"
+          label={() => t(locale(), "exercise_tai_chi")}
+          value={progressValue}
+        />
+        <p className="practice-meta">{clockText()}</p>
+      </div>
       <div className="practice-actions" when={item !== undefined}>
         <button
           id="practice-taichi-back"
@@ -442,6 +526,18 @@ export function TaiChiRunner(props: { locale: () => number }) {
       >
         <h2>{t(locale(), "tai_chi_course_title")}</h2>
         <p className="practice-meta">{courseProgress(locale)}</p>
+        <div className="practice-setting">
+          <p className="practice-setting-label">
+            {t(locale(), "tai_chi_character_label")}
+          </p>
+          <button
+            id="practice-taichi-character"
+            className="mui-tonal"
+            onClick={nextCharacter}
+          >
+            {characterName(locale)}
+          </button>
+        </div>
         <DialogBody>
           <CourseList locale={locale} />
         </DialogBody>

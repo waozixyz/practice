@@ -1,0 +1,11 @@
+{
+  "register": "zx_practice_register",
+  "sources": [
+    "figure/course.c",
+    "figure/timeline.c",
+    "figure/solve.c",
+    "figure/flat.c",
+    "figure/stage.c",
+    "figure/natives.c"
+  ]
+}

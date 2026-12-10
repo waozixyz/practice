@@ -263,3 +263,10 @@
   align-self: stretch;
   text-align: left;
 }
+
+.practice-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: stretch;
+}

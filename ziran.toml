@@ -2,7 +2,7 @@
 id = "practice"
 source = "app.tsx"
 api = 1
-sequence = 10
+sequence = 11
 ui = true
 
 [capabilities]
@@ -23,4 +23,5 @@ xyz.waozi.habits.links = 1
 "ziran/storage" = "latest"
 "ziran/sync" = "latest"
 "ziran/text" = "latest"
+"ziran/three" = "latest"
 "ziran/time" = "latest"
