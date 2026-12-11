@@ -11,7 +11,6 @@ import {
 } from "./runners/salutation_rules";
 import { AccountSection } from "waozi/entity/profile";
 import {
-  activeAccount,
   snapshot,
   syncStatus,
   writeStatus,
@@ -98,15 +97,6 @@ function metadata(locale: () => number, entry: PracticeEntry): string {
     return taiChiProgressLine(locale());
   }
   return "";
-}
-
-function accountLine(locale: number): string {
-  const account = activeAccount.value;
-  return account === undefined
-    ? t(locale, "practice_links_unavailable")
-    : account.node === ""
-      ? t(locale, "practice_local_history")
-      : account.node;
 }
 
 function statusText(locale: number): string {
@@ -430,7 +420,6 @@ export function Home(props: {
           }
         />
       </div>
-      <p className="practice-account">{accountLine(locale())}</p>
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
         {statusText(locale())}
       </p>

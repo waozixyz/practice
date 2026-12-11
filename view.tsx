@@ -624,7 +624,11 @@ export function App(props: {
     <main
       className={
         appearance.className() +
-        (inPicture.value ? " practice practice-in-picture" : " practice")
+        (inPicture.value
+          ? " practice practice-in-picture"
+          : screen.value === "home"
+            ? " practice practice-home-screen"
+            : " practice")
       }
       style={appearance.style()}
       onFrame={(time) => {
