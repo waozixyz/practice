@@ -331,6 +331,8 @@
 .practice-card.practice-hero {
   padding: 0;
   gap: 0;
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
 }
 

@@ -94,12 +94,14 @@ export function Banner(props: {
   const id = props.id;
   const frame = () => frameFor(props.practice, props.dark(), props.short());
   const layers = () => bannerLayers[index][props.dark() ? 1 : 0];
+  const height = () => Math.max(1, Math.floor(viewport().width / 2));
   return (
-    <div className="practice-banner-scene" aria-hidden="true">
+    <div className="practice-banner-scene" height={height} aria-hidden="true">
       <img
         className="practice-banner"
         id={"practice-banner-" + id}
-        style="width:100%;height:auto;aspect-ratio:2;"
+        height={height}
+        style="width:100%;"
         src={practiceBanner(props.practice, props.dark())}
         alt=""
       />
