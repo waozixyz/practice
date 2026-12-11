@@ -79,7 +79,7 @@ function frameFor(key: PracticeKey, dark: boolean, short: boolean): BannerFrame 
     Math.floor(elapsed * 30) / 30,
     unixTime,
     Math.max(0, localMinute(unixTime) - 1) / 60,
-    Math.max(1, Math.min(680, viewport().width) - 32),
+    Math.max(1, Math.min(680, viewport().width)),
     Math.floor(elapsed * skyRate) / skyRate
   );
 }

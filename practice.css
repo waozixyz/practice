@@ -309,8 +309,9 @@
 }
 
 .practice-home-carousel {
-  width: 100%;
+  width: calc(100% + 32px);
   min-width: 0;
+  margin: -16px -16px 0;
 }
 
 .practice-card.practice-hero {

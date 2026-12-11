@@ -307,54 +307,6 @@ export function Home(props: {
   );
   return (
     <div className="practice-home">
-      <h1>{t(locale(), "tab_practice")}</h1>
-      <div when={!practiceIsHosted()}>
-        <AccountSection
-          locale={locale}
-          actions={
-            <div>
-              {awardAction}
-              <AchievementAlertPreference
-                locale={locale}
-                enabled={achievementAlertPreference}
-                busy={() => writeStatus.value === "unavailable"}
-                change={setAchievementAlertPreference}
-              />
-              {pictureAvailable(props.android()) ? <PicturePreference locale={locale} /> : undefined}
-              {props.android() ? <BackgroundPlaybackPreference locale={locale} /> : undefined}
-            </div>
-          }
-        />
-      </div>
-      <p className="practice-account">{accountLine(locale())}</p>
-      <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
-        {statusText(locale())}
-      </p>
-      <p className="practice-muted" when={snapshot.value.status === "failed"}>
-        {t(locale(), "results_write_failed")}
-      </p>
-      <div className="practice-heading">
-        <div when={practiceIsHosted()}>{awardAction}</div>
-        <button
-          id="practice-open-history"
-          className="mui-outlined"
-          onClick={openHistory}
-        >
-          {t(locale(), "practice_history_title")}
-        </button>
-      </div>
-      <Tabs
-        id="practice-kinds"
-        label={() => t(locale(), "tab_practice")}
-        items={() =>
-          [1, 2, 3, 4].map((kind) => ({
-            id: String(kind),
-            label: t(locale(), homeKinds[kind - 1])
-          }))
-        }
-        value={() => String(selectedCard().entry.kind)}
-        onChange={chooseKind}
-      />
       <div
         id="practice-home-carousel"
         className="practice-home-carousel"
@@ -455,6 +407,58 @@ export function Home(props: {
           </button>
         </div>
       </div>
+      <h1>{t(locale(), "tab_practice")}</h1>
+      <div when={!practiceIsHosted()}>
+        <AccountSection
+          locale={locale}
+          actions={
+            <div>
+              {awardAction}
+              <AchievementAlertPreference
+                locale={locale}
+                enabled={achievementAlertPreference}
+                busy={() => writeStatus.value === "unavailable"}
+                change={setAchievementAlertPreference}
+              />
+              {pictureAvailable(props.android()) ? (
+                <PicturePreference locale={locale} />
+              ) : undefined}
+              {props.android() ? (
+                <BackgroundPlaybackPreference locale={locale} />
+              ) : undefined}
+            </div>
+          }
+        />
+      </div>
+      <p className="practice-account">{accountLine(locale())}</p>
+      <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
+        {statusText(locale())}
+      </p>
+      <p className="practice-muted" when={snapshot.value.status === "failed"}>
+        {t(locale(), "results_write_failed")}
+      </p>
+      <div className="practice-heading">
+        <div when={practiceIsHosted()}>{awardAction}</div>
+        <button
+          id="practice-open-history"
+          className="mui-outlined"
+          onClick={openHistory}
+        >
+          {t(locale(), "practice_history_title")}
+        </button>
+      </div>
+      <Tabs
+        id="practice-kinds"
+        label={() => t(locale(), "tab_practice")}
+        items={() =>
+          [1, 2, 3, 4].map((kind) => ({
+            id: String(kind),
+            label: t(locale(), homeKinds[kind - 1])
+          }))
+        }
+        value={() => String(selectedCard().entry.kind)}
+        onChange={chooseKind}
+      />
     </div>
   );
 }
