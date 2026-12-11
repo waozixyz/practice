@@ -81,7 +81,11 @@ export function startTaiChiGrant(): UnlockOperation | undefined {
     poll: () => {
       const result = grant.poll();
       if (result.state === "refused") {
+        operation?.cancel();
+        operation = undefined;
         taiChiOwned.value = false;
+        taiChiPrice.value = undefined;
+        unlockBusy.value = false;
         refreshUnlocks();
       }
       return result;
