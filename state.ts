@@ -20,12 +20,13 @@ import { createLinkService } from "waozi/habits/links";
 import type {
   LinkEdit,
   LinkRead,
+  LinkOpen,
   LinkReceipt,
   LinkServiceSession
 } from "waozi/habits/links";
 import { acceptsPractice, practiceAccount } from "./account";
 import type { Details } from "./sessions";
-import { practiceLinkProvider } from "./habits";
+import { openLinkedPractice, practiceLinkProvider } from "./habits";
 import { accountSigner } from "ziran/mesh/keys";
 import { generate, publicKey, sign, verify } from "ziran/mldsa44/keys";
 import { start, poll, cancel } from "ziran/http/text";
@@ -129,6 +130,38 @@ export const snapshot = signal<LinkRead>(unavailableSnapshot);
 export const writeStatus = signal<Status>("ok");
 export const syncStatus = signal<Status>("unavailable");
 export const activeAccount = signal<ActiveAccount | undefined>(undefined);
+
+// The view registers the exact runner routing for linked exercises; the
+// installed link service OPEN handler uses it after the account checks.
+let linkedRoute: ((id: string) => boolean) | undefined;
+export function connectPracticeLinks(route: (id: string) => boolean): void {
+  linkedRoute = route;
+}
+
+function routeLinked(id: string): boolean {
+  return linkedRoute !== undefined ? linkedRoute(id) : false;
+}
+
+/** Only the selected, still-current owner/node account answers OPEN. */
+function accountReady(): boolean {
+  if (host !== undefined) {
+    return host.scope() !== undefined;
+  }
+  if (session === undefined || current === undefined || !current()) {
+    return false;
+  }
+  const scope = activeAccount.value;
+  return (
+    scope !== undefined &&
+    scope.owner !== "" &&
+    scope.node !== "" &&
+    accountStatus.value === "ok"
+  );
+}
+
+function openLinked(link: LinkOpen): Status {
+  return openLinkedPractice(link, accountReady, routeLinked);
+}
 
 let selected = "",
   active: AccountSync | undefined,
@@ -448,7 +481,8 @@ function select(): boolean {
         requestSync();
       }
       return receipt;
-    }
+    },
+    openLinked
   );
   const sync = accountSync(
     node,
@@ -479,6 +513,7 @@ function select(): boolean {
       id: provider.id,
       source: provider.source,
       edit: provider.edit,
+      open: openLinked,
       read: () => {
         const result = provider.read();
         if (!readPending && (initialSync || result.status === "unavailable")) {
@@ -560,7 +595,7 @@ const hostedService = createPracticeService((requested: unknown) => {
       deviceProvider = {
         scope: { owner: "", node: "", localUser: user },
         current: () => accountOwner.value === "" && accountStatus.value === "ok",
-        read: () => practiceLinkProvider(local.read, local.edit).read(),
+        read: () => practiceLinkProvider(local.read, local.edit, openLinked).read(),
         edit: (change) => {
           const receipt = local.edit(change);
           applyReceipt(receipt);

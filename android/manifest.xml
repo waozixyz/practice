@@ -18,6 +18,7 @@
             <meta-data android:name="org.ziranlang.installed-api" android:value="1" />
             <meta-data android:name="org.ziranlang.installed-contract.xyz.waozi.habits.links" android:value="1" />
             <meta-data android:name="org.ziranlang.installed-contract.xyz.waozi.practice.sessions" android:value="1" />
+            <meta-data android:name="org.ziranlang.installed-ui" android:value="true" />
         </provider>
     </application>
 </manifest>

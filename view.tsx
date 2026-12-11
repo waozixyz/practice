@@ -17,7 +17,8 @@ import { filled } from "ziran/text/format";
 import { integer } from "ziran/text/ascii";
 import type { LinkDay, LinkTarget, LinkView } from "waozi/habits/links";
 import { activeAccount, editSession, goHome, openPractice, snapshot } from "./state";
-import { screen, configured } from "./state";
+import { connectPracticeLinks, screen, configured } from "./state";
+import { linkedRunner } from "./habits";
 import { Home } from "./home";
 import { homeBannerFrame } from "./banner";
 import { Results } from "./results";
@@ -232,7 +233,7 @@ function editingAny(): boolean {
   return draft.value !== undefined;
 }
 
-function openRunner(key: string): void {
+function openRunner(key: string): boolean {
   if (key === "whm") {
     whmStart();
   } else if (key === "meditation") {
@@ -249,10 +250,19 @@ function openRunner(key: string): void {
     workoutStart(key === "workout-short" ? 1 : key === "workout-custom" ? 2 : 0);
     key = "workout";
   } else {
-    return;
+    return false;
   }
   openPractice(key);
+  return true;
 }
+
+// A linked habit starts its linked Practice exercise: the installed link
+// service OPEN receipt routes the exact exercise id to its runner here.
+function openLinkedExercise(id: string): boolean {
+  const runner = linkedRunner(id);
+  return runner !== "" && openRunner(runner);
+}
+connectPracticeLinks(openLinkedExercise);
 
 // The runner screens tick through the shared frame so the machine keeps
 // the original 60 Hz pacing while the screen is up.
