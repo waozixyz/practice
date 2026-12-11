@@ -297,6 +297,18 @@ export function Home(props: {
   );
   return (
     <div className="practice-home">
+      <Tabs
+        id="practice-kinds"
+        label={() => t(locale(), "tab_practice")}
+        items={() =>
+          [1, 2, 3, 4].map((kind) => ({
+            id: String(kind),
+            label: t(locale(), homeKinds[kind - 1])
+          }))
+        }
+        value={() => String(selectedCard().entry.kind)}
+        onChange={chooseKind}
+      />
       <div
         id="practice-home-carousel"
         className="practice-home-carousel"
@@ -397,7 +409,6 @@ export function Home(props: {
           </button>
         </div>
       </div>
-      <h1>{t(locale(), "tab_practice")}</h1>
       <div when={!practiceIsHosted()}>
         <AccountSection
           locale={locale}
@@ -436,18 +447,6 @@ export function Home(props: {
           {t(locale(), "practice_history_title")}
         </button>
       </div>
-      <Tabs
-        id="practice-kinds"
-        label={() => t(locale(), "tab_practice")}
-        items={() =>
-          [1, 2, 3, 4].map((kind) => ({
-            id: String(kind),
-            label: t(locale(), homeKinds[kind - 1])
-          }))
-        }
-        value={() => String(selectedCard().entry.kind)}
-        onChange={chooseKind}
-      />
     </div>
   );
 }
