@@ -100,7 +100,7 @@ let attempted = false;
 export function taiChiCourse(): TaiChiCourse | undefined {
   if (!attempted) {
     attempted = true;
-    const bytes = decodeBase64Url(previewText, courseBytesMax);
+    const bytes = decodeBase64Url(previewText.trim(), courseBytesMax);
     course = bytes === undefined ? undefined : load(bytes);
     outline = course === undefined ? undefined : course.outline();
   }
