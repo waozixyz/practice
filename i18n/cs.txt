@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|Tchaj-ťi · 30 dnů
 achievement_taichi_days_30_description|Vykonejte tuto aktivitu v 30 různých dnech: dokončená část kurzu tchaj-ťi.
 achievement_taichi_days_100_title|Tchaj-ťi · 100 dnů
 achievement_taichi_days_100_description|Vykonejte tuto aktivitu v 100 různých dnech: dokončená část kurzu tchaj-ťi.
+achievements_title|Úspěchy
+achievement_earned|Získáno
+achievement_earlier|Získáno dříve
+achievement_back|Zpět
+achievement_save_error|Úspěchy se nepodařilo načíst nebo nastavení uložit. Zkuste to znovu.

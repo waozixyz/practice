@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|Тайцзи · 30 дней
 achievement_taichi_days_30_description|Сделайте это в 30 разных датах: завершённый элемент курса тайцзи.
 achievement_taichi_days_100_title|Тайцзи · 100 дней
 achievement_taichi_days_100_description|Сделайте это в 100 разных датах: завершённый элемент курса тайцзи.
+achievements_title|Достижения
+achievement_earned|Получено
+achievement_earlier|Получено ранее
+achievement_back|Назад
+achievement_save_error|Не удалось загрузить достижения или сохранить настройку. Попробуйте ещё раз.

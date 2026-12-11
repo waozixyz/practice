@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|Taï-chi · 30 jours
 achievement_taichi_days_30_description|Faites ceci à 30 dates distinctes : une partie terminée du cours de taï-chi.
 achievement_taichi_days_100_title|Taï-chi · 100 jours
 achievement_taichi_days_100_description|Faites ceci à 100 dates distinctes : une partie terminée du cours de taï-chi.
+achievements_title|Réussites
+achievement_earned|Obtenue
+achievement_earlier|Obtenue auparavant
+achievement_back|Retour
+achievement_save_error|Impossible de charger les réussites ou d’enregistrer ce réglage. Veuillez réessayer.

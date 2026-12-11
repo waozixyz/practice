@@ -17,7 +17,14 @@ import { filled } from "ziran/text/format";
 import { integer } from "ziran/text/ascii";
 import type { LinkDay, LinkTarget, LinkView } from "waozi/habits/links";
 import { activeAccount, editSession, goHome, openPractice, snapshot } from "./state";
-import { connectPracticeLinks, screen, configured } from "./state";
+import {
+  connectPracticeLinks,
+  screen,
+  configured,
+  achievementSnapshot,
+  frameAchievements
+} from "./state";
+import type { AchievementProgress } from "./achievements";
 import { linkedRunner } from "./habits";
 import { Home } from "./home";
 import { homeBannerFrame } from "./banner";
@@ -460,6 +467,46 @@ function workoutDark(): boolean {
   return system.state === "ready" && system.theme.mode === "dark";
 }
 
+function earnedText(locale: number, achievement: AchievementProgress): string {
+  if (!achievement.awarded) {
+    return `${achievement.progress} / ${achievement.target}`;
+  }
+  return achievement.earned_day === 0
+    ? t(locale, "achievement_earlier")
+    : t(locale, "achievement_earned") + " · " + dateText(achievement.earned_day);
+}
+
+function Achievements(props: { locale: () => number }) {
+  const locale = props.locale;
+  return (
+    <div className="practice-history">
+      <div className="practice-heading">
+        <button id="practice-achievements-back" className="mui-text" onClick={goHome}>
+          {t(locale(), "achievement_back")}
+        </button>
+        <h1>{t(locale(), "achievements_title")}</h1>
+      </div>
+      <p
+        className="practice-muted"
+        role="status"
+        when={achievementSnapshot.value.status === "unavailable"}
+      >
+        {t(locale(), "practice_links_unavailable")}
+      </p>
+      <p role="alert" when={achievementSnapshot.value.status === "failed"}>
+        {t(locale(), "achievement_save_error")}
+      </p>
+      {(achievementSnapshot.value.data?.achievements ?? []).map((achievement) => (
+        <article key={achievement.id} className="practice-achievement">
+          <h2 className="mui-h6">{achievement.title}</h2>
+          <p>{achievement.description}</p>
+          <p className="practice-muted">{earnedText(locale(), achievement)}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export function App(props: { frame: () => boolean; locale: () => number }) {
   return (
     <main
@@ -468,6 +515,7 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
       onFrame={(time) => {
         const themeChanged = appearance.frame(time);
         const dataChanged = props.frame();
+        const achievementsChanged = frameAchievements(props.locale());
         const ownershipChanged = unlockFrame();
         const downloadsChanged = packsFrame();
         const musicChanged = musicLibraryFrame();
@@ -483,6 +531,7 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
         return (
           themeChanged ||
           dataChanged ||
+          achievementsChanged ||
           ownershipChanged ||
           downloadsChanged ||
           musicChanged ||
@@ -502,6 +551,8 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
         <Home locale={props.locale} onStart={openRunner} dark={workoutDark} />
       ) : screen.value === "history" ? (
         <History locale={props.locale} />
+      ) : screen.value === "achievements" ? (
+        <Achievements locale={props.locale} />
       ) : screen.value === "runner" ? (
         <Runner locale={props.locale} />
       ) : (

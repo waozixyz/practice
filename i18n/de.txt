@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|Tai-Chi · 30 Tage
 achievement_taichi_days_30_description|Führe dies an 30 unterschiedlichen Tagen aus: ein abgeschlossener Tai-Chi-Kursteil.
 achievement_taichi_days_100_title|Tai-Chi · 100 Tage
 achievement_taichi_days_100_description|Führe dies an 100 unterschiedlichen Tagen aus: ein abgeschlossener Tai-Chi-Kursteil.
+achievements_title|Erfolge
+achievement_earned|Erreicht
+achievement_earlier|Früher erreicht
+achievement_back|Zurück
+achievement_save_error|Erfolge konnten nicht geladen oder die Einstellung nicht gespeichert werden. Bitte erneut versuchen.

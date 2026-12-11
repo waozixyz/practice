@@ -2,6 +2,7 @@ import type { AccountScope } from "ziran/storage/accounts";
 import type { Status } from "ziran/rpc/reply";
 import type { LinkEdit, LinkRead } from "waozi/habits/links";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
+import type { AchievementRead } from "./achievements";
 import type { Details } from "./sessions";
 
 /** A presentation host never opens or syncs a second Practice replica. */
@@ -10,6 +11,7 @@ export interface PracticeHost {
   frame: (time: number) => boolean;
   scope: () => PracticeDataScope | undefined;
   read: () => LinkRead;
+  achievements: (locale: number, time: number) => AchievementRead;
   writeStatus: () => Status;
   syncStatus: () => Status;
   edit: (change: LinkEdit) => Status;

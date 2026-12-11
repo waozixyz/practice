@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|太极拳 · 30 天
 achievement_taichi_days_30_description|在30个不同日期进行：已完成的太极拳课程项目。
 achievement_taichi_days_100_title|太极拳 · 100 天
 achievement_taichi_days_100_description|在100个不同日期进行：已完成的太极拳课程项目。
+achievements_title|成就
+achievement_earned|已获得
+achievement_earlier|此前已获得
+achievement_back|返回
+achievement_save_error|无法加载成就或保存此设置。请重试。

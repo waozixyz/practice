@@ -9,6 +9,7 @@ import { parsePrices } from "waozi/grants/grants";
 import type { UnlockAction, UnlockOutcome } from "waozi/grants/node";
 import { practiceContract, practiceEndpoints } from "./host";
 import type { PracticeDataScope } from "./host";
+import type { AchievementRead, AchievementProgress } from "./achievements";
 import type { PracticeHost } from "./host";
 
 export interface PracticeScope extends PracticeDataScope {
@@ -40,6 +41,61 @@ function status(value: unknown): Status {
     return "unavailable";
   }
   return "failed";
+}
+
+function decodeAchievements(text: string | undefined): AchievementRead {
+  const parsed = text === undefined ? undefined : parseJson(text);
+  const wire = parsed !== undefined && parsed.ok ? parsed.value : undefined;
+  if (!isObject(wire)) {
+    return { status: "unavailable" };
+  }
+  if (wire.status !== "ok") {
+    const failure: AchievementRead = { status: status(wire.status) };
+    return failure;
+  }
+  const data = wire.data;
+  if (
+    !isObject(data) ||
+    typeof data.revision !== "string" ||
+    !Array.isArray(data.achievements) ||
+    data.achievements.length > 60
+  ) {
+    return { status: "failed" };
+  }
+  const achievements: AchievementProgress[] = [];
+  for (let i = 0; i < data.achievements.length; i++) {
+    const entry = data.achievements[i];
+    if (
+      !isObject(entry) ||
+      typeof entry.id !== "string" ||
+      typeof entry.group !== "string" ||
+      typeof entry.pack !== "string" ||
+      typeof entry.icon_source !== "string" ||
+      typeof entry.title !== "string" ||
+      typeof entry.description !== "string" ||
+      typeof entry.progress !== "number" ||
+      typeof entry.target !== "number" ||
+      typeof entry.awarded !== "boolean" ||
+      typeof entry.earned_at !== "number" ||
+      typeof entry.earned_day !== "number"
+    ) {
+      return { status: "failed" };
+    }
+    achievements.push({
+      id: entry.id,
+      group: entry.group,
+      pack: entry.pack,
+      icon_source: entry.icon_source,
+      title: entry.title,
+      description: entry.description,
+      progress: entry.progress,
+      target: entry.target,
+      awarded: entry.awarded,
+      earned_at: entry.earned_at,
+      earned_day: entry.earned_day
+    });
+  }
+  return { status: "ok", data: { revision: data.revision, achievements } };
 }
 
 function unlockOutcome(text: string | undefined): UnlockOutcome {
@@ -115,6 +171,10 @@ export function createInstalledPractice(
   let syncing: Status = "unavailable";
   let reading: InstalledInvocation | undefined;
   let nextRead = 0;
+  let awardLocale = -1;
+  let awardReading: InstalledInvocation | undefined;
+  let awardData: AchievementRead = { status: "unavailable" };
+  let nextAwardRead = 0;
   let queue: Write[] = [];
 
   function matches(): boolean {
@@ -146,6 +206,10 @@ export function createInstalledPractice(
     reading = undefined;
     queue = [];
     nextRead = 0;
+    awardLocale = -1;
+    awardReading = undefined;
+    awardData = { status: "unavailable" };
+    nextAwardRead = 0;
     return true;
   }
 
@@ -281,6 +345,37 @@ export function createInstalledPractice(
     },
     scope: () => (matches() ? scope : undefined),
     read: () => (matches() ? data : { status: "unavailable" }),
+    achievements: (locale, time) => {
+      if (!matches()) {
+        return { status: "unavailable" };
+      }
+      if (awardLocale !== locale) {
+        awardLocale = locale;
+        awardReading = undefined;
+        awardData = { status: "unavailable" };
+        nextAwardRead = 0;
+      }
+      if (
+        awardReading === undefined &&
+        time >= nextAwardRead &&
+        (awardData.data === undefined ||
+          awardData.data.revision !== data.data?.revision)
+      ) {
+        nextAwardRead = time + 2000;
+        awardReading = call(practiceEndpoints.achievements, JSON.stringify({ locale }));
+        if (awardReading === undefined) {
+          awardData = { status: "unavailable" };
+        }
+      }
+      if (awardReading !== undefined) {
+        const result = awardReading.poll();
+        if (result.state !== "pending") {
+          awardReading = undefined;
+          awardData = decodeAchievements(result.reply);
+        }
+      }
+      return awardData;
+    },
     writeStatus: () => writing,
     syncStatus: () => syncing,
     edit: (change) =>

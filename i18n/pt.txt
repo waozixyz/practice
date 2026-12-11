@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|Tai Chi · 30 dias
 achievement_taichi_days_30_description|Faça isto em 30 datas distintas: uma parte concluída do curso de Tai Chi.
 achievement_taichi_days_100_title|Tai Chi · 100 dias
 achievement_taichi_days_100_description|Faça isto em 100 datas distintas: uma parte concluída do curso de Tai Chi.
+achievements_title|Conquistas
+achievement_earned|Obtida
+achievement_earlier|Obtida anteriormente
+achievement_back|Voltar
+achievement_save_error|Não foi possível carregar as conquistas ou guardar esta definição. Tente novamente.

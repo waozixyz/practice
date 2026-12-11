@@ -26,6 +26,9 @@ export interface AchievementProgress {
   description: string;
   progress: number;
   target: number;
+  awarded: boolean;
+  earned_at: number;
+  earned_day: number;
 }
 
 export interface AchievementRead {
@@ -52,6 +55,17 @@ const catalog = parseJson(catalogText);
 const definitions = catalog.ok
   ? (catalog.value as { achievements: Definition[] }).achievements
   : undefined;
+
+export function practiceAwardId(id: string): boolean {
+  if (definitions !== undefined) {
+    for (let i = 0; i < definitions.length; i++) {
+      if (definitions[i].id === id) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 function fact(session: Session): Fact | undefined {
   const activity = session.activity;
@@ -114,15 +128,7 @@ function add(total: Totals, value: Fact): void {
   }
 }
 
-/** Evaluate current progress from durable, live sessions in one account.
-    Entity owns permanent earned dates and alert receipts. */
-export function practiceAchievementProgress(
-  sessions: Session[],
-  locale: number
-): AchievementProgress[] | undefined {
-  if (definitions === undefined) {
-    return undefined;
-  }
+function achievementTotals(sessions: Session[]) {
   const general = emptyTotals();
   const byPractice: Record<string, Totals> = {};
   for (let i = 0; i < sessions.length; i++) {
@@ -136,22 +142,60 @@ export function practiceAchievementProgress(
     add(general, value);
   }
 
-  const result: AchievementProgress[] = [];
+  return { general, byPractice };
+}
+
+function measure(definition: Definition, total: Totals): number {
+  if (definition.variant !== "") {
+    return total.variants[definition.variant] ?? 0;
+  }
+  if (definition.rule === "days") {
+    return total.dayCount;
+  }
+  return definition.rule === "minutes" ? Math.floor(total.seconds / 60) : total.count;
+}
+
+function measures(sessions: Session[]) {
+  const { general, byPractice } = achievementTotals(sessions);
   const zero = emptyTotals();
-  for (let i = 0; i < definitions.length; i++) {
-    const definition = definitions[i];
-    const total =
+  return (definition: Definition): number =>
+    measure(
+      definition,
       definition.metric === "practice"
         ? general
-        : (byPractice[definition.metric] ?? zero);
-    let progress = total.count;
-    if (definition.variant !== "") {
-      progress = total.variants[definition.variant] ?? 0;
-    } else if (definition.rule === "days") {
-      progress = total.dayCount;
-    } else if (definition.rule === "minutes") {
-      progress = Math.floor(total.seconds / 60);
+        : (byPractice[definition.metric] ?? zero)
+    );
+}
+
+export function qualifiedPracticeAwards(sessions: Session[]): string[] | undefined {
+  if (definitions === undefined) {
+    return undefined;
+  }
+  const progress = measures(sessions);
+  const ids: string[] = [];
+  for (let i = 0; i < definitions.length; i++) {
+    const definition = definitions[i];
+    if (progress(definition) >= definition.target) {
+      ids.push(definition.id);
     }
+  }
+  return ids;
+}
+
+/** Evaluate current progress from durable, live sessions in one account. */
+export function practiceAchievementProgress(
+  sessions: Session[],
+  locale: number,
+  award: (id: string) => { earned: number; day: number } | undefined
+): AchievementProgress[] | undefined {
+  if (definitions === undefined) {
+    return undefined;
+  }
+  const progress = measures(sessions);
+  const result: AchievementProgress[] = [];
+  for (let i = 0; i < definitions.length; i++) {
+    const definition = definitions[i];
+    const earned = award(definition.id);
     result.push({
       id: definition.id,
       group: definition.group,
@@ -159,8 +203,11 @@ export function practiceAchievementProgress(
       icon_source: definition.icon_source,
       title: t(locale, definition.title_key),
       description: t(locale, definition.description_key),
-      progress: Math.min(progress, definition.target),
-      target: definition.target
+      progress: Math.min(progress(definition), definition.target),
+      target: definition.target,
+      awarded: earned !== undefined,
+      earned_at: earned === undefined ? 0 : earned.earned,
+      earned_day: earned === undefined ? 0 : earned.day
     });
   }
   return result;

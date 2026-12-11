@@ -34,6 +34,7 @@ import { startUnlock } from "waozi/grants/node";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
 import { practiceGrants } from "waozi/grants/grants";
 import { stopSessionSounds } from "./runners/cues";
+import type { AchievementRead } from "./achievements";
 import type { PracticeHost } from "./host";
 import { createPracticeService } from "./host-service";
 import type { PracticeProvider } from "./host-service";
@@ -41,6 +42,7 @@ import { createLegacyService, localPracticeScope } from "./legacy-service";
 import { connectPracticeSettings } from "./settings";
 
 interface Replica {
+  reconcileAwards: () => LinkReceipt | undefined;
   read: () => LinkRead;
   edit: (change: LinkEdit) => LinkReceipt;
   create: (
@@ -63,7 +65,7 @@ export interface ActiveAccount {
 }
 
 // The home, the history, a running session and the results screen.
-export type Screen = "home" | "history" | "runner" | "results";
+export type Screen = "home" | "history" | "achievements" | "runner" | "results";
 
 export const screen = signal<Screen>("home");
 export const configured = signal<string>("");
@@ -129,6 +131,10 @@ const unavailableSnapshot: LinkRead = { status: "unavailable" };
 export const snapshot = signal<LinkRead>(unavailableSnapshot);
 export const writeStatus = signal<Status>("ok");
 export const syncStatus = signal<Status>("unavailable");
+const unavailableAchievements: AchievementRead = { status: "unavailable" };
+export const achievementSnapshot = signal<AchievementRead>(unavailableAchievements);
+let achievementLocale = -1;
+let nextAchievementRead = 0;
 export const activeAccount = signal<ActiveAccount | undefined>(undefined);
 
 // The view registers the exact runner routing for linked exercises; the
@@ -318,6 +324,9 @@ function pumpSettled(): void {
 }
 
 function stop(): void {
+  achievementSnapshot.value = unavailableAchievements;
+  achievementLocale = -1;
+  nextAchievementRead = 0;
   // A running session belongs to the account that started it. Never let a
   // completion or results action write into a newly selected account.
   stopSessionSounds();
@@ -535,6 +544,7 @@ function select(): boolean {
     read: () =>
       session === undefined ? { status: "unavailable" } : session.provider.read(),
     achievements: (locale) => {
+      reconcileAwards(practice);
       const result = practice.achievements(locale);
       requestRead(result.status);
       return result;
@@ -581,7 +591,19 @@ export function practiceService(request: string): string {
   return legacyService(request) ?? hostedService(request) ?? service(request);
 }
 
-const legacyService = createLegacyService(localStorage);
+const legacyService = createLegacyService(localStorage, (scope) => {
+  const selectedScope = activeAccount.value;
+  if (
+    selectedScope !== undefined &&
+    selectedScope.owner === scope.owner &&
+    selectedScope.node === scope.node &&
+    current !== undefined &&
+    current()
+  ) {
+    refresh();
+    requestSync();
+  }
+});
 
 const hostedService = createPracticeService((requested: unknown) => {
   startPracticeAccounts();
@@ -605,7 +627,11 @@ const hostedService = createPracticeService((requested: unknown) => {
         scope: { owner: "", node: "", localUser: user },
         current: () => accountOwner.value === "" && accountStatus.value === "ok",
         read: () => practiceLinkProvider(local.read, local.edit, openLinked).read(),
-        achievements: local.achievements,
+        achievements: (locale) => {
+          local.settle();
+          local.reconcileAwards();
+          return local.achievements(locale);
+        },
         edit: (change) => {
           const receipt = local.edit(change);
           applyReceipt(receipt);
@@ -736,6 +762,9 @@ export function startPractice(): () => boolean {
       nextRefresh = at + (localStorage().ready() ? 5 : 1);
       refreshAccount();
       changed = select();
+      if (replica !== undefined) {
+        reconcileAwards(replica);
+      }
       refresh();
     }
     syncFrame();
@@ -768,6 +797,51 @@ function applyReceipt(receipt: LinkReceipt): Status {
 export function openPractice(key: string): void {
   configured.value = key;
   screen.value = "runner";
+}
+
+function reconcileAwards(practice: Replica): void {
+  const result = practice.reconcileAwards();
+  if (result !== undefined) {
+    applyReceipt(result);
+  }
+}
+
+export function openAchievements(): void {
+  nextAchievementRead = 0;
+  screen.value = "achievements";
+}
+
+export function frameAchievements(locale: number): boolean {
+  if (screen.value !== "achievements") {
+    return false;
+  }
+  const at = now();
+  const displayed = achievementSnapshot.value;
+  let result: AchievementRead;
+  if (host !== undefined) {
+    result = host.achievements(locale, at * 1000);
+  } else {
+    if (
+      at < nextAchievementRead &&
+      locale === achievementLocale &&
+      (displayed.status !== "ok" ||
+        displayed.data?.revision === snapshot.value.data?.revision)
+    ) {
+      return false;
+    }
+    nextAchievementRead = at + 2;
+    result = hostedProvider?.achievements(locale) ?? { status: "unavailable" };
+  }
+  if (
+    locale !== achievementLocale ||
+    displayed.status !== result.status ||
+    displayed.data?.revision !== result.data?.revision
+  ) {
+    achievementLocale = locale;
+    achievementSnapshot.value = result;
+    return true;
+  }
+  return false;
 }
 
 export function openHistory(): void {

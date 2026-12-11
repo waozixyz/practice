@@ -368,3 +368,13 @@
 #practice-kinds {
   overflow-x: auto;
 }
+
+.practice-achievement {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--mui-divider);
+}
+
+.practice-achievement h2,
+.practice-achievement p {
+  margin-block: 0 4px;
+}

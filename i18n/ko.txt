@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|태극권 · 30 일
 achievement_taichi_days_30_description|서로 다른 30일에 수행하세요: 완료한 태극권 강좌 항목.
 achievement_taichi_days_100_title|태극권 · 100 일
 achievement_taichi_days_100_description|서로 다른 100일에 수행하세요: 완료한 태극권 강좌 항목.
+achievements_title|업적
+achievement_earned|달성함
+achievement_earlier|이전에 달성함
+achievement_back|뒤로
+achievement_save_error|업적을 불러오거나 설정을 저장하지 못했습니다. 다시 시도해 주세요.

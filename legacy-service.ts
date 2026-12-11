@@ -5,18 +5,32 @@ import type { AccountScope } from "ziran/storage/accounts";
 import type { LinkReceipt } from "waozi/habits/links";
 import type { RemoteWrite } from "ziran/sync/inbox";
 import { practiceAccount } from "./account";
+import { isPracticeAwardKey, practiceAwardsCollection } from "./award-records";
 
 /** Internal storage namespace only. Imported row identifiers stay untouched. */
 export function localPracticeScope(user: string): AccountScope {
   return { owner: "breeze-device-user:" + user, node: "local:breeze" };
 }
 
-export function createLegacyService(storage: () => DocumentStorage) {
+export function createLegacyService(
+  storage: () => DocumentStorage,
+  onSyncedImport?: (scope: AccountScope) => void
+) {
   let id = "",
     content = "";
   let receipt: LinkReceipt | undefined;
   let retryable = false;
   let settle: (() => LinkReceipt | "held" | undefined) | undefined;
+  let syncScope: AccountScope | undefined;
+  function notifyCommitted(result: LinkReceipt): void {
+    if (result.poll === undefined && syncScope !== undefined) {
+      const completed = syncScope;
+      syncScope = undefined;
+      if (result.status === "ok" && onSyncedImport !== undefined) {
+        onSyncedImport(completed);
+      }
+    }
+  }
   return (request: string): string | undefined => {
     const parsed = parseJson(request);
     const envelope = parsed.ok ? parsed.value : undefined;
@@ -50,6 +64,7 @@ export function createLegacyService(storage: () => DocumentStorage) {
         if (settle !== undefined) {
           settle();
         }
+        notifyCommitted(result);
       }
     }
     if (value.id !== id) {
@@ -83,12 +98,29 @@ export function createLegacyService(storage: () => DocumentStorage) {
         : { owner: value.owner, node: value.node };
       const account = practiceAccount(store, scope, local || !value.syncEnabled);
       // importRows validates every wire field and the full session document.
-      const imported = account.importRows(value.rows as RemoteWrite[]);
+      // The installed catalog owns its IDs. Newer releases may add awards in
+      // a known Practice group that this provider cannot present yet.
+      const rows: RemoteWrite[] = [];
+      for (let i = 0; i < value.rows.length; i++) {
+        const row: unknown = value.rows[i];
+        if (
+          isObject(row) &&
+          row.collection === practiceAwardsCollection &&
+          typeof row.id === "string" &&
+          !isPracticeAwardKey(row.id)
+        ) {
+          continue;
+        }
+        rows.push(row as RemoteWrite);
+      }
+      const imported = account.importRows(rows);
       receipt = imported;
       retryable = imported.retryable === true;
       settle = account.settle;
+      syncScope = !local && value.syncEnabled ? scope : undefined;
       id = value.id;
       content = envelope.request;
+      notifyCommitted(imported);
     } else if (
       envelope.endpoint === "practice.v1.import" &&
       content !== envelope.request

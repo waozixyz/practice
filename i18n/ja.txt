@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|太極拳 · 30 日
 achievement_taichi_days_30_description|異なる30日で行う：完了した太極拳コースの項目。
 achievement_taichi_days_100_title|太極拳 · 100 日
 achievement_taichi_days_100_description|異なる100日で行う：完了した太極拳コースの項目。
+achievements_title|実績
+achievement_earned|獲得済み
+achievement_earlier|以前に獲得
+achievement_back|戻る
+achievement_save_error|実績の読み込み、または設定の保存ができませんでした。もう一度お試しください。

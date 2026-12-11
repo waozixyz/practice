@@ -16,6 +16,7 @@ import {
   syncStatus,
   writeStatus,
   openHistory,
+  openAchievements,
   practiceIsHosted
 } from "./state";
 import { practices } from "./registry";
@@ -289,11 +290,20 @@ export function Home(props: {
     }
     return false;
   };
+  const awardAction = (
+    <button
+      id="practice-open-achievements"
+      className="mui-outlined"
+      onClick={openAchievements}
+    >
+      {t(locale(), "achievements_title")}
+    </button>
+  );
   return (
     <div className="practice-home">
       <h1>{t(locale(), "tab_practice")}</h1>
       <div when={!practiceIsHosted()}>
-        <AccountSection locale={locale} />
+        <AccountSection locale={locale} actions={awardAction} />
       </div>
       <p className="practice-account">{accountLine(locale())}</p>
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
@@ -303,6 +313,7 @@ export function Home(props: {
         {t(locale(), "results_write_failed")}
       </p>
       <div className="practice-heading">
+        <div when={practiceIsHosted()}>{awardAction}</div>
         <button
           id="practice-open-history"
           className="mui-outlined"

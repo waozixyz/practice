@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|Taichí · 30 días
 achievement_taichi_days_30_description|Realiza esto en 30 fechas distintas: una parte completa del curso de taichí.
 achievement_taichi_days_100_title|Taichí · 100 días
 achievement_taichi_days_100_description|Realiza esto en 100 fechas distintas: una parte completa del curso de taichí.
+achievements_title|Logros
+achievement_earned|Conseguido
+achievement_earlier|Conseguido anteriormente
+achievement_back|Volver
+achievement_save_error|No se pudieron cargar los logros o guardar este ajuste. Vuelve a intentarlo.

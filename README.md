@@ -64,10 +64,11 @@ validates them against its runner bounds. Explicit edits persist under the
 exact owner/node or local-user namespace and take precedence over imported
 preferences.
 
-`waozi/practice/legacy` imports bounded batches of original session rows through
-the installed provider. It preserves row IDs, timestamps, tombstones and JSON
-bytes. Equal-timestamp semantic duplicates retain existing stored bytes;
-different documents conflict. Local-user imports never enter a sync outbox.
+`waozi/practice/legacy` imports bounded batches of original session and award
+rows through the installed provider. It preserves row IDs, timestamps and JSON
+bytes, including session tombstones. Equal-timestamp semantic session duplicates
+retain existing stored bytes. Different session documents conflict. Local-user
+imports never enter a sync outbox.
 The import operation polls the exact accepted receipt and never resends an
 uncertain mutation.
 
@@ -82,8 +83,14 @@ sessions and distinct local days, including verified legacy history. A deleted
 session contributes no progress. Unknown legacy Patterns presets do not earn
 preset progress.
 
-The read exposes no session IDs or account settings. Permanent earned dates,
-profile display and alert receipts belong to the shared achievement host.
+The response also includes `awarded`, `earned_at` in Unix seconds and
+`earned_day` as YYYYMMDD. An award earned in a committed session is saved with
+the session in the same account document. Imported and synced awards keep the
+earliest known earned date. When only historical progress establishes that an
+award was earned, both date fields are zero. Awards survive session deletion.
+Practice displays these records in its Achievements view, accessible from the
+standalone Profile and the embedded Practice header. The provider read exposes
+no session IDs or account settings.
 
 ## Released media
 

@@ -895,3 +895,8 @@ achievement_taichi_days_30_title|Thirty Tai Chi days
 achievement_taichi_days_30_description|Do this on 30 distinct dates: a completed Tai Chi course item.
 achievement_taichi_days_100_title|One hundred Tai Chi days
 achievement_taichi_days_100_description|Do this on 100 distinct dates: a completed Tai Chi course item.
+achievements_title|Achievements
+achievement_earned|Earned
+achievement_earlier|Earned earlier
+achievement_back|Back
+achievement_save_error|Could not load achievements or save this setting. Please try again.
