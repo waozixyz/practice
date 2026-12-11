@@ -5,6 +5,7 @@
 #include "../content/preview.h"
 #include "../content/banner.h"
 #include "workout.h"
+#include "vrm.h"
 #include "zx/runtime.h"
 #include "zx/ui/builder.h"
 
@@ -330,6 +331,59 @@ static ZxValue figure(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
   return figure_group(r, &taichi->picture, edge);
 }
 
+static ZxValue vec3_value(ZxRuntime *r, TaiChiVec3 vector) {
+  ZxValue values[] = {zx_number(vector.x), zx_number(vector.y), zx_number(vector.z)};
+  return zx_array(r, values, 3);
+}
+
+/* The installed VRM figure uses the same item timeline and framing as the
+   painted stage. Only the final conversion to model-local joints differs. */
+static ZxValue vrm_frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  TaiChi *taichi = state_of(self);
+  double time = zx_check_number(args, count, 0, "taiChi.vrmFrame");
+  double character = zx_check_number(args, count, 1, "taiChi.vrmFrame");
+  double view = zx_check_number(args, count, 2, "taiChi.vrmFrame");
+  double width = zx_check_number(args, count, 3, "taiChi.vrmFrame");
+  double height = zx_check_number(args, count, 4, "taiChi.vrmFrame");
+  if (!playing(taichi) || !isfinite(time) || character != floor(character) || character < 0 ||
+      character >= taichi->course.character_count || view != floor(view) || view < 0 ||
+      view >= TAICHI_VIEW_COUNT || !(width > 0) || !(height > 0)) {
+    return zx_void();
+  }
+  const TaiChiCourse *course = &taichi->course;
+  TaiChiRig rig = taichi_rig_for(course, (int)character);
+  TaiChiPose sample = taichi_timeline_sample(&taichi->timeline, time);
+  TaiChiSolved solved = taichi_solve_pose(&sample, &rig);
+  int length;
+  const char *id = taichi_course_string(course, course->characters[(int)character].id, &length);
+  TaiChiVrmPose result = taichi_vrm_pose(&solved, &rig, taichi_flat_male(id, length));
+  TaiChiFraming frame = taichi_stage_framing(&taichi->timeline, &rig, (int)view, width / height);
+  TaiChiFlatView axes;
+  taichi_flat_view_set(&axes, frame.camera);
+  TaiChiVec3 target = taichi_add_scaled3(frame.camera.center, axes.up, frame.view_center);
+  int mirrored = taichi_view_mirrored((int)view);
+  if (mirrored) {
+    result.position.x = 2 * target.x - result.position.x;
+  }
+  ZxValue names[TAI_CHI_VRM_BONES];
+  ZxValue rotations[TAI_CHI_VRM_BONES];
+  for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
+    TaiChiQuat q = result.rotation[bone];
+    ZxValue parts[] = {zx_number(q.x), zx_number(q.y), zx_number(q.z), zx_number(q.w)};
+    names[bone] = zx_utf8(r, taichi_vrm_bone_names[bone]);
+    rotations[bone] = zx_array(r, parts, 4);
+  }
+  static const char *const fields[] = {"pose", "position", "scale", "camera", "target", "zoom"};
+  ZxValue values[] = {
+      zx_object(r, names, rotations, TAI_CHI_VRM_BONES),
+      vec3_value(r, result.position),
+      vec3_value(r, taichi_v3(mirrored ? -result.scale : result.scale, result.scale, result.scale)),
+      vec3_value(r, taichi_add_scaled3(target, axes.toward, 5.0)),
+      vec3_value(r, target), zx_number(height / frame.view_height),
+  };
+  return record(r, fields, values, sizeof values / sizeof *values);
+}
+
 /* Reads course.tch from its bytes; undefined when they are not a whole
    course. */
 static ZxValue load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -364,14 +418,15 @@ static ZxValue load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t coun
   taichi->playing = -1;
   ZxValue state = zx_userdata(r, &taichi_class, taichi, zx_void());
   static const char *const names[] = {"outline",  "play",   "cue",
-                                      "nextStep", "figure", "free"};
+                                      "nextStep", "figure", "free", "vrmFrame"};
   ZxValue values[] = {zx_native_closure(r, outline, &state, 1),
                       zx_native_closure(r, play, &state, 1),
                       zx_native_closure(r, cue, &state, 1),
                       zx_native_closure(r, next_step, &state, 1),
                       zx_native_closure(r, figure, &state, 1),
-                      zx_native_closure(r, free_item, &state, 1)};
-  return record(r, names, values, 6);
+                      zx_native_closure(r, free_item, &state, 1),
+                      zx_native_closure(r, vrm_frame, &state, 1)};
+  return record(r, names, values, sizeof values / sizeof *values);
 }
 
 static void workout_finalize(void *data) {

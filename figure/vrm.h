@@ -1,0 +1,17 @@
+#ifndef PRACTICE_TAICHI_VRM_H
+#define PRACTICE_TAICHI_VRM_H
+
+#include "stage.h"
+
+#define TAI_CHI_VRM_BONES 22
+
+typedef struct {
+  TaiChiQuat rotation[TAI_CHI_VRM_BONES];
+  TaiChiVec3 position;
+  double scale;
+} TaiChiVrmPose;
+
+extern const char *const taichi_vrm_bone_names[TAI_CHI_VRM_BONES];
+TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *, const TaiChiRig *, int male);
+
+#endif
