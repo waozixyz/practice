@@ -2,10 +2,12 @@ import { parseJson } from "ziran";
 import { isObject } from "ziran/json/json";
 import { validId } from "ziran/mesh/inbe-cursor";
 import { localDate } from "ziran/time/time";
+import { languageCodes } from "ziran/i18n/languages";
 import type { LinkEdit, LinkRead, LinkReceipt } from "waozi/habits/links";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
 import { createSessionDocument } from "./sessions";
 import type { Details } from "./sessions";
+import type { AchievementRead } from "./achievements";
 import { practiceEndpoints } from "./host";
 import type { PracticeDataScope } from "./host";
 
@@ -13,6 +15,7 @@ export interface PracticeProvider {
   scope: PracticeDataScope;
   current: () => boolean;
   read: () => LinkRead;
+  achievements: (locale: number) => AchievementRead;
   edit: (change: LinkEdit) => LinkReceipt;
   create: (
     id: string,
@@ -215,6 +218,15 @@ export function createPracticeService(
     }
     const decoded = parseJson(envelope.request);
     const value = decoded.ok ? decoded.value : undefined;
+    if (envelope.endpoint === practiceEndpoints.achievements) {
+      return isObject(value) &&
+        typeof value.locale === "number" &&
+        Math.floor(value.locale) === value.locale &&
+        value.locale >= 0 &&
+        value.locale < languageCodes.length
+        ? JSON.stringify(provider.achievements(value.locale))
+        : invalid;
+    }
     if (!isObject(value) || typeof value.id !== "string" || !validId(value.id)) {
       return invalid;
     }

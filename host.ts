@@ -34,6 +34,7 @@ export interface PracticeDataScope extends AccountScope {
 export const practiceContract = { name: "xyz.waozi.practice.sessions", version: 1 };
 export const practiceEndpoints = {
   read: "practice.v1.read",
+  achievements: "practice.v1.achievement-progress",
   write: "practice.v1.write",
   result: "practice.v1.write-result",
   unlock: "practice.v1.unlock",

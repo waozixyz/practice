@@ -134,6 +134,7 @@ export const activeAccount = signal<ActiveAccount | undefined>(undefined);
 // The view registers the exact runner routing for linked exercises; the
 // installed link service OPEN handler uses it after the account checks.
 let linkedRoute: ((id: string) => boolean) | undefined;
+
 export function connectPracticeLinks(route: (id: string) => boolean): void {
   linkedRoute = route;
 }
@@ -507,6 +508,12 @@ function select(): boolean {
   active = sync;
   replica = practice;
   readReplica = provider.read;
+  function requestRead(status: Status): void {
+    if (!readPending && (initialSync || status === "unavailable")) {
+      readPending = true;
+      sync.request();
+    }
+  }
   session = {
     scope,
     provider: {
@@ -516,10 +523,7 @@ function select(): boolean {
       open: openLinked,
       read: () => {
         const result = provider.read();
-        if (!readPending && (initialSync || result.status === "unavailable")) {
-          readPending = true;
-          sync.request();
-        }
+        requestRead(result.status);
         return result;
       }
     }
@@ -530,6 +534,11 @@ function select(): boolean {
     current: account.current,
     read: () =>
       session === undefined ? { status: "unavailable" } : session.provider.read(),
+    achievements: (locale) => {
+      const result = practice.achievements(locale);
+      requestRead(result.status);
+      return result;
+    },
     edit: (change) => {
       const receipt = practice.edit(change);
       applyReceipt(receipt);
@@ -596,6 +605,7 @@ const hostedService = createPracticeService((requested: unknown) => {
         scope: { owner: "", node: "", localUser: user },
         current: () => accountOwner.value === "" && accountStatus.value === "ok",
         read: () => practiceLinkProvider(local.read, local.edit, openLinked).read(),
+        achievements: local.achievements,
         edit: (change) => {
           const receipt = local.edit(change);
           applyReceipt(receipt);

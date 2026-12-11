@@ -19,7 +19,9 @@ import {
   sessionCollection,
   validRounds
 } from "./sessions";
-import type { Details } from "./sessions";
+import type { Details, Session } from "./sessions";
+import { practiceAchievementProgress } from "./achievements";
+import type { AchievementRead } from "./achievements";
 import { validCursor, validId } from "ziran/mesh/inbe-cursor";
 import type { AccountSyncStore, Exchange, Request, Upload } from "ziran/mesh/inbe-sync";
 import type { Status } from "ziran/rpc/reply";
@@ -113,10 +115,9 @@ function targets(): LinkTarget[] {
   return result;
 }
 
-function days(rows: Record<string, RemoteWrite>): LinkDay[] | undefined {
-  const keys = Object.keys(rows),
-    dates: string[] = [],
-    result: LinkDay[] = [];
+function liveSessions(rows: Record<string, RemoteWrite>): Session[] | undefined {
+  const keys = Object.keys(rows);
+  const result: Session[] = [];
   for (let i = 0; i < keys.length; i++) {
     const row = rows[keys[i]];
     if (row.deleted_at !== 0) {
@@ -126,7 +127,21 @@ function days(rows: Record<string, RemoteWrite>): LinkDay[] | undefined {
     if (session === undefined) {
       return undefined;
     }
-    dates.push(String(1000000000000 - session.started_at) + "\0" + row.id);
+    result.push(session);
+  }
+  return result;
+}
+
+function days(rows: Record<string, RemoteWrite>): LinkDay[] | undefined {
+  const sessions = liveSessions(rows);
+  if (sessions === undefined) {
+    return undefined;
+  }
+  const dates: string[] = [],
+    result: LinkDay[] = [];
+  for (let i = 0; i < sessions.length; i++) {
+    const session = sessions[i];
+    dates.push(String(1000000000000 - session.started_at) + "\0" + session.id);
     result.push({
       source: practiceSource,
       id: session.id,
@@ -238,6 +253,24 @@ export function practiceAccount(
           status: "ok",
           data: { revision: revision(before), targets: targets(), days: sessions }
         };
+  }
+
+  function achievements(locale: number): AchievementRead {
+    const before = load();
+    if (before === undefined) {
+      return { status: "failed" };
+    }
+    if (before.revision === 0) {
+      return { status: "unavailable" };
+    }
+    const sessions = liveSessions(before.rows);
+    const progress =
+      sessions === undefined
+        ? undefined
+        : practiceAchievementProgress(sessions, locale);
+    return progress === undefined
+      ? { status: "failed" }
+      : { status: "ok", data: { revision: revision(before), achievements: progress } };
   }
 
   // The accepted replica write. The receipt stays unavailable until the
@@ -841,5 +874,5 @@ export function practiceAccount(
     };
   }
 
-  return { read, edit, create, mood, discard, settle, store, importRows };
+  return { read, achievements, edit, create, mood, discard, settle, store, importRows };
 }

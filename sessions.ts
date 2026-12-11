@@ -34,6 +34,7 @@ export interface Details {
 export interface Session {
   id: string;
   activity: number;
+  source: string | undefined;
   local_date: number;
   started_at: number;
   updated_at: number;
@@ -146,6 +147,12 @@ export function readSession(id: string, text: string): Session | undefined {
   return {
     id,
     activity: row.activity,
+    source:
+      typeof row.source === "string"
+        ? row.source
+        : row.source === undefined
+          ? undefined
+          : "",
     local_date: row.local_date,
     started_at: started,
     updated_at: updated,

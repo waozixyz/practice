@@ -71,6 +71,20 @@ different documents conflict. Local-user imports never enter a sync outbox.
 The import operation polls the exact accepted receipt and never resends an
 uncertain mutation.
 
+## Achievement progress
+
+The installed Practice sessions contract serves `practice.v1.achievement-progress`
+for the same owner and node or device-local user as session reads. The request
+body is `{"locale":0}` with an index from the Entity language list. The response
+includes the committed Practice revision and the original 60 achievement IDs,
+localized descriptions and current progress. It counts committed qualifying
+sessions and distinct local days, including verified legacy history. A deleted
+session contributes no progress. Unknown legacy Patterns presets do not earn
+preset progress.
+
+The read exposes no session IDs or account settings. Permanent earned dates,
+profile display and alert receipts belong to the shared achievement host.
+
 ## Released media
 
 `content/catalog.txt` preserves the released 36-pack Practice catalog, including expected
