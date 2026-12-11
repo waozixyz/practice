@@ -8,6 +8,7 @@ import { practiceAwardId } from "./achievements";
 
 export const practiceAwardsCollection = "private.inbe.v1.achievements";
 export const awardPrefix = "cell.achievement.award.";
+export const achievementAlertsKey = "notification_achievements";
 const stampMaximum = 253402300799;
 
 interface Award {
@@ -42,8 +43,8 @@ function awardValue(text: string): Award | undefined {
     : undefined;
 }
 
-export function readPracticeAward(key: string, text: string): Award | undefined {
-  if (text.length > 8192 || !isPracticeAwardKey(key)) {
+function readCell(key: string, text: string): string | undefined {
+  if (text.length > 8192) {
     return undefined;
   }
   const parsed = parseJson(text);
@@ -53,8 +54,32 @@ export function readPracticeAward(key: string, text: string): Award | undefined 
     typeof cell.value === "string" &&
     typeof cell.updated_at === "string" &&
     parseRfc3339(cell.updated_at) > 0
-    ? awardValue(cell.value)
+    ? cell.value
     : undefined;
+}
+
+export function readPracticeAward(key: string, text: string): Award | undefined {
+  const value = isPracticeAwardKey(key) ? readCell(key, text) : undefined;
+  return value === undefined ? undefined : awardValue(value);
+}
+
+export function readAchievementAlerts(text: string): boolean | undefined {
+  const value = readCell(achievementAlertsKey, text);
+  return value === "1" ? true : value === "0" ? false : undefined;
+}
+
+export function newAchievementAlerts(enabled: boolean, stamp: number): RemoteWrite {
+  return achievementCell(achievementAlertsKey, enabled ? "1" : "0", stamp);
+}
+
+function achievementCell(key: string, value: string, stamp: number): RemoteWrite {
+  return {
+    collection: practiceAwardsCollection,
+    id: key,
+    updated_at: stamp * 1000,
+    deleted_at: 0,
+    document: JSON.stringify({ key, value, updated_at: formatUtc(stamp * 1000) })
+  };
 }
 
 /** Released encrypted cell envelope. Retain the original settings value bytes. */
@@ -72,13 +97,7 @@ function legacyPracticeAward(
   ) {
     return undefined;
   }
-  return {
-    collection: practiceAwardsCollection,
-    id: key,
-    updated_at: stamp * 1000,
-    deleted_at: 0,
-    document: JSON.stringify({ key, value, updated_at: formatUtc(stamp * 1000) })
-  };
+  return achievementCell(key, value, stamp);
 }
 
 export function newPracticeAward(

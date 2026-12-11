@@ -92,6 +92,12 @@ Practice displays these records in its Achievements view, accessible from the
 standalone Profile and the embedded Practice header. The provider read exposes
 no session IDs or account settings.
 
+Practice and Breeze show the account’s Achievement alerts switch in their
+shared Profile UI. The setting uses the released `notification_achievements`
+cell and syncs with the owner’s achievements. A live save can return one
+group of newly earned IDs with its durable write receipt. Alerts defer while a
+practice is active. Startup, history import and sync restore awards silently.
+
 ## Released media
 
 `content/catalog.txt` preserves the released 36-pack Practice catalog, including expected

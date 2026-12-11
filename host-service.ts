@@ -16,13 +16,16 @@ export interface PracticeProvider {
   current: () => boolean;
   read: () => LinkRead;
   achievements: (locale: number) => AchievementRead;
+  alertPreference: () => boolean | undefined;
+  setAlertPreference: (enabled: boolean) => LinkReceipt;
   edit: (change: LinkEdit) => LinkReceipt;
   create: (
     id: string,
     activity: number,
     startedAt: number,
     rounds: number[],
-    details: Details
+    details: Details,
+    onAwards: (ids: string[]) => void
   ) => LinkReceipt;
   mood: (id: string, value: number) => LinkReceipt;
   discard: (id: string) => LinkReceipt;
@@ -33,6 +36,7 @@ interface Write {
   id: string;
   request: string;
   receipt: LinkReceipt;
+  awards: () => string[] | undefined;
 }
 
 interface Unlock {
@@ -55,14 +59,20 @@ function receipt(write: Write): string {
   }
   return JSON.stringify({
     status: write.receipt.status,
-    data: { revision: write.receipt.revision }
+    data: { revision: write.receipt.revision, awards: write.awards() }
   });
 }
 
 function writeRequest(
   provider: PracticeProvider,
-  value: unknown
+  value: unknown,
+  onAwards: (ids: string[]) => void
 ): LinkReceipt | undefined {
+  if (isObject(value) && value.kind === "achievement-alerts") {
+    return typeof value.enabled === "boolean"
+      ? provider.setAlertPreference(value.enabled)
+      : undefined;
+  }
   if (
     !isObject(value) ||
     typeof value.session !== "string" ||
@@ -169,7 +179,8 @@ function writeRequest(
     value.activity,
     value.startedAt,
     rounds,
-    checked
+    checked,
+    onAwards
   );
 }
 
@@ -211,7 +222,18 @@ export function createPracticeService(
       return unavailable;
     }
     if (envelope.endpoint === practiceEndpoints.read) {
-      return JSON.stringify(provider.read());
+      const read = provider.read();
+      return JSON.stringify({
+        status: read.status,
+        data: read.data,
+        achievementAlerts: provider.alertPreference()
+      });
+    }
+    if (envelope.endpoint === practiceEndpoints.alertPreference) {
+      const enabled = provider.alertPreference();
+      return enabled === undefined
+        ? unavailable
+        : JSON.stringify({ status: "ok", data: { enabled } });
     }
     if (typeof envelope.request !== "string" || envelope.request.length > 8192) {
       return invalid;
@@ -253,11 +275,19 @@ export function createPracticeService(
           return unavailable;
         }
       }
-      const result = writeRequest(provider, value);
+      let awards: string[] | undefined;
+      const result = writeRequest(provider, value, (ids) => {
+        awards = ids;
+      });
       if (result === undefined) {
         return invalid;
       }
-      const entry = { id: value.id, request: envelope.request, receipt: result };
+      const entry = {
+        id: value.id,
+        request: envelope.request,
+        receipt: result,
+        awards: () => awards
+      };
       if (writes.length >= 32) {
         const retained: Write[] = [];
         for (let i = 1; i < writes.length; i++) {

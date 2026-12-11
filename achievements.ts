@@ -56,15 +56,33 @@ const definitions = catalog.ok
   ? (catalog.value as { achievements: Definition[] }).achievements
   : undefined;
 
-export function practiceAwardId(id: string): boolean {
+function definition(id: string): Definition | undefined {
   if (definitions !== undefined) {
     for (let i = 0; i < definitions.length; i++) {
       if (definitions[i].id === id) {
-        return true;
+        return definitions[i];
       }
     }
   }
-  return false;
+  return undefined;
+}
+
+export function practiceAwardId(id: string): boolean {
+  return definition(id) !== undefined;
+}
+
+export function practiceAwardMessage(ids: string[], locale: number): string {
+  const latest = definition(ids[ids.length - 1]);
+  if (latest === undefined) {
+    return "";
+  }
+  const label = t(locale, "achievement_unlocked");
+  return (
+    label +
+    (ids.length > 1 ? " · " + String(ids.length) : "") +
+    " — " +
+    t(locale, latest.title_key)
+  );
 }
 
 function fact(session: Session): Fact | undefined {

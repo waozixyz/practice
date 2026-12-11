@@ -7,11 +7,17 @@ import type { Details } from "./sessions";
 
 /** A presentation host never opens or syncs a second Practice replica. */
 export interface PracticeHost {
-  preferences?: { legacySetting: (key: string) => string | undefined };
+  preferences?: {
+    legacySetting: (key: string) => string | undefined;
+    externalAchievementAlerts?: boolean;
+  };
   frame: (time: number) => boolean;
   scope: () => PracticeDataScope | undefined;
   read: () => LinkRead;
   achievements: (locale: number, time: number) => AchievementRead;
+  alertPreference: () => boolean | undefined;
+  setAlertPreference: (enabled: boolean) => Status;
+  takeAwardAlert: () => string[] | undefined;
   writeStatus: () => Status;
   syncStatus: () => Status;
   edit: (change: LinkEdit) => Status;
@@ -37,6 +43,7 @@ export const practiceContract = { name: "xyz.waozi.practice.sessions", version: 
 export const practiceEndpoints = {
   read: "practice.v1.read",
   achievements: "practice.v1.achievement-progress",
+  alertPreference: "practice.v1.achievement-alerts",
   write: "practice.v1.write",
   result: "practice.v1.write-result",
   unlock: "practice.v1.unlock",

@@ -5,7 +5,11 @@ import type { AccountScope } from "ziran/storage/accounts";
 import type { LinkReceipt } from "waozi/habits/links";
 import type { RemoteWrite } from "ziran/sync/inbox";
 import { practiceAccount } from "./account";
-import { isPracticeAwardKey, practiceAwardsCollection } from "./award-records";
+import {
+  achievementAlertsKey,
+  isPracticeAwardKey,
+  practiceAwardsCollection
+} from "./award-records";
 
 /** Internal storage namespace only. Imported row identifiers stay untouched. */
 export function localPracticeScope(user: string): AccountScope {
@@ -107,6 +111,7 @@ export function createLegacyService(
           isObject(row) &&
           row.collection === practiceAwardsCollection &&
           typeof row.id === "string" &&
+          row.id !== achievementAlertsKey &&
           !isPracticeAwardKey(row.id)
         ) {
           continue;

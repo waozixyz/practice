@@ -44,6 +44,8 @@ import { connectPracticeSettings } from "./settings";
 interface Replica {
   reconcileAwards: () => LinkReceipt | undefined;
   read: () => LinkRead;
+  alertsEnabled: () => boolean | undefined;
+  setAlerts: (enabled: boolean) => LinkReceipt;
   edit: (change: LinkEdit) => LinkReceipt;
   create: (
     id: string,
@@ -51,7 +53,8 @@ interface Replica {
     startedAt: number,
     rounds: number[],
     details: Details,
-    mood: number
+    mood: number,
+    onAwards?: (ids: string[]) => void
   ) => LinkReceipt;
   mood: (id: string, value: number) => LinkReceipt;
   discard: (id: string) => LinkReceipt;
@@ -133,6 +136,8 @@ export const writeStatus = signal<Status>("ok");
 export const syncStatus = signal<Status>("unavailable");
 const unavailableAchievements: AchievementRead = { status: "unavailable" };
 export const achievementSnapshot = signal<AchievementRead>(unavailableAchievements);
+const localAlertPreference = signal<boolean | undefined>(undefined);
+let localAwardAlerts: string[][] = [];
 let achievementLocale = -1;
 let nextAchievementRead = 0;
 export const activeAccount = signal<ActiveAccount | undefined>(undefined);
@@ -202,6 +207,10 @@ function setSnapshot(value: LinkRead): boolean {
 function refresh(): boolean {
   if (readReplica === undefined) {
     return false;
+  }
+  const enabled = replica?.alertsEnabled();
+  if (localAlertPreference.value !== enabled) {
+    localAlertPreference.value = enabled;
   }
   return setSnapshot(readReplica());
 }
@@ -324,6 +333,8 @@ function pumpSettled(): void {
 }
 
 function stop(): void {
+  localAwardAlerts = [];
+  localAlertPreference.value = undefined;
   achievementSnapshot.value = unavailableAchievements;
   achievementLocale = -1;
   nextAchievementRead = 0;
@@ -549,13 +560,27 @@ function select(): boolean {
       requestRead(result.status);
       return result;
     },
+    alertPreference: practice.alertsEnabled,
+    setAlertPreference: (enabled) => {
+      const receipt = practice.setAlerts(enabled);
+      applyReceipt(receipt);
+      return receipt;
+    },
     edit: (change) => {
       const receipt = practice.edit(change);
       applyReceipt(receipt);
       return receipt;
     },
-    create: (id, activity, startedAt, rounds, details) => {
-      const receipt = practice.create(id, activity, startedAt, rounds, details, 0);
+    create: (id, activity, startedAt, rounds, details, onAwards) => {
+      const receipt = practice.create(
+        id,
+        activity,
+        startedAt,
+        rounds,
+        details,
+        0,
+        onAwards
+      );
       applyReceipt(receipt);
       return receipt;
     },
@@ -632,13 +657,27 @@ const hostedService = createPracticeService((requested: unknown) => {
           local.reconcileAwards();
           return local.achievements(locale);
         },
+        alertPreference: local.alertsEnabled,
+        setAlertPreference: (enabled) => {
+          const receipt = local.setAlerts(enabled);
+          applyReceipt(receipt);
+          return receipt;
+        },
         edit: (change) => {
           const receipt = local.edit(change);
           applyReceipt(receipt);
           return receipt;
         },
-        create: (id, activity, startedAt, rounds, details) => {
-          const receipt = local.create(id, activity, startedAt, rounds, details, 0);
+        create: (id, activity, startedAt, rounds, details, onAwards) => {
+          const receipt = local.create(
+            id,
+            activity,
+            startedAt,
+            rounds,
+            details,
+            0,
+            onAwards
+          );
           applyReceipt(receipt);
           return receipt;
         },
@@ -794,6 +833,49 @@ function applyReceipt(receipt: LinkReceipt): Status {
   return receipt.status;
 }
 
+export function achievementAlertPreference(): boolean | undefined {
+  if (host !== undefined) {
+    return host.alertPreference();
+  }
+  return accountReady() ? localAlertPreference.value : undefined;
+}
+
+export function setAchievementAlertPreference(enabled: boolean): void {
+  if (host !== undefined) {
+    writeStatus.value = host.setAlertPreference(enabled);
+  } else if (replica !== undefined && accountReady()) {
+    applyReceipt(replica.setAlerts(enabled));
+  }
+}
+
+export function practiceAwardsIdle(): boolean {
+  return screen.value !== "runner";
+}
+
+export function takePracticeAwardAlert(): string[] | undefined {
+  const enabled = achievementAlertPreference();
+  if (enabled !== true) {
+    localAwardAlerts = [];
+    return undefined;
+  }
+  if (!practiceAwardsIdle()) {
+    return undefined;
+  }
+  if (host !== undefined) {
+    return host.takeAwardAlert();
+  }
+  if (localAwardAlerts.length === 0) {
+    return undefined;
+  }
+  const group = localAwardAlerts[0];
+  const rest: string[][] = [];
+  for (let i = 1; i < localAwardAlerts.length; i++) {
+    rest.push(localAwardAlerts[i]);
+  }
+  localAwardAlerts = rest;
+  return group;
+}
+
 export function openPractice(key: string): void {
   configured.value = key;
   screen.value = "runner";
@@ -906,9 +988,10 @@ export function saveSession(
   if (replica === undefined || accountOwner.value === "") {
     return "";
   }
-  const status = applyReceipt(
-    replica.create(id, activity, startedAt, rounds, details, 0)
-  );
+  const receipt = replica.create(id, activity, startedAt, rounds, details, 0, (ids) => {
+    localAwardAlerts.push(ids);
+  });
+  const status = applyReceipt(receipt);
   return status === "ok" || (sessionId === undefined && status === "unavailable")
     ? id
     : "";

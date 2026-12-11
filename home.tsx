@@ -17,8 +17,11 @@ import {
   writeStatus,
   openHistory,
   openAchievements,
-  practiceIsHosted
+  practiceIsHosted,
+  achievementAlertPreference,
+  setAchievementAlertPreference
 } from "./state";
+import { AchievementAlertPreference } from "./achievement-alert";
 import { practices } from "./registry";
 import type { PracticeEntry } from "./registry";
 import { t } from "./locale";
@@ -303,7 +306,20 @@ export function Home(props: {
     <div className="practice-home">
       <h1>{t(locale(), "tab_practice")}</h1>
       <div when={!practiceIsHosted()}>
-        <AccountSection locale={locale} actions={awardAction} />
+        <AccountSection
+          locale={locale}
+          actions={
+            <div>
+              {awardAction}
+              <AchievementAlertPreference
+                locale={locale}
+                enabled={achievementAlertPreference}
+                busy={() => writeStatus.value === "unavailable"}
+                change={setAchievementAlertPreference}
+              />
+            </div>
+          }
+        />
       </div>
       <p className="practice-account">{accountLine(locale())}</p>
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>

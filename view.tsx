@@ -22,8 +22,11 @@ import {
   screen,
   configured,
   achievementSnapshot,
-  frameAchievements
+  frameAchievements,
+  achievementAlertPreference,
+  takePracticeAwardAlert
 } from "./state";
+import { AchievementAlert } from "./achievement-alert";
 import type { AchievementProgress } from "./achievements";
 import { linkedRunner } from "./habits";
 import { Home } from "./home";
@@ -507,7 +510,11 @@ function Achievements(props: { locale: () => number }) {
   );
 }
 
-export function App(props: { frame: () => boolean; locale: () => number }) {
+export function App(props: {
+  frame: () => boolean;
+  locale: () => number;
+  externalAchievementAlerts?: boolean;
+}) {
   return (
     <main
       className={appearance.className() + " practice"}
@@ -541,6 +548,17 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
         );
       }}
     >
+      {props.externalAchievementAlerts === true ? undefined : (
+        <AchievementAlert
+          locale={props.locale}
+          enabled={achievementAlertPreference}
+          scope={() => {
+            const context = practiceUnlockContext();
+            return context !== undefined && context.current() ? context.key : "";
+          }}
+          take={takePracticeAwardAlert}
+        />
+      )}
       <p className="practice-alert" role="status" when={narrationNotice.value !== ""}>
         {t(props.locale(), narrationNotice.value)}
       </p>

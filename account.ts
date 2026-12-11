@@ -23,11 +23,14 @@ import type { Details, Session } from "./sessions";
 import { practiceAchievementProgress, qualifiedPracticeAwards } from "./achievements";
 import type { AchievementRead } from "./achievements";
 import {
+  achievementAlertsKey,
   awardPrefix,
   earlierPracticeAward,
   isPracticeAwardKey,
+  newAchievementAlerts,
   newPracticeAward,
   practiceAwardsCollection,
+  readAchievementAlerts,
   readPracticeAward,
   restampPracticeAward
 } from "./award-records";
@@ -59,6 +62,7 @@ interface Snapshot {
   awards?: Record<string, RemoteWrite>;
   awardsInitialized?: true;
   awardsInCursor?: true;
+  alertsInCursor?: true;
 }
 
 export function acceptsPractice(collection: string, id: unknown): boolean {
@@ -66,7 +70,7 @@ export function acceptsPractice(collection: string, id: unknown): boolean {
     collection === sessionCollection ||
     (collection === practiceAwardsCollection &&
       typeof id === "string" &&
-      isPracticeAwardKey(id))
+      (id === achievementAlertsKey || isPracticeAwardKey(id)))
   );
 }
 
@@ -96,6 +100,9 @@ function validRow(value: unknown): value is RemoteWrite {
 }
 
 function validLiveRow(row: RemoteWrite): boolean {
+  if (row.id === achievementAlertsKey && row.collection === practiceAwardsCollection) {
+    return row.deleted_at === 0 && readAchievementAlerts(row.document) !== undefined;
+  }
   return (
     row.deleted_at !== 0 ||
     (row.collection === sessionCollection
@@ -113,6 +120,7 @@ function validSnapshot(value: unknown): value is Snapshot {
     !validOutbox(value.outbox) ||
     (value.awardsInitialized !== undefined && value.awardsInitialized !== true) ||
     (value.awardsInCursor !== undefined && value.awardsInCursor !== true) ||
+    (value.alertsInCursor !== undefined && value.alertsInCursor !== true) ||
     (value.awards !== undefined && !isObject(value.awards))
   ) {
     return false;
@@ -327,6 +335,52 @@ export function practiceAccount(
       : { status: "ok", data: { revision: revision(before), achievements: progress } };
   }
 
+  function alertsEnabled(): boolean | undefined {
+    const before = load();
+    if (before === undefined || before.revision === 0) {
+      return undefined;
+    }
+    return alertsEnabledIn(before);
+  }
+
+  function alertsEnabledIn(snapshot: Snapshot): boolean {
+    const awards = snapshot.awards;
+    const row = awards === undefined ? undefined : awards["$" + achievementAlertsKey];
+    return row === undefined || readAchievementAlerts(row.document) === true;
+  }
+
+  function setAlerts(enabled: boolean): LinkReceipt {
+    const token = "alerts:" + String(enabled);
+    if (pendingEdit !== undefined) {
+      return pendingEdit.token === token
+        ? heldReceipt(pendingEdit.write, pendingEdit.revision)
+        : { status: "unavailable", revision: "" };
+    }
+    const before = load();
+    if (before === undefined || before.revision === 0) {
+      return { status: "unavailable", revision: "" };
+    }
+    if (alertsEnabledIn(before) === enabled) {
+      return { status: "ok", revision: revision(before) };
+    }
+    const awards: Record<string, RemoteWrite> = before.awards ?? {};
+    const key = "$" + achievementAlertsKey;
+    const previous = awards[key];
+    const stamp = Math.max(
+      now(),
+      previous === undefined ? 0 : Math.floor(previous.updated_at / 1000) + 1
+    );
+    if (stamp > 253402300799) {
+      return { status: "failed", revision: revision(before) };
+    }
+    const row = newAchievementAlerts(enabled, stamp);
+    awards[key] = row;
+    before.awards = awards;
+    return queue(before, [row])
+      ? commit(before, token)
+      : { status: "failed", revision: revision(before) };
+  }
+
   // The accepted replica write. The receipt stays unavailable until the
   // snapshot is durable; settle() resolves the held handle and its poll
   // reports that exact write without touching the replica again.
@@ -340,9 +394,18 @@ export function practiceAccount(
 
   let pendingEdit: PendingEdit | undefined;
 
-  function heldReceipt(write: DocumentWrite, rev: string): LinkReceipt {
+  function heldReceipt(
+    write: DocumentWrite,
+    rev: string,
+    onCommitted?: () => void
+  ): LinkReceipt {
+    let notified = false;
     const poll = (): LinkReceipt | undefined => {
       if (write.done()) {
+        if (!notified && onCommitted !== undefined) {
+          notified = true;
+          onCommitted();
+        }
         return { status: "ok", revision: rev };
       }
       if (write.failed()) {
@@ -400,7 +463,12 @@ export function practiceAccount(
     return true;
   }
 
-  function earn(snapshot: Snapshot, stamp: number, earned = 0): boolean {
+  function earn(
+    snapshot: Snapshot,
+    stamp: number,
+    earned = 0,
+    live?: string[]
+  ): boolean {
     const sessions = liveSessions(snapshot.rows);
     const ids = sessions === undefined ? undefined : qualifiedPracticeAwards(sessions);
     if (ids === undefined) {
@@ -419,6 +487,9 @@ export function practiceAccount(
         }
         awards[key] = row;
         added.push(row);
+        if (live !== undefined) {
+          live.push(id);
+        }
       }
     }
     snapshot.awards = awards;
@@ -539,7 +610,8 @@ export function practiceAccount(
     startedAt: number,
     rounds: number[],
     details: Details,
-    mood: number
+    mood: number,
+    onAwards?: (ids: string[]) => void
   ): LinkReceipt {
     const base =
       "create:" + JSON.stringify({ id, activity, startedAt, rounds, details, mood });
@@ -581,7 +653,7 @@ export function practiceAccount(
         previous.deleted_at === 0 && sameImportedDocument(previous.document, document);
       return { status: same ? "ok" : "conflict", revision: revision(before) };
     }
-    return writeRow(before, id, document, stamp, 0, base, stamp);
+    return writeRow(before, id, document, stamp, 0, base, stamp, onAwards);
   }
 
   function mood(id: string, value: number): LinkReceipt {
@@ -670,7 +742,8 @@ export function practiceAccount(
     stamp: number,
     deletedAt: number,
     token: string,
-    earned = 0
+    earned = 0,
+    onAwards?: (ids: string[]) => void
   ): LinkReceipt {
     const row = {
       collection: sessionCollection,
@@ -683,19 +756,35 @@ export function practiceAccount(
       return { status: "failed", revision: revision(before) };
     }
     before.rows["$" + id] = row;
-    if (!queue(before, [row]) || (deletedAt === 0 && !earn(before, stamp, earned))) {
+    const live: string[] | undefined =
+      earned > 0 && alertsEnabledIn(before) ? [] : undefined;
+    if (
+      !queue(before, [row]) ||
+      (deletedAt === 0 && !earn(before, stamp, earned, live))
+    ) {
       return { status: "failed", revision: revision(before) };
     }
-    return commit(before, token);
+    return commit(before, token, () => {
+      if (onAwards !== undefined && live !== undefined && live.length > 0) {
+        onAwards(live);
+      }
+    });
   }
 
-  function commit(before: Snapshot, token: string): LinkReceipt {
+  function commit(
+    before: Snapshot,
+    token: string,
+    onCommitted?: () => void
+  ): LinkReceipt {
     before.revision++;
     const write = save(before);
     if (write === undefined) {
       return { status: "failed", revision: revision(before) };
     }
     if (write.done()) {
+      if (onCommitted !== undefined) {
+        onCommitted();
+      }
       return { status: "ok", revision: revision(before) };
     }
     if (write.failed()) {
@@ -705,7 +794,7 @@ export function practiceAccount(
       return { status: "conflict", revision: revision(before) };
     }
     pendingEdit = { write, revision: revision(before), token };
-    return heldReceipt(write, revision(before));
+    return heldReceipt(write, revision(before), onCommitted);
   }
 
   function select(snapshot: Snapshot, limit: number): Upload[] | undefined {
@@ -751,7 +840,7 @@ export function practiceAccount(
     if (before === undefined) {
       return { status: "failed", exchange: undefined };
     }
-    const since = before.awardsInCursor ? before.server : 0,
+    const since = before.alertsInCursor ? before.server : 0,
       staging = createInbox(since);
     const selected = upload && before.revision !== 0 ? select(before, 3) : [];
     if (staging === undefined || selected === undefined) {
@@ -816,7 +905,7 @@ export function practiceAccount(
       if (current === undefined) {
         return "failed";
       }
-      if ((current.awardsInCursor ? current.server : 0) !== since) {
+      if ((current.alertsInCursor ? current.server : 0) !== since) {
         return "conflict";
       }
       const sent: number[] = [];
@@ -851,6 +940,22 @@ export function practiceAccount(
         const sequence = queued[row.collection + "\n" + row.id];
         if (row.collection === practiceAwardsCollection) {
           const saved = awards[key];
+          if (row.id === achievementAlertsKey) {
+            if (saved === undefined || saved.updated_at <= row.updated_at) {
+              if (
+                saved === undefined ||
+                saved.updated_at !== row.updated_at ||
+                saved.document !== row.document
+              ) {
+                awards[key] = row;
+                changed = true;
+              }
+              if (sequence !== undefined) {
+                superseded.push(sequence);
+              }
+            }
+            continue;
+          }
           const incoming = readPracticeAward(row.id, row.document);
           const existing =
             saved === undefined ? undefined : readPracticeAward(row.id, saved.document);
@@ -914,10 +1019,11 @@ export function practiceAccount(
         changed ||
         current.outbox !== originalOutbox ||
         current.server !== progress.version ||
-        !current.awardsInCursor
+        !current.alertsInCursor
       ) {
         current.server = progress.version;
         current.awardsInCursor = true;
+        current.alertsInCursor = true;
         current.revision += changed ? 1 : 0;
         const write = save(current);
         if (write === undefined) {
@@ -981,6 +1087,18 @@ export function practiceAccount(
       if (row.collection === practiceAwardsCollection) {
         const key = "$" + row.id;
         const previous = awards[key];
+        if (row.id === achievementAlertsKey) {
+          if (previous === undefined || previous.updated_at < row.updated_at) {
+            awards[key] = row;
+            outgoing.push(row);
+          } else if (
+            previous.updated_at === row.updated_at &&
+            !sameImportedDocument(previous.document, row.document)
+          ) {
+            return { status: "conflict", revision: revision(before) };
+          }
+          continue;
+        }
         const incoming = readPracticeAward(row.id, row.document);
         if (incoming === undefined) {
           return { status: "invalid", revision: revision(before) };
@@ -1049,6 +1167,8 @@ export function practiceAccount(
   }
 
   return {
+    alertsEnabled,
+    setAlerts,
     read,
     achievements,
     reconcileAwards,

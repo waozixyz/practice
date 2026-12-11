@@ -900,3 +900,6 @@ achievement_earned|Erreicht
 achievement_earlier|Früher erreicht
 achievement_back|Zurück
 achievement_save_error|Erfolge konnten nicht geladen oder die Einstellung nicht gespeichert werden. Bitte erneut versuchen.
+achievement_unlocked|Erfolg freigeschaltet
+achievement_alerts_label|Erfolgsmeldungen
+achievement_alerts_help|Beim Erreichen eines Erfolgs einen dezenten Hinweis anzeigen. Beim Ausschalten bleiben Fortschritt und erreichte Erfolge erhalten.

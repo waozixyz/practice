@@ -1,20 +1,48 @@
 import { App as PracticeView } from "./view";
-import { connectPracticeHost, startPractice } from "./state";
+import { connectPracticeHost, practiceAwardsIdle, startPractice } from "./state";
+import { AchievementAlert, AchievementAlertPreference } from "./achievement-alert";
+import type { Element } from "ziran";
 import { createInstalledPractice } from "./installed";
 import type { PracticeScope } from "./installed";
 import type { PracticeHost } from "./host";
 
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
-export type PracticeTabSession = PracticeHost;
+
+export interface PracticeTabSession extends PracticeHost {
+  achievementAlertUI?: {
+    preference: (locale: () => number) => Element;
+    notice: (locale: () => number) => Element;
+  };
+}
 
 /** The full Practice UI; the installed Practice app owns history and purchases. */
 export function createPracticeTab(
   selected: () => PracticeScope | undefined,
-  preferences?: { legacySetting: (key: string) => string | undefined }
+  preferences?: PracticeHost["preferences"]
 ): PracticeTabSession {
-  const host = createInstalledPractice(selected);
+  const host: PracticeTabSession = createInstalledPractice(selected);
   host.preferences = preferences;
+  host.achievementAlertUI = {
+    preference: (locale) => (
+      <AchievementAlertPreference
+        locale={locale}
+        enabled={host.alertPreference}
+        busy={() => host.writeStatus() === "unavailable"}
+        change={(enabled) => {
+          host.setAlertPreference(enabled);
+        }}
+      />
+    ),
+    notice: (locale) => (
+      <AchievementAlert
+        locale={locale}
+        enabled={host.alertPreference}
+        scope={() => host.unlockContext()?.key ?? ""}
+        take={() => (practiceAwardsIdle() ? host.takeAwardAlert() : undefined)}
+      />
+    )
+  };
   return host;
 }
 
@@ -23,6 +51,9 @@ export function App(props: { session: PracticeTabSession; locale: () => number }
   return (
     <PracticeView
       locale={props.locale}
+      externalAchievementAlerts={
+        props.session.preferences?.externalAchievementAlerts === true
+      }
       frame={() => {
         const current = frame;
         if (current === undefined) {

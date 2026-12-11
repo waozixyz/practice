@@ -10,6 +10,7 @@ import type { UnlockAction, UnlockOutcome } from "waozi/grants/node";
 import { practiceContract, practiceEndpoints } from "./host";
 import type { PracticeDataScope } from "./host";
 import type { AchievementRead, AchievementProgress } from "./achievements";
+import { practiceAwardId } from "./achievements";
 import type { PracticeHost } from "./host";
 
 export interface PracticeScope extends PracticeDataScope {
@@ -22,6 +23,7 @@ interface Write {
   request: string;
   invocation: InstalledInvocation | undefined;
   accepted: boolean;
+  createsSession: boolean;
 }
 
 function status(value: unknown): Status {
@@ -176,6 +178,8 @@ export function createInstalledPractice(
   let awardData: AchievementRead = { status: "unavailable" };
   let nextAwardRead = 0;
   let queue: Write[] = [];
+  let alertPreference: boolean | undefined;
+  let awardAlerts: string[][] = [];
 
   function matches(): boolean {
     const value = selected();
@@ -210,6 +214,8 @@ export function createInstalledPractice(
     awardReading = undefined;
     awardData = { status: "unavailable" };
     nextAwardRead = 0;
+    alertPreference = undefined;
+    awardAlerts = [];
     return true;
   }
 
@@ -262,7 +268,8 @@ export function createInstalledPractice(
       id,
       request: JSON.stringify(value),
       invocation: undefined,
-      accepted: false
+      accepted: false,
+      createsSession: value.kind === "create"
     });
     writing = "unavailable";
     return writing;
@@ -301,6 +308,26 @@ export function createInstalledPractice(
       return false;
     }
     writing = isObject(value) ? status(value.status) : "unavailable";
+    if (
+      writing === "ok" &&
+      write.createsSession &&
+      isObject(value) &&
+      isObject(value.data)
+    ) {
+      const rawIds = value.data.awards;
+      if (Array.isArray(rawIds) && rawIds.length > 0 && rawIds.length <= 60) {
+        const ids: string[] = [];
+        for (let i = 0; i < rawIds.length; i++) {
+          const id: unknown = rawIds[i];
+          if (typeof id === "string" && practiceAwardId(id)) {
+            ids.push(id);
+          }
+        }
+        if (ids.length === rawIds.length) {
+          awardAlerts.push(ids);
+        }
+      }
+    }
     const retained: Write[] = [];
     for (let i = 1; i < queue.length; i++) {
       retained.push(queue[i]);
@@ -337,6 +364,16 @@ export function createInstalledPractice(
         if (result.state !== "pending") {
           reading = undefined;
           data = decodeLinkRead(result.reply);
+          const decoded =
+            result.reply === undefined ? undefined : parseJson(result.reply);
+          const wire = decoded !== undefined && decoded.ok ? decoded.value : undefined;
+          alertPreference =
+            isObject(wire) && typeof wire.achievementAlerts === "boolean"
+              ? wire.achievementAlerts
+              : undefined;
+          if (alertPreference === false) {
+            awardAlerts = [];
+          }
           syncing = data.status;
           changed = true;
         }
@@ -345,6 +382,20 @@ export function createInstalledPractice(
     },
     scope: () => (matches() ? scope : undefined),
     read: () => (matches() ? data : { status: "unavailable" }),
+    alertPreference: () => (matches() ? alertPreference : undefined),
+    setAlertPreference: (enabled) => enqueue({ kind: "achievement-alerts", enabled }),
+    takeAwardAlert: () => {
+      if (!matches() || alertPreference !== true || awardAlerts.length === 0) {
+        return undefined;
+      }
+      const first = awardAlerts[0];
+      const rest: string[][] = [];
+      for (let i = 1; i < awardAlerts.length; i++) {
+        rest.push(awardAlerts[i]);
+      }
+      awardAlerts = rest;
+      return first;
+    },
     achievements: (locale, time) => {
       if (!matches()) {
         return { status: "unavailable" };
