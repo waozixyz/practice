@@ -906,3 +906,4 @@ achievement_alerts_help|Při získání úspěchu zobrazit nenápadné upozorně
 picture_in_picture_label|Obraz v obraze
 session_minimize_button|Minimalizovat
 session_window_finished|Dokončeno
+play_in_background_label|Přehrávat na pozadí

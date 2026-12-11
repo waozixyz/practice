@@ -906,3 +906,4 @@ achievement_alerts_help|Beim Erreichen eines Erfolgs einen dezenten Hinweis anze
 picture_in_picture_label|Bild-im-Bild
 session_minimize_button|Minimieren
 session_window_finished|Fertig
+play_in_background_label|Im Hintergrund abspielen

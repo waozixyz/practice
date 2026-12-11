@@ -2,6 +2,7 @@ import { App as PracticeView } from "./view";
 import { connectPracticeHost, practiceAwardsIdle, startPractice } from "./state";
 import { AchievementAlert, AchievementAlertPreference } from "./achievement-alert";
 import { inPicture, pictureAvailable, PicturePreference, syncPicture } from "./picture-in-picture";
+import { BackgroundPlaybackPreference, hideBackgroundPlayback } from "./background-playback";
 import { connectPracticeSettings } from "./settings";
 import type { Element } from "ziran";
 import { createInstalledPractice } from "./installed";
@@ -14,6 +15,10 @@ export type { PracticeHost } from "./host";
 export interface PracticeTabSession extends PracticeHost {
   pictureInPictureUI?: {
     active: () => boolean;
+    hide: () => void;
+    preference: (locale: () => number, android: boolean) => Element | undefined;
+  };
+  backgroundPlaybackUI?: {
     hide: () => void;
     preference: (locale: () => number, android: boolean) => Element | undefined;
   };
@@ -36,6 +41,10 @@ export function createPracticeTab(
     hide: () => syncPicture(false),
     preference: (locale, android) =>
       pictureAvailable(android) ? <PicturePreference locale={locale} /> : undefined
+  };
+  host.backgroundPlaybackUI = {
+    hide: hideBackgroundPlayback,
+    preference: (locale, android) => android ? <BackgroundPlaybackPreference locale={locale} /> : undefined
   };
   host.achievementAlertUI = {
     preference: (locale) => (

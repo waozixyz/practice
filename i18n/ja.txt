@@ -906,3 +906,4 @@ achievement_alerts_help|実績を獲得したときに控えめな通知を表�
 picture_in_picture_label|ピクチャー・イン・ピクチャー
 session_minimize_button|最小化
 session_window_finished|完了
+play_in_background_label|バックグラウンド再生

@@ -906,3 +906,4 @@ achievement_alerts_help|Show a quiet alert when you earn an achievement. Turning
 picture_in_picture_label|Picture-in-picture
 session_minimize_button|Minimize
 session_window_finished|Finished
+play_in_background_label|Play in background

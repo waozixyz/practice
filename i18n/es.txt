@@ -906,3 +906,4 @@ achievement_alerts_help|Mostrar un aviso discreto al conseguir un logro. Desacti
 picture_in_picture_label|Imagen en imagen
 session_minimize_button|Minimizar
 session_window_finished|Terminado
+play_in_background_label|Reproducir en segundo plano

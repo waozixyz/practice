@@ -906,3 +906,4 @@ achievement_alerts_help|업적을 달성하면 조용한 알림을 표시합니�
 picture_in_picture_label|PIP 모드
 session_minimize_button|최소화
 session_window_finished|완료
+play_in_background_label|백그라운드 재생

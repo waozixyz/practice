@@ -906,3 +906,4 @@ achievement_alerts_help|Mostrar um aviso discreto ao ganhar uma conquista. Desat
 picture_in_picture_label|Imagem em imagem
 session_minimize_button|Minimizar
 session_window_finished|Concluído
+play_in_background_label|Executar em segundo plano

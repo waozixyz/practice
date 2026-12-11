@@ -36,6 +36,8 @@ import { PictureResults, Results } from "./results";
 import {
   enterPicture, inPicture, pictureAvailable, picturePreference, syncPicture
 } from "./picture-in-picture";
+import { backgroundRunnerTime, syncBackgroundPlayback } from "./background-playback";
+import { practiceFor } from "./registry";
 import { t } from "./locale";
 import { WhmRunner, whmFrame, whmStart, whmCanPicture, whmDismissPicture } from "./runners/whm";
 import {
@@ -444,13 +446,13 @@ function History(props: { locale: () => number }) {
   );
 }
 
-function androidPictureAvailable(): boolean {
+function onAndroid(): boolean {
   const system = appearance.result.value;
-  return pictureAvailable(system.state === "ready" && system.theme.source === "android");
+  return system.state === "ready" && system.theme.source === "android";
 }
 
-function pictureCloseAction(): (() => void) | undefined {
-  if (screen.value !== "runner" || !androidPictureAvailable() || !picturePreference()) {
+function runningSessionClose(): (() => void) | undefined {
+  if (screen.value !== "runner") {
     return undefined;
   }
   const key = configured.value;
@@ -474,6 +476,10 @@ function pictureCloseAction(): (() => void) | undefined {
     return workoutDismissPicture;
   }
   return undefined;
+}
+
+function pictureCloseAction(): (() => void) | undefined {
+  return pictureAvailable(onAndroid()) && picturePreference() ? runningSessionClose() : undefined;
 }
 
 function pictureClose(): (() => void) | undefined {
@@ -588,9 +594,14 @@ export function App(props: {
         const downloadsChanged = packsFrame();
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
-        const sessionChanged = runnerFrame(time);
+        const runnerTime = backgroundRunnerTime(time);
+        const sessionChanged = runnerTime !== undefined && runnerFrame(runnerTime);
         const close = pictureClose();
         syncPicture(close !== undefined, close);
+        if (onAndroid()) {
+          const active = runningSessionClose() !== undefined ? practiceFor(configured.value) : undefined;
+          syncBackgroundPlayback(active?.key, active === undefined ? "" : activityName(props.locale(), active.activity));
+        }
         const system = appearance.result.value;
         const bannerChanged = homeBannerFrame(
           time,
@@ -644,7 +655,7 @@ export function App(props: {
               locale={props.locale}
               onStart={openRunner}
               dark={workoutDark}
-              pictureAvailable={androidPictureAvailable}
+              android={onAndroid}
             />
           ) : screen.value === "history" ? (
             <History locale={props.locale} />

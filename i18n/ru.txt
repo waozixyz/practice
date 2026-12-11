@@ -906,3 +906,4 @@ achievement_alerts_help|Показывать ненавязчивое уведо
 picture_in_picture_label|Картинка в картинке
 session_minimize_button|Свернуть
 session_window_finished|Завершено
+play_in_background_label|Воспроизводить в фоне

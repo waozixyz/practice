@@ -906,3 +906,4 @@ achievement_alerts_help|Afficher une alerte discrète lors d’une réussite. D�
 picture_in_picture_label|Image dans l'image
 session_minimize_button|Réduire
 session_window_finished|Terminé
+play_in_background_label|Lecture en arrière-plan

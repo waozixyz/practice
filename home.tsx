@@ -21,7 +21,8 @@ import {
   achievementAlertPreference,
   setAchievementAlertPreference
 } from "./state";
-import { PicturePreference } from "./picture-in-picture";
+import { pictureAvailable, PicturePreference } from "./picture-in-picture";
+import { BackgroundPlaybackPreference } from "./background-playback";
 import { AchievementAlertPreference } from "./achievement-alert";
 import { practices } from "./registry";
 import type { PracticeEntry } from "./registry";
@@ -268,7 +269,7 @@ export function Home(props: {
   locale: () => number;
   onStart: (key: string) => void;
   dark: () => boolean;
-  pictureAvailable: () => boolean;
+  android: () => boolean;
 }) {
   const locale = props.locale;
   const swipe = (event: PointerEvent): boolean => {
@@ -319,7 +320,8 @@ export function Home(props: {
                 busy={() => writeStatus.value === "unavailable"}
                 change={setAchievementAlertPreference}
               />
-              {props.pictureAvailable() ? <PicturePreference locale={locale} /> : undefined}
+              {pictureAvailable(props.android()) ? <PicturePreference locale={locale} /> : undefined}
+              {props.android() ? <BackgroundPlaybackPreference locale={locale} /> : undefined}
             </div>
           }
         />
