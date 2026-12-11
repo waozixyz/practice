@@ -14,7 +14,13 @@ import {
 import type { LoadedSound, LoadResult } from "ziran/audio/audio";
 import { openPack } from "waozi/grants/grants";
 import type { CatalogPack, PackArchive } from "waozi/grants/grants";
-import { catalog, packAllowed, packStatus, packsChanged } from "./packs";
+import {
+  catalog,
+  markPackUnreadable,
+  packAllowed,
+  packStatus,
+  packsChanged
+} from "./packs";
 import { readCachedPack } from "./pack-cache";
 import type { PackReadOperation } from "./pack-cache";
 import { flagSetting, numberSetting, textSetting } from "./settings";
@@ -117,7 +123,8 @@ export function say(
   practice: string,
   key: string,
   seconds = 0,
-  shortBreath = ""
+  shortBreath = "",
+  freeTaiChiItem = false
 ): void {
   stopClip();
   requested = "";
@@ -135,7 +142,7 @@ export function say(
     narrationNotice.value = "practice_pack_failed";
     return;
   }
-  if (practice === "taichi") {
+  if (practice === "taichi" && freeTaiChiItem) {
     const language = textSetting(
       "voice_language_" + practice,
       languageCodes[locale] ?? ""
@@ -216,17 +223,16 @@ export function narrationFrame(language: number): boolean {
       return false;
     }
     reading = undefined;
-    if (result.state !== "ready") {
-      requested = "";
-      narrationNotice.value = "practice_pack_failed";
-      return true;
-    }
+    const pack = selected;
     archive =
-      selected === undefined
-        ? undefined
-        : openPack(result.bytes, selected.size, selected.sha256);
+      result.state === "ready" && pack !== undefined
+        ? openPack(result.bytes, pack.size, pack.sha256)
+        : undefined;
     if (archive === undefined) {
-      requested = "";
+      if (pack !== undefined) {
+        markPackUnreadable(pack);
+      }
+      stopNarration();
       narrationNotice.value = "practice_pack_failed";
       return true;
     }

@@ -73,11 +73,13 @@ uncertain mutation.
 
 ## Released media
 
-`content/catalog.txt` preserves the released 46-pack catalog, including expected
+`content/catalog.txt` preserves the released 36-pack Practice catalog, including expected
 sizes, SHA-256 hashes, languages, voices and purchase product IDs. Downloads use
 the Grants authenticated pack reader. The device cache writes bounded chunks
 before its completion marker, verifies content on every reopen and removes the
-marker before deleting chunks. Paid Tai Chi content requires current ownership.
+marker before deleting chunks. The bundled Tai Chi preview contains the full
+lesson list and the free timelines. Paid lessons use the course ZIP from the
+authenticated download and require current ownership throughout playback.
 
 Recorded narration uses the selected language and voice. Free Tai Chi
 foundations and lessons 1–3 include the original 3,680 Opus clips in one indexed

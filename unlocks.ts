@@ -72,6 +72,24 @@ export function refreshUnlocks(): void {
   nextRead = 0;
 }
 
+export function startTaiChiGrant(): UnlockOperation | undefined {
+  const grant = startPracticeUnlock("grant");
+  if (grant === undefined) {
+    return undefined;
+  }
+  return {
+    poll: () => {
+      const result = grant.poll();
+      if (result.state === "refused") {
+        taiChiOwned.value = false;
+        refreshUnlocks();
+      }
+      return result;
+    },
+    cancel: grant.cancel
+  };
+}
+
 /** Ephemeral ownership is cleared on every account/node/session change. */
 export function unlockFrame(): boolean {
   let changed = select();

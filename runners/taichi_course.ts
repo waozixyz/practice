@@ -1,7 +1,13 @@
 import { native } from "ziran";
 import type { Element } from "ziran";
 import { decodeBase64Url } from "ziran/bytes/base64url";
-import courseText from "../taichi/course.txt";
+import { beginBytes } from "ziran/zip/zip";
+import { openPack } from "waozi/grants/grants";
+import type { CatalogPack } from "waozi/grants/grants";
+import { catalog, packAllowed, packStatus } from "../packs";
+import { readCachedPack } from "../pack-cache";
+import type { PackReadOperation } from "../pack-cache";
+import previewText from "../taichi/course.txt";
 
 // The Tai Chi course exactly as the course studio exported it (course.tch,
 // layout TCH2), carried as unpadded base64url text. The practice's C natives
@@ -90,15 +96,74 @@ let course: TaiChiCourse | undefined;
 let outline: Course | undefined;
 let attempted = false;
 
-/** The bundled course, read once; undefined when it cannot be read. */
+/** The released preview contains the full outline and only the free timelines. */
 export function taiChiCourse(): TaiChiCourse | undefined {
   if (!attempted) {
     attempted = true;
-    const bytes = decodeBase64Url(courseText, courseBytesMax);
+    const bytes = decodeBase64Url(previewText, courseBytesMax);
     course = bytes === undefined ? undefined : load(bytes);
     outline = course === undefined ? undefined : course.outline();
   }
   return course;
+}
+
+function findCoursePack(): CatalogPack | undefined {
+  for (let i = 0; i < catalog.length; i++) {
+    const pack = catalog[i];
+    if (pack.practice === "taichi" && pack.language === "") {
+      return pack;
+    }
+  }
+  return undefined;
+}
+
+const paidPack = findCoursePack();
+
+export function taiChiCoursePack(): CatalogPack | undefined {
+  return paidPack;
+}
+
+export function readTaiChiCourse(): PackReadOperation | undefined {
+  const pack = paidPack;
+  return pack !== undefined && packAllowed(pack) && packStatus(pack) === "installed"
+    ? readCachedPack(pack)
+    : undefined;
+}
+
+export function openTaiChiCourse(bytes: number[]): TaiChiCourse | undefined {
+  const pack = paidPack;
+  if (pack === undefined || !packAllowed(pack)) {
+    return undefined;
+  }
+  const archive = openPack(bytes, pack.size, pack.sha256);
+  if (archive === undefined) {
+    return undefined;
+  }
+  const zipBytes = archive.file("assets/practices/taichi/course.zip");
+  archive.close();
+  if (zipBytes === undefined || zipBytes.length === 0) {
+    return undefined;
+  }
+  const buffer = beginBytes(zipBytes.length);
+  if (buffer === undefined) {
+    return undefined;
+  }
+  if (!buffer.append(zipBytes)) {
+    buffer.close();
+    return undefined;
+  }
+  const zip = buffer.finish();
+  if (zip === undefined) {
+    return undefined;
+  }
+  try {
+    const bytes = zip.readBytes("course.tch", courseBytesMax);
+    return bytes.length === 0 ? undefined : load(bytes);
+  } catch {
+    return undefined;
+  } finally {
+    zip.close();
+  }
 }
 
 /** The bundled course's outline; undefined when it cannot be read. */

@@ -70,6 +70,13 @@ export function packStatus(pack: CatalogPack): PackStatus {
   return statuses[pack.sha256] ?? "pending";
 }
 
+/** The completion marker exists, but a consumer could not verify the content. */
+export function markPackUnreadable(pack: CatalogPack): void {
+  if (packStatus(pack) === "installed") {
+    mark(pack, "failed");
+  }
+}
+
 export function packAllowed(pack: CatalogPack): boolean {
   return (
     pack.product === "" ||

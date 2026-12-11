@@ -38,9 +38,9 @@ import {
 import { TaiChiRunner, taiChiFrame, taiChiStart } from "./runners/taichi";
 import { AstralRunner, astralFrame, astralStart } from "./runners/astral";
 import { WorkoutRunner, workoutFrame, workoutStart } from "./runners/workout";
-import { unlockFrame, taiChiOwned } from "./unlocks";
+import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { packsFrame, connectPackHost } from "./packs";
-import { practiceUnlockContext, startPracticeUnlock } from "./state";
+import { practiceUnlockContext } from "./state";
 import { narrationFrame, narrationNotice } from "./narration";
 import { MusicSettings } from "./music-settings";
 import { musicLibraryFrame } from "./music-library";
@@ -51,7 +51,7 @@ export const appearance = systemTheme();
 connectPackHost({
   owned: () => taiChiOwned.value,
   context: practiceUnlockContext,
-  grant: () => startPracticeUnlock("grant")
+  grant: startTaiChiGrant
 });
 
 const activityNames = [
@@ -262,6 +262,7 @@ function openLinkedExercise(id: string): boolean {
   const runner = linkedRunner(id);
   return runner !== "" && openRunner(runner);
 }
+
 connectPracticeLinks(openLinkedExercise);
 
 // The runner screens tick through the shared frame so the machine keeps
