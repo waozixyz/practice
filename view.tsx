@@ -27,6 +27,7 @@ import {
   takePracticeAwardAlert
 } from "./state";
 import { AchievementAlert } from "./achievement-alert";
+import { AchievementIcon } from "./achievement-icon";
 import type { AchievementProgress } from "./achievements";
 import { linkedRunner } from "./habits";
 import { Home } from "./home";
@@ -501,9 +502,14 @@ function Achievements(props: { locale: () => number }) {
       </p>
       {(achievementSnapshot.value.data?.achievements ?? []).map((achievement) => (
         <article key={achievement.id} className="practice-achievement">
-          <h2 className="mui-h6">{achievement.title}</h2>
-          <p>{achievement.description}</p>
-          <p className="practice-muted">{earnedText(locale(), achievement)}</p>
+          <span>
+            <AchievementIcon source={achievement.icon_source} />
+          </span>
+          <div>
+            <h2 className="mui-h6">{achievement.title}</h2>
+            <p>{achievement.description}</p>
+            <p className="practice-muted">{earnedText(locale(), achievement)}</p>
+          </div>
         </article>
       ))}
     </div>

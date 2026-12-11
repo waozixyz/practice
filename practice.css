@@ -370,6 +370,9 @@
 }
 
 .practice-achievement {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
   padding-block: 12px;
   border-bottom: 1px solid var(--mui-divider);
 }

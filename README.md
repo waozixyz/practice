@@ -92,6 +92,11 @@ Practice displays these records in its Achievements view, accessible from the
 standalone Profile and the embedded Practice header. The provider read exposes
 no session IDs or account settings.
 
+The rows use the released MingCute pictograms. The local path catalog comes
+from the SVGs referenced by the legacy icon package at
+`ecb030de834da7947f8f2b2746efb9ac6ba2f4d2`. Their Apache 2.0 license is in
+[`content/achievement-icons.LICENSE`](content/achievement-icons.LICENSE).
+
 Practice and Breeze show the account’s Achievement alerts switch in their
 shared Profile UI. The setting uses the released `notification_achievements`
 cell and syncs with the owner’s achievements. A live save can return one
