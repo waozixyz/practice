@@ -34,26 +34,62 @@ import { Home } from "./home";
 import { homeBannerFrame } from "./banner";
 import { PictureResults, Results } from "./results";
 import {
-  enterPicture, inPicture, pictureAvailable, picturePreference, syncPicture
+  enterPicture,
+  inPicture,
+  pictureAvailable,
+  picturePreference,
+  syncPicture
 } from "./picture-in-picture";
 import { backgroundRunnerTime, syncBackgroundPlayback } from "./background-playback";
 import { practiceFor } from "./registry";
 import { t } from "./locale";
-import { WhmRunner, whmFrame, whmStart, whmCanPicture, whmDismissPicture } from "./runners/whm";
+import {
+  WhmRunner,
+  whmFrame,
+  whmStart,
+  whmCanPicture,
+  whmDismissPicture
+} from "./runners/whm";
 import {
   MeditationRunner,
   meditationFrame,
-  meditationStart, meditationCanPicture, meditationDismissPicture
+  meditationStart,
+  meditationCanPicture,
+  meditationDismissPicture
 } from "./runners/meditation";
-import { PatternsRunner, patternsFrame, patternsStart, patternsCanPicture, patternsDismissPicture } from "./runners/patterns";
+import {
+  PatternsRunner,
+  patternsFrame,
+  patternsStart,
+  patternsCanPicture,
+  patternsDismissPicture
+} from "./runners/patterns";
 import {
   SalutationRunner,
   salutationFrame,
-  salutationStart, salutationCanPicture
+  salutationStart,
+  salutationCanPicture
 } from "./runners/salutation";
-import { TaiChiRunner, taiChiFrame, taiChiStart, taiChiCanPicture } from "./runners/taichi";
-import { AstralRunner, astralFrame, astralStart, astralCanPicture, astralDismissPicture } from "./runners/astral";
-import { WorkoutRunner, workoutFrame, workoutStart, workoutCanPicture, workoutDismissPicture } from "./runners/workout";
+import {
+  TaiChiRunner,
+  taiChiFrame,
+  taiChiStart,
+  taiChiCanPicture
+} from "./runners/taichi";
+import {
+  AstralRunner,
+  astralFrame,
+  astralStart,
+  astralCanPicture,
+  astralDismissPicture
+} from "./runners/astral";
+import {
+  WorkoutRunner,
+  workoutFrame,
+  workoutStart,
+  workoutCanPicture,
+  workoutDismissPicture
+} from "./runners/workout";
 import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { packsFrame, connectPackHost } from "./packs";
 import { practiceUnlockContext } from "./state";
@@ -465,8 +501,10 @@ function runningSessionClose(): (() => void) | undefined {
   if (key === "patterns" && patternsCanPicture()) {
     return patternsDismissPicture;
   }
-  if ((key === "sunsalutation" && salutationCanPicture()) ||
-      (key === "taichi" && taiChiCanPicture())) {
+  if (
+    (key === "sunsalutation" && salutationCanPicture()) ||
+    (key === "taichi" && taiChiCanPicture())
+  ) {
     return goHome;
   }
   if (key === "astral_projection" && astralCanPicture()) {
@@ -479,7 +517,9 @@ function runningSessionClose(): (() => void) | undefined {
 }
 
 function pictureCloseAction(): (() => void) | undefined {
-  return pictureAvailable(onAndroid()) && picturePreference() ? runningSessionClose() : undefined;
+  return pictureAvailable(onAndroid()) && picturePreference()
+    ? runningSessionClose()
+    : undefined;
 }
 
 function pictureClose(): (() => void) | undefined {
@@ -563,9 +603,7 @@ function Achievements(props: { locale: () => number }) {
       </p>
       {(achievementSnapshot.value.data?.achievements ?? []).map((achievement) => (
         <article key={achievement.id} className="practice-achievement">
-          <span>
-            <AchievementIcon source={achievement.icon_source} />
-          </span>
+          <span>{AchievementIcon({ source: achievement.icon_source })}</span>
           <div>
             <h2 className="mui-h6">{achievement.title}</h2>
             <p>{achievement.description}</p>
@@ -584,7 +622,10 @@ export function App(props: {
 }) {
   return (
     <main
-      className={appearance.className() + (inPicture.value ? " practice practice-in-picture" : " practice")}
+      className={
+        appearance.className() +
+        (inPicture.value ? " practice practice-in-picture" : " practice")
+      }
       style={appearance.style()}
       onFrame={(time) => {
         const themeChanged = appearance.frame(time);
@@ -599,8 +640,14 @@ export function App(props: {
         const close = pictureClose();
         syncPicture(close !== undefined, close);
         if (onAndroid()) {
-          const active = runningSessionClose() !== undefined ? practiceFor(configured.value) : undefined;
-          syncBackgroundPlayback(active?.key, active === undefined ? "" : activityName(props.locale(), active.activity));
+          const active =
+            runningSessionClose() !== undefined
+              ? practiceFor(configured.value)
+              : undefined;
+          syncBackgroundPlayback(
+            active?.key,
+            active === undefined ? "" : activityName(props.locale(), active.activity)
+          );
         }
         const system = appearance.result.value;
         const bannerChanged = homeBannerFrame(
@@ -644,7 +691,11 @@ export function App(props: {
               take={takePracticeAwardAlert}
             />
           )}
-          <p className="practice-alert" role="status" when={narrationNotice.value !== ""}>
+          <p
+            className="practice-alert"
+            role="status"
+            when={narrationNotice.value !== ""}
+          >
             {t(props.locale(), narrationNotice.value)}
           </p>
           <p className="practice-alert" role="status" when={musicNotice.value !== ""}>
@@ -663,8 +714,15 @@ export function App(props: {
             <Achievements locale={props.locale} />
           ) : screen.value === "runner" ? (
             <div className="practice-full">
-              <div className="practice-actions" when={pictureCloseAction() !== undefined}>
-                <button id="practice-minimize" className="mui-text" onClick={minimizePractice}>
+              <div
+                className="practice-actions"
+                when={pictureCloseAction() !== undefined}
+              >
+                <button
+                  id="practice-minimize"
+                  className="mui-text"
+                  onClick={minimizePractice}
+                >
                   {t(props.locale(), "session_minimize_button")}
                 </button>
               </div>

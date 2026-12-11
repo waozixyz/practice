@@ -1,6 +1,6 @@
 import { parseJson, randomId } from "ziran";
 import { invokeInstalledContract, listInstalledApps } from "ziran/app/installed";
-import type { InstalledApi, InstalledInvocation } from "ziran/app/installed";
+import type { InstalledInvocation } from "ziran/app/installed";
 import { isObject } from "ziran/json/json";
 import type { Status } from "ziran/rpc/reply";
 import { decodeLinkRead } from "waozi/habits/links";
@@ -166,6 +166,28 @@ function unlockOutcome(text: string | undefined): UnlockOutcome {
 export function createInstalledPractice(
   selected: () => PracticeScope | undefined
 ): PracticeHost {
+  return createPracticeClient(selected, (contract, version, request) => {
+    const apps = listInstalledApps(contract, version);
+    if (apps !== undefined) {
+      for (let i = 0; i < apps.length; i++) {
+        if (apps[i].id === "practice") {
+          return invokeInstalledContract(apps[i], contract, version, request, false);
+        }
+      }
+    }
+    return undefined;
+  });
+}
+
+/** One client state machine for an explicitly chosen Practice transport. */
+export function createPracticeClient(
+  selected: () => PracticeScope | undefined,
+  transport: (
+    contract: string,
+    version: number,
+    request: string
+  ) => InstalledInvocation | undefined
+): PracticeHost {
   let scope: PracticeScope | undefined;
   let generation = 0;
   let data: LinkRead = { status: "unavailable" };
@@ -219,37 +241,22 @@ export function createInstalledPractice(
     return true;
   }
 
-  function provider(contract: string, version: number): InstalledApi | undefined {
-    const apps = listInstalledApps(contract, version);
-    if (apps !== undefined) {
-      for (let i = 0; i < apps.length; i++) {
-        if (apps[i].id === "practice") {
-          return apps[i];
-        }
-      }
-    }
-    return undefined;
-  }
-
   function invoke(
     contract: string,
     version: number,
     endpoint: string,
     request: string
   ): InstalledInvocation | undefined {
-    const app = provider(contract, version);
-    return app === undefined || scope === undefined
+    return scope === undefined
       ? undefined
-      : invokeInstalledContract(
-          app,
+      : transport(
           contract,
           version,
           JSON.stringify({
             endpoint,
             request,
             scope: { owner: scope.owner, node: scope.node, localUser: scope.localUser }
-          }),
-          false
+          })
         );
   }
 

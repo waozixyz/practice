@@ -1,13 +1,23 @@
 import { App as PracticeView } from "./view";
 import { connectPracticeHost, practiceAwardsIdle, startPractice } from "./state";
 import { AchievementAlert, AchievementAlertPreference } from "./achievement-alert";
-import { inPicture, pictureAvailable, PicturePreference, syncPicture } from "./picture-in-picture";
-import { BackgroundPlaybackPreference, hideBackgroundPlayback } from "./background-playback";
+import {
+  inPicture,
+  pictureAvailable,
+  PicturePreference,
+  syncPicture
+} from "./picture-in-picture";
+import {
+  BackgroundPlaybackPreference,
+  hideBackgroundPlayback
+} from "./background-playback";
 import { connectPracticeSettings } from "./settings";
 import type { Element } from "ziran";
 import { createInstalledPractice } from "./installed";
 import type { PracticeScope } from "./installed";
 import type { PracticeHost } from "./host";
+import { createPracticeDataRuntime } from "./runtime";
+import type { LinkProvider } from "waozi/habits/links";
 
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
@@ -33,7 +43,34 @@ export function createPracticeTab(
   selected: () => PracticeScope | undefined,
   preferences?: PracticeHost["preferences"]
 ): PracticeTabSession {
-  const host: PracticeTabSession = createInstalledPractice(selected);
+  return preparePracticeTab(createInstalledPractice(selected), preferences);
+}
+
+export interface PracticeRuntime {
+  session: PracticeTabSession;
+  request: (envelope: string) => string;
+  frame: () => boolean;
+  links: LinkProvider;
+}
+
+/** Run Practice inside its host app, with no standalone installation. */
+export function createPracticeRuntime(
+  selected: () => PracticeScope | undefined,
+  preferences?: PracticeHost["preferences"]
+): PracticeRuntime {
+  const runtime = createPracticeDataRuntime(selected);
+  return {
+    session: preparePracticeTab(runtime.host, preferences),
+    request: runtime.request,
+    frame: runtime.frame,
+    links: runtime.links
+  };
+}
+
+function preparePracticeTab(
+  host: PracticeTabSession,
+  preferences: PracticeHost["preferences"]
+): PracticeTabSession {
   host.preferences = preferences;
   connectPracticeSettings(host);
   host.pictureInPictureUI = {
@@ -44,7 +81,8 @@ export function createPracticeTab(
   };
   host.backgroundPlaybackUI = {
     hide: hideBackgroundPlayback,
-    preference: (locale, android) => android ? <BackgroundPlaybackPreference locale={locale} /> : undefined
+    preference: (locale, android) =>
+      android ? <BackgroundPlaybackPreference locale={locale} /> : undefined
   };
   host.achievementAlertUI = {
     preference: (locale) => (

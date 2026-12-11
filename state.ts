@@ -150,7 +150,7 @@ export function connectPracticeLinks(route: (id: string) => boolean): void {
   linkedRoute = route;
 }
 
-function routeLinked(id: string): boolean {
+export function routeLinked(id: string): boolean {
   return linkedRoute !== undefined ? linkedRoute(id) : false;
 }
 

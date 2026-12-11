@@ -43,6 +43,14 @@ contract metadata); `android/build.sh` is the stable APK invocation
 
 ## Embedded Practice
 
+For a self-contained host such as Breeze, import `createPracticeRuntime` from
+`waozi/practice/embedded`. It returns the same `session` for `App`, a `frame`
+callback, a direct `request` handler and the ordinary `links` provider. Drive
+`frame()` even while the tab is hidden. The host initializes and drives Entity
+once; Practice uses that selected account and its own durable store inside the
+host's sandbox. Imports, achievements, history edits, runners and purchases use
+the same services as standalone Practice, without an installed-app lookup.
+
 Import `App` and `createPracticeTab` from `waozi/practice/embedded`.
 Create one session with a callback that returns the host's current Entity
 owner, node and `current()` account-generation guard. An existing device-local

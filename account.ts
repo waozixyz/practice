@@ -478,7 +478,7 @@ export function practiceAccount(
     const added: RemoteWrite[] = [];
     const day = earned > 0 ? localDate(earned) : 0;
     for (let i = 0; i < ids.length; i++) {
-      const id = ids[i];
+      const id: string = ids[i];
       const key = "$" + awardPrefix + id;
       if (awards[key] === undefined) {
         const row = newPracticeAward(id, earned, day, stamp);
