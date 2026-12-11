@@ -381,3 +381,44 @@
 .practice-achievement p {
   margin-block: 0 4px;
 }
+
+.practice-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  min-height: 0;
+}
+.practice-picture-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.practice-picture-title,
+.practice-picture-status {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+}
+.practice-picture-status {
+  font-size: 10px;
+}
+.practice-in-picture {
+  gap: 0;
+  padding: 0;
+  height: 100%;
+  justify-content: center;
+}
+.practice-picture-finished {
+  gap: 4px;
+  font-size: 12px;
+}
+.practice-picture-finished p {
+  margin: 0;
+}
+.practice-full {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

@@ -903,3 +903,6 @@ achievement_save_error|Não foi possível carregar as conquistas ou guardar esta
 achievement_unlocked|Conquista desbloqueada
 achievement_alerts_label|Alertas de conquistas
 achievement_alerts_help|Mostrar um aviso discreto ao ganhar uma conquista. Desativar os alertas mantém o progresso e as conquistas obtidas.
+picture_in_picture_label|Imagem em imagem
+session_minimize_button|Minimizar
+session_window_finished|Concluído

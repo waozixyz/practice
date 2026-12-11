@@ -32,23 +32,26 @@ import type { AchievementProgress } from "./achievements";
 import { linkedRunner } from "./habits";
 import { Home } from "./home";
 import { homeBannerFrame } from "./banner";
-import { Results } from "./results";
+import { PictureResults, Results } from "./results";
+import {
+  enterPicture, inPicture, pictureAvailable, picturePreference, syncPicture
+} from "./picture-in-picture";
 import { t } from "./locale";
-import { WhmRunner, whmFrame, whmStart } from "./runners/whm";
+import { WhmRunner, whmFrame, whmStart, whmCanPicture, whmDismissPicture } from "./runners/whm";
 import {
   MeditationRunner,
   meditationFrame,
-  meditationStart
+  meditationStart, meditationCanPicture, meditationDismissPicture
 } from "./runners/meditation";
-import { PatternsRunner, patternsFrame, patternsStart } from "./runners/patterns";
+import { PatternsRunner, patternsFrame, patternsStart, patternsCanPicture, patternsDismissPicture } from "./runners/patterns";
 import {
   SalutationRunner,
   salutationFrame,
-  salutationStart
+  salutationStart, salutationCanPicture
 } from "./runners/salutation";
-import { TaiChiRunner, taiChiFrame, taiChiStart } from "./runners/taichi";
-import { AstralRunner, astralFrame, astralStart } from "./runners/astral";
-import { WorkoutRunner, workoutFrame, workoutStart } from "./runners/workout";
+import { TaiChiRunner, taiChiFrame, taiChiStart, taiChiCanPicture } from "./runners/taichi";
+import { AstralRunner, astralFrame, astralStart, astralCanPicture, astralDismissPicture } from "./runners/astral";
+import { WorkoutRunner, workoutFrame, workoutStart, workoutCanPicture, workoutDismissPicture } from "./runners/workout";
 import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { packsFrame, connectPackHost } from "./packs";
 import { practiceUnlockContext } from "./state";
@@ -441,6 +444,58 @@ function History(props: { locale: () => number }) {
   );
 }
 
+function androidPictureAvailable(): boolean {
+  const system = appearance.result.value;
+  return pictureAvailable(system.state === "ready" && system.theme.source === "android");
+}
+
+function pictureCloseAction(): (() => void) | undefined {
+  if (screen.value !== "runner" || !androidPictureAvailable() || !picturePreference()) {
+    return undefined;
+  }
+  const key = configured.value;
+  if (key === "whm" && whmCanPicture()) {
+    return whmDismissPicture;
+  }
+  if (key === "meditation" && meditationCanPicture()) {
+    return meditationDismissPicture;
+  }
+  if (key === "patterns" && patternsCanPicture()) {
+    return patternsDismissPicture;
+  }
+  if ((key === "sunsalutation" && salutationCanPicture()) ||
+      (key === "taichi" && taiChiCanPicture())) {
+    return goHome;
+  }
+  if (key === "astral_projection" && astralCanPicture()) {
+    return astralDismissPicture;
+  }
+  if (key === "workout" && workoutCanPicture()) {
+    return workoutDismissPicture;
+  }
+  return undefined;
+}
+
+function pictureClose(): (() => void) | undefined {
+  const close = pictureCloseAction();
+  if (close === undefined) {
+    return undefined;
+  }
+  const initiatingRunner = configured.value;
+  return () => {
+    if (screen.value === "runner" && configured.value === initiatingRunner) {
+      close();
+    }
+  };
+}
+
+function minimizePractice(): void {
+  const close = pictureClose();
+  if (close !== undefined) {
+    enterPicture(close);
+  }
+}
+
 function Runner(props: { locale: () => number }) {
   if (configured.value === "whm") {
     return <WhmRunner locale={props.locale} />;
@@ -523,7 +578,7 @@ export function App(props: {
 }) {
   return (
     <main
-      className={appearance.className() + " practice"}
+      className={appearance.className() + (inPicture.value ? " practice practice-in-picture" : " practice")}
       style={appearance.style()}
       onFrame={(time) => {
         const themeChanged = appearance.frame(time);
@@ -534,6 +589,8 @@ export function App(props: {
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
         const sessionChanged = runnerFrame(time);
+        const close = pictureClose();
+        syncPicture(close !== undefined, close);
         const system = appearance.result.value;
         const bannerChanged = homeBannerFrame(
           time,
@@ -554,37 +611,62 @@ export function App(props: {
         );
       }}
     >
-      {props.externalAchievementAlerts === true ? undefined : (
-        <AchievementAlert
-          locale={props.locale}
-          enabled={achievementAlertPreference}
-          scope={() => {
-            const context = practiceUnlockContext();
-            return context !== undefined && context.current() ? context.key : "";
-          }}
-          take={takePracticeAwardAlert}
-        />
-      )}
-      <p className="practice-alert" role="status" when={narrationNotice.value !== ""}>
-        {t(props.locale(), narrationNotice.value)}
-      </p>
-      <p className="practice-alert" role="status" when={musicNotice.value !== ""}>
-        {t(props.locale(), musicNotice.value)}
-      </p>
-      {screen.value === "home" ? (
-        <Home locale={props.locale} onStart={openRunner} dark={workoutDark} />
-      ) : screen.value === "history" ? (
-        <History locale={props.locale} />
-      ) : screen.value === "achievements" ? (
-        <Achievements locale={props.locale} />
-      ) : screen.value === "runner" ? (
-        <Runner locale={props.locale} />
+      {inPicture.value ? (
+        screen.value === "runner" ? (
+          <Runner locale={props.locale} />
+        ) : (
+          <PictureResults
+            locale={props.locale}
+            activityName={(activity) => activityName(props.locale(), activity)}
+          />
+        )
       ) : (
-        <Results locale={props.locale} />
+        <div className="practice-full">
+          {props.externalAchievementAlerts === true ? undefined : (
+            <AchievementAlert
+              locale={props.locale}
+              enabled={achievementAlertPreference}
+              scope={() => {
+                const context = practiceUnlockContext();
+                return context !== undefined && context.current() ? context.key : "";
+              }}
+              take={takePracticeAwardAlert}
+            />
+          )}
+          <p className="practice-alert" role="status" when={narrationNotice.value !== ""}>
+            {t(props.locale(), narrationNotice.value)}
+          </p>
+          <p className="practice-alert" role="status" when={musicNotice.value !== ""}>
+            {t(props.locale(), musicNotice.value)}
+          </p>
+          {screen.value === "home" ? (
+            <Home
+              locale={props.locale}
+              onStart={openRunner}
+              dark={workoutDark}
+              pictureAvailable={androidPictureAvailable}
+            />
+          ) : screen.value === "history" ? (
+            <History locale={props.locale} />
+          ) : screen.value === "achievements" ? (
+            <Achievements locale={props.locale} />
+          ) : screen.value === "runner" ? (
+            <div className="practice-full">
+              <div className="practice-actions" when={pictureCloseAction() !== undefined}>
+                <button id="practice-minimize" className="mui-text" onClick={minimizePractice}>
+                  {t(props.locale(), "session_minimize_button")}
+                </button>
+              </div>
+              <Runner locale={props.locale} />
+            </div>
+          ) : (
+            <Results locale={props.locale} />
+          )}
+          <div when={screen.value === "runner"}>
+            <MusicSettings practice={() => configured.value} locale={props.locale} />
+          </div>
+        </div>
       )}
-      <div when={screen.value === "runner"}>
-        <MusicSettings practice={() => configured.value} locale={props.locale} />
-      </div>
     </main>
   );
 }

@@ -10,9 +10,11 @@ import {
   setFlagSetting,
   setNumberSetting
 } from "../settings";
-import { finishSession, goHome } from "../state";
+import { durationLine } from "../results";
+import { finishSession, goHome, saveSession } from "../state";
 import { sessionMusic } from "../music";
 import { t } from "../locale";
+import { inPicture, PictureFinished, PicturePractice, PictureRing } from "../picture-in-picture";
 import { playBell, stopSessionSounds } from "./cues";
 import "../practice.css";
 
@@ -151,6 +153,18 @@ function meditationFinish(): void {
   finishSession(activity, startedAt, [], sessionDetails(), state.elapsedSeconds >= 60);
 }
 
+export function meditationCanPicture(): boolean {
+  return !state.paused && !exitOpen.value && !configOpen.value &&
+    (!state.completeWaiting || state.overtime);
+}
+
+export function meditationDismissPicture(): void {
+  if (state.elapsedSeconds >= 60) {
+    saveSession(activity, startedAt, [], sessionDetails());
+  }
+  goHome();
+}
+
 export function meditationFrame(time: number): boolean {
   sessionMusic(
     "meditation",
@@ -276,6 +290,22 @@ function minutesLabel(minutes: number): string {
 export function MeditationRunner(props: { locale: () => number }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the clock steps.
+  if (inPicture.value) {
+    const title = t(locale(), "exercise_meditation");
+    if (state.completeWaiting && !state.overtime) {
+      return (
+        <PictureFinished locale={locale} title={title}
+          primary={durationLine(locale, state.elapsedSeconds)} />
+      );
+    }
+    return (
+      <PicturePractice
+        title={title}
+        status={state.completeWaiting ? t(locale(), "meditation_overtime_label") : undefined}
+        picture={<PictureRing label={title} value={ringValue} text={circleText} />}
+      />
+    );
+  }
   const minutes = Math.round(state.duration / 60);
   const bell = state.intervalBellMinutes;
   return (

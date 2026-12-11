@@ -11,9 +11,10 @@ import {
   setFlagSetting,
   setNumberSetting
 } from "../settings";
-import { finishSession, goHome } from "../state";
+import { finishSession, goHome, saveSession } from "../state";
 import { sessionMusic } from "../music";
 import { t } from "../locale";
+import { inPicture, PicturePractice, PictureRing } from "../picture-in-picture";
 import { playBell, playBreathIn, playBreathOut, stopSessionSounds } from "./cues";
 import "../practice.css";
 
@@ -194,6 +195,17 @@ function patternsFinish(): void {
   finishSession(activity, startedAt, [], sessionDetails(), state.elapsedSeconds >= 60);
 }
 
+export function patternsCanPicture(): boolean {
+  return state.active && !state.paused && !exitOpen.value && !configOpen.value;
+}
+
+export function patternsDismissPicture(): void {
+  if (state.elapsedSeconds >= 60) {
+    saveSession(activity, startedAt, [], sessionDetails());
+  }
+  goHome();
+}
+
 export function patternsFrame(time: number): boolean {
   sessionMusic("patterns", state.active, state.paused || exitOpen.value);
   if (!state.active || state.paused || exitOpen.value) {
@@ -345,6 +357,16 @@ function partStepper(id: string, part: number, value: number, locale: () => numb
 export function PatternsRunner(props: { locale: () => number }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the pattern advances.
+  if (inPicture.value) {
+    const title = t(locale(), "exercise_patterns");
+    return (
+      <PicturePractice
+        title={title}
+        status={phaseLabel(locale) + " · " + timeText()}
+        picture={<PictureRing label={title} value={ringValue} text={circleText} />}
+      />
+    );
+  }
   const preset = state.preset;
   const duration = state.durationMinutes;
   return (

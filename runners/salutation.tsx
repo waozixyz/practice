@@ -7,6 +7,7 @@ import { filled } from "ziran/text/format";
 import { numberSetting, setNumberSetting } from "../settings";
 import { finishSession, goHome } from "../state";
 import { t } from "../locale";
+import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration } from "../narration";
 import { sessionMusic } from "../music";
 import { stepper } from "./controls";
@@ -236,6 +237,10 @@ function advanceSeconds(seconds: number): boolean {
   return true;
 }
 
+export function salutationCanPicture(): boolean {
+  return !finished && !paused && !exitOpen.value && !configOpen.value;
+}
+
 export function salutationFrame(time: number): boolean {
   sessionMusic("sunsalutation", !finished, paused || exitOpen.value);
   if (!finished) {
@@ -418,6 +423,29 @@ function characterName(locale: () => number): string {
 export function SalutationRunner(props: { locale: () => number }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine advances.
+  if (inPicture.value) {
+    const width = pictureSize();
+    const incoming = pictures.incoming();
+    const picture = incoming ?? pictures.source();
+    const tag = incoming === undefined ? pictures.tag() : pictures.incomingTag();
+    const height = (width * stageHeight) / stageWidth;
+    return (
+      <PicturePractice
+        title={t(locale(), "exercise_sun_salutation")}
+        status={headingText(locale)}
+        picture={
+          <div style={"position:relative;width:" + width + "px;height:" + height + "px"}>
+            <img
+              when={picture !== undefined}
+              src={picture}
+              alt={headingText(locale)}
+              style={pictureStyle(tag, width)}
+            />
+          </div>
+        }
+      />
+    );
+  }
   const rounds = state.repetitions;
   const start = state.startSeconds;
   const end = state.endSeconds;

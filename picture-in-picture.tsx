@@ -1,0 +1,123 @@
+import { native, signal, viewport, type Element } from "ziran";
+import { CircularProgress } from "ziran/mui/circular-progress";
+import { Switch } from "ziran/mui/switch";
+import { t } from "./locale";
+import { flagSetting, practiceSettingsScope, setFlagSetting } from "./settings";
+
+export const inPicture = signal(false);
+const preferenceRevision = signal(0);
+let supported: boolean | undefined;
+let enabled = false;
+let dismiss: (() => void) | undefined;
+
+export function pictureAvailable(android: boolean): boolean {
+  if (!android) {
+    return false;
+  }
+  if (supported === undefined) {
+    supported = (native("window.pictureInPictureAvailable") as () => boolean)();
+  }
+  return supported === true;
+}
+
+export function picturePreference(): boolean {
+  preferenceRevision.value;
+  return flagSetting("picture_in_picture", true);
+}
+
+function onPictureEvent(event: string): void {
+  if (event === "picture") {
+    inPicture.value = true;
+  } else if (event === "restore") {
+    inPicture.value = false;
+  } else if (event === "dismiss" && inPicture.value) {
+    inPicture.value = false;
+    const close = dismiss;
+    dismiss = undefined;
+    if (close !== undefined) {
+      close();
+    }
+  }
+}
+
+export function syncPicture(allow: boolean, close?: () => void): void {
+  if (close !== undefined || !inPicture.value) {
+    dismiss = close;
+  }
+  if (allow !== enabled) {
+    enabled = allow;
+    const configure = native("window.pictureInPicture") as (
+      enabled: boolean,
+      handler: (event: string) => void
+    ) => void;
+    configure(allow, onPictureEvent);
+  }
+}
+
+export function enterPicture(close: () => void): void {
+  syncPicture(true, close);
+  (native("window.enterPictureInPicture") as () => boolean)();
+}
+
+export function PicturePreference(props: { locale: () => number }) {
+  const label = (): string => t(props.locale(), "picture_in_picture_label");
+  return (
+    <div className="mui-form-label" when={practiceSettingsScope() !== undefined}>
+      <Switch
+        id="practice-picture-preference"
+        label={label}
+        checked={picturePreference}
+        onChange={(value) => {
+          setFlagSetting("picture_in_picture", value);
+          preferenceRevision.value++;
+        }}
+      />
+      <label htmlFor="practice-picture-preference">{label()}</label>
+    </div>
+  );
+}
+
+export function PicturePractice(props: { title: string; status?: string; picture: Element }) {
+  return (
+    <section id="practice-picture" className="practice-picture">
+      <div className="practice-picture-art">{props.picture}</div>
+      <p className="practice-picture-title">{props.title}</p>
+      <p className="practice-picture-status" when={props.status !== undefined}>{props.status}</p>
+    </section>
+  );
+}
+
+export function pictureSize(): number {
+  const size = viewport();
+  return Math.max(1, Math.min(size.width - 16, size.height - 44));
+}
+
+export function PictureRing(props: { label: string; value: () => number; text: () => string }) {
+  return (
+    <CircularProgress
+      id="practice-picture-circle"
+      label={() => props.label}
+      value={props.value}
+      valueText={props.text}
+      size={pictureSize}
+      thickness={4}
+      track
+    />
+  );
+}
+
+export function PictureFinished(props: {
+  locale: () => number;
+  title: string;
+  primary: string;
+  secondary?: string;
+}) {
+  return (
+    <section id="practice-picture-results" className="practice-picture practice-picture-finished">
+      <h1>{t(props.locale(), "session_window_finished")}</h1>
+      <p className="practice-picture-title">{props.title}</p>
+      <p>{props.primary}</p>
+      <p when={props.secondary !== undefined}>{props.secondary}</p>
+    </section>
+  );
+}

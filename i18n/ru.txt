@@ -903,3 +903,6 @@ achievement_save_error|Не удалось загрузить достижени
 achievement_unlocked|Достижение получено
 achievement_alerts_label|Уведомления о достижениях
 achievement_alerts_help|Показывать ненавязчивое уведомление при получении достижения. Отключение уведомлений сохраняет прогресс и полученные достижения.
+picture_in_picture_label|Картинка в картинке
+session_minimize_button|Свернуть
+session_window_finished|Завершено

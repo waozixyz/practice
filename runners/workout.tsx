@@ -6,6 +6,7 @@ import { durationText } from "ziran/time/duration";
 import { now } from "ziran/time/time";
 import flatEdge from "../taichi/flat-edge.png";
 import { t } from "../locale";
+import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { sessionMusic } from "../music";
 import { pauseNarration, resumeNarration, say, stopNarration } from "../narration";
 import { numberSetting, practiceSettingsScope, setNumberSetting } from "../settings";
@@ -275,6 +276,19 @@ function finishWorkout(current: Run): void {
   }
 }
 
+export function workoutCanPicture(): boolean {
+  const current = run;
+  return current !== undefined && current.identity === identity() &&
+    !current.finishing && !paused.value && !exit.value;
+}
+
+export function workoutDismissPicture(): void {
+  const current = run;
+  if (current !== undefined) {
+    leave(current, true);
+  }
+}
+
 export function workoutFrame(time: number): boolean {
   const current = run;
   if (current === undefined) {
@@ -503,7 +517,7 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
   const step = current.timeline.steps[position.index];
   const previous =
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
-  const width = Math.max(1, Math.min(440, viewport().width - 32));
+  const width = inPicture.value ? pictureSize() : Math.max(1, Math.min(440, viewport().width - 32));
   const height = Math.max(1, Math.min(308, Math.floor(width * 0.72)));
   const frame: FigureFrame = {
     exercise: step.exercise,
@@ -560,6 +574,15 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
   }
   const exercise = exerciseNames[step.exercise];
   const left = Math.ceil((position.duration - position.elapsed) / 1000);
+  if (inPicture.value) {
+    return (
+      <PicturePractice
+        title={current.title}
+        status={durationText(left)}
+        picture={<Figure run={current} position={position} dark={props.dark()} />}
+      />
+    );
+  }
   const heading =
     position.phase === "prepare"
       ? "workout_starting_in"

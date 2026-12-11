@@ -1,3 +1,4 @@
+import { PictureFinished } from "./picture-in-picture";
 import { filled } from "ziran/text/format";
 import { durationText } from "ziran/time/duration";
 import { writeStatus } from "./state";
@@ -49,7 +50,7 @@ function roundRows(rounds: number[]) {
 }
 
 // "Duration 5:00": the catalog places the time at its %s.
-function durationLine(locale: () => number, seconds: number): string {
+export function durationLine(locale: () => number, seconds: number): string {
   const template = t(locale(), "results_duration");
   const at = template.indexOf("%s");
   const time = durationText(seconds);
@@ -114,6 +115,34 @@ function metrics(
     <div className="practice-metrics">
       <p>{durationLine(locale, durationSeconds)}</p>
     </div>
+  );
+}
+
+export function PictureResults(props: { locale: () => number; activityName: (activity: number) => string }) {
+  const summary = result.value;
+  if (summary === undefined) {
+    return null;
+  }
+  const locale = props.locale;
+  let primary = durationLine(locale, summary.details.duration_seconds);
+  let secondary: string | undefined;
+  if (summary.activity === 0) {
+    primary = filled(t(locale(), "results_rounds"), summary.rounds.length);
+    if (summary.rounds.length > 0) {
+      secondary = filled(t(locale(), "results_best"), best(summary.rounds));
+    }
+  } else if (summary.activity === 2) {
+    primary = filled(t(locale(), "results_repetitions"), summary.rounds[0] ?? 0);
+  } else if (summary.activity === 3 && summary.details.cycles > 0) {
+    secondary = filled(t(locale(), "results_cycles"), summary.details.cycles);
+  }
+  return (
+    <PictureFinished
+      locale={locale}
+      title={props.activityName(summary.activity)}
+      primary={primary}
+      secondary={secondary}
+    />
   );
 }
 

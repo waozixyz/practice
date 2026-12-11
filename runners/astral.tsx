@@ -7,6 +7,7 @@ import { filled } from "ziran/text/format";
 import { setTextSetting, textSetting } from "../settings";
 import { finishSession, goHome, saveSession } from "../state";
 import { t } from "../locale";
+import { inPicture, PicturePractice, PictureRing } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
 import { sessionMusic } from "../music";
 import {
@@ -137,6 +138,18 @@ function astralFinish(): void {
   finishSession(activity, startedAt, [seconds], details(language, seconds), true);
 }
 
+export function astralCanPicture(): boolean {
+  return course !== undefined && !finished && !paused && !exitOpen.value && !choosing.value;
+}
+
+export function astralDismissPicture(): void {
+  const seconds = practisedSeconds();
+  if (seconds >= 60) {
+    saveSession(activity, startedAt, [seconds], details(language, seconds));
+  }
+  goHome();
+}
+
 export function astralFrame(time: number): boolean {
   sessionMusic(
     "astral_projection",
@@ -264,6 +277,16 @@ export function AstralRunner(props: { locale: () => number }) {
   const locale = props.locale;
   language = locale;
   paint.value; // The runner repaints each second the lesson moves on.
+  if (inPicture.value) {
+    const title = t(locale(), "exercise_astral_projection");
+    const total = course?.duration ?? 1;
+    return (
+      <PicturePractice
+        title={title}
+        picture={<PictureRing label={title} value={() => 100 * elapsed() / total} text={timeText} />}
+      />
+    );
+  }
   const indices: number[] = [];
   for (let index = 0; index < practices.length; index++) {
     indices.push(index);

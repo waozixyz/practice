@@ -13,6 +13,7 @@ import {
 } from "../settings";
 import { finishSession, goHome, practiceUnlockContext } from "../state";
 import { t } from "../locale";
+import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
 import { sessionMusic } from "../music";
 import {
@@ -277,6 +278,11 @@ function taiChiFinish(): void {
   finishSession(activity, startedAt, [seconds], details, true);
 }
 
+export function taiChiCanPicture(): boolean {
+  return playing >= 0 && !finished && !paused && !exitOpen.value &&
+    !courseOpen.value && !unlockOpen.value;
+}
+
 export function taiChiFrame(time: number): boolean {
   if (playing >= 0 && natives?.free(playing) === false && !taiChiOwned.value) {
     stopNarration();
@@ -465,7 +471,7 @@ function clockText(): string {
 }
 
 function figureWidth(): number {
-  return Math.min(360, viewport().width - 32);
+  return inPicture.value ? Math.floor(pictureSize() / 1.2) : Math.min(360, viewport().width - 32);
 }
 
 function figureHeight(): number {
@@ -611,6 +617,15 @@ export function TaiChiRunner(props: { locale: () => number }) {
   language = locale;
   paint.value; // The runner repaints when playback advances.
   const item = playingItem();
+  if (inPicture.value && item !== undefined) {
+    return (
+      <PicturePractice
+        title={t(locale(), "exercise_tai_chi")}
+        status={clockText()}
+        picture={<Figure />}
+      />
+    );
+  }
   if (course === undefined) {
     return (
       <div className="practice-runner">

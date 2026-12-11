@@ -1,6 +1,8 @@
 import { App as PracticeView } from "./view";
 import { connectPracticeHost, practiceAwardsIdle, startPractice } from "./state";
 import { AchievementAlert, AchievementAlertPreference } from "./achievement-alert";
+import { inPicture, pictureAvailable, PicturePreference, syncPicture } from "./picture-in-picture";
+import { connectPracticeSettings } from "./settings";
 import type { Element } from "ziran";
 import { createInstalledPractice } from "./installed";
 import type { PracticeScope } from "./installed";
@@ -10,6 +12,11 @@ export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 
 export interface PracticeTabSession extends PracticeHost {
+  pictureInPictureUI?: {
+    active: () => boolean;
+    hide: () => void;
+    preference: (locale: () => number, android: boolean) => Element | undefined;
+  };
   achievementAlertUI?: {
     preference: (locale: () => number) => Element;
     notice: (locale: () => number) => Element;
@@ -23,6 +30,13 @@ export function createPracticeTab(
 ): PracticeTabSession {
   const host: PracticeTabSession = createInstalledPractice(selected);
   host.preferences = preferences;
+  connectPracticeSettings(host);
+  host.pictureInPictureUI = {
+    active: () => inPicture.value,
+    hide: () => syncPicture(false),
+    preference: (locale, android) =>
+      pictureAvailable(android) ? <PicturePreference locale={locale} /> : undefined
+  };
   host.achievementAlertUI = {
     preference: (locale) => (
       <AchievementAlertPreference

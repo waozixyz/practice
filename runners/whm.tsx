@@ -10,9 +10,10 @@ import {
   setFlagSetting,
   setNumberSetting
 } from "../settings";
-import { finishSession, goHome } from "../state";
+import { finishSession, goHome, saveSession } from "../state";
 import { sessionMusic } from "../music";
 import { t } from "../locale";
+import { inPicture, PicturePractice, PictureRing } from "../picture-in-picture";
 import { emptyDetails } from "../sessions";
 import { stepper } from "./controls";
 import { playBell, playBreathIn, playBreathOut, stopSessionSounds } from "./cues";
@@ -83,6 +84,18 @@ export function whmStart(): void {
   exitOpen.value = false;
   configOpen.value = false;
   paint.value = paint.value + 1;
+}
+
+export function whmCanPicture(): boolean {
+  return session.completed === 0 && !exitOpen.value && !configOpen.value;
+}
+
+export function whmDismissPicture(): void {
+  const rounds = completedRounds();
+  if (rounds.length > 0) {
+    saveSession(activity, startedAt, rounds, emptyDetails());
+  }
+  goHome();
 }
 
 export function whmFrame(time: number): boolean {
@@ -197,6 +210,15 @@ function toggle(
 export function WhmRunner(props: { locale: () => number }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine steps.
+  if (inPicture.value) {
+    const title = t(locale(), "exercise_wim_hof");
+    return (
+      <PicturePractice
+        title={title}
+        picture={<PictureRing label={title} value={ringValue} text={circleText} />}
+      />
+    );
+  }
   const rounds = completedRounds();
   const speed = session.speedLevel;
   const breaths = session.maxBreaths;
