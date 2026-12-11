@@ -380,8 +380,15 @@
   font-size: var(--mui-font-12);
 }
 
-#practice-kinds {
-  overflow-x: auto;
+.practice-home #practice-kinds {
+  width: 100%;
+  margin: 0;
+}
+
+.practice-home #practice-kinds button.mui-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 6px;
 }
 
 .practice-achievement {

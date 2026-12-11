@@ -231,7 +231,14 @@ function nextCard(direction: number): void {
   const current = selectedCard();
   for (let index = 0; index < homeCards.length; index++) {
     if (homeCards[index].id === current.id) {
-      chooseCard(homeCards[(index + direction + homeCards.length) % homeCards.length]);
+      for (let offset = 1; offset <= homeCards.length; offset++) {
+        const card =
+          homeCards[(index + direction * offset + homeCards.length) % homeCards.length];
+        if (card.entry.kind === current.entry.kind) {
+          chooseCard(card);
+          return;
+        }
+      }
       return;
     }
   }

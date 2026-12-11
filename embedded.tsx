@@ -1,5 +1,10 @@
 import { App as PracticeView } from "./view";
-import { connectPracticeHost, practiceAwardsIdle, startPractice } from "./state";
+import {
+  connectPracticeHost,
+  goHome,
+  practiceAwardsIdle,
+  startPractice
+} from "./state";
 import { AchievementAlert, AchievementAlertPreference } from "./achievement-alert";
 import {
   inPicture,
@@ -23,6 +28,7 @@ export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 
 export interface PracticeTabSession extends PracticeHost {
+  openHome?: () => void;
   pictureInPictureUI?: {
     active: () => boolean;
     hide: () => void;
@@ -72,6 +78,7 @@ function preparePracticeTab(
   preferences: PracticeHost["preferences"]
 ): PracticeTabSession {
   host.preferences = preferences;
+  host.openHome = goHome;
   connectPracticeSettings(host);
   host.pictureInPictureUI = {
     active: () => inPicture.value,
