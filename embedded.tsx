@@ -27,6 +27,7 @@ import type { PracticeHost } from "./host";
 import { createPracticeDataRuntime } from "./runtime";
 import type { LinkProvider } from "waozi/habits/links";
 
+export { startExercise } from "./view";
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 

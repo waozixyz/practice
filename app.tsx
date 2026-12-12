@@ -1,5 +1,5 @@
 import { readData, signal } from "ziran";
-import { App as PracticeView, appearance } from "./view";
+import { App as PracticeView, appearance, startExercise } from "./view";
 import { practiceService, practiceServiceFrame, startPractice } from "./state";
 
 const language = signal(0);
@@ -23,6 +23,11 @@ export function App() {
     account. The app runtime hosts the real replica and signed sync; a
     transport forwards service requests into this export. */
 export function PracticeService(request: string): string {
+  if (request.startsWith("start-exercise:")) {
+    return startExercise(request.slice(15))
+      ? '{"status":"ok"}'
+      : '{"status":"unavailable"}';
+  }
   return practiceService(request);
 }
 

@@ -286,6 +286,14 @@ function editingAny(): boolean {
   return draft.value !== undefined;
 }
 
+/** A launcher or voice shortcut may never replace an active session or its result. */
+export function startExercise(key: string): boolean {
+  if (screen.value === "runner" || screen.value === "results") {
+    return false;
+  }
+  return openRunner(key);
+}
+
 function openRunner(key: string): boolean {
   if (key === "whm") {
     whmStart();
@@ -761,9 +769,11 @@ export function App(props: {
           ) : (
             <Results locale={props.locale} />
           )}
-          <div when={screen.value === "runner"}>
-            <MusicSettings practice={() => configured.value} locale={props.locale} />
-          </div>
+          {screen.value === "runner" ? (
+            <div>
+              <MusicSettings practice={() => configured.value} locale={props.locale} />
+            </div>
+          ) : undefined}
         </div>
       )}
     </main>

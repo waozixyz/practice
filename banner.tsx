@@ -58,7 +58,9 @@ export function homeBannerFrame(
   }
   lastPaint = frame;
   tick.value++;
-  return true;
+  // The visible image callbacks publish each new handle directly. Only a
+  // change in which layers are mounted requires rebuilding the home screen.
+  return changed;
 }
 
 function bannerIndex(key: PracticeKey): number {
@@ -160,6 +162,7 @@ export function Banner(props: {
           id={"practice-banner-sky-" + id}
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
           src={frame().sky}
+          onFrame={() => frame().sky}
           alt=""
         />
         <img
@@ -190,6 +193,7 @@ export function Banner(props: {
           when={motion.value && frame().marker !== undefined}
           style="width:100%;height:100%;"
           src={frame().marker}
+          onFrame={() => frame().marker ?? false}
           alt=""
         />
         <img
@@ -198,6 +202,7 @@ export function Banner(props: {
           style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
           when={motion.value && frame().steam !== undefined}
           src={frame().steam}
+          onFrame={() => frame().steam ?? false}
           alt=""
         />
       </div>

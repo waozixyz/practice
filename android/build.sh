@@ -15,6 +15,7 @@ trap 'rm -rf "$work"' EXIT
 
 ZIRAN_ANDROID_BUILD="$work" \
 ZIRAN_ANDROID_MANIFEST="$app/android/manifest.xml" \
+ZIRAN_ANDROID_VERSION_CODE=${ZIRAN_ANDROID_VERSION_CODE:-10} \
 ZIRAN_ANDROID_PACKAGE=xyz.waozi.practice \
 ZIRAN_ANDROID_APK="$work/practice.apk" \
     android/build.sh "${1:-build}" "$app/app.tsx"
