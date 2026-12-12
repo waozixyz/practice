@@ -1,6 +1,7 @@
 import { native, signal, viewport } from "ziran";
 import type { ImageHandle } from "ziran";
 import { now, localMinute } from "ziran/time/time";
+import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
 import type { PracticeKey } from "./registry";
 import { practiceBanner } from "./banners";
@@ -69,9 +70,19 @@ function bannerIndex(key: PracticeKey): number {
   return 0;
 }
 
-function frameFor(key: PracticeKey, dark: boolean, short: boolean): BannerFrame {
-  tick.value;
-  const index = short ? 7 : bannerIndex(key);
+// Crop the complete painting as one unit. The vapour, stars, marker and
+// foreground all share the same 2:1 coordinate space.
+function artHeight(): number {
+  const screen = viewport();
+  const controls = screen.width >= 680 ? 298 : 360;
+  return Math.max(150, screen.height - controls - (practiceIsHosted() ? 64 : 0));
+}
+
+function artWidth(): number {
+  return Math.max(viewport().width, artHeight() * 2);
+}
+
+function frameFor(index: number, dark: boolean, width: number): BannerFrame {
   const unixTime = now();
   return paint(
     index,
@@ -79,7 +90,7 @@ function frameFor(key: PracticeKey, dark: boolean, short: boolean): BannerFrame 
     Math.floor(elapsed * 30) / 30,
     unixTime,
     Math.max(0, localMinute(unixTime) - 1) / 60,
-    Math.max(1, Math.min(680, viewport().width)),
+    width,
     Math.floor(elapsed * skyRate) / skyRate
   );
 }
@@ -92,67 +103,107 @@ export function Banner(props: {
 }) {
   const index = props.short() ? 7 : bannerIndex(props.practice);
   const id = props.id;
-  const frame = () => frameFor(props.practice, props.dark(), props.short());
+  let lastTick = -1;
+  let width = 0;
+  let night = false;
+  let cached: BannerFrame | undefined;
+  const frame = (): BannerFrame => {
+    const size = Math.min(680, artWidth());
+    const previous = cached;
+    if (
+      previous !== undefined &&
+      lastTick === tick.value &&
+      width === size &&
+      night === props.dark()
+    ) {
+      return previous;
+    }
+    lastTick = tick.value;
+    width = size;
+    night = props.dark();
+    const next = frameFor(index, night, width);
+    cached = next;
+    return next;
+  };
   const layers = () => bannerLayers[index][props.dark() ? 1 : 0];
-  const height = () => Math.max(1, Math.floor(viewport().width / 2));
+  const height = () => Math.floor(artWidth() / 2);
   return (
     <div
-      className="practice-banner-scene"
-      style={"height:" + String(height()) + "px;"}
+      className="practice-home-art"
       aria-hidden="true"
+      style={"height:" + String(artHeight()) + "px;"}
     >
-      <img
-        className="practice-banner"
-        id={"practice-banner-" + id}
-        style={"width:100%;height:" + String(height()) + "px;"}
-        src={practiceBanner(props.practice, props.dark())}
-        alt=""
-      />
-      <img
-        className="practice-banner-layer"
-        when={motion.value || props.short()}
-        id={"practice-banner-sky-" + id}
-        style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
-        src={frame().sky}
-        alt=""
-      />
-      <img
-        className="practice-banner-layer"
-        when={motion.value || props.short()}
-        style="width:100%;height:100%;"
-        src={layers()[0]}
-        alt=""
-      />
-      <img
-        className="practice-banner-layer"
-        id={"practice-banner-outline-" + id}
-        when={motion.value && frame().outline !== undefined}
-        style="width:100%;height:100%;"
-        src={frame().outline}
-        alt=""
-      />
-      <img
-        className="practice-banner-layer"
-        when={motion.value || props.short()}
-        style="width:100%;height:100%;"
-        src={layers()[1]}
-        alt=""
-      />
-      <img
-        className="practice-banner-layer"
-        id={"practice-banner-marker-" + id}
-        when={motion.value && frame().marker !== undefined}
-        style="width:100%;height:100%;"
-        src={frame().marker}
-        alt=""
-      />
-      <img
-        className="practice-banner-layer"
-        id={"practice-banner-steam-" + id}
-        style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
-        when={motion.value && frame().steam !== undefined}
-        src={frame().steam}
-        alt=""
+      <div
+        className="practice-banner-scene"
+        style={
+          "width:" +
+          String(artWidth()) +
+          "px;height:" +
+          String(height()) +
+          "px;left:" +
+          String((viewport().width - artWidth()) / 2) +
+          "px;top:" +
+          String((artHeight() - height()) / 2) +
+          "px;"
+        }
+      >
+        <img
+          className="practice-banner"
+          id={"practice-banner-" + id}
+          style={"width:100%;height:" + String(height()) + "px;"}
+          src={practiceBanner(props.practice, props.dark())}
+          alt=""
+        />
+        <img
+          className="practice-banner-layer"
+          when={motion.value || props.short()}
+          id={"practice-banner-sky-" + id}
+          style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
+          src={frame().sky}
+          alt=""
+        />
+        <img
+          className="practice-banner-layer"
+          when={motion.value || props.short()}
+          style="width:100%;height:100%;"
+          src={layers()[0]}
+          alt=""
+        />
+        <img
+          className="practice-banner-layer"
+          id={"practice-banner-outline-" + id}
+          when={motion.value && frame().outline !== undefined}
+          style="width:100%;height:100%;"
+          src={frame().outline}
+          alt=""
+        />
+        <img
+          className="practice-banner-layer"
+          when={motion.value || props.short()}
+          style="width:100%;height:100%;"
+          src={layers()[1]}
+          alt=""
+        />
+        <img
+          className="practice-banner-layer"
+          id={"practice-banner-marker-" + id}
+          when={motion.value && frame().marker !== undefined}
+          style="width:100%;height:100%;"
+          src={frame().marker}
+          alt=""
+        />
+        <img
+          className="practice-banner-layer"
+          id={"practice-banner-steam-" + id}
+          style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
+          when={motion.value && frame().steam !== undefined}
+          src={frame().steam}
+          alt=""
+        />
+      </div>
+      <div
+        className="practice-art-fade"
+        style={"top:" + String(artHeight() - 120) + "px;"}
       />
     </div>
   );

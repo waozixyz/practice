@@ -94,6 +94,7 @@ import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { packsFrame, connectPackHost } from "./packs";
 import { practiceUnlockContext } from "./state";
 import { narrationFrame, narrationNotice } from "./narration";
+import { Customize, closeCustomize, customizeFrame } from "./customize";
 import { MusicSettings } from "./music-settings";
 import { musicLibraryFrame } from "./music-library";
 import { musicNotice } from "./music";
@@ -631,6 +632,13 @@ export function App(props: {
             : " practice")
       }
       style={appearance.style()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && screen.value === "customize") {
+          closeCustomize();
+          return true;
+        }
+        return false;
+      }}
       onFrame={(time) => {
         const themeChanged = appearance.frame(time);
         const dataChanged = props.frame();
@@ -639,6 +647,11 @@ export function App(props: {
         const downloadsChanged = packsFrame();
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
+        customizeFrame(
+          time,
+          appearance.result.value.state === "ready" &&
+            appearance.result.value.theme.reducedMotion
+        );
         const runnerTime = backgroundRunnerTime(time);
         const sessionChanged = runnerTime !== undefined && runnerFrame(runnerTime);
         const close = pictureClose();
@@ -702,7 +715,13 @@ export function App(props: {
           >
             {t(props.locale(), narrationNotice.value)}
           </p>
-          <p className="practice-alert" role="status" when={musicNotice.value !== ""}>
+          <p
+            className="practice-alert"
+            role="status"
+            when={
+              musicNotice.value !== "" && musicNotice.value !== "practice_music_missing"
+            }
+          >
             {t(props.locale(), musicNotice.value)}
           </p>
           {screen.value === "home" ? (
@@ -710,8 +729,13 @@ export function App(props: {
               locale={props.locale}
               onStart={openRunner}
               dark={workoutDark}
-              android={onAndroid}
+              reducedMotion={() => {
+                const system = appearance.result.value;
+                return system.state === "ready" && system.theme.reducedMotion;
+              }}
             />
+          ) : screen.value === "customize" ? (
+            <Customize locale={props.locale} onStart={openRunner} />
           ) : screen.value === "profile" ? (
             <PracticeProfile locale={props.locale} android={onAndroid} />
           ) : screen.value === "history" ? (

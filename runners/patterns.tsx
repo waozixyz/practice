@@ -1,6 +1,6 @@
 import { signal } from "ziran";
 import { viewport } from "ziran";
-import { CircularProgress } from "ziran/mui/circular-progress";
+import { PracticeRing } from "./controls";
 import { Dialog } from "ziran/ui/dialog";
 import { now } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
@@ -98,16 +98,19 @@ export function patternsStart(): void {
 }
 
 function ratioPart(state_: PatternsState, part: number): number {
+  return patternSeconds(state_.preset, state_.custom, part);
+}
+
+export function patternSeconds(preset: number, custom: number[], part: number): number {
   if (part < 0 || part >= 4) {
     return 0;
   }
-  let preset = state_.preset;
   if (preset < 0 || preset >= presetCount) {
     preset = presetBox;
   }
   let value: number;
   if (preset === presetCustom) {
-    value = state_.custom[part];
+    value = custom[part];
   } else if (preset === presetBox) {
     value = 4;
   } else if (preset === preset478) {
@@ -291,7 +294,7 @@ function setCustomPart(part: number, value: number): void {
   paint.value = paint.value + 1;
 }
 
-function presetName(locale: () => number, preset: number): string {
+export function presetName(locale: () => number, preset: number): string {
   const key =
     preset === preset478
       ? "patterns_preset_478"
@@ -392,13 +395,10 @@ export function PatternsRunner(props: { locale: () => number }) {
         </button>
       </div>
       <div className="practice-circle">
-        <CircularProgress
+        <PracticeRing
           id="practice-patterns-circle"
           label={() => t(locale(), "patterns_title")}
           value={ringValue}
-          size={() => Math.min(300, viewport().width - 64)}
-          thickness={10}
-          track
           valueText={circleText}
         />
       </div>

@@ -910,3 +910,14 @@ picture_in_picture_label|Bild-im-Bild
 session_minimize_button|Minimieren
 session_window_finished|Fertig
 play_in_background_label|Im Hintergrund abspielen
+duration_5m|5 Min.
+duration_15m|15 Min.
+duration_30m|30 Min.
+duration_1h|1 Std.
+duration_2h|2 Std.
+advanced_session_controls_label|Erweiterte Sitzungssteuerung
+reset_to_defaults_label|Auf Standard zurücksetzen
+meditation_music_test_button|Musik testen
+meditation_music_stop_test_button|Test stoppen
+sun_salutation_tempo_preview_hint|Jedes Ein- oder Ausatmen dauert so viele Sekunden. Mehr Sekunden bedeuten ein langsameres Tempo.
+modify_start_speed_button|Startgeschwindigkeit andern

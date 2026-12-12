@@ -469,3 +469,64 @@ export function breathRestartPhase(session: BreathSession): BreathSession {
   session.count = 0;
   return session;
 }
+
+// Manual controls use the same phase transitions as timed playback. Going
+// back through a hold invalidates its result and any later rounds.
+export function breathSeek(session: BreathSession, forward: boolean): void {
+  if (session.completed) {
+    return;
+  }
+  const phase = session.phase;
+  if (forward) {
+    if (phase === phaseHold) {
+      breathEndHold(session);
+      return;
+    }
+    if (phase === phaseNext) {
+      session.breathFrame = session.breathHalfTicks - 1;
+      breathNext(session);
+      return;
+    }
+    breathRestartPhase(session);
+    session.phase =
+      phase === phaseStarting
+        ? phaseBreathe
+        : phase === phaseBreathe
+          ? phaseHold
+          : phaseNext;
+    if (session.phase === phaseNext) {
+      session.r = session.rmax;
+    }
+    return;
+  }
+  const restart = breathRestartsPhase(session);
+  breathRestartPhase(session);
+  if (restart && phase !== phaseBreathe && phase !== phaseHold) {
+    return;
+  }
+  if (!restart && phase === phaseNext) {
+    session.phase = phaseRecover;
+    session.r = session.rmax;
+    session.count = 14;
+    return;
+  }
+  if (!restart && phase === phaseRecover) {
+    session.phase = phaseHold;
+    session.count = session.results[session.round];
+  }
+  for (let i = session.round; i < session.results.length; i++) {
+    session.results[i] = 0;
+  }
+  if (restart || phase === phaseRecover) {
+    return;
+  }
+  if (phase === phaseHold) {
+    session.phase = phaseBreathe;
+  } else if (phase === phaseBreathe && pauseSecondsFor(session) > 0) {
+    session.phase = phaseStarting;
+  } else if (session.round > 0) {
+    session.round--;
+    session.phase = phaseNext;
+    session.r = session.rmax;
+  }
+}

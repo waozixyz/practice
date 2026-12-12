@@ -910,3 +910,14 @@ picture_in_picture_label|Imagem em imagem
 session_minimize_button|Minimizar
 session_window_finished|Concluído
 play_in_background_label|Executar em segundo plano
+duration_5m|5 min
+duration_15m|15 min
+duration_30m|30 min
+duration_1h|1 h
+duration_2h|2 h
+advanced_session_controls_label|Controles avançados da sessão
+reset_to_defaults_label|Restaurar padrões
+meditation_music_test_button|Testar música
+meditation_music_stop_test_button|Parar teste
+sun_salutation_tempo_preview_hint|Cada inspiração ou expiração dura este número de segundos. Mais segundos significam um ritmo mais lento.
+modify_start_speed_button|Modificar velocidade inicial

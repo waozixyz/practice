@@ -910,3 +910,14 @@ picture_in_picture_label|Image dans l'image
 session_minimize_button|Réduire
 session_window_finished|Terminé
 play_in_background_label|Lecture en arrière-plan
+duration_5m|5 min
+duration_15m|15 min
+duration_30m|30 min
+duration_1h|1 h
+duration_2h|2 h
+advanced_session_controls_label|Contrôles avancés de séance
+reset_to_defaults_label|Réinitialiser
+meditation_music_test_button|Tester la musique
+meditation_music_stop_test_button|Arrêter le test
+sun_salutation_tempo_preview_hint|Chaque inspiration ou expiration dure ce nombre de secondes. Plus de secondes ralentit le rythme.
+modify_start_speed_button|Modifier la vitesse de depart

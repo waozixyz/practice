@@ -1,6 +1,6 @@
 import { signal } from "ziran";
 import { viewport } from "ziran";
-import { CircularProgress } from "ziran/mui/circular-progress";
+import { PracticeRing } from "./controls";
 import { Dialog } from "ziran/ui/dialog";
 import { now } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
@@ -14,7 +14,12 @@ import { durationLine } from "../results";
 import { finishSession, goHome, saveSession } from "../state";
 import { sessionMusic } from "../music";
 import { t } from "../locale";
-import { inPicture, PictureFinished, PicturePractice, PictureRing } from "../picture-in-picture";
+import {
+  inPicture,
+  PictureFinished,
+  PicturePractice,
+  PictureRing
+} from "../picture-in-picture";
 import { playBell, stopSessionSounds } from "./cues";
 import "../practice.css";
 
@@ -58,8 +63,8 @@ const paint = signal(0);
 const exitOpen = signal(false);
 const configOpen = signal(false);
 
-const durationPresets = [5, 15, 30, 60, 120];
-const bellPresets = [0, 5, 10, 15, 20, 30];
+export const durationPresets = [5, 15, 30, 60, 120];
+export const bellPresets = [0, 1, 2, 5, 10, 15, 30];
 
 export function meditationStart(): void {
   const minutes = numberSetting("meditation_minutes", 15, 1, 240);
@@ -154,8 +159,12 @@ function meditationFinish(): void {
 }
 
 export function meditationCanPicture(): boolean {
-  return !state.paused && !exitOpen.value && !configOpen.value &&
-    (!state.completeWaiting || state.overtime);
+  return (
+    !state.paused &&
+    !exitOpen.value &&
+    !configOpen.value &&
+    (!state.completeWaiting || state.overtime)
+  );
 }
 
 export function meditationDismissPicture(): void {
@@ -255,6 +264,11 @@ function exitMessage(locale: () => number): string {
 }
 
 function setMinutes(minutes: number): void {
+  const custom = !durationPresets.includes(minutes);
+  setFlagSetting("meditation_custom_mode", custom);
+  if (custom) {
+    setNumberSetting("meditation_custom_minutes", minutes, 1, 240);
+  }
   setNumberSetting("meditation_minutes", minutes, 1, 240);
   state.duration = minutes * 60;
   if (!state.completeWaiting) {
@@ -294,14 +308,19 @@ export function MeditationRunner(props: { locale: () => number }) {
     const title = t(locale(), "exercise_meditation");
     if (state.completeWaiting && !state.overtime) {
       return (
-        <PictureFinished locale={locale} title={title}
-          primary={durationLine(locale, state.elapsedSeconds)} />
+        <PictureFinished
+          locale={locale}
+          title={title}
+          primary={durationLine(locale, state.elapsedSeconds)}
+        />
       );
     }
     return (
       <PicturePractice
         title={title}
-        status={state.completeWaiting ? t(locale(), "meditation_overtime_label") : undefined}
+        status={
+          state.completeWaiting ? t(locale(), "meditation_overtime_label") : undefined
+        }
         picture={<PictureRing label={title} value={ringValue} text={circleText} />}
       />
     );
@@ -335,13 +354,10 @@ export function MeditationRunner(props: { locale: () => number }) {
         </button>
       </div>
       <div className="practice-circle">
-        <CircularProgress
+        <PracticeRing
           id="practice-meditation-circle"
           label={() => t(locale(), "meditation_title")}
           value={ringValue}
-          size={() => Math.min(300, viewport().width - 64)}
-          thickness={10}
-          track
           valueText={circleText}
         />
       </div>

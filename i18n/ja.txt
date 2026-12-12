@@ -910,3 +910,14 @@ picture_in_picture_label|ピクチャー・イン・ピクチャー
 session_minimize_button|最小化
 session_window_finished|完了
 play_in_background_label|バックグラウンド再生
+duration_5m|5分
+duration_15m|15分
+duration_30m|30分
+duration_1h|1時間
+duration_2h|2時間
+advanced_session_controls_label|詳細なセッション設定
+reset_to_defaults_label|デフォルトに戻す
+meditation_music_test_button|音楽をテスト
+meditation_music_stop_test_button|テスト停止
+sun_salutation_tempo_preview_hint|息を吸う・吐くそれぞれにかける秒数です。秒数を増やすとゆっくりになります。
+modify_start_speed_button|開始速度を変更

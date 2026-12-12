@@ -910,3 +910,14 @@ picture_in_picture_label|Picture-in-picture
 session_minimize_button|Minimize
 session_window_finished|Finished
 play_in_background_label|Play in background
+duration_5m|5m
+duration_15m|15m
+duration_30m|30m
+duration_1h|1h
+duration_2h|2h
+advanced_session_controls_label|Advanced session controls
+reset_to_defaults_label|Reset to defaults
+meditation_music_test_button|Test music
+meditation_music_stop_test_button|Stop test
+sun_salutation_tempo_preview_hint|Each inhale or exhale lasts this many seconds. More seconds means a slower pace.
+modify_start_speed_button|Modify start speed

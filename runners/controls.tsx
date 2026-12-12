@@ -1,3 +1,5 @@
+import { viewport } from "ziran";
+import { CircularProgress } from "ziran/mui/circular-progress";
 import "../practice.css";
 
 // The labeled stepper shared by the runner setting dialogs.
@@ -40,6 +42,43 @@ export function stepper(
           +
         </button>
       </div>
+    </div>
+  );
+}
+
+// CircularProgress exposes valueText to assistive technology. Render the same
+// live value in the center for the person following the timer or breath cue.
+export function PracticeRing(props: {
+  id: string;
+  label: () => string;
+  value: () => number;
+  valueText: () => string;
+  cue?: boolean;
+}) {
+  const size = () => Math.min(300, viewport().width - 64);
+  return (
+    <div
+      className="practice-ring"
+      style={"width:" + String(size()) + "px;height:" + String(size()) + "px;"}
+    >
+      <div className="practice-ring-track">
+        <CircularProgress
+          id={props.id}
+          label={props.label}
+          value={props.value}
+          size={size}
+          thickness={2.4}
+          track
+          valueText={props.valueText}
+        />
+      </div>
+      <p
+        className={
+          props.cue ? "practice-ring-value practice-ring-cue" : "practice-ring-value"
+        }
+      >
+        {props.valueText()}
+      </p>
     </div>
   );
 }

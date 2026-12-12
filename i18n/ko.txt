@@ -910,3 +910,14 @@ picture_in_picture_label|PIP 모드
 session_minimize_button|최소화
 session_window_finished|완료
 play_in_background_label|백그라운드 재생
+duration_5m|5분
+duration_15m|15분
+duration_30m|30분
+duration_1h|1시간
+duration_2h|2시간
+advanced_session_controls_label|고급 세션 제어
+reset_to_defaults_label|기본값으로 재설정
+meditation_music_test_button|음악 테스트
+meditation_music_stop_test_button|테스트 중지
+sun_salutation_tempo_preview_hint|들숨이나 날숨 한 번에 걸리는 초입니다. 초가 클수록 동작이 느려집니다.
+modify_start_speed_button|시작 속도 수정

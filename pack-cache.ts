@@ -1,3 +1,5 @@
+import type { Resource } from "ziran";
+import { bundledPack } from "./content/bundled";
 import { documents } from "ziran/storage/documents";
 import type { DocumentWrite, DocumentStorage } from "ziran/storage/documents";
 import { decodeHex, encodeHex, isHex } from "ziran/bytes/hex";
@@ -34,7 +36,8 @@ function valid(pack: CatalogPack): boolean {
 }
 
 export type PackCacheRead =
-  { state: "pending" | "missing" | "failed" } | { state: "ready"; bytes: number[] };
+  | { state: "pending" | "missing" | "failed" }
+  | { state: "ready"; bytes: number[] | Resource };
 
 export interface PackReadOperation {
   poll: () => PackCacheRead;
@@ -48,6 +51,9 @@ export function cachedPackStatus(
 ): "pending" | "missing" | "installed" | "failed" {
   if (!valid(pack)) {
     return "failed";
+  }
+  if (bundledPack(pack) !== undefined) {
+    return "installed";
   }
   const store = cache();
   if (store.failed()) {
@@ -70,7 +76,12 @@ export function readCachedPack(pack: CatalogPack): PackReadOperation {
   let buffer: PackBuffer | undefined;
   let length = 0;
   let index = -1;
-  let result: PackCacheRead = { state: valid(pack) ? "pending" : "failed" };
+  const resource = bundledPack(pack);
+  let result: PackCacheRead = !valid(pack)
+    ? { state: "failed" }
+    : resource === undefined
+      ? { state: "pending" }
+      : { state: "ready", bytes: resource };
   return {
     poll: () => {
       if (result.state !== "pending") {
@@ -151,7 +162,7 @@ export function writeCachedPack(
   const remove = bytes === undefined;
   let state: PackCacheWrite = "failed";
   let archive: PackArchive | undefined;
-  if (valid(pack)) {
+  if (valid(pack) && bundledPack(pack) === undefined) {
     if (bytes === undefined) {
       state = "pending";
     } else {

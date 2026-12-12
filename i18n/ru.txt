@@ -910,3 +910,14 @@ picture_in_picture_label|Картинка в картинке
 session_minimize_button|Свернуть
 session_window_finished|Завершено
 play_in_background_label|Воспроизводить в фоне
+duration_5m|5 мин
+duration_15m|15 мин
+duration_30m|30 мин
+duration_1h|1 ч
+duration_2h|2 ч
+advanced_session_controls_label|Расширенное управление сессией
+reset_to_defaults_label|Сбросить настройки
+meditation_music_test_button|Проверить музыку
+meditation_music_stop_test_button|Остановить проверку
+sun_salutation_tempo_preview_hint|Каждый вдох или выдох длится столько секунд. Чем больше секунд, тем медленнее темп.
+modify_start_speed_button|Изменить начальную скорость

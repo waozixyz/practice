@@ -10,6 +10,23 @@ Source behavior comes from `src/storage/sync_record_codec.zi`,
 `src/storage/storage_sessions.zi`, `src/storage/storage_session_details.zi`
 and `src/apps/habits_service_host.zi` in the [Breeze repository](https://git.waozi.xyz/waozi/breeze).
 
+## Development build
+
+The shared carousel and the updated providers are in the source checkout.
+From `apps/waozi/practice`, install the pinned packages and link the local
+modules for development while these changes await publication.
+
+```sh
+../../../ziran install
+for name in mui ui icons audio files zip mesh; do
+  ../../../ziran link "ziran/$name" "$PWD/../../../modules/$name"
+done
+../../../ziran link waozi/grants "$PWD/../grants"
+../../../ziran link waozi/entity "$PWD/../entity"
+../../../ziran check app.tsx
+../../../ziran run app.tsx
+```
+
 ## Independent app
 
 Practice runs as its own installed application (`ziran.toml`: id `practice`,
@@ -114,10 +131,11 @@ practice is active. Startup, history import and sync restore awards silently.
 
 ## Released media
 
-Each card shows Install and the size of the required pack until it is ready
-for use. Then the same action starts the practice. The sliders beside it open
-Customize, where you can change narration, language and voice or manage the
-selected packs. The included Tai Chi lessons can start immediately.
+All free core archives under 1 MB ship in `content/bundled/`. Wim Hof,
+Meditation, Breathing Patterns, Astral Projection and all three Workout cards
+start offline. The included Tai Chi lessons also start immediately. The larger
+Sun Salutation archive installs from its card. Optional music and narration
+are separate. Customize edits the selected practice before starting a session.
 
 `content/catalog.txt` preserves the released 36-pack Practice catalog, including expected
 sizes, SHA-256 hashes, languages, voices and purchase product IDs. Downloads use
@@ -162,7 +180,9 @@ four glowing corners behind the figure and a marker in front. Its marker follows
 the four four-second phases clockwise at 30 Hz, sharing the banner's pause and
 reduced-motion preference while the sky keeps its lower painting rate.
 
-The home shows one painting at a time under the four original category tabs.
+The shared Material carousel crops the animated painting and its layers together
+below the four category tabs. Its counter covers all nine cards. Customize and
+the current install or start action stay below the pager during transitions.
 Each tab remembers its selected practice in the selected preference scope.
 An unavailable guest keeps only temporary choices, cleared when that scope changes.
 Arrow buttons, left/right keys and horizontal swipes cycle through the full

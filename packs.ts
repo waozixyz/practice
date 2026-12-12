@@ -1,3 +1,4 @@
+import { bundledPack } from "./content/bundled";
 import { signal } from "ziran";
 import { now } from "ziran/time/time";
 import { parseCatalog, packUrl } from "waozi/grants/grants";
@@ -67,7 +68,9 @@ function markCached(pack: CatalogPack, status: string): void {
 
 export function packStatus(pack: CatalogPack): PackStatus {
   packsChanged.value;
-  return statuses[pack.sha256] ?? "pending";
+  return (
+    statuses[pack.sha256] ?? (bundledPack(pack) === undefined ? "pending" : "installed")
+  );
 }
 
 /** The completion marker exists, but a consumer could not verify the content. */
@@ -142,7 +145,12 @@ function listed(pack: CatalogPack): boolean {
 
 /** A download never buys. Paid bytes require the current owner's grant. */
 export function downloadPack(pack: CatalogPack): void {
-  if (packBusy.value || !packAllowed(pack) || !listed(pack)) {
+  if (
+    packBusy.value ||
+    !packAllowed(pack) ||
+    !listed(pack) ||
+    bundledPack(pack) !== undefined
+  ) {
     return;
   }
   selected = pack;
@@ -161,7 +169,7 @@ export function downloadPack(pack: CatalogPack): void {
 }
 
 export function removePack(pack: CatalogPack): void {
-  if (packBusy.value || !listed(pack)) {
+  if (packBusy.value || !listed(pack) || bundledPack(pack) !== undefined) {
     return;
   }
   selected = pack;

@@ -1,6 +1,6 @@
 import { signal } from "ziran";
 import { viewport } from "ziran";
-import { CircularProgress } from "ziran/mui/circular-progress";
+import { PracticeRing } from "./controls";
 import { Dialog } from "ziran/ui/dialog";
 import { now } from "ziran/time/time";
 import { filled } from "ziran/text/format";
@@ -152,7 +152,7 @@ const paint = signal(0);
 const exitOpen = signal(false);
 const configOpen = signal(false);
 
-function readState(): SalutationState {
+export function salutationSettings(): SalutationState {
   return salutationInit({
     character: numberSetting("sun_character", 0, 0, 1),
     step: 0,
@@ -171,7 +171,7 @@ function readState(): SalutationState {
 }
 
 export function salutationStart(): void {
-  state = readState();
+  state = salutationSettings();
   guide = { phase: phaseIntro, ticks: 0, tickFraction: 0 };
   startedAt = now();
   lastTime = 0;
@@ -518,14 +518,12 @@ export function SalutationRunner(props: { locale: () => number }) {
         )}
       </p>
       <div className="practice-circle">
-        <CircularProgress
+        <PracticeRing
           id="practice-salutation-circle"
           label={() => t(locale(), "exercise_sun_salutation")}
           value={ringValue}
-          size={() => Math.min(300, viewport().width - 64)}
-          thickness={10}
-          track
           valueText={() => breathText(locale)}
+          cue
         />
       </div>
       <p className="practice-hint">{cueText(locale)}</p>

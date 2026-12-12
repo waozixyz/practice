@@ -910,3 +910,14 @@ picture_in_picture_label|Obraz v obraze
 session_minimize_button|Minimalizovat
 session_window_finished|Dokončeno
 play_in_background_label|Přehrávat na pozadí
+duration_5m|5 min
+duration_15m|15 min
+duration_30m|30 min
+duration_1h|1 h
+duration_2h|2 h
+advanced_session_controls_label|Pokročilé ovládání sezení
+reset_to_defaults_label|Obnovit výchozí
+meditation_music_test_button|Vyzkoušet hudbu
+meditation_music_stop_test_button|Zastavit test
+sun_salutation_tempo_preview_hint|Každý nádech nebo výdech trvá tolik sekund. Více sekund znamená pomalejší tempo.
+modify_start_speed_button|Upravit pocatecni rychlost

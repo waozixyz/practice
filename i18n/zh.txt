@@ -910,3 +910,14 @@ picture_in_picture_label|画中画
 session_minimize_button|最小化
 session_window_finished|已完成
 play_in_background_label|后台播放
+duration_5m|5分钟
+duration_15m|15分钟
+duration_30m|30分钟
+duration_1h|1小时
+duration_2h|2小时
+advanced_session_controls_label|高级练习控制
+reset_to_defaults_label|恢复默认
+meditation_music_test_button|测试音乐
+meditation_music_stop_test_button|停止测试
+sun_salutation_tempo_preview_hint|每次吸气或呼气持续的秒数。秒数越多，节奏越慢。
+modify_start_speed_button|修改起始速度

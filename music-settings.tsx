@@ -2,7 +2,13 @@ import { signal } from "ziran";
 import { t } from "./locale";
 import { numberSetting, setNumberSetting } from "./settings";
 import { stepper } from "./runners/controls";
-import { chooseMusic, selectedMusic, stopMusic, musicPreferenceChanged } from "./music";
+import {
+  chooseMusic,
+  selectedMusic,
+  stopMusic,
+  musicNotice,
+  musicPreferenceChanged
+} from "./music";
 import {
   musicTracks,
   musicLibraryStatus,
@@ -33,6 +39,12 @@ export function MusicSettings(props: { practice: () => string; locale: () => num
         {t(locale(), "practice_music")}
       </button>
       <div when={opened.value}>
+        <p
+          className="practice-muted"
+          when={musicNotice.value === "practice_music_missing"}
+        >
+          {t(locale(), "practice_music_missing")}
+        </p>
         <p>{t(locale(), "practice_music_attribution")}</p>
         <p>
           https://freemusicarchive.org/ · https://creativecommons.org/licenses/by/4.0/

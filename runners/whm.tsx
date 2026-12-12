@@ -1,5 +1,5 @@
 import { signal } from "ziran";
-import { CircularProgress } from "ziran/mui/circular-progress";
+import { PracticeRing } from "./controls";
 import { Dialog } from "ziran/ui/dialog";
 import { viewport } from "ziran";
 import { now } from "ziran/time/time";
@@ -24,6 +24,7 @@ import {
   breathProgress,
   breathSessionInit,
   breathStep,
+  breathSeek,
   clockAdvance,
   pauseSecondsFor,
   type BreathSession
@@ -41,7 +42,9 @@ let startedAt = 0;
 let lastTime = 0;
 let clockRemainder = 0;
 let reminderInterval = 0;
-let doubleTap = true;
+let doubleTap = false;
+let advanced = false;
+const paused = signal(false);
 
 const paint = signal(0);
 const exitOpen = signal(false);
@@ -64,7 +67,10 @@ function configure(): void {
   session.maxRounds = numberSetting("whm_rounds", 4, 1, 12);
   session.pauseSeconds = numberSetting("whm_pause", 2, 0, 60);
   session.progressiveSpeed = flagSetting("whm_progressive", true) ? 1 : 0;
-  session.progressiveStartSpeed = numberSetting("whm_start_speed", 3, 1, speed);
+  session.progressiveStartSpeed = Math.min(
+    speed,
+    numberSetting("whm_start_speed", 3, 1, 8)
+  );
   session.breathAnimation = flagSetting("whm_in_out", false)
     ? animationInOut
     : animationLinear;
@@ -72,7 +78,9 @@ function configure(): void {
   if (reminderInterval !== 30 && reminderInterval !== 60) {
     reminderInterval = 0;
   }
-  doubleTap = flagSetting("whm_double_tap", true);
+  doubleTap = flagSetting("whm_double_tap", false);
+  advanced = flagSetting("advanced_session_controls", false);
+  paused.value = false;
 }
 
 export function whmStart(): void {
@@ -99,8 +107,10 @@ export function whmDismissPicture(): void {
 }
 
 export function whmFrame(time: number): boolean {
-  sessionMusic("whm", session.completed === 0, exitOpen.value);
-  if (session.completed !== 0 || exitOpen.value) {
+  const held = exitOpen.value || paused.value || configOpen.value;
+  sessionMusic("whm", session.completed === 0, held);
+  if (session.completed !== 0 || held) {
+    lastTime = 0;
     return false;
   }
   if (lastTime === 0) {
@@ -144,6 +154,17 @@ function whmFinish(): void {
     emptyDetails(),
     completedRounds().length >= 1
   );
+}
+
+function seek(forward: boolean): void {
+  stopSessionSounds();
+  clockRemainder = 0;
+  lastTime = 0;
+  breathSeek(session, forward);
+  if (session.completed) {
+    whmFinish();
+  }
+  paint.value++;
 }
 
 function endHold(): void {
@@ -264,13 +285,10 @@ export function WhmRunner(props: { locale: () => number }) {
           return false;
         }}
       >
-        <CircularProgress
+        <PracticeRing
           id="practice-whm-circle"
           label={() => t(locale(), "practice_home_title_wim_hof")}
           value={ringValue}
-          size={() => Math.min(300, viewport().width - 64)}
-          thickness={10}
-          track
           valueText={() => circleText()}
         />
       </div>
@@ -288,6 +306,31 @@ export function WhmRunner(props: { locale: () => number }) {
       >
         {t(locale(), "breath_button")}
       </button>
+      <div className="practice-actions" when={advanced}>
+        <button
+          className="mui-tonal"
+          id="practice-whm-back"
+          onClick={() => seek(false)}
+        >
+          {t(locale(), "back_button")}
+        </button>
+        <button
+          className="mui-filled"
+          id="practice-whm-pause-session"
+          onClick={() => {
+            paused.value = !paused.value;
+            lastTime = 0;
+            if (paused.value) {
+              stopSessionSounds();
+            }
+          }}
+        >
+          {t(locale(), paused.value ? "patterns_resume_button" : "pause_button")}
+        </button>
+        <button className="mui-tonal" id="practice-whm-next" onClick={() => seek(true)}>
+          {t(locale(), "skip_button")}
+        </button>
+      </div>
       <Dialog
         id="practice-whm-exit-dialog"
         open={() => exitOpen.value}

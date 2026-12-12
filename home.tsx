@@ -1,4 +1,5 @@
-import { focus, signal, type KeyEvent, type PointerEvent } from "ziran";
+import { signal } from "ziran";
+import { Carousel, carouselState } from "ziran/mui/carousel";
 import { Tabs } from "ziran/mui/tabs";
 import { workoutText } from "./runners/workout_locale";
 import { filled } from "ziran/text/format";
@@ -16,7 +17,6 @@ import {
   snapshot,
   syncStatus,
   writeStatus,
-  openHistory,
   openAchievements,
   practiceIsHosted,
   achievementAlertPreference,
@@ -34,7 +34,7 @@ import {
   setTextSetting,
   practiceSettingsScope
 } from "./settings";
-import { PracticeOffer, Customize } from "./downloads";
+import { PracticeOffer } from "./downloads";
 import { Banner } from "./banner";
 
 // The registry uses short keys while the catalogs follow the original
@@ -139,7 +139,7 @@ for (let order = 0; order < homeOrder.length; order++) {
 }
 
 const homeChange = signal(0);
-let down: { x: number; y: number; scope: string | undefined } | undefined;
+const carousel = carouselState();
 let homeScope: string | undefined;
 let homeScopeReady = false;
 let homeChosen = false;
@@ -170,7 +170,6 @@ function selectedCard(): HomeCard {
     homeScopeReady = true;
     homeScope = scope;
     homeChosen = false;
-    down = undefined;
   }
   // Legacy preferences may arrive after the host selects its account. Keep
   // reading them until this view makes an explicit choice in that scope.
@@ -197,7 +196,6 @@ function selectedCard(): HomeCard {
 
 function chooseCard(card: HomeCard): void {
   selectedCard();
-  down = undefined;
   homeChosen = true;
   homeSelected = card.id;
   homeChoices[card.entry.kind - 1] = card.id;
@@ -229,21 +227,14 @@ function chooseKind(value: string): void {
   }
 }
 
-function nextCard(direction: number): void {
+function selectedIndex(): number {
   const current = selectedCard();
-  for (let index = 0; index < homeCards.length; index++) {
-    if (homeCards[index].id === current.id) {
-      for (let offset = 1; offset <= homeCards.length; offset++) {
-        const card =
-          homeCards[(index + direction * offset + homeCards.length) % homeCards.length];
-        if (card.entry.kind === current.entry.kind) {
-          chooseCard(card);
-          return;
-        }
-      }
-      return;
+  for (let i = 0; i < homeCards.length; i++) {
+    if (homeCards[i].id === current.id) {
+      return i;
     }
   }
+  return 0;
 }
 
 function cardTitle(locale: number, card: HomeCard): string {
@@ -309,37 +300,41 @@ export function PracticeProfile(props: {
   );
 }
 
+function Slide(props: { card: HomeCard; locale: () => number; dark: () => boolean }) {
+  const card = props.card;
+  const locale = props.locale;
+  return (
+    <section
+      className="practice-hero"
+      id={"practice-card-" + card.id}
+      aria-labelledby={"practice-title-" + card.id}
+    >
+      <Banner
+        practice={card.entry.key}
+        dark={props.dark}
+        short={() => card.routine === 1}
+        id={card.id}
+      />
+      <div className="practice-hero-caption">
+        <h2 id={"practice-title-" + card.id}>{cardTitle(locale(), card)}</h2>
+        <p className="practice-subtitle" when={cardSubtitle(locale(), card) !== ""}>
+          {cardSubtitle(locale(), card)}
+        </p>
+        <p className="practice-meta" when={metadata(locale, card.entry) !== ""}>
+          {metadata(locale, card.entry)}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function Home(props: {
   locale: () => number;
   onStart: (key: string) => void;
   dark: () => boolean;
-  android: () => boolean;
+  reducedMotion: () => boolean;
 }) {
   const locale = props.locale;
-  const swipe = (event: PointerEvent): boolean => {
-    if (down === undefined || down.scope !== practiceSettingsScope()) {
-      return false;
-    }
-    const dx = event.clientX - down.x;
-    const dy = event.clientY - down.y;
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      down = undefined;
-      nextCard(dx < 0 ? 1 : -1);
-      return true;
-    }
-    return false;
-  };
-  const keys = (event: KeyEvent): boolean => {
-    if (event.ctrlKey || event.altKey || event.shiftKey) {
-      return false;
-    }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      nextCard(event.key === "ArrowRight" ? 1 : -1);
-      focus("practice-home-carousel");
-      return true;
-    }
-    return false;
-  };
   return (
     <div className="practice-home">
       <div className="practice-navigation">
@@ -374,126 +369,59 @@ export function Home(props: {
         )}
       </div>
       <div
-        id="practice-home-carousel"
-        className="practice-home-carousel"
-        onKeyDown={keys}
-        tabIndex={0}
+        className="practice-home-content"
+        id={"practice-kinds-panel-" + String(selectedCard().entry.kind)}
+        role="tabpanel"
+        aria-labelledby={"practice-kinds-tab-" + String(selectedCard().entry.kind)}
       >
-        <div
-          id={"practice-kinds-panel-" + String(selectedCard().entry.kind)}
-          role="tabpanel"
-          aria-labelledby={"practice-kinds-tab-" + String(selectedCard().entry.kind)}
-        >
-          {homeCards.map((card) => (
-            <section
-              id={"practice-card-" + card.id}
-              className="practice-card practice-hero"
-              key={card.id}
-              when={selectedCard().id === card.id}
-              aria-labelledby={"practice-title-" + card.id}
-            >
-              <div
-                className="practice-home-art"
-                onPointerDown={(event) => {
-                  down =
-                    event.button === 0
-                      ? {
-                          x: event.clientX,
-                          y: event.clientY,
-                          scope: practiceSettingsScope()
-                        }
-                      : undefined;
-                }}
-                onPointerMove={swipe}
-                onPointerUp={(event) => {
-                  swipe(event);
-                  down = undefined;
-                }}
-                onPointerCancel={() => {
-                  down = undefined;
-                }}
-              >
-                <Banner
-                  practice={card.entry.key}
-                  dark={props.dark}
-                  short={() => card.routine === 1}
-                  id={card.id}
-                />
-              </div>
-              <div className="practice-hero-caption">
-                <h2 id={"practice-title-" + card.id}>{cardTitle(locale(), card)}</h2>
-                <p className="practice-subtitle">{cardSubtitle(locale(), card)}</p>
-                <p className="practice-meta" when={metadata(locale, card.entry) !== ""}>
-                  {metadata(locale, card.entry)}
-                </p>
-                <div className="practice-offer">
-                  <PracticeOffer
-                    id={card.id}
-                    practice={card.entry.key}
-                    locale={locale}
-                    label={() =>
-                      card.routine === 2
-                        ? workoutText(locale(), "workout_custom_manage")
-                        : t(locale(), "practice_start_button")
-                    }
-                    start={() => props.onStart(card.id)}
-                  />
-                </div>
-              </div>
-            </section>
-          ))}
-        </div>
-        <div className="practice-carousel-controls">
-          <button
-            id="practice-previous"
-            className="mui-text"
-            aria-label={t(locale(), "practice_home_previous")}
-            onClick={() => nextCard(-1)}
+        <Carousel
+          id="practice-home-carousel"
+          state={carousel}
+          label={() => t(locale(), "tab_practice")}
+          previousLabel={() => t(locale(), "practice_home_previous")}
+          nextLabel={() => t(locale(), "practice_home_next")}
+          index={selectedIndex}
+          count={() => homeCards.length}
+          scope={() => practiceSettingsScope() ?? ""}
+          reducedMotion={props.reducedMotion}
+          onChange={(index) => chooseCard(homeCards[index])}
+          render={(index) => (
+            <Slide card={homeCards[index]} locale={locale} dark={props.dark} />
+          )}
+        />
+        {homeCards.map((card) => (
+          <div
+            key={card.id}
+            className="practice-offer"
+            when={selectedCard().id === card.id}
           >
-            ‹
-          </button>
-          <div className="practice-carousel-dots">
-            {homeCards.map((card) => (
-              <button
-                id={"practice-select-" + card.id}
-                className={selectedCard().id === card.id ? "mui-tonal" : "mui-text"}
-                when={selectedCard().entry.kind === card.entry.kind}
-                aria-label={cardTitle(locale(), card)}
-                aria-pressed={selectedCard().id === card.id}
-                onClick={() => chooseCard(card)}
-              >
-                ●
-              </button>
-            ))}
+            <PracticeOffer
+              id={card.id}
+              practice={card.entry.key}
+              locale={locale}
+              label={() =>
+                card.routine === 2
+                  ? workoutText(locale(), "workout_custom_manage")
+                  : t(
+                      locale(),
+                      card.entry.key === "astral_projection"
+                        ? "astral_choose_lesson"
+                        : "practice_start_button"
+                    )
+              }
+              start={() => props.onStart(card.id)}
+            />
           </div>
-          <button
-            id="practice-next"
-            className="mui-text"
-            aria-label={t(locale(), "practice_home_next")}
-            onClick={() => nextCard(1)}
-          >
-            ›
-          </button>
-        </div>
+        ))}
       </div>
-      <Customize locale={locale} />
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
         {statusText(locale())}
       </p>
       <p className="practice-muted" when={snapshot.value.status === "failed"}>
         {t(locale(), "results_write_failed")}
       </p>
-      <div className="practice-heading">
-        <div when={practiceIsHosted()}>
-          <Awards locale={locale} />
-        </div>
-        <button
-          id="practice-open-history"
-          className="mui-outlined"
-          onClick={openHistory}
-        >
-          {t(locale(), "practice_history_title")}
-        </button>
+      <div when={practiceIsHosted()}>
+        <Awards locale={locale} />
       </div>
     </div>
   );

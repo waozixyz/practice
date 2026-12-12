@@ -1,24 +1,15 @@
-import { signal, viewport } from "ziran";
-import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
+import { signal } from "ziran";
+import { configured, screen } from "./state";
 import { Switch } from "ziran/mui/switch";
 import { contentPack } from "./images";
 import { languageCodes, languageNames } from "ziran/i18n/languages";
 import type { CatalogPack } from "waozi/grants/grants";
-import {
-  catalog,
-  downloadPack,
-  removePack,
-  cancelPackDownload,
-  packStatus,
-  packAllowed,
-  packBusy
-} from "./packs";
+import { catalog, downloadPack, packStatus, packAllowed, packBusy } from "./packs";
 import { stopNarration } from "./narration";
 import { flagSetting, setFlagSetting, setTextSetting, textSetting } from "./settings";
 import { previewLanguages } from "./content/preview";
 import { t } from "./locale";
 
-const opened = signal("");
 const preferenceChanged = signal(0);
 
 function languageName(code: string): string {
@@ -92,12 +83,13 @@ export function PracticeOffer(props: {
         {offerLabel(pack, props.locale(), props.label())}
       </button>
       <button
-        className="mui-text practice-tool"
+        className="mui-text practice-configure"
         id={"practice-customize-" + props.id}
         title={t(props.locale(), "practice_configure_button")}
         aria-label={t(props.locale(), "practice_configure_button")}
         onClick={() => {
-          opened.value = props.practice;
+          configured.value = props.practice;
+          screen.value = "customize";
         }}
       >
         <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
@@ -110,6 +102,7 @@ export function PracticeOffer(props: {
             stroke-linecap="round"
           />
         </svg>
+        <span>{t(props.locale(), "practice_configure_button")}</span>
       </button>
     </div>
   );
@@ -149,66 +142,7 @@ function chooseVoice(practice: string, language: string, voice: string): void {
   }
 }
 
-function packAction(pack: CatalogPack): string {
-  const status = packStatus(pack);
-  return status === "installed"
-    ? "practice_pack_remove"
-    : status === "downloading"
-      ? "cancel_button"
-      : "practice_pack_download";
-}
-
-function PackAction(props: { pack: CatalogPack; locale: () => number }) {
-  const pack = props.pack;
-  return (
-    <div className="practice-pack-row">
-      <span role="status">
-        {t(props.locale(), "practice_pack_" + packStatus(pack)) +
-          " · " +
-          amount(pack.size)}
-      </span>
-      <button
-        className="mui-text practice-tool"
-        aria-label={t(props.locale(), packAction(pack))}
-        title={t(props.locale(), packAction(pack))}
-        disabled={
-          packStatus(pack) === "pending" ||
-          (packBusy.value && packStatus(pack) !== "downloading") ||
-          (!packAllowed(pack) && packStatus(pack) !== "installed")
-        }
-        onClick={() => {
-          if (packStatus(pack) === "downloading") {
-            cancelPackDownload();
-          } else if (packStatus(pack) === "installed") {
-            stopNarration();
-            removePack(pack);
-          } else {
-            downloadPack(pack);
-          }
-        }}
-      >
-        <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden={true}>
-          <path
-            d={
-              packStatus(pack) === "installed"
-                ? "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"
-                : packStatus(pack) === "downloading"
-                  ? "M5 5l14 14M19 5L5 19"
-                  : "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"
-            }
-            fill="none"
-            stroke="currentColor"
-            stroke-width={1.8}
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
-function VoiceChoice(props: { practice: string; locale: () => number }) {
+export function PackSettings(props: { practice: string; locale: () => number }) {
   preferenceChanged.value;
   const practice = props.practice,
     locale = props.locale;
@@ -294,57 +228,20 @@ function VoiceChoice(props: { practice: string; locale: () => number }) {
             </option>
           ))}
         </select>
-        {selected !== undefined && packAllowed(selected) ? (
-          <PackAction pack={selected} locale={locale} />
+        {selected !== undefined &&
+        packAllowed(selected) &&
+        packStatus(selected) !== "installed" ? (
+          <button
+            className="mui-tonal"
+            disabled={packBusy.value || packStatus(selected) === "pending"}
+            onClick={() => chooseVoice(practice, language, voice)}
+          >
+            {packStatus(selected) === "missing"
+              ? t(locale(), "practice_voice_select") + " · " + amount(selected.size)
+              : offerLabel(selected, locale(), t(locale(), "practice_voice_select"))}
+          </button>
         ) : undefined}
-        <p className="practice-muted" when={practice === "taichi"}>
-          {t(locale(), "practice_voice_preview")}
-        </p>
       </div>
     </div>
-  );
-}
-
-export function PackSettings(props: { practice: string; locale: () => number }) {
-  const pack = contentPack(props.practice);
-  return (
-    <div className="practice-voice-settings">
-      <VoiceChoice practice={props.practice} locale={props.locale} />
-      {pack !== undefined && packAllowed(pack) ? (
-        <section>
-          <strong>{t(props.locale(), "practice_pack_content")}</strong>
-          <PackAction pack={pack} locale={props.locale} />
-        </section>
-      ) : undefined}
-    </div>
-  );
-}
-
-function close() {
-  opened.value = "";
-}
-
-export function Customize(props: { locale: () => number }) {
-  return (
-    <Dialog
-      id="practice-customize"
-      open={() => opened.value !== ""}
-      label={() => t(props.locale(), "practice_configure_button")}
-      width={() => Math.min(420, viewport().width - 32)}
-      onCancel={close}
-      scrollable={true}
-    >
-      <h2>{t(props.locale(), "practice_configure_button")}</h2>
-      <DialogBody>
-        {opened.value !== "" ? (
-          <PackSettings practice={opened.value} locale={props.locale} />
-        ) : undefined}
-      </DialogBody>
-      <DialogActions>
-        <button className="mui-filled" onClick={close}>
-          {t(props.locale(), "done_button")}
-        </button>
-      </DialogActions>
-    </Dialog>
   );
 }

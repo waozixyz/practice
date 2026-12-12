@@ -1,3 +1,4 @@
+import type { Resource } from "ziran";
 import { native } from "ziran";
 import type { Element } from "ziran";
 import { decodeBase64Url } from "ziran/bytes/base64url";
@@ -130,7 +131,7 @@ export function readTaiChiCourse(): PackReadOperation | undefined {
     : undefined;
 }
 
-export function openTaiChiCourse(bytes: number[]): TaiChiCourse | undefined {
+export function openTaiChiCourse(bytes: number[] | Resource): TaiChiCourse | undefined {
   const pack = paidPack;
   if (pack === undefined || !packAllowed(pack)) {
     return undefined;

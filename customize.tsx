@@ -1,0 +1,710 @@
+import { signal } from "ziran";
+import { Slider } from "ziran/mui/slider";
+import { Switch } from "ziran/mui/switch";
+import { filled } from "ziran/text/format";
+import { configured, screen, goHome } from "./state";
+import {
+  flagSetting,
+  numberSetting,
+  setFlagSetting,
+  setNumberSetting,
+  practiceSettingsScope
+} from "./settings";
+import { t } from "./locale";
+import { PackSettings } from "./downloads";
+import { chooseMusic, selectedMusic, sessionMusic, stopMusic } from "./music";
+import {
+  musicLibraryProgress,
+  musicLibraryStatus,
+  musicTracks,
+  downloadMusic,
+  cancelMusicDownload
+} from "./music-library";
+import {
+  defaultSpeedLevel,
+  defaultMaxRounds,
+  defaultMaxBreaths,
+  defaultPauseSeconds,
+  defaultProgressiveStartSpeed,
+  breathSessionInit,
+  phaseBreathe,
+  drawRadius,
+  halfTicksForSpeed
+} from "./runners/breath";
+import { bellPresets, durationPresets } from "./runners/meditation";
+import { patternSeconds, presetName } from "./runners/patterns";
+import { salutationSettings } from "./runners/salutation";
+import {
+  secondsMin,
+  secondsMax,
+  salutationDurationSeconds
+} from "./runners/salutation_rules";
+import { workoutText } from "./runners/workout_locale";
+import { stepper } from "./runners/controls";
+
+// Reuse the runner settings and timing rules. The preview has its own clock
+// and never starts a workout, schedules cues or creates a session record.
+const changed = signal(0);
+const testing = signal(false);
+let previewRevision = -1;
+let previewStart = false;
+const startEditor = signal(false);
+const radius = signal(48);
+const preview = breathSessionInit();
+let previewTime = 0;
+let previewScope: string | undefined;
+
+function refresh() {
+  changed.value++;
+}
+
+function put(key: string, value: number, min: number, max: number) {
+  setNumberSetting(key, value, min, max);
+  refresh();
+}
+
+function stopTest() {
+  testing.value = false;
+  stopMusic();
+}
+
+export function closeCustomize() {
+  if (startEditor.value) {
+    startEditor.value = false;
+    return;
+  }
+  stopTest();
+  goHome();
+}
+
+export function customizeFrame(time: number, reduced: boolean) {
+  if (screen.value !== "customize") {
+    if (testing.value) {
+      stopTest();
+    }
+    if (startEditor.value) {
+      startEditor.value = false;
+    }
+    previewTime = 0;
+    previewRevision = -1;
+    return;
+  }
+  const scope = practiceSettingsScope();
+  if (previewScope !== scope) {
+    previewScope = scope;
+    if (testing.value) {
+      stopTest();
+    }
+    refresh();
+  }
+  if (testing.value && musicLibraryStatus.value === "installed") {
+    sessionMusic(configured.value, true, false);
+  } else if (testing.value && musicLibraryStatus.value === "failed") {
+    stopTest();
+  }
+  if (configured.value !== "whm" || reduced || time - previewTime < 33) {
+    return;
+  }
+  previewTime = time;
+  if (previewRevision !== changed.value || previewStart !== startEditor.value) {
+    previewRevision = changed.value;
+    previewStart = startEditor.value;
+    const speed = numberSetting("whm_speed", defaultSpeedLevel, 1, 8);
+    preview.speedLevel = startEditor.value
+      ? Math.min(
+          speed,
+          numberSetting("whm_start_speed", defaultProgressiveStartSpeed, 1, 8)
+        )
+      : speed;
+    preview.progressiveSpeed = 0;
+    preview.breathAnimation = flagSetting("whm_in_out", false) ? 1 : 0;
+    preview.phase = phaseBreathe;
+    preview.rmin = 30;
+    preview.rmax = 65;
+  }
+  const half = halfTicksForSpeed(preview.speedLevel);
+  const frame = (time * 0.06) % (2 * half);
+  preview.dir = frame >= half ? 1 : 0;
+  preview.breathFrame = frame % half;
+  const next = Math.round(drawRadius(preview));
+  if (radius.value !== next) {
+    radius.value = next;
+  }
+}
+
+function toggle(key: string, label: string, initial: boolean) {
+  return (
+    <div className="practice-setting" key={key}>
+      <span className="practice-setting-label">{label}</span>
+      <Switch
+        id={"custom-" + key}
+        label={() => label}
+        checked={() => flagSetting(key, initial)}
+        onChange={(v) => {
+          setFlagSetting(key, v);
+          refresh();
+        }}
+      />
+    </div>
+  );
+}
+
+function range(
+  key: string,
+  label: string,
+  value: number,
+  min: number,
+  max: number,
+  unit = ""
+) {
+  return (
+    <div className="custom-range" key={key}>
+      <div className="practice-pack-row">
+        <span>{label}</span>
+        <strong>{String(value) + unit}</strong>
+      </div>
+      <Slider
+        id={"custom-" + key}
+        label={() => label}
+        value={() => value}
+        min={min}
+        max={max}
+        step={1}
+        disabled={() => max <= min}
+        onChange={(v) => {
+          const n = Number(v);
+          if (key === "whm_speed" && numberSetting("whm_start_speed", 3, 1, 8) > n) {
+            setNumberSetting("whm_start_speed", n, 1, 8);
+          }
+          if (
+            key === "sun_start" &&
+            numberSetting("sun_end", 6, secondsMin, secondsMax) > n
+          ) {
+            setNumberSetting("sun_end", n, secondsMin, secondsMax);
+          }
+          put(key, n, min, max);
+        }}
+      />
+    </div>
+  );
+}
+
+function options(
+  key: string,
+  label: string,
+  labels: string[],
+  values: number[],
+  value: number,
+  select: (v: number) => void
+) {
+  return (
+    <div className="custom-options" key={key}>
+      <strong>{label}</strong>
+      <div className="custom-choices">
+        {labels.map((text, index) => (
+          <button
+            key={String(index)}
+            id={"custom-" + key + "-" + String(index)}
+            className={values[index] === value ? "mui-filled" : "mui-tonal"}
+            aria-pressed={values[index] === value}
+            onClick={() => select(values[index])}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function resetBreathing() {
+  setNumberSetting("whm_speed", defaultSpeedLevel, 1, 8);
+  setNumberSetting("whm_start_speed", defaultProgressiveStartSpeed, 1, 8);
+  setNumberSetting("whm_rounds", defaultMaxRounds, 1, 12);
+  setNumberSetting("whm_breaths", defaultMaxBreaths, 1, 999);
+  setNumberSetting("whm_pause", defaultPauseSeconds, 0, 60);
+  setFlagSetting("whm_in_out", false);
+  setFlagSetting("advanced_session_controls", false);
+  setFlagSetting("whm_double_tap", false);
+  setFlagSetting("whm_progressive", true);
+  setNumberSetting("whm_reminder", 0, 0, 60);
+  refresh();
+}
+
+function Breathing(props: { locale: () => number }) {
+  changed.value;
+  const l = props.locale();
+  const speed = numberSetting("whm_speed", defaultSpeedLevel, 1, 8);
+  return (
+    <div className="custom-stack">
+      <section className="custom-card">
+        {startEditor.value
+          ? undefined
+          : options(
+              "animation",
+              t(l, "breath_animation_label"),
+              [t(l, "breath_animation_linear"), t(l, "breath_animation_in_out")],
+              [0, 1],
+              flagSetting("whm_in_out", false) ? 1 : 0,
+              (v) => {
+                setFlagSetting("whm_in_out", v === 1);
+                refresh();
+              }
+            )}
+        <div className="custom-preview">
+          <svg width={144} height={144} viewBox="0 0 144 144" aria-hidden={true}>
+            <circle
+              cx={72}
+              cy={72}
+              r={66}
+              fill="none"
+              stroke="currentColor"
+              stroke-width={1}
+              stroke-opacity={0.3}
+            />
+            <circle
+              cx={72}
+              cy={72}
+              r={radius.value}
+              fill="currentColor"
+              fill-opacity={0.2}
+            />
+            <circle
+              cx={72}
+              cy={72}
+              r={radius.value}
+              fill="none"
+              stroke="currentColor"
+              stroke-width={3}
+            />
+          </svg>
+        </div>
+        {startEditor.value
+          ? range(
+              "whm_start_speed",
+              t(l, "progressive_start_speed_label"),
+              Math.min(
+                speed,
+                numberSetting("whm_start_speed", defaultProgressiveStartSpeed, 1, 8)
+              ),
+              1,
+              speed
+            )
+          : range("whm_speed", t(l, "speed_label"), speed, 1, 8)}
+        <div when={!startEditor.value}>
+          {toggle("whm_progressive", t(l, "progressive_speed_label"), true)}
+          <button
+            className="mui-tonal"
+            when={flagSetting("whm_progressive", true)}
+            onClick={() => {
+              startEditor.value = true;
+            }}
+          >
+            {t(l, "modify_start_speed_button")}
+          </button>
+        </div>
+      </section>
+      <section className="custom-card" when={!startEditor.value}>
+        {range(
+          "whm_rounds",
+          t(l, "max_rounds_label"),
+          numberSetting("whm_rounds", defaultMaxRounds, 1, 12),
+          1,
+          12
+        )}
+        {range(
+          "whm_breaths",
+          t(l, "max_breaths_label"),
+          numberSetting("whm_breaths", defaultMaxBreaths, 15, 80),
+          15,
+          80
+        )}
+        {range(
+          "whm_pause",
+          t(l, "pause_after_round_label"),
+          numberSetting("whm_pause", defaultPauseSeconds, 0, 30),
+          0,
+          30,
+          " s"
+        )}
+      </section>
+      <section className="custom-card" when={!startEditor.value}>
+        {toggle("whm_double_tap", t(l, "double_tap_to_breathe_label"), false)}
+        {toggle(
+          "advanced_session_controls",
+          t(l, "advanced_session_controls_label"),
+          false
+        )}
+        {options(
+          "reminder",
+          t(l, "whm_hold_reminder_label"),
+          [
+            t(l, "whm_hold_reminder_off"),
+            t(l, "whm_hold_reminder_30s"),
+            t(l, "whm_hold_reminder_60s")
+          ],
+          [0, 30, 60],
+          numberSetting("whm_reminder", 0, 0, 60),
+          (v) => put("whm_reminder", v, 0, 60)
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Meditation(props: { locale: () => number }) {
+  changed.value;
+  const l = props.locale();
+  const minutes = numberSetting("meditation_minutes", 15, 1, 240);
+  const custom = numberSetting("meditation_custom_minutes", minutes, 1, 240);
+  const customMode =
+    flagSetting("meditation_custom_mode", false) || !durationPresets.includes(minutes);
+  return (
+    <section className="custom-card">
+      {options(
+        "duration",
+        t(l, "meditation_duration_setting"),
+        [
+          "duration_5m",
+          "duration_15m",
+          "duration_30m",
+          "duration_1h",
+          "duration_2h",
+          "meditation_duration_custom"
+        ].map((k) => t(l, k)),
+        [5, 15, 30, 60, 120, 0],
+        customMode ? 0 : minutes,
+        (v) => {
+          setFlagSetting("meditation_custom_mode", v === 0);
+          setNumberSetting("meditation_custom_minutes", custom, 1, 240);
+          put("meditation_minutes", v === 0 ? custom : v, 1, 240);
+        }
+      )}
+      <div className="practice-pack-row">
+        <span>{t(l, "meditation_custom_minutes")}</span>
+        <strong>{filled(t(l, "practice_home_minutes"), custom)}</strong>
+      </div>
+      <div className="custom-choices">
+        {[-5, -1, 1, 5].map((delta) => (
+          <button
+            className="mui-tonal"
+            key={String(delta)}
+            disabled={delta < 0 ? custom <= 1 : custom >= 240}
+            onClick={() => {
+              const next = Math.min(240, Math.max(1, custom + delta));
+              setFlagSetting("meditation_custom_mode", true);
+              setNumberSetting("meditation_custom_minutes", next, 1, 240);
+              put("meditation_minutes", next, 1, 240);
+            }}
+          >
+            {(delta > 0 ? "+" : "") + String(delta)}
+          </button>
+        ))}
+      </div>
+      {toggle("meditation_extend", t(l, "meditation_extend_controls_label"), true)}
+      {toggle("meditation_overtime", t(l, "meditation_overtime_label"), true)}
+      {options(
+        "bell",
+        t(l, "meditation_interval_bell_label"),
+        bellPresets.map((v) =>
+          v === 0
+            ? t(l, "meditation_interval_bell_off")
+            : filled(t(l, "practice_home_minutes"), v)
+        ),
+        bellPresets,
+        numberSetting("meditation_bell", 0, 0, 30),
+        (v) => put("meditation_bell", v, 0, 30)
+      )}
+    </section>
+  );
+}
+
+function Patterns(props: { locale: () => number }) {
+  changed.value;
+  const l = props.locale();
+  const preset = numberSetting("patterns_preset", 0, 0, 4);
+  const parts = [0, 1, 2, 3].map((i) =>
+    numberSetting("patterns_custom_" + String(i), 4, 0, 60)
+  );
+  const lengths = [0, 3, 5, 10, 20];
+  return (
+    <section className="custom-card">
+      {options(
+        "pattern",
+        t(l, "patterns_preset_label"),
+        [0, 1, 2, 3, 4].map(
+          (p) =>
+            presetName(props.locale, p) +
+            "  ·  " +
+            [0, 1, 2, 3].map((i) => String(patternSeconds(p, parts, i))).join("–")
+        ),
+        [0, 1, 2, 3, 4],
+        preset,
+        (v) => put("patterns_preset", v, 0, 4)
+      )}
+      <div when={preset === 4}>
+        <strong>{t(l, "patterns_custom_label")}</strong>
+        {["inhale", "hold_in", "exhale", "hold_out"].map((key, i) =>
+          stepper(
+            "custom-" + key,
+            t(l, "patterns_phase_" + key),
+            parts[i],
+            i === 0 || i === 2 ? 1 : 0,
+            60,
+            1,
+            (v) => setNumberSetting("patterns_custom_" + String(i), v, 0, 60),
+            refresh
+          )
+        )}
+      </div>
+      {options(
+        "length",
+        t(l, "patterns_duration_label"),
+        lengths.map((v) => (v === 0 ? t(l, "patterns_duration_open") : String(v))),
+        lengths,
+        numberSetting("patterns_minutes", 5, 0, 120),
+        (v) => put("patterns_minutes", v, 0, 120)
+      )}
+    </section>
+  );
+}
+
+function Movement(props: {
+  locale: () => number;
+  practice: string;
+  onStart: (id: string) => boolean;
+}) {
+  changed.value;
+  const l = props.locale();
+  const sun = props.practice === "sunsalutation";
+  const workout = props.practice === "workout";
+  const key = workout
+    ? "workout_character"
+    : sun
+      ? "sun_character"
+      : "taichi_character";
+  const labels = workout
+    ? [
+        workoutText(l, "workout_character_woman"),
+        workoutText(l, "workout_character_man")
+      ]
+    : sun
+      ? [
+          t(l, "sun_salutation_character_bun_woman"),
+          t(l, "sun_salutation_character_short_hair_man")
+        ]
+      : [t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")];
+  const state = salutationSettings();
+  const total = salutationDurationSeconds(state);
+  return (
+    <section className="custom-card">
+      {sun ? (
+        <div className="custom-stack">
+          <div className="practice-pack-row">
+            <span>{t(l, "sun_salutation_duration_label")}</span>
+            <strong>
+              {filled(
+                t(l, "sun_salutation_duration_value"),
+                Math.floor(total / 60),
+                total % 60
+              )}
+            </strong>
+          </div>
+          <strong>{t(l, "sun_salutation_timing_label")}</strong>
+          {range(
+            "sun_rounds",
+            t(l, "sun_salutation_repetitions_label"),
+            state.repetitions,
+            2,
+            12
+          )}
+          {range(
+            "sun_start",
+            t(l, "sun_salutation_start_speed_label"),
+            state.startSeconds,
+            secondsMin,
+            secondsMax,
+            " s"
+          )}
+          {range(
+            "sun_end",
+            t(l, "sun_salutation_end_speed_label"),
+            state.endSeconds,
+            secondsMin,
+            state.startSeconds,
+            " s"
+          )}
+          <p className="practice-muted">{t(l, "sun_salutation_tempo_preview_hint")}</p>
+        </div>
+      ) : undefined}
+      {options(
+        key,
+        t(l, sun ? "sun_salutation_character_label" : "tai_chi_character_label"),
+        labels,
+        [0, 1],
+        numberSetting(key, 0, 0, 1),
+        (v) => put(key, v, 0, 1)
+      )}
+      {workout ? (
+        <button
+          className="mui-tonal"
+          onClick={() => {
+            stopTest();
+            props.onStart("workout-custom");
+          }}
+        >
+          {workoutText(l, "workout_custom_manage")}
+        </button>
+      ) : undefined}
+    </section>
+  );
+}
+
+function Sound(props: { practice: string; locale: () => number }) {
+  changed.value;
+  const l = props.locale();
+  const practice = props.practice;
+  const selected = selectedMusic(practice);
+  const status = musicLibraryStatus.value;
+  return (
+    <section className="custom-card">
+      {options(
+        "music",
+        t(l, "practice_music"),
+        [t(l, "practice_music_none"), ...musicTracks.map((track) => track.title)],
+        [-1, 0, 1, 2],
+        selected,
+        (v) => {
+          stopTest();
+          chooseMusic(practice, v);
+          refresh();
+        }
+      )}
+      {selected < 0 ? undefined : (
+        <div className="custom-stack">
+          {status === "installed" ? (
+            <button
+              id="practice-test-music"
+              className="mui-tonal"
+              onClick={() => {
+                if (testing.value) {
+                  stopTest();
+                } else {
+                  testing.value = true;
+                }
+              }}
+            >
+              {t(
+                l,
+                testing.value
+                  ? "meditation_music_stop_test_button"
+                  : "meditation_music_test_button"
+              )}
+            </button>
+          ) : status === "downloading" ? (
+            <button
+              className="mui-text"
+              onClick={() => {
+                stopTest();
+                cancelMusicDownload();
+              }}
+            >
+              {t(l, "cancel_button") + " · " + String(musicLibraryProgress.value) + "%"}
+            </button>
+          ) : (
+            <button
+              className="mui-tonal"
+              disabled={status !== "missing" && status !== "failed"}
+              onClick={() => {
+                downloadMusic();
+                testing.value = musicLibraryStatus.value === "downloading";
+              }}
+            >
+              {t(
+                l,
+                status === "failed" ? "retry_button" : "meditation_music_test_button"
+              ) + " · 18.7 MB"}
+            </button>
+          )}
+          <p className="practice-muted">{t(l, "practice_music_attribution")}</p>
+          {range(
+            "music_volume",
+            t(l, "practice_music_volume"),
+            numberSetting("music_volume", 50, 0, 100),
+            0,
+            100,
+            "%"
+          )}
+        </div>
+      )}
+      {range(
+        "sound_volume",
+        t(l, "practice_sound_volume"),
+        numberSetting("sound_volume", 100, 0, 100),
+        0,
+        100,
+        "%"
+      )}
+      <PackSettings practice={practice} locale={props.locale} />
+    </section>
+  );
+}
+
+export function Customize(props: {
+  locale: () => number;
+  onStart: (id: string) => boolean;
+}) {
+  const locale = props.locale;
+  const practice = configured.value;
+  return (
+    <div className="practice-customize" id="practice-customize">
+      <div className="custom-heading">
+        <button
+          className="mui-text"
+          id="custom-back"
+          aria-label={t(locale(), "back_button")}
+          onClick={closeCustomize}
+        >
+          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+            <path
+              d="M20 12H4M11 5l-7 7 7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width={2}
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <h1>
+          {t(
+            locale(),
+            startEditor.value
+              ? "progressive_start_speed_label"
+              : "practice_configure_button"
+          )}
+        </h1>
+      </div>
+      {practice === "whm" ? (
+        <Breathing locale={locale} />
+      ) : practice === "meditation" ? (
+        <Meditation locale={locale} />
+      ) : practice === "patterns" ? (
+        <Patterns locale={locale} />
+      ) : practice === "astral_projection" ? undefined : (
+        <Movement practice={practice} locale={locale} onStart={props.onStart} />
+      )}
+      {startEditor.value ? undefined : <Sound practice={practice} locale={locale} />}
+      <button
+        className="mui-text"
+        when={practice === "whm" && !startEditor.value}
+        onClick={resetBreathing}
+      >
+        {t(locale(), "reset_to_defaults_label")}
+      </button>
+      <button className="mui-filled" id="custom-done" onClick={closeCustomize}>
+        {t(locale(), "done_button")}
+      </button>
+    </div>
+  );
+}
