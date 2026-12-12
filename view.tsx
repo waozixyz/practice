@@ -91,6 +91,7 @@ import {
   workoutDismissPicture
 } from "./runners/workout";
 import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
+import { practiceReady } from "./downloads";
 import { packsFrame, connectPackHost } from "./packs";
 import { practiceUnlockContext } from "./state";
 import { narrationFrame, narrationNotice } from "./narration";
@@ -291,7 +292,7 @@ export function startExercise(key: string): boolean {
   if (screen.value === "runner" || screen.value === "results") {
     return false;
   }
-  return openRunner(key);
+  return practiceReady(key) && openRunner(key);
 }
 
 function openRunner(key: string): boolean {

@@ -328,6 +328,35 @@ function Slide(props: { card: HomeCard; locale: () => number; dark: () => boolea
   );
 }
 
+// Only the active card owns actions. A keyed change replaces its pack and
+// event bindings together, including the three distinct workout routines.
+function cardActions(
+  card: HomeCard,
+  locale: () => number,
+  onStart: (key: string) => void
+) {
+  return (
+    <div key={card.id} className="practice-offer">
+      <PracticeOffer
+        id={card.id}
+        practice={card.entry.key}
+        locale={locale}
+        label={() =>
+          card.routine === 2
+            ? workoutText(locale(), "workout_custom_manage")
+            : t(
+                locale(),
+                card.entry.key === "astral_projection"
+                  ? "astral_choose_lesson"
+                  : "practice_start_button"
+              )
+        }
+        start={() => onStart(card.id)}
+      />
+    </div>
+  );
+}
+
 export function Home(props: {
   locale: () => number;
   onStart: (key: string) => void;
@@ -389,30 +418,7 @@ export function Home(props: {
             <Slide card={homeCards[index]} locale={locale} dark={props.dark} />
           )}
         />
-        {homeCards.map((card) => (
-          <div
-            key={card.id}
-            className="practice-offer"
-            when={selectedCard().id === card.id}
-          >
-            <PracticeOffer
-              id={card.id}
-              practice={card.entry.key}
-              locale={locale}
-              label={() =>
-                card.routine === 2
-                  ? workoutText(locale(), "workout_custom_manage")
-                  : t(
-                      locale(),
-                      card.entry.key === "astral_projection"
-                        ? "astral_choose_lesson"
-                        : "practice_start_button"
-                    )
-              }
-              start={() => props.onStart(card.id)}
-            />
-          </div>
-        ))}
+        {cardActions(selectedCard(), locale, props.onStart)}
       </div>
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
         {statusText(locale())}

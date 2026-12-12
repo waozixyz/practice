@@ -33,6 +33,11 @@ function ready(pack: CatalogPack | undefined): boolean {
   );
 }
 
+/** Shortcuts use the same installed-content rule as the primary button. */
+export function practiceReady(key: string): boolean {
+  return ready(contentPack(key));
+}
+
 function offerLabel(
   pack: CatalogPack | undefined,
   locale: number,
