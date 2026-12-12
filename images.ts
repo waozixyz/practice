@@ -35,7 +35,7 @@ export function stopPracticeImages(): void {
   }
 }
 
-function contentPack(practice: string): CatalogPack | undefined {
+export function contentPack(practice: string): CatalogPack | undefined {
   for (let i = 0; i < catalog.length; i++) {
     const pack = catalog[i];
     if (pack.practice === practice && pack.language === "") {

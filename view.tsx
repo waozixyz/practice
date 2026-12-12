@@ -30,7 +30,7 @@ import { AchievementAlert } from "./achievement-alert";
 import { AchievementIcon } from "./achievement-icon";
 import type { AchievementProgress } from "./achievements";
 import { linkedRunner } from "./habits";
-import { Home } from "./home";
+import { Home, PracticeProfile } from "./home";
 import { homeBannerFrame } from "./banner";
 import { PictureResults, Results } from "./results";
 import {
@@ -712,6 +712,8 @@ export function App(props: {
               dark={workoutDark}
               android={onAndroid}
             />
+          ) : screen.value === "profile" ? (
+            <PracticeProfile locale={props.locale} android={onAndroid} />
           ) : screen.value === "history" ? (
             <History locale={props.locale} />
           ) : screen.value === "achievements" ? (

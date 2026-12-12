@@ -746,7 +746,10 @@ practice_local_history|History on this device
 practice_write_conflict|The session changed elsewhere; review it and edit again.
 practice_write_pending|Saving the session.
 practice_sync_retry|Sync failed; retrying.
-practice_downloads|Downloads and voice
+entity_profile|Profile
+practice_language|Language
+practice_install|Install
+practice_voice_female|Female voice
 practice_pack_content|Practice content
 practice_voice_male|Male voice
 practice_voice_default|Default voice

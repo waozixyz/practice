@@ -746,7 +746,10 @@ practice_local_history|История на этом устройстве
 practice_write_conflict|Сеанс изменён на другом устройстве. Проверьте его и отредактируйте снова.
 practice_write_pending|Сохранение сеанса.
 practice_sync_retry|Ошибка синхронизации. Повторная попытка.
-practice_downloads|Загрузки и голос
+entity_profile|Профиль
+practice_language|Язык
+practice_install|Установить
+practice_voice_female|Женский голос
 practice_pack_content|Материалы практики
 practice_voice_male|Мужской голос
 practice_voice_default|Голос по умолчанию

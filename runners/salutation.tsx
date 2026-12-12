@@ -434,7 +434,9 @@ export function SalutationRunner(props: { locale: () => number }) {
         title={t(locale(), "exercise_sun_salutation")}
         status={headingText(locale)}
         picture={
-          <div style={"position:relative;width:" + width + "px;height:" + height + "px"}>
+          <div
+            style={"position:relative;width:" + width + "px;height:" + height + "px"}
+          >
             <img
               when={picture !== undefined}
               src={picture}
@@ -515,7 +517,6 @@ export function SalutationRunner(props: { locale: () => number }) {
               : "practice_pack_pending"
         )}
       </p>
-      <PackSettings practice="sunsalutation" locale={locale} />
       <div className="practice-circle">
         <CircularProgress
           id="practice-salutation-circle"
@@ -647,6 +648,7 @@ export function SalutationRunner(props: { locale: () => number }) {
           </p>
           <p className="practice-setting-value">{estimatedDuration(locale)}</p>
         </div>
+        <PackSettings practice="sunsalutation" locale={locale} />
         <div className="practice-dialog-actions">
           <button
             id="practice-salutation-config-done"

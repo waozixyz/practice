@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:label="Practice" android:allowBackup="false" android:extractNativeLibs="true"
+        android:theme="@android:style/Theme.Material.NoActionBar"
         android:networkSecurityConfig="@xml/ziran_mesh_network_security">
         <service android:name="com.ziran.app.SessionPlaybackService" android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

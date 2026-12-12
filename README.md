@@ -23,8 +23,9 @@ the currently active Entity account.
 `state.ts` connects the Entity active account independently, opens the
 account-scoped replica (`documents("practice")` via `account.ts`) and drives the
 signed sync through Mesh `accountSync` with the `acceptsPractice` collection
-filter. On Android, use the account controls in Practice to restore the same
-Entity account used in Habits. Both apps must select the same preferred node.
+filter. In standalone Practice, tap the picture at the top right to open the
+profile and restore the same Entity account used in Habits. Both apps must
+select the same preferred node.
 Durable operations are preserved:
 an accepted edit returns an unavailable receipt whose `poll` reports the exact
 outcome of that write once its snapshot is durable, overlapping edits stay
@@ -112,6 +113,11 @@ group of newly earned IDs with its durable write receipt. Alerts defer while a
 practice is active. Startup, history import and sync restore awards silently.
 
 ## Released media
+
+Each card shows Install and the size of the required pack until it is ready
+for use. Then the same action starts the practice. The sliders beside it open
+Customize, where you can change narration, language and voice or manage the
+selected packs. The included Tai Chi lessons can start immediately.
 
 `content/catalog.txt` preserves the released 36-pack Practice catalog, including expected
 sizes, SHA-256 hashes, languages, voices and purchase product IDs. Downloads use

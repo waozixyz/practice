@@ -1,4 +1,7 @@
-import { signal } from "ziran";
+import { signal, viewport } from "ziran";
+import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
+import { Switch } from "ziran/mui/switch";
+import { contentPack } from "./images";
 import { languageCodes, languageNames } from "ziran/i18n/languages";
 import type { CatalogPack } from "waozi/grants/grants";
 import {
@@ -10,7 +13,7 @@ import {
   packAllowed,
   packBusy
 } from "./packs";
-import { narrationPack, stopNarration } from "./narration";
+import { stopNarration } from "./narration";
 import { flagSetting, setFlagSetting, setTextSetting, textSetting } from "./settings";
 import { previewLanguages } from "./content/preview";
 import { t } from "./locale";
@@ -27,15 +30,108 @@ function languageName(code: string): string {
   return code;
 }
 
-function label(locale: number, pack: CatalogPack): string {
-  return pack.language === ""
-    ? t(locale, "practice_pack_content")
-    : languageName(pack.language) +
-        " · " +
-        t(
-          locale,
-          pack.voice === "male" ? "practice_voice_male" : "practice_voice_default"
-        );
+function amount(bytes: number): string {
+  return bytes < 1048576
+    ? String(Math.ceil(bytes / 1024)) + " KB"
+    : String(Math.round(bytes / 1048576)) + " MB";
+}
+
+function ready(pack: CatalogPack | undefined): boolean {
+  return (
+    pack === undefined || pack.practice === "taichi" || packStatus(pack) === "installed"
+  );
+}
+
+function offerLabel(
+  pack: CatalogPack | undefined,
+  locale: number,
+  start: string
+): string {
+  if (pack === undefined || ready(pack)) {
+    return start;
+  }
+  const status = packStatus(pack);
+  if (status === "missing" || status === "failed") {
+    return (
+      t(locale, status === "missing" ? "practice_install" : "retry_button") +
+      " · " +
+      amount(pack.size)
+    );
+  }
+  return t(locale, "practice_pack_" + status);
+}
+
+/** The primary card action follows the installed content. The free Tai Chi
+ * lessons ship with the app and stay playable before a course purchase. */
+export function PracticeOffer(props: {
+  id: string;
+  practice: string;
+  locale: () => number;
+  label: () => string;
+  start: () => void;
+}) {
+  const pack = contentPack(props.practice);
+  return (
+    <div className="practice-offer-row">
+      <button
+        id={"practice-start-" + props.id}
+        className="mui-filled practice-primary"
+        disabled={
+          pack !== undefined &&
+          !ready(pack) &&
+          (packBusy.value || !packAllowed(pack) || packStatus(pack) === "pending")
+        }
+        onClick={() => {
+          if (pack !== undefined && !ready(pack)) {
+            downloadPack(pack);
+          } else {
+            props.start();
+          }
+        }}
+      >
+        {offerLabel(pack, props.locale(), props.label())}
+      </button>
+      <button
+        className="mui-text practice-tool"
+        id={"practice-customize-" + props.id}
+        title={t(props.locale(), "practice_configure_button")}
+        aria-label={t(props.locale(), "practice_configure_button")}
+        onClick={() => {
+          opened.value = props.practice;
+        }}
+      >
+        <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+          <path
+            d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4h4V4zM13 10v4h4v-4zM7 16v4h4v-4z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width={1.8}
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+function voicePack(
+  practice: string,
+  language: string,
+  voice: string
+): CatalogPack | undefined {
+  for (let i = 0; i < catalog.length; i++) {
+    const pack = catalog[i];
+    if (
+      pack.practice === practice &&
+      language !== "" &&
+      pack.language === language &&
+      pack.voice === voice
+    ) {
+      return pack;
+    }
+  }
+  return undefined;
 }
 
 function chooseVoice(practice: string, language: string, voice: string): void {
@@ -43,145 +139,212 @@ function chooseVoice(practice: string, language: string, voice: string): void {
   setTextSetting("voice_language_" + practice, language);
   setTextSetting("voice_" + practice, voice);
   preferenceChanged.value++;
+  const pack = voicePack(practice, language, voice);
+  if (
+    pack !== undefined &&
+    packAllowed(pack) &&
+    (packStatus(pack) === "missing" || packStatus(pack) === "failed")
+  ) {
+    downloadPack(pack);
+  }
+}
+
+function packAction(pack: CatalogPack): string {
+  const status = packStatus(pack);
+  return status === "installed"
+    ? "practice_pack_remove"
+    : status === "downloading"
+      ? "cancel_button"
+      : "practice_pack_download";
+}
+
+function PackAction(props: { pack: CatalogPack; locale: () => number }) {
+  const pack = props.pack;
+  return (
+    <div className="practice-pack-row">
+      <span role="status">
+        {t(props.locale(), "practice_pack_" + packStatus(pack)) +
+          " · " +
+          amount(pack.size)}
+      </span>
+      <button
+        className="mui-text practice-tool"
+        aria-label={t(props.locale(), packAction(pack))}
+        title={t(props.locale(), packAction(pack))}
+        disabled={
+          packStatus(pack) === "pending" ||
+          (packBusy.value && packStatus(pack) !== "downloading") ||
+          (!packAllowed(pack) && packStatus(pack) !== "installed")
+        }
+        onClick={() => {
+          if (packStatus(pack) === "downloading") {
+            cancelPackDownload();
+          } else if (packStatus(pack) === "installed") {
+            stopNarration();
+            removePack(pack);
+          } else {
+            downloadPack(pack);
+          }
+        }}
+      >
+        <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden={true}>
+          <path
+            d={
+              packStatus(pack) === "installed"
+                ? "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"
+                : packStatus(pack) === "downloading"
+                  ? "M5 5l14 14M19 5L5 19"
+                  : "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"
+            }
+            fill="none"
+            stroke="currentColor"
+            stroke-width={1.8}
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+function VoiceChoice(props: { practice: string; locale: () => number }) {
+  preferenceChanged.value;
+  const practice = props.practice,
+    locale = props.locale;
+  const voice = textSetting("voice_" + practice, "");
+  const language = textSetting(
+    "voice_language_" + practice,
+    languageCodes[locale()] ?? ""
+  );
+  const languages: string[] = [];
+  let male = false;
+  for (let i = 0; i < catalog.length; i++) {
+    const pack = catalog[i];
+    if (pack.practice === practice && pack.language !== "") {
+      if (pack.voice === "male") {
+        male = true;
+      }
+      if (pack.voice === voice && practice !== "taichi") {
+        languages.push(pack.language);
+      }
+    }
+  }
+  if (practice === "taichi") {
+    for (let i = 0; i < previewLanguages.length; i++) {
+      languages.push(previewLanguages[i]);
+    }
+  }
+  if (!languages.length) {
+    return null;
+  }
+  const selected = voicePack(practice, language, voice);
+  return (
+    <div className="practice-voice-settings">
+      <div className="practice-pack-row">
+        <span>{t(locale(), "practice_narration")}</span>
+        <Switch
+          id={"practice-narration-" + practice}
+          label={() => t(locale(), "practice_narration")}
+          checked={() => flagSetting("voice_narration_enabled", true)}
+          onChange={(value) => {
+            stopNarration();
+            setFlagSetting("voice_narration_enabled", value);
+            preferenceChanged.value++;
+          }}
+        />
+      </div>
+      <div
+        className="practice-voice-settings"
+        when={flagSetting("voice_narration_enabled", true)}
+      >
+        <div className="practice-voice-pair" when={male}>
+          {["", "male"].map((choice) => (
+            <button
+              key={choice}
+              className={choice === voice ? "mui-tonal" : "mui-text"}
+              aria-pressed={choice === voice}
+              disabled={packBusy.value}
+              onClick={() => chooseVoice(practice, language, choice)}
+            >
+              {t(
+                locale(),
+                choice === "male" ? "practice_voice_male" : "practice_voice_female"
+              )}
+            </button>
+          ))}
+        </div>
+        <select
+          id={"practice-language-" + practice}
+          aria-label={t(locale(), "practice_language")}
+          value={languages.includes(language) ? language : ""}
+          disabled={packBusy.value}
+          onChange={(code) => {
+            if (code !== "") {
+              chooseVoice(practice, code, voice);
+            }
+          }}
+        >
+          <option value="" disabled={true}>
+            {t(locale(), "practice_language")}
+          </option>
+          {languages.map((code) => (
+            <option key={code} value={code}>
+              {languageName(code)}
+            </option>
+          ))}
+        </select>
+        {selected !== undefined && packAllowed(selected) ? (
+          <PackAction pack={selected} locale={locale} />
+        ) : undefined}
+        <p className="practice-muted" when={practice === "taichi"}>
+          {t(locale(), "practice_voice_preview")}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export function PackSettings(props: { practice: string; locale: () => number }) {
-  preferenceChanged.value;
-  const locale = props.locale;
-  const packs: CatalogPack[] = [];
-  for (let i = 0; i < catalog.length; i++) {
-    if (catalog[i].practice === props.practice) {
-      packs.push(catalog[i]);
-    }
-  }
-  if (packs.length === 0) {
-    return null;
-  }
+  const pack = contentPack(props.practice);
   return (
-    <section className="practice-downloads">
-      <button
-        id={"practice-downloads-" + props.practice}
-        className="mui-text"
-        aria-expanded={opened.value === props.practice}
-        onClick={() => {
-          opened.value = opened.value === props.practice ? "" : props.practice;
-        }}
-      >
-        {t(locale(), "practice_downloads")}
-      </button>
-      <div when={opened.value === props.practice}>
-        <button
-          className="mui-tonal"
-          aria-pressed={flagSetting("voice_narration_enabled", true)}
-          onClick={() => {
-            setFlagSetting(
-              "voice_narration_enabled",
-              !flagSetting("voice_narration_enabled", true)
-            );
-            stopNarration();
-            preferenceChanged.value++;
-          }}
-        >
-          {t(locale(), "practice_narration") +
-            ": " +
-            t(
-              locale(),
-              flagSetting("voice_narration_enabled", true)
-                ? "practice_voice_on"
-                : "practice_voice_off"
-            )}
-        </button>
-        <section when={props.practice === "taichi"}>
-          <p>{t(locale(), "practice_voice_preview")}</p>
-          {previewLanguages.map((language) => (
-            <div className="practice-actions" key={language}>
-              {["", "male"].map((voice) => (
-                <button
-                  id={
-                    "practice-preview-voice-" +
-                    language +
-                    "-" +
-                    (voice === "" ? "default" : voice)
-                  }
-                  className="mui-tonal"
-                  key={voice}
-                  aria-pressed={
-                    textSetting(
-                      "voice_language_taichi",
-                      languageCodes[locale()] ?? ""
-                    ) === language && textSetting("voice_taichi", "") === voice
-                  }
-                  onClick={() => chooseVoice("taichi", language, voice)}
-                >
-                  {languageName(language) +
-                    " · " +
-                    t(
-                      locale(),
-                      voice === "male"
-                        ? "practice_voice_male"
-                        : "practice_voice_default"
-                    )}
-                </button>
-              ))}
-            </div>
-          ))}
+    <div className="practice-voice-settings">
+      <VoiceChoice practice={props.practice} locale={props.locale} />
+      {pack !== undefined && packAllowed(pack) ? (
+        <section>
+          <strong>{t(props.locale(), "practice_pack_content")}</strong>
+          <PackAction pack={pack} locale={props.locale} />
         </section>
-        {packs.map((pack) => (
-          <div className="practice-pack" key={pack.sha256}>
-            <p>
-              {label(locale(), pack) +
-                " · " +
-                String(Math.ceil(pack.size / 1024)) +
-                " KiB"}
-            </p>
-            <p role="status">{t(locale(), "practice_pack_" + packStatus(pack))}</p>
-            <div className="practice-actions">
-              <button
-                id={"practice-voice-" + pack.sha256}
-                className="mui-tonal"
-                when={pack.language !== ""}
-                aria-pressed={narrationPack(props.practice)?.sha256 === pack.sha256}
-                onClick={() => chooseVoice(pack.practice, pack.language, pack.voice)}
-              >
-                {t(locale(), "practice_voice_select")}
-              </button>
-              <button
-                id={"practice-pack-download-" + pack.sha256}
-                className="mui-outlined"
-                disabled={
-                  packBusy.value || !packAllowed(pack) || packStatus(pack) === "pending"
-                }
-                when={packStatus(pack) !== "installed"}
-                onClick={() => downloadPack(pack)}
-              >
-                {t(locale(), "practice_pack_download")}
-              </button>
-              <button
-                id={"practice-pack-remove-" + pack.sha256}
-                className="mui-text"
-                disabled={packBusy.value}
-                when={packStatus(pack) === "installed"}
-                onClick={() => {
-                  stopNarration();
-                  removePack(pack);
-                }}
-              >
-                {t(locale(), "practice_pack_remove")}
-              </button>
-              <button
-                className="mui-text"
-                when={packStatus(pack) === "downloading"}
-                onClick={cancelPackDownload}
-              >
-                {t(locale(), "cancel_button")}
-              </button>
-            </div>
-            <p className="practice-muted" when={!packAllowed(pack)}>
-              {t(locale(), "tai_chi_unlock_message")}
-            </p>
-          </div>
-        ))}
-      </div>
-    </section>
+      ) : undefined}
+    </div>
+  );
+}
+
+function close() {
+  opened.value = "";
+}
+
+export function Customize(props: { locale: () => number }) {
+  return (
+    <Dialog
+      id="practice-customize"
+      open={() => opened.value !== ""}
+      label={() => t(props.locale(), "practice_configure_button")}
+      width={() => Math.min(420, viewport().width - 32)}
+      onCancel={close}
+      scrollable={true}
+    >
+      <h2>{t(props.locale(), "practice_configure_button")}</h2>
+      <DialogBody>
+        {opened.value !== "" ? (
+          <PackSettings practice={opened.value} locale={props.locale} />
+        ) : undefined}
+      </DialogBody>
+      <DialogActions>
+        <button className="mui-filled" onClick={close}>
+          {t(props.locale(), "done_button")}
+        </button>
+      </DialogActions>
+    </Dialog>
   );
 }

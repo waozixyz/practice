@@ -746,7 +746,10 @@ practice_local_history|Verlauf auf diesem Gerät
 practice_write_conflict|Die Sitzung wurde andernorts geändert. Prüfe sie und bearbeite sie erneut.
 practice_write_pending|Die Sitzung wird gespeichert.
 practice_sync_retry|Synchronisierung fehlgeschlagen. Neuer Versuch.
-practice_downloads|Downloads und Stimme
+entity_profile|Profil
+practice_language|Sprache
+practice_install|Installieren
+practice_voice_female|Weibliche Stimme
 practice_pack_content|Übungsinhalt
 practice_voice_male|Männliche Stimme
 practice_voice_default|Standardstimme

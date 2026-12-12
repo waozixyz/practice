@@ -746,7 +746,10 @@ practice_local_history|이 기기의 기록
 practice_write_conflict|다른 곳에서 세션이 변경되었습니다. 확인한 후 다시 수정하세요.
 practice_write_pending|세션을 저장하고 있습니다.
 practice_sync_retry|동기화에 실패했습니다. 다시 시도하고 있습니다.
-practice_downloads|다운로드 및 음성
+entity_profile|프로필
+practice_language|언어
+practice_install|설치
+practice_voice_female|여성 음성
 practice_pack_content|연습 콘텐츠
 practice_voice_male|남성 음성
 practice_voice_default|기본 음성

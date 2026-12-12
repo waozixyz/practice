@@ -746,7 +746,10 @@ practice_local_history|Historie v tomto zařízení
 practice_write_conflict|Relace byla změněna jinde. Zkontrolujte ji a upravte znovu.
 practice_write_pending|Ukládání relace.
 practice_sync_retry|Synchronizace selhala. Zkoušíme to znovu.
-practice_downloads|Stahování a hlas
+entity_profile|Profil
+practice_language|Jazyk
+practice_install|Nainstalovat
+practice_voice_female|Ženský hlas
 practice_pack_content|Obsah cvičení
 practice_voice_male|Mužský hlas
 practice_voice_default|Výchozí hlas

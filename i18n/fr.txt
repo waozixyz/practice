@@ -746,7 +746,10 @@ practice_local_history|Historique sur cet appareil
 practice_write_conflict|La séance a été modifiée ailleurs. Vérifiez-la et modifiez-la à nouveau.
 practice_write_pending|Enregistrement de la séance.
 practice_sync_retry|Échec de la synchronisation. Nouvelle tentative.
-practice_downloads|Téléchargements et voix
+entity_profile|Profil
+practice_language|Langue
+practice_install|Installer
+practice_voice_female|Voix féminine
 practice_pack_content|Contenu de la pratique
 practice_voice_male|Voix masculine
 practice_voice_default|Voix par défaut

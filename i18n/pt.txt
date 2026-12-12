@@ -746,7 +746,10 @@ practice_local_history|Histórico neste dispositivo
 practice_write_conflict|A sessão foi alterada em outro lugar. Confira e edite novamente.
 practice_write_pending|Salvando a sessão.
 practice_sync_retry|A sincronização falhou. Tentando novamente.
-practice_downloads|Downloads e voz
+entity_profile|Perfil
+practice_language|Idioma
+practice_install|Instalar
+practice_voice_female|Voz feminina
 practice_pack_content|Conteúdo da prática
 practice_voice_male|Voz masculina
 practice_voice_default|Voz padrão

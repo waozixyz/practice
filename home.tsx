@@ -9,8 +9,10 @@ import {
   defaultRepetitions,
   defaultStartSeconds
 } from "./runners/salutation_rules";
-import { AccountSection } from "waozi/entity/profile";
+import { ProfilePicture, profilePicture, ProfileScreen } from "waozi/entity/profile";
 import {
+  screen,
+  goHome,
   snapshot,
   syncStatus,
   writeStatus,
@@ -32,7 +34,7 @@ import {
   setTextSetting,
   practiceSettingsScope
 } from "./settings";
-import { PackSettings } from "./downloads";
+import { PracticeOffer, Customize } from "./downloads";
 import { Banner } from "./banner";
 
 // The registry uses short keys while the catalogs follow the original
@@ -262,6 +264,51 @@ function cardSubtitle(locale: number, card: HomeCard): string {
       : t(locale, subtitleKey(card.entry));
 }
 
+function Awards(props: { locale: () => number }) {
+  const locale = props.locale;
+  return (
+    <button
+      id="practice-open-achievements"
+      className="mui-outlined"
+      onClick={openAchievements}
+    >
+      {t(locale(), "achievements_title")}
+    </button>
+  );
+}
+
+export function PracticeProfile(props: {
+  locale: () => number;
+  android: () => boolean;
+}) {
+  const locale = props.locale;
+  return (
+    <ProfileScreen
+      active={() => screen.value === "profile"}
+      unlocked={() => false}
+      onBack={goHome}
+      locale={locale}
+      actions={
+        <div>
+          <Awards locale={locale} />
+          <AchievementAlertPreference
+            locale={locale}
+            enabled={achievementAlertPreference}
+            busy={() => writeStatus.value === "unavailable"}
+            change={setAchievementAlertPreference}
+          />
+          {pictureAvailable(props.android()) ? (
+            <PicturePreference locale={locale} />
+          ) : undefined}
+          {props.android() ? (
+            <BackgroundPlaybackPreference locale={locale} />
+          ) : undefined}
+        </div>
+      }
+    />
+  );
+}
+
 export function Home(props: {
   locale: () => number;
   onStart: (key: string) => void;
@@ -293,29 +340,39 @@ export function Home(props: {
     }
     return false;
   };
-  const awardAction = (
-    <button
-      id="practice-open-achievements"
-      className="mui-outlined"
-      onClick={openAchievements}
-    >
-      {t(locale(), "achievements_title")}
-    </button>
-  );
   return (
     <div className="practice-home">
-      <Tabs
-        id="practice-kinds"
-        label={() => t(locale(), "tab_practice")}
-        items={() =>
-          [1, 2, 3, 4].map((kind) => ({
-            id: String(kind),
-            label: t(locale(), homeKinds[kind - 1])
-          }))
-        }
-        value={() => String(selectedCard().entry.kind)}
-        onChange={chooseKind}
-      />
+      <div className="practice-navigation">
+        <Tabs
+          id="practice-kinds"
+          label={() => t(locale(), "tab_practice")}
+          items={() =>
+            [1, 2, 3, 4].map((kind) => ({
+              id: String(kind),
+              label: t(locale(), homeKinds[kind - 1])
+            }))
+          }
+          value={() => String(selectedCard().entry.kind)}
+          onChange={chooseKind}
+        />
+        {practiceIsHosted() ? undefined : (
+          <button
+            id="practice-profile"
+            aria-label={t(locale(), "entity_profile")}
+            title={t(locale(), "entity_profile")}
+            onClick={() => {
+              screen.value = "profile";
+            }}
+          >
+            <ProfilePicture
+              choice={() => profilePicture("entity")}
+              size={40}
+              label={() => t(locale(), "entity_profile")}
+              avatar={true}
+            />
+          </button>
+        )}
+      </div>
       <div
         id="practice-home-carousel"
         className="practice-home-carousel"
@@ -369,16 +426,19 @@ export function Home(props: {
                 <p className="practice-meta" when={metadata(locale, card.entry) !== ""}>
                   {metadata(locale, card.entry)}
                 </p>
-                <button
-                  id={"practice-start-" + card.id}
-                  className="mui-filled"
-                  onClick={() => props.onStart(card.id)}
-                >
-                  {card.routine === 2
-                    ? workoutText(locale(), "workout_custom_manage")
-                    : t(locale(), "practice_start_button")}
-                </button>
-                <PackSettings practice={card.entry.key} locale={locale} />
+                <div className="practice-offer">
+                  <PracticeOffer
+                    id={card.id}
+                    practice={card.entry.key}
+                    locale={locale}
+                    label={() =>
+                      card.routine === 2
+                        ? workoutText(locale(), "workout_custom_manage")
+                        : t(locale(), "practice_start_button")
+                    }
+                    start={() => props.onStart(card.id)}
+                  />
+                </div>
               </div>
             </section>
           ))}
@@ -416,28 +476,7 @@ export function Home(props: {
           </button>
         </div>
       </div>
-      <div when={!practiceIsHosted()}>
-        <AccountSection
-          locale={locale}
-          actions={
-            <div>
-              {awardAction}
-              <AchievementAlertPreference
-                locale={locale}
-                enabled={achievementAlertPreference}
-                busy={() => writeStatus.value === "unavailable"}
-                change={setAchievementAlertPreference}
-              />
-              {pictureAvailable(props.android()) ? (
-                <PicturePreference locale={locale} />
-              ) : undefined}
-              {props.android() ? (
-                <BackgroundPlaybackPreference locale={locale} />
-              ) : undefined}
-            </div>
-          }
-        />
-      </div>
+      <Customize locale={locale} />
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
         {statusText(locale())}
       </p>
@@ -445,7 +484,9 @@ export function Home(props: {
         {t(locale(), "results_write_failed")}
       </p>
       <div className="practice-heading">
-        <div when={practiceIsHosted()}>{awardAction}</div>
+        <div when={practiceIsHosted()}>
+          <Awards locale={locale} />
+        </div>
         <button
           id="practice-open-history"
           className="mui-outlined"

@@ -746,7 +746,10 @@ practice_local_history|この端末の履歴
 practice_write_conflict|セッションが別の場所で変更されました。確認してから再度編集してください。
 practice_write_pending|セッションを保存しています。
 practice_sync_retry|同期に失敗しました。再試行しています。
-practice_downloads|ダウンロードと音声
+entity_profile|プロフィール
+practice_language|言語
+practice_install|インストール
+practice_voice_female|女性の声
 practice_pack_content|練習コンテンツ
 practice_voice_male|男性の声
 practice_voice_default|標準の声

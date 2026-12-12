@@ -746,7 +746,10 @@ practice_local_history|此设备上的历史记录
 practice_write_conflict|此练习已在其他位置更改。请检查后重新编辑。
 practice_write_pending|正在保存练习。
 practice_sync_retry|同步失败，正在重试。
-practice_downloads|下载和语音
+entity_profile|个人资料
+practice_language|语言
+practice_install|安装
+practice_voice_female|女声
 practice_pack_content|练习内容
 practice_voice_male|男声
 practice_voice_default|默认语音

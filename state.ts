@@ -68,7 +68,8 @@ export interface ActiveAccount {
 }
 
 // The home, the history, a running session and the results screen.
-export type Screen = "home" | "history" | "achievements" | "runner" | "results";
+export type Screen =
+  "home" | "profile" | "history" | "achievements" | "runner" | "results";
 
 export const screen = signal<Screen>("home");
 export const configured = signal<string>("");
