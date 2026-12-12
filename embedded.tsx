@@ -2,6 +2,9 @@ import { App as PracticeView } from "./view";
 import {
   connectPracticeHost,
   goHome,
+  openHistory,
+  openAchievements,
+  screen,
   practiceAwardsIdle,
   startPractice
 } from "./state";
@@ -26,6 +29,18 @@ import type { LinkProvider } from "waozi/habits/links";
 
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
+
+/** Host shortcuts must never dismiss an active session or its pending result. */
+export function openPracticeSection(section: "history" | "achievements"): void {
+  if (screen.value === "runner" || screen.value === "results") {
+    return;
+  }
+  if (section === "history") {
+    openHistory();
+  } else {
+    openAchievements();
+  }
+}
 
 export interface PracticeTabSession extends PracticeHost {
   openHome?: () => void;
