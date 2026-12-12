@@ -29,6 +29,13 @@ const tick = signal(0);
 const motion = signal(true);
 let lastPaint = -1;
 let lastTime = -1;
+// Keep the phase of each sky with its native canvas. Remounting a tab or
+// changing the selected card can then reuse both paused neighbours.
+const phases: number[] = [];
+for (let index = 0; index < bannerLayers.length; index++) {
+  phases.push(0);
+}
+let activeBanner = -1;
 let elapsed = 0;
 let skyRate = 15;
 
@@ -55,6 +62,9 @@ export function homeBannerFrame(
   const frame = Math.floor(elapsed * 30);
   if (frame === lastPaint) {
     return changed;
+  }
+  if (activeBanner >= 0 && lastPaint >= 0) {
+    phases[activeBanner] += frame - lastPaint;
   }
   lastPaint = frame;
   tick.value++;
@@ -86,14 +96,15 @@ function artWidth(): number {
 
 function frameFor(index: number, dark: boolean, width: number): BannerFrame {
   const unixTime = now();
+  const frame = phases[index];
   return paint(
     index,
     dark ? 1 : 0,
-    Math.floor(elapsed * 30) / 30,
+    frame / 30,
     unixTime,
     Math.max(0, localMinute(unixTime) - 1) / 60,
     width,
-    Math.floor(elapsed * skyRate) / skyRate
+    Math.floor((frame * skyRate) / 30) / skyRate
   );
 }
 
@@ -107,6 +118,9 @@ export function Banner(props: {
   // Each neighbour captures the same layered sky as the active card once.
   // Only the active card advances its painter on subsequent frames.
   const index = props.short() ? 7 : bannerIndex(props.practice);
+  if (props.active) {
+    activeBanner = index;
+  }
   const id = props.id;
   let lastTick = -1;
   let width = 0;
