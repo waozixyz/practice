@@ -42,6 +42,7 @@ import { createLegacyService, localPracticeScope } from "./legacy-service";
 import { connectPracticeSettings } from "./settings";
 
 interface Replica {
+  achievements: (locale: number) => AchievementRead;
   reconcileAwards: () => LinkReceipt | undefined;
   read: () => LinkRead;
   alertsEnabled: () => boolean | undefined;
@@ -80,7 +81,8 @@ export interface ResultSummary {
   item: string;
   rounds: number[];
   details: Details;
-  // The stored session id, "" when the run stayed below its save rule.
+  // Eligibility, acceptance and durability are separate states.
+  savable: boolean;
   sessionId: string;
   // The mood chosen on the results screen, 0 before one is picked.
   mood: number;
@@ -97,6 +99,7 @@ export function summaryWithMood(summary: ResultSummary, mood: number): ResultSum
     item: summary.item,
     rounds: summary.rounds,
     details: summary.details,
+    savable: summary.savable,
     sessionId: summary.sessionId,
     mood
   };
@@ -434,7 +437,7 @@ function failSelection(): boolean {
   if (selected === "invalid") {
     return false;
   }
-  if (activeAccount.value !== undefined) {
+  if (activeAccount.value !== undefined || selected === "guest") {
     stop();
   }
   selected = "invalid";
@@ -461,7 +464,19 @@ function select(): boolean {
     if (activeAccount.value !== undefined) {
       stop();
     }
+    // Standalone guest history stays in this installation. It is never the
+    // signed link service or a host's caller-specified local user.
+    const local = practiceAccount(
+      storage,
+      { owner: "practice-device:standalone", node: "local:practice" },
+      true
+    );
     selected = "guest";
+    replica = local;
+    readReplica = local.read;
+    current = () =>
+      selected === "guest" && accountOwner.value === "" && accountStatus.value === "ok";
+    refresh();
     return true;
   }
   const account = accountSession();
@@ -695,7 +710,6 @@ const hostedService = createPracticeService((requested: unknown) => {
         unlock: () => undefined
       };
     }
-    replica = deviceReplica;
     return deviceProvider;
   }
   return hostedProvider;
@@ -719,6 +733,9 @@ function servicePending(): boolean {
 function syncFrame(): void {
   pumpPoll();
   pumpSettled();
+  if (deviceProvider?.current() === true) {
+    deviceReplica?.settle();
+  }
   if (active !== undefined) {
     active.frame();
   }
@@ -740,7 +757,7 @@ export function editSession(change: LinkEdit): Status {
     writeStatus.value = host.edit(change);
     return writeStatus.value;
   }
-  if (session === undefined || replica === undefined) {
+  if (replica === undefined || current === undefined || !current()) {
     return "unavailable";
   }
   deferred = change;
@@ -913,7 +930,13 @@ export function frameAchievements(locale: number): boolean {
       return false;
     }
     nextAchievementRead = at + 2;
-    result = hostedProvider?.achievements(locale) ?? { status: "unavailable" };
+    result =
+      selected === "guest" &&
+      current !== undefined &&
+      current() &&
+      replica !== undefined
+        ? replica.achievements(locale)
+        : (hostedProvider?.achievements(locale) ?? { status: "unavailable" });
   }
   if (
     locale !== achievementLocale ||
@@ -955,6 +978,7 @@ export function finishSession(
     item: details.item,
     rounds,
     details,
+    savable,
     sessionId: "",
     mood: 0
   };
@@ -986,14 +1010,15 @@ export function saveSession(
       ? id
       : "";
   }
-  if (replica === undefined || accountOwner.value === "") {
+  if (replica === undefined || current === undefined || !current()) {
     return "";
   }
   const receipt = replica.create(id, activity, startedAt, rounds, details, 0, (ids) => {
     localAwardAlerts.push(ids);
   });
   const status = applyReceipt(receipt);
-  return status === "ok" || (sessionId === undefined && status === "unavailable")
+  return status === "ok" ||
+    (sessionId === undefined && status === "unavailable" && receipt.poll !== undefined)
     ? id
     : "";
 }
@@ -1011,12 +1036,16 @@ export function saveMood(id: string, mood: number): void {
     }
     return;
   }
-  if (replica === undefined || id === "") {
+  if (replica === undefined || current === undefined || !current() || id === "") {
     return;
   }
   const status = applyReceipt(replica.mood(id, mood));
   const summary = result.value;
-  if (status === "ok" && summary !== undefined && summary.sessionId === id) {
+  if (
+    (status === "ok" || (status === "unavailable" && pendingPoll !== undefined)) &&
+    summary !== undefined &&
+    summary.sessionId === id
+  ) {
     result.value = summaryWithMood(summary, mood);
   }
 }
@@ -1026,7 +1055,7 @@ export function discardSession(id: string): void {
     writeStatus.value = host.discard(id);
     return;
   }
-  if (replica === undefined || id === "") {
+  if (replica === undefined || current === undefined || !current() || id === "") {
     return;
   }
   applyReceipt(replica.discard(id));

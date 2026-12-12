@@ -54,8 +54,12 @@ export function PracticeRing(props: {
   value: () => number;
   valueText: () => string;
   cue?: boolean;
+  // The progress track stays fixed while the breath expands inside it.
+  breath?: () => number;
 }) {
-  const size = () => Math.min(300, viewport().width - 64);
+  const size = () =>
+    Math.max(80, Math.min(300, viewport().width - 64, viewport().height - 290));
+  const radius = props.breath ? 26 + 24 * Math.min(1, Math.max(0, props.breath())) : 0;
   return (
     <div
       className="practice-ring"
@@ -72,6 +76,34 @@ export function PracticeRing(props: {
           valueText={props.valueText}
         />
       </div>
+      {props.breath ? (
+        <div className="practice-pulse">
+          <svg viewBox="0 0 112 112" width={size()} height={size()} aria-hidden={true}>
+            <circle
+              cx={56}
+              cy={56}
+              r={radius}
+              fill="currentColor"
+              fill-opacity={0.13}
+            />
+            <circle
+              cx={56}
+              cy={56}
+              r={radius}
+              fill="none"
+              stroke="currentColor"
+              stroke-width={1.1}
+            />
+            <circle
+              cx={56}
+              cy={56}
+              r={Math.max(1, radius - 4)}
+              fill="currentColor"
+              fill-opacity={0.07}
+            />
+          </svg>
+        </div>
+      ) : undefined}
       <p
         className={
           props.cue ? "practice-ring-value practice-ring-cue" : "practice-ring-value"

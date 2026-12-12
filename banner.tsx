@@ -76,7 +76,7 @@ function bannerIndex(key: PracticeKey): number {
 // foreground all share the same 2:1 coordinate space.
 function artHeight(): number {
   const screen = viewport();
-  const controls = screen.width >= 680 ? 298 : 360;
+  const controls = screen.width >= 680 ? 276 : 338;
   return Math.max(150, screen.height - controls - (practiceIsHosted() ? 64 : 0));
 }
 
@@ -98,11 +98,14 @@ function frameFor(index: number, dark: boolean, width: number): BannerFrame {
 }
 
 export function Banner(props: {
+  active: boolean;
   practice: PracticeKey;
   dark: () => boolean;
   short: () => boolean;
   id: string;
 }) {
+  // Each neighbour captures the same layered sky as the active card once.
+  // Only the active card advances its painter on subsequent frames.
   const index = props.short() ? 7 : bannerIndex(props.practice);
   const id = props.id;
   let lastTick = -1;
@@ -114,7 +117,7 @@ export function Banner(props: {
     const previous = cached;
     if (
       previous !== undefined &&
-      lastTick === tick.value &&
+      (!props.active || lastTick === tick.value) &&
       width === size &&
       night === props.dark()
     ) {
@@ -162,7 +165,7 @@ export function Banner(props: {
           id={"practice-banner-sky-" + id}
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
           src={frame().sky}
-          onFrame={() => frame().sky}
+          onFrame={() => (props.active ? frame().sky : false)}
           alt=""
         />
         <img
@@ -193,7 +196,7 @@ export function Banner(props: {
           when={motion.value && frame().marker !== undefined}
           style="width:100%;height:100%;"
           src={frame().marker}
-          onFrame={() => frame().marker ?? false}
+          onFrame={() => (props.active ? (frame().marker ?? false) : false)}
           alt=""
         />
         <img
@@ -202,7 +205,7 @@ export function Banner(props: {
           style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
           when={motion.value && frame().steam !== undefined}
           src={frame().steam}
-          onFrame={() => frame().steam ?? false}
+          onFrame={() => (props.active ? (frame().steam ?? false) : false)}
           alt=""
         />
       </div>

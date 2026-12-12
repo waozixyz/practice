@@ -242,18 +242,20 @@ export function salutationCanPicture(): boolean {
 }
 
 export function salutationFrame(time: number): boolean {
-  sessionMusic("sunsalutation", !finished, paused || exitOpen.value);
+  const held = paused || exitOpen.value || configOpen.value;
+  sessionMusic("sunsalutation", !finished, held);
   if (!finished) {
     const picture = salutationPicture(state, guide);
     pictures.request(picture.path, picture.pose);
   }
   const imageChanged = pictures.frame();
-  if (paused || exitOpen.value) {
+  if (held) {
     pauseNarration();
   } else {
     resumeNarration();
   }
-  if (finished || paused || exitOpen.value) {
+  if (finished || held) {
+    lastTime = 0;
     return imageChanged;
   }
   if (lastTime === 0) {
@@ -420,6 +422,10 @@ function characterName(locale: () => number): string {
     : t(locale(), "sun_salutation_character_bun_woman");
 }
 
+export function salutationRunnerBack(): void {
+  exitOpen.value = true;
+}
+
 export function SalutationRunner(props: { locale: () => number }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine advances.
@@ -460,9 +466,7 @@ export function SalutationRunner(props: { locale: () => number }) {
         <button
           id="practice-salutation-exit"
           className="mui-text"
-          onClick={() => {
-            exitOpen.value = true;
-          }}
+          onClick={salutationRunnerBack}
         >
           {t(locale(), "back_button")}
         </button>
@@ -553,112 +557,116 @@ export function SalutationRunner(props: { locale: () => number }) {
           {t(locale(), "skip_button")}
         </button>
       </div>
-      <Dialog
-        id="practice-salutation-exit-dialog"
-        open={() => exitOpen.value}
-        label={() => t(locale(), "exit_session_title")}
-        width={() => Math.min(360, viewport().width - 32)}
-        onCancel={() => {
-          exitOpen.value = false;
-        }}
-      >
-        <h2>{t(locale(), "exit_session_title")}</h2>
-        <p>{t(locale(), "all_progress_lost_message")}</p>
-        <div className="practice-dialog-actions">
-          <button
-            id="practice-salutation-exit-exit"
-            className="mui-filled mui-error"
-            onClick={() => {
-              exitOpen.value = false;
-              goHome();
-            }}
-          >
-            {t(locale(), "exit_button")}
-          </button>
-          <button
-            id="practice-salutation-exit-cancel"
-            className="mui-text"
-            onClick={() => {
-              exitOpen.value = false;
-            }}
-          >
-            {t(locale(), "cancel_button")}
-          </button>
-        </div>
-      </Dialog>
-      <Dialog
-        id="practice-salutation-config-dialog"
-        open={() => configOpen.value}
-        label={() => t(locale(), "practice_configure_button")}
-        width={() => Math.min(420, viewport().width - 32)}
-        onCancel={() => {
-          configOpen.value = false;
-        }}
-      >
-        <h2>{t(locale(), "practice_configure_button")}</h2>
-        {stepper(
-          "practice-salutation-rounds",
-          t(locale(), "sun_salutation_repetitions_label"),
-          rounds,
-          2,
-          12,
-          1,
-          setRounds,
-          repaint
-        )}
-        {stepper(
-          "practice-salutation-start",
-          t(locale(), "sun_salutation_start_speed_label"),
-          start,
-          secondsMin,
-          secondsMax,
-          1,
-          setStart,
-          repaint
-        )}
-        {stepper(
-          "practice-salutation-end",
-          t(locale(), "sun_salutation_end_speed_label"),
-          end,
-          secondsMin,
-          secondsMax,
-          1,
-          setEnd,
-          repaint
-        )}
-        <div className="practice-setting">
-          <p className="practice-setting-label">
-            {t(locale(), "sun_salutation_character_label")}
-          </p>
-          <button
-            id="practice-salutation-character"
-            className="mui-tonal"
-            onClick={() => {
-              setCharacter(character === 1 ? 0 : 1);
-            }}
-          >
-            {characterName(locale)}
-          </button>
-        </div>
-        <div className="practice-setting">
-          <p className="practice-setting-label">
-            {t(locale(), "sun_salutation_duration_label")}
-          </p>
-          <p className="practice-setting-value">{estimatedDuration(locale)}</p>
-        </div>
-        <PackSettings practice="sunsalutation" locale={locale} />
-        <div className="practice-dialog-actions">
-          <button
-            id="practice-salutation-config-done"
-            className="mui-filled"
-            onClick={() => {
-              configOpen.value = false;
-            }}
-          >
-            {t(locale(), "done_button")}
-          </button>
-        </div>
-      </Dialog>
+      {exitOpen.value ? (
+        <Dialog
+          id="practice-salutation-exit-dialog"
+          open={() => exitOpen.value}
+          label={() => t(locale(), "exit_session_title")}
+          width={() => Math.min(360, viewport().width - 32)}
+          onCancel={() => {
+            exitOpen.value = false;
+          }}
+        >
+          <h2>{t(locale(), "exit_session_title")}</h2>
+          <p>{t(locale(), "all_progress_lost_message")}</p>
+          <div className="practice-dialog-actions">
+            <button
+              id="practice-salutation-exit-exit"
+              className="mui-filled mui-error"
+              onClick={() => {
+                exitOpen.value = false;
+                goHome();
+              }}
+            >
+              {t(locale(), "exit_button")}
+            </button>
+            <button
+              id="practice-salutation-exit-cancel"
+              className="mui-text"
+              onClick={() => {
+                exitOpen.value = false;
+              }}
+            >
+              {t(locale(), "cancel_button")}
+            </button>
+          </div>
+        </Dialog>
+      ) : undefined}
+      {configOpen.value ? (
+        <Dialog
+          id="practice-salutation-config-dialog"
+          open={() => configOpen.value}
+          label={() => t(locale(), "practice_configure_button")}
+          width={() => Math.min(420, viewport().width - 32)}
+          onCancel={() => {
+            configOpen.value = false;
+          }}
+        >
+          <h2>{t(locale(), "practice_configure_button")}</h2>
+          {stepper(
+            "practice-salutation-rounds",
+            t(locale(), "sun_salutation_repetitions_label"),
+            rounds,
+            2,
+            12,
+            1,
+            setRounds,
+            repaint
+          )}
+          {stepper(
+            "practice-salutation-start",
+            t(locale(), "sun_salutation_start_speed_label"),
+            start,
+            secondsMin,
+            secondsMax,
+            1,
+            setStart,
+            repaint
+          )}
+          {stepper(
+            "practice-salutation-end",
+            t(locale(), "sun_salutation_end_speed_label"),
+            end,
+            secondsMin,
+            secondsMax,
+            1,
+            setEnd,
+            repaint
+          )}
+          <div className="practice-setting">
+            <p className="practice-setting-label">
+              {t(locale(), "sun_salutation_character_label")}
+            </p>
+            <button
+              id="practice-salutation-character"
+              className="mui-tonal"
+              onClick={() => {
+                setCharacter(character === 1 ? 0 : 1);
+              }}
+            >
+              {characterName(locale)}
+            </button>
+          </div>
+          <div className="practice-setting">
+            <p className="practice-setting-label">
+              {t(locale(), "sun_salutation_duration_label")}
+            </p>
+            <p className="practice-setting-value">{estimatedDuration(locale)}</p>
+          </div>
+          <PackSettings practice="sunsalutation" locale={locale} />
+          <div className="practice-dialog-actions">
+            <button
+              id="practice-salutation-config-done"
+              className="mui-filled"
+              onClick={() => {
+                configOpen.value = false;
+              }}
+            >
+              {t(locale(), "done_button")}
+            </button>
+          </div>
+        </Dialog>
+      ) : undefined}
     </div>
   );
 }

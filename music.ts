@@ -1,5 +1,14 @@
 import { signal } from "ziran";
-import { load, play, pause, resume, stop, release, setVolume } from "ziran/audio/audio";
+import {
+  load,
+  loadStream,
+  play,
+  pause,
+  resume,
+  stop,
+  release,
+  setVolume
+} from "ziran/audio/audio";
 import type { LoadedSound, LoadResult } from "ziran/audio/audio";
 import { numberSetting, setNumberSetting, practiceSettingsScope } from "./settings";
 import {
@@ -7,6 +16,13 @@ import {
   musicLibraryStatus,
   musicTrackBytes
 } from "./music-library";
+
+import {
+  firstPersonal,
+  lastPersonal,
+  personalReader,
+  removePersonal
+} from "./personal-music";
 
 const practices = [
   "whm",
@@ -57,10 +73,10 @@ export function selectedMusic(practice: string): number {
 
 export function chooseMusic(practice: string, track: number): void {
   const index = indexFor(practice);
-  if (index < 0 || track < -1 || track > 2) {
+  if (index < 0 || track < -1 || track > lastPersonal) {
     return;
   }
-  setNumberSetting("practice_music_track_" + keys[index], track, -1, 2);
+  setNumberSetting("practice_music_track_" + keys[index], track, -1, lastPersonal);
   const mask = numberSetting("practice_music_mask", 2, 0, 127);
   setNumberSetting(
     "practice_music_mask",
@@ -70,6 +86,18 @@ export function chooseMusic(practice: string, track: number): void {
   );
   musicPreferenceChanged.value++;
   stopMusic();
+}
+
+export function deletePersonalMusic(track: number): void {
+  stopMusic();
+  if (removePersonal(track)) {
+    for (const practice of practices) {
+      if (selectedMusic(practice) === track) {
+        chooseMusic(practice, -1);
+      }
+    }
+    musicPreferenceChanged.value++;
+  }
 }
 
 export function stopMusic(): void {
@@ -116,11 +144,8 @@ export function sessionMusic(practice: string, active: boolean, paused: boolean)
   if (selected < 0) {
     return;
   }
-  if (selected > 2) {
-    musicNotice.value = "practice_music_missing";
-    return;
-  }
-  if (musicLibraryStatus.value !== "installed") {
+  const personal = selected >= firstPersonal;
+  if (!personal && musicLibraryStatus.value !== "installed") {
     musicNotice.value =
       musicLibraryStatus.value === "failed"
         ? "practice_music_failed"
@@ -133,11 +158,25 @@ export function sessionMusic(practice: string, active: boolean, paused: boolean)
     setVolume(voice, volume);
   }
   if (sound === undefined && decoding === undefined && !attempted) {
-    const bytes = musicTrackBytes(selected);
-    if (bytes === undefined) {
-      return;
+    if (personal) {
+      const reader = personalReader(selected);
+      if (reader === undefined) {
+        musicNotice.value = "practice_music_failed";
+        attempted = true;
+        return;
+      }
+      try {
+        decoding = loadStream(reader);
+      } finally {
+        reader.close();
+      }
+    } else {
+      const bytes = musicTrackBytes(selected);
+      if (bytes === undefined) {
+        return;
+      }
+      decoding = load(bytes);
     }
-    decoding = load(bytes);
     attempted = true;
     closeMusicArchive();
   }

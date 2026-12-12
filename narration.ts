@@ -43,10 +43,7 @@ let previewChoice = "";
 export const narrationNotice = signal("");
 
 export function narrationPack(practice: string): CatalogPack | undefined {
-  const language = textSetting(
-    "voice_language_" + practice,
-    languageCodes[locale] ?? ""
-  );
+  const language = languageCodes[locale] ?? "";
   const preferredVoice = textSetting("voice_" + practice, "");
   for (let i = 0; i < catalog.length; i++) {
     const pack = catalog[i];
@@ -143,10 +140,7 @@ export function say(
     return;
   }
   if (practice === "taichi" && freeTaiChiItem) {
-    const language = textSetting(
-      "voice_language_" + practice,
-      languageCodes[locale] ?? ""
-    );
+    const language = languageCodes[locale] ?? "";
     const choice = textSetting("voice_" + practice, "");
     const clip = previewVoice(language, choice, key);
     if (clip !== undefined) {
@@ -193,8 +187,7 @@ export function narrationFrame(language: number): boolean {
   }
   if (
     previewLanguage !== "" &&
-    (previewLanguage !==
-      textSetting("voice_language_taichi", languageCodes[locale] ?? "") ||
+    (previewLanguage !== (languageCodes[locale] ?? "") ||
       previewChoice !== textSetting("voice_taichi", "") ||
       !flagSetting("voice_narration_enabled", true))
   ) {

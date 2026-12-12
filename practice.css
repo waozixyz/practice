@@ -360,7 +360,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 104px;
+  min-height: 82px;
   padding: 6px 18px;
   text-align: center;
 }
@@ -374,11 +374,6 @@
 
 .practice-hero-caption .practice-subtitle {
   font-size: var(--mui-font-16);
-}
-
-.practice-hero-caption .practice-meta {
-  font-size: var(--mui-font-14);
-  margin: 0;
 }
 
 .practice-home .mui-carousel-pager {
@@ -724,4 +719,78 @@
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 22px;
+}
+.practice-track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.practice-customize .custom-card .practice-track {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  border: 0;
+  box-shadow: none;
+  border-radius: 14px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--mui-text);
+  background: var(--mui-surface-container);
+}
+.practice-customize .custom-card .practice-track[aria-pressed="true"] {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+}
+.practice-track-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.practice-track-dot {
+  width: 21px;
+  height: 21px;
+  border: 1.5px solid currentColor;
+  border-radius: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.practice-pulse {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--mui-primary-main);
+  pointer-events: none;
+}
+.practice-whm .practice-heading {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.practice-whm .practice-heading button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 22px;
+}
+.practice-runner .practice-phase,
+.practice-runner .practice-hint {
+  align-self: stretch;
+  text-align: center;
+}
+.practice-live-music > button {
+  align-self: center;
+  min-height: 44px;
+}
+.practice-whm .practice-phase {
+  margin: 12px 0 4px;
+  color: var(--mui-primary-main);
+  font-weight: 600;
+}
+.practice-whm .practice-ring-value {
+  font-size: 42px;
 }

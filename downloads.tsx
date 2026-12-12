@@ -134,7 +134,6 @@ function voicePack(
 
 function chooseVoice(practice: string, language: string, voice: string): void {
   stopNarration();
-  setTextSetting("voice_language_" + practice, language);
   setTextSetting("voice_" + practice, voice);
   preferenceChanged.value++;
   const pack = voicePack(practice, language, voice);
@@ -152,10 +151,7 @@ export function PackSettings(props: { practice: string; locale: () => number }) 
   const practice = props.practice,
     locale = props.locale;
   const voice = textSetting("voice_" + practice, "");
-  const language = textSetting(
-    "voice_language_" + practice,
-    languageCodes[locale()] ?? ""
-  );
+  const language = languageCodes[locale()] ?? "";
   const languages: string[] = [];
   let male = false;
   for (let i = 0; i < catalog.length; i++) {
@@ -213,26 +209,16 @@ export function PackSettings(props: { practice: string; locale: () => number }) 
             </button>
           ))}
         </div>
-        <select
-          id={"practice-language-" + practice}
-          aria-label={t(locale(), "practice_language")}
-          value={languages.includes(language) ? language : ""}
-          disabled={packBusy.value}
-          onChange={(code) => {
-            if (code !== "") {
-              chooseVoice(practice, code, voice);
-            }
-          }}
-        >
-          <option value="" disabled={true}>
-            {t(locale(), "practice_language")}
-          </option>
-          {languages.map((code) => (
-            <option key={code} value={code}>
-              {languageName(code)}
-            </option>
-          ))}
-        </select>
+        <p className="practice-muted">
+          {languageName(language) +
+            " · " +
+            t(locale(), "entity_profile") +
+            " / " +
+            t(locale(), "practice_language")}
+        </p>
+        {languages.includes(language) ? undefined : (
+          <p className="practice-muted">{t(locale(), "practice_voice_missing")}</p>
+        )}
         {selected !== undefined &&
         packAllowed(selected) &&
         packStatus(selected) !== "installed" ? (

@@ -2,14 +2,6 @@ import { signal } from "ziran";
 import { Carousel, carouselState } from "ziran/mui/carousel";
 import { Tabs } from "ziran/mui/tabs";
 import { workoutText } from "./runners/workout_locale";
-import { filled } from "ziran/text/format";
-import { taiChiProgressLine } from "./runners/taichi";
-import {
-  salutationDurationSeconds,
-  defaultEndSeconds,
-  defaultRepetitions,
-  defaultStartSeconds
-} from "./runners/salutation_rules";
 import { ProfilePicture, profilePicture, ProfileScreen } from "waozi/entity/profile";
 import {
   screen,
@@ -58,47 +50,6 @@ function titleKey(entry: PracticeEntry): string {
 
 function subtitleKey(entry: PracticeEntry): string {
   return "practice_home_subtitle_" + catalogKey(entry.key);
-}
-
-function metadata(locale: () => number, entry: PracticeEntry): string {
-  if (entry.key === "whm") {
-    return filled(
-      t(locale(), "practice_home_wim_hof_metadata"),
-      numberSetting("whm_rounds", 4, 1, 12),
-      numberSetting("whm_breaths", 30, 1, 999)
-    );
-  }
-  if (entry.key === "meditation") {
-    return filled(
-      t(locale(), "practice_home_minutes"),
-      numberSetting("meditation_minutes", 15, 1, 240)
-    );
-  }
-  if (entry.key === "patterns") {
-    const minutes = numberSetting("patterns_minutes", 5, 0, 120);
-    return minutes > 0 ? filled(t(locale(), "practice_home_minutes"), minutes) : "";
-  }
-  if (entry.key === "sunsalutation") {
-    const total = salutationDurationSeconds({
-      character: numberSetting("sun_character", 0, 0, 1),
-      step: 0,
-      repetition: 0,
-      repetitions: numberSetting("sun_rounds", defaultRepetitions, 2, 12),
-      startSeconds: numberSetting("sun_start", defaultStartSeconds, 3, 12),
-      endSeconds: numberSetting("sun_end", defaultEndSeconds, 3, 12),
-      stepTicks: 0,
-      tickFraction: 0
-    });
-    return filled(
-      t(locale(), "sun_salutation_duration_value"),
-      Math.floor(total / 60),
-      total % 60
-    );
-  }
-  if (entry.key === "taichi") {
-    return taiChiProgressLine(locale());
-  }
-  return "";
 }
 
 function statusText(locale: number): string {
@@ -300,7 +251,12 @@ export function PracticeProfile(props: {
   );
 }
 
-function Slide(props: { card: HomeCard; locale: () => number; dark: () => boolean }) {
+function Slide(props: {
+  active: boolean;
+  card: HomeCard;
+  locale: () => number;
+  dark: () => boolean;
+}) {
   const card = props.card;
   const locale = props.locale;
   return (
@@ -310,6 +266,7 @@ function Slide(props: { card: HomeCard; locale: () => number; dark: () => boolea
       aria-labelledby={"practice-title-" + card.id}
     >
       <Banner
+        active={props.active}
         practice={card.entry.key}
         dark={props.dark}
         short={() => card.routine === 1}
@@ -319,9 +276,6 @@ function Slide(props: { card: HomeCard; locale: () => number; dark: () => boolea
         <h2 id={"practice-title-" + card.id}>{cardTitle(locale(), card)}</h2>
         <p className="practice-subtitle" when={cardSubtitle(locale(), card) !== ""}>
           {cardSubtitle(locale(), card)}
-        </p>
-        <p className="practice-meta" when={metadata(locale, card.entry) !== ""}>
-          {metadata(locale, card.entry)}
         </p>
       </div>
     </section>
@@ -414,8 +368,13 @@ export function Home(props: {
           scope={() => practiceSettingsScope() ?? ""}
           reducedMotion={props.reducedMotion}
           onChange={(index) => chooseCard(homeCards[index])}
-          render={(index) => (
-            <Slide card={homeCards[index]} locale={locale} dark={props.dark} />
+          render={(index, active) => (
+            <Slide
+              active={active}
+              card={homeCards[index]}
+              locale={locale}
+              dark={props.dark}
+            />
           )}
         />
         {cardActions(selectedCard(), locale, props.onStart)}

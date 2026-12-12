@@ -94,6 +94,7 @@ export function patternsStart(): void {
   lastTime = 0;
   exitOpen.value = false;
   configOpen.value = false;
+  playBreathIn();
   paint.value = paint.value + 1;
 }
 
@@ -210,8 +211,10 @@ export function patternsDismissPicture(): void {
 }
 
 export function patternsFrame(time: number): boolean {
-  sessionMusic("patterns", state.active, state.paused || exitOpen.value);
-  if (!state.active || state.paused || exitOpen.value) {
+  const held = state.paused || exitOpen.value || configOpen.value;
+  sessionMusic("patterns", state.active, held);
+  if (!state.active || held) {
+    lastTime = 0;
     return false;
   }
   if (lastTime === 0) {
@@ -241,10 +244,11 @@ export function patternsFrame(time: number): boolean {
       return true;
     }
   }
-  if (repaint) {
+  if (repaint || state.phase === phaseInhale || state.phase === phaseExhale) {
     paint.value = paint.value + 1;
+    return true;
   }
-  return true;
+  return false;
 }
 
 function phaseLabel(locale: () => number): string {
@@ -259,13 +263,32 @@ function phaseLabel(locale: () => number): string {
   return t(locale(), key);
 }
 
-function ringValue(): number {
+function phaseProgress(): number {
   const ratio = ratioPart(state, state.phase);
-  if (ratio <= 0) {
+  return ratio > 0 ? Math.min(1, (state.phaseSecond + state.accumulator) / ratio) : 0;
+}
+
+function breathSize(): number {
+  if (state.phase === phaseHoldIn) {
+    return 1;
+  }
+  if (state.phase === phaseHoldOut) {
     return 0;
   }
-  const progress = Math.min(1, (state.phaseSecond + state.accumulator) / ratio);
-  return state.phase * 25 + progress * 25;
+  return state.phase === phaseExhale ? 1 - phaseProgress() : phaseProgress();
+}
+
+function ringValue(): number {
+  let total = 0;
+  let elapsed = state.phaseSecond + state.accumulator;
+  for (let part = 0; part < 4; part++) {
+    const seconds = ratioPart(state, part);
+    total += seconds;
+    if (part < state.phase) {
+      elapsed += seconds;
+    }
+  }
+  return (100 * elapsed) / Math.max(1, total);
 }
 
 function circleText(): string {
@@ -357,6 +380,10 @@ function partStepper(id: string, part: number, value: number, locale: () => numb
   );
 }
 
+export function patternsBack(): void {
+  exitOpen.value = true;
+}
+
 export function PatternsRunner(props: { locale: () => number }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the pattern advances.
@@ -375,13 +402,7 @@ export function PatternsRunner(props: { locale: () => number }) {
   return (
     <div className="practice-runner">
       <div className="practice-heading">
-        <button
-          id="practice-patterns-exit"
-          className="mui-text"
-          onClick={() => {
-            exitOpen.value = true;
-          }}
-        >
+        <button id="practice-patterns-exit" className="mui-text" onClick={patternsBack}>
           {t(locale(), "back_button")}
         </button>
         <button
@@ -397,6 +418,7 @@ export function PatternsRunner(props: { locale: () => number }) {
       <div className="practice-circle">
         <PracticeRing
           id="practice-patterns-circle"
+          breath={breathSize}
           label={() => t(locale(), "patterns_title")}
           value={ringValue}
           valueText={circleText}
@@ -425,135 +447,139 @@ export function PatternsRunner(props: { locale: () => number }) {
             : t(locale(), "patterns_pause_button")}
         </button>
       </div>
-      <Dialog
-        id="practice-patterns-exit-dialog"
-        open={() => exitOpen.value}
-        label={() => t(locale(), "exit_session_title")}
-        width={() => Math.min(360, viewport().width - 32)}
-        onCancel={() => {
-          exitOpen.value = false;
-        }}
-      >
-        <h2>{t(locale(), "exit_session_title")}</h2>
-        <p>{exitMessage(locale)}</p>
-        <div className="practice-dialog-actions">
-          <button
-            id="practice-patterns-exit-save"
-            className="mui-filled"
-            when={state.elapsedSeconds >= 60}
-            onClick={() => {
-              exitOpen.value = false;
-              patternsFinish();
-            }}
-          >
-            {t(locale(), "save_button")}
-          </button>
-          <button
-            id="practice-patterns-exit-discard"
-            className="mui-tonal"
-            onClick={() => {
-              stopSessionSounds();
-              exitOpen.value = false;
-              goHome();
-            }}
-          >
-            {t(locale(), "exit_button")}
-          </button>
-          <button
-            id="practice-patterns-exit-cancel"
-            className="mui-text"
-            onClick={() => {
-              exitOpen.value = false;
-            }}
-          >
-            {t(locale(), "cancel_button")}
-          </button>
-        </div>
-      </Dialog>
-      <Dialog
-        id="practice-patterns-config-dialog"
-        open={() => configOpen.value}
-        label={() => t(locale(), "practice_configure_button")}
-        width={() => Math.min(440, viewport().width - 32)}
-        onCancel={() => {
-          configOpen.value = false;
-        }}
-      >
-        <h2>{t(locale(), "practice_configure_button")}</h2>
-        {settingRow(
-          "practice-patterns-preset",
-          t(locale(), "patterns_preset_label"),
-          <button
-            id="practice-patterns-preset-cycle"
-            className="mui-tonal"
-            onClick={() => {
-              const next = (preset + 1) % presetCount;
-              setNumberSetting("patterns_preset", next, 0, presetCount - 1);
-              state.preset = next;
-              paint.value = paint.value + 1;
-            }}
-          >
-            {presetName(locale, preset)}
-          </button>
-        )}
-        <div className="practice-custom-parts" when={preset === presetCustom}>
-          <p className="practice-setting-label">
-            {t(locale(), "patterns_custom_label")}
-          </p>
-          {partStepper("practice-patterns-custom-0", 0, state.custom[0], locale)}
-          {partStepper("practice-patterns-custom-1", 1, state.custom[1], locale)}
-          {partStepper("practice-patterns-custom-2", 2, state.custom[2], locale)}
-          {partStepper("practice-patterns-custom-3", 3, state.custom[3], locale)}
-        </div>
-        {settingRow(
-          "practice-patterns-duration",
-          t(locale(), "patterns_duration_label"),
-          <div className="practice-stepper">
+      {exitOpen.value ? (
+        <Dialog
+          id="practice-patterns-exit-dialog"
+          open={() => exitOpen.value}
+          label={() => t(locale(), "exit_session_title")}
+          width={() => Math.min(360, viewport().width - 32)}
+          onCancel={() => {
+            exitOpen.value = false;
+          }}
+        >
+          <h2>{t(locale(), "exit_session_title")}</h2>
+          <p>{exitMessage(locale)}</p>
+          <div className="practice-dialog-actions">
             <button
-              id="practice-patterns-duration-minus"
-              className="mui-tonal"
-              disabled={duration <= 0}
+              id="practice-patterns-exit-save"
+              className="mui-filled"
+              when={state.elapsedSeconds >= 60}
               onClick={() => {
-                const next = Math.max(0, duration - 5);
-                setNumberSetting("patterns_minutes", next, 0, 120);
-                state.durationMinutes = next;
-                paint.value = paint.value + 1;
+                exitOpen.value = false;
+                patternsFinish();
               }}
             >
-              −
+              {t(locale(), "save_button")}
             </button>
-            <p className="practice-setting-value">
-              {duration === 0
-                ? t(locale(), "patterns_duration_open")
-                : String(duration)}
-            </p>
             <button
-              id="practice-patterns-duration-plus"
+              id="practice-patterns-exit-discard"
               className="mui-tonal"
-              disabled={duration >= 120}
               onClick={() => {
-                const next = Math.min(120, duration + 5);
-                setNumberSetting("patterns_minutes", next, 0, 120);
-                state.durationMinutes = next;
-                paint.value = paint.value + 1;
+                stopSessionSounds();
+                exitOpen.value = false;
+                goHome();
               }}
             >
-              +
+              {t(locale(), "exit_button")}
+            </button>
+            <button
+              id="practice-patterns-exit-cancel"
+              className="mui-text"
+              onClick={() => {
+                exitOpen.value = false;
+              }}
+            >
+              {t(locale(), "cancel_button")}
             </button>
           </div>
-        )}
-        <div className="practice-dialog-actions">
-          <button
-            id="practice-patterns-config-done"
-            className="mui-filled"
-            onClick={() => {
-              configOpen.value = false;
-            }}
-          >
-            {t(locale(), "done_button")}
-          </button>
-        </div>
-      </Dialog>
+        </Dialog>
+      ) : undefined}
+      {configOpen.value ? (
+        <Dialog
+          id="practice-patterns-config-dialog"
+          open={() => configOpen.value}
+          label={() => t(locale(), "practice_configure_button")}
+          width={() => Math.min(440, viewport().width - 32)}
+          onCancel={() => {
+            configOpen.value = false;
+          }}
+        >
+          <h2>{t(locale(), "practice_configure_button")}</h2>
+          {settingRow(
+            "practice-patterns-preset",
+            t(locale(), "patterns_preset_label"),
+            <button
+              id="practice-patterns-preset-cycle"
+              className="mui-tonal"
+              onClick={() => {
+                const next = (preset + 1) % presetCount;
+                setNumberSetting("patterns_preset", next, 0, presetCount - 1);
+                state.preset = next;
+                paint.value = paint.value + 1;
+              }}
+            >
+              {presetName(locale, preset)}
+            </button>
+          )}
+          <div className="practice-custom-parts" when={preset === presetCustom}>
+            <p className="practice-setting-label">
+              {t(locale(), "patterns_custom_label")}
+            </p>
+            {partStepper("practice-patterns-custom-0", 0, state.custom[0], locale)}
+            {partStepper("practice-patterns-custom-1", 1, state.custom[1], locale)}
+            {partStepper("practice-patterns-custom-2", 2, state.custom[2], locale)}
+            {partStepper("practice-patterns-custom-3", 3, state.custom[3], locale)}
+          </div>
+          {settingRow(
+            "practice-patterns-duration",
+            t(locale(), "patterns_duration_label"),
+            <div className="practice-stepper">
+              <button
+                id="practice-patterns-duration-minus"
+                className="mui-tonal"
+                disabled={duration <= 0}
+                onClick={() => {
+                  const next = Math.max(0, duration - 5);
+                  setNumberSetting("patterns_minutes", next, 0, 120);
+                  state.durationMinutes = next;
+                  paint.value = paint.value + 1;
+                }}
+              >
+                −
+              </button>
+              <p className="practice-setting-value">
+                {duration === 0
+                  ? t(locale(), "patterns_duration_open")
+                  : String(duration)}
+              </p>
+              <button
+                id="practice-patterns-duration-plus"
+                className="mui-tonal"
+                disabled={duration >= 120}
+                onClick={() => {
+                  const next = Math.min(120, duration + 5);
+                  setNumberSetting("patterns_minutes", next, 0, 120);
+                  state.durationMinutes = next;
+                  paint.value = paint.value + 1;
+                }}
+              >
+                +
+              </button>
+            </div>
+          )}
+          <div className="practice-dialog-actions">
+            <button
+              id="practice-patterns-config-done"
+              className="mui-filled"
+              onClick={() => {
+                configOpen.value = false;
+              }}
+            >
+              {t(locale(), "done_button")}
+            </button>
+          </div>
+        </Dialog>
+      ) : undefined}
     </div>
   );
 }

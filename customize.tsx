@@ -1,4 +1,5 @@
-import { signal } from "ziran";
+import { signal, viewport } from "ziran";
+import { Dialog } from "ziran/ui/dialog";
 import { Slider } from "ziran/mui/slider";
 import { Switch } from "ziran/mui/switch";
 import { filled } from "ziran/text/format";
@@ -12,13 +13,32 @@ import {
 } from "./settings";
 import { t } from "./locale";
 import { PackSettings } from "./downloads";
-import { chooseMusic, selectedMusic, sessionMusic, stopMusic } from "./music";
+import {
+  chooseMusic,
+  selectedMusic,
+  sessionMusic,
+  stopMusic,
+  musicNotice,
+  deletePersonalMusic
+} from "./music";
+import {
+  beginMusicImport,
+  cancelMusicImport,
+  firstPersonal,
+  lastPersonal,
+  importingMusic,
+  importError,
+  musicImportFrame,
+  personalTracks
+} from "./personal-music";
+import { playBell, playBreathIn, playBreathOut } from "./runners/cues";
 import {
   musicLibraryProgress,
   musicLibraryStatus,
   musicTracks,
   downloadMusic,
-  cancelMusicDownload
+  cancelMusicDownload,
+  removeMusic
 } from "./music-library";
 import {
   defaultSpeedLevel,
@@ -46,6 +66,7 @@ import { stepper } from "./runners/controls";
 // and never starts a workout, schedules cues or creates a session record.
 const changed = signal(0);
 const testing = signal(false);
+const removing = signal(-1);
 let previewRevision = -1;
 let previewStart = false;
 const startEditor = signal(false);
@@ -68,16 +89,33 @@ function stopTest() {
   stopMusic();
 }
 
+export function closeSound() {
+  cancelMusicImport();
+  removing.value = -1;
+}
+
 export function closeCustomize() {
   if (startEditor.value) {
     startEditor.value = false;
     return;
   }
   stopTest();
+  closeSound();
   goHome();
 }
 
 export function customizeFrame(time: number, reduced: boolean) {
+  if (screen.value === "runner" || screen.value === "customize") {
+    if (importingMusic.value) {
+      const added = musicImportFrame(configured.value);
+      if (added >= firstPersonal) {
+        chooseMusic(configured.value, added);
+        refresh();
+      }
+    }
+  } else if (importingMusic.value || removing.value >= 0) {
+    closeSound();
+  }
   if (screen.value !== "customize") {
     if (testing.value) {
       stopTest();
@@ -92,15 +130,24 @@ export function customizeFrame(time: number, reduced: boolean) {
   const scope = practiceSettingsScope();
   if (previewScope !== scope) {
     previewScope = scope;
+    removing.value = -1;
     if (testing.value) {
       stopTest();
     }
     refresh();
   }
-  if (testing.value && musicLibraryStatus.value === "installed") {
-    sessionMusic(configured.value, true, false);
-  } else if (testing.value && musicLibraryStatus.value === "failed") {
-    stopTest();
+  if (testing.value) {
+    if (
+      selectedMusic(configured.value) >= firstPersonal ||
+      musicLibraryStatus.value === "installed"
+    ) {
+      sessionMusic(configured.value, true, false);
+      if (musicNotice.value === "practice_music_failed") {
+        testing.value = false;
+      }
+    } else if (musicLibraryStatus.value === "failed") {
+      stopTest();
+    }
   }
   if (configured.value !== "whm" || reduced || time - previewTime < 33) {
     return;
@@ -560,47 +607,98 @@ function Movement(props: {
   );
 }
 
-function Sound(props: { practice: string; locale: () => number }) {
+export function Sound(props: {
+  practice: string;
+  locale: () => number;
+  live?: boolean;
+}) {
   changed.value;
   const l = props.locale();
   const practice = props.practice;
   const selected = selectedMusic(practice);
-  const status = musicLibraryStatus.value;
+  const personal = selected >= firstPersonal;
+  const status = personal ? "installed" : musicLibraryStatus.value;
+  const live = props.live === true;
+  const tracks = personalTracks();
+  const picking = importingMusic.value;
+  function row(slot: number, label: string) {
+    return (
+      <button
+        key={String(slot)}
+        id={"practice-track-" + String(slot)}
+        className="practice-track"
+        aria-pressed={selected === slot}
+        disabled={picking}
+        onClick={() => {
+          testing.value = false;
+          chooseMusic(practice, slot);
+          refresh();
+        }}
+      >
+        <span className="practice-track-dot">{selected === slot ? "✓" : ""}</span>
+        <span className="practice-track-title">{label}</span>
+      </button>
+    );
+  }
   return (
     <section className="custom-card">
-      {options(
-        "music",
-        t(l, "practice_music"),
-        [t(l, "practice_music_none"), ...musicTracks.map((track) => track.title)],
-        [-1, 0, 1, 2],
-        selected,
-        (v) => {
-          stopTest();
-          chooseMusic(practice, v);
-          refresh();
-        }
-      )}
+      <div className="practice-pack-row">
+        {live ? undefined : <strong>{t(l, "practice_music")}</strong>}
+        <button
+          className="mui-text"
+          id="practice-add-music"
+          disabled={
+            !picking &&
+            (practiceSettingsScope() === undefined ||
+              tracks.length >= lastPersonal - firstPersonal + 1)
+          }
+          onClick={() => {
+            if (testing.value) {
+              stopTest();
+            }
+            if (picking) {
+              cancelMusicImport();
+            } else {
+              beginMusicImport(practice, l);
+            }
+          }}
+        >
+          {picking ? t(l, "cancel_button") : "+ " + t(l, "practice_music_add")}
+        </button>
+      </div>
+      <div className="practice-track-list">
+        {row(-1, t(l, "practice_music_none"))}
+        {tracks.map((track) => row(track.slot, track.label))}
+        {musicTracks.map((track, index) => row(index, track.title))}
+      </div>
+      {importError.value ? (
+        <p className="practice-alert" role="alert">
+          {t(l, "practice_music_import_error")}
+        </p>
+      ) : undefined}
       {selected < 0 ? undefined : (
         <div className="custom-stack">
           {status === "installed" ? (
-            <button
-              id="practice-test-music"
-              className="mui-tonal"
-              onClick={() => {
-                if (testing.value) {
-                  stopTest();
-                } else {
-                  testing.value = true;
-                }
-              }}
-            >
-              {t(
-                l,
-                testing.value
-                  ? "meditation_music_stop_test_button"
-                  : "meditation_music_test_button"
-              )}
-            </button>
+            live ? undefined : (
+              <button
+                id="practice-test-music"
+                className="mui-tonal"
+                onClick={() => {
+                  if (testing.value) {
+                    stopTest();
+                  } else {
+                    testing.value = true;
+                  }
+                }}
+              >
+                {t(
+                  l,
+                  testing.value
+                    ? "meditation_music_stop_test_button"
+                    : "meditation_music_test_button"
+                )}
+              </button>
+            )
           ) : status === "downloading" ? (
             <button
               className="mui-text"
@@ -617,16 +715,80 @@ function Sound(props: { practice: string; locale: () => number }) {
               disabled={status !== "missing" && status !== "failed"}
               onClick={() => {
                 downloadMusic();
-                testing.value = musicLibraryStatus.value === "downloading";
+                testing.value = !live && musicLibraryStatus.value === "downloading";
               }}
             >
-              {t(
-                l,
-                status === "failed" ? "retry_button" : "meditation_music_test_button"
-              ) + " · 18.7 MB"}
+              {t(l, status === "failed" ? "retry_button" : "practice_pack_download") +
+                " · 18.7 MB"}
             </button>
           )}
-          <p className="practice-muted">{t(l, "practice_music_attribution")}</p>
+          {personal ? (
+            <button
+              className="mui-text"
+              disabled={picking}
+              onClick={() => {
+                stopTest();
+                removing.value = selected;
+              }}
+            >
+              {t(l, "delete_button")}
+            </button>
+          ) : (
+            <div className="custom-stack">
+              <p className="practice-muted">{t(l, "practice_music_attribution")}</p>
+              {live ? (
+                <p className="practice-muted">
+                  https://freemusicarchive.org/ ·
+                  https://creativecommons.org/licenses/by/4.0/
+                </p>
+              ) : undefined}
+              {live && (status === "installed" || status === "failed") ? (
+                <button
+                  className="mui-text"
+                  id="practice-music-remove"
+                  onClick={() => {
+                    stopMusic();
+                    removeMusic();
+                  }}
+                >
+                  {t(l, "practice_pack_remove")}
+                </button>
+              ) : undefined}
+            </div>
+          )}
+          {removing.value >= firstPersonal ? (
+            <Dialog
+              id="practice-remove-song"
+              open={() => removing.value >= firstPersonal}
+              width={() => Math.min(380, viewport().width - 32)}
+              label={() => t(l, "delete_button")}
+              onCancel={() => {
+                removing.value = -1;
+              }}
+            >
+              <h2>{t(l, "practice_music_remove")}</h2>
+              <div className="practice-dialog-actions">
+                <button
+                  className="mui-text"
+                  onClick={() => {
+                    removing.value = -1;
+                  }}
+                >
+                  {t(l, "cancel_button")}
+                </button>
+                <button
+                  className="mui-tonal"
+                  onClick={() => {
+                    deletePersonalMusic(removing.value);
+                    removing.value = -1;
+                    refresh();
+                  }}
+                >
+                  {t(l, "delete_button")}
+                </button>
+              </div>
+            </Dialog>
+          ) : undefined}
           {range(
             "music_volume",
             t(l, "practice_music_volume"),
@@ -645,7 +807,22 @@ function Sound(props: { practice: string; locale: () => number }) {
         100,
         "%"
       )}
-      <PackSettings practice={practice} locale={props.locale} />
+      <div className="custom-choices">
+        <button className="mui-tonal" onClick={playBell}>
+          {t(l, "practice_bell")}
+        </button>
+        {practice === "whm" || practice === "patterns" ? (
+          <button className="mui-tonal" onClick={playBreathIn}>
+            {t(l, "patterns_phase_inhale")}
+          </button>
+        ) : undefined}
+        {practice === "whm" || practice === "patterns" ? (
+          <button className="mui-tonal" onClick={playBreathOut}>
+            {t(l, "patterns_phase_exhale")}
+          </button>
+        ) : undefined}
+      </div>
+      {live ? undefined : <PackSettings practice={practice} locale={props.locale} />}
     </section>
   );
 }

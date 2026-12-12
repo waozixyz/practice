@@ -139,7 +139,9 @@ function astralFinish(): void {
 }
 
 export function astralCanPicture(): boolean {
-  return course !== undefined && !finished && !paused && !exitOpen.value && !choosing.value;
+  return (
+    course !== undefined && !finished && !paused && !exitOpen.value && !choosing.value
+  );
 }
 
 export function astralDismissPicture(): void {
@@ -151,17 +153,15 @@ export function astralDismissPicture(): void {
 }
 
 export function astralFrame(time: number): boolean {
-  sessionMusic(
-    "astral_projection",
-    course !== undefined && !finished,
-    paused || exitOpen.value
-  );
-  if (paused || exitOpen.value) {
+  const held = paused || exitOpen.value || choosing.value;
+  sessionMusic("astral_projection", course !== undefined && !finished, held);
+  if (held) {
     pauseNarration();
   } else {
     resumeNarration();
   }
-  if (course === undefined || finished || paused || exitOpen.value) {
+  if (course === undefined || finished || held) {
+    lastTime = 0;
     return false;
   }
   if (lastTime === 0) {
@@ -273,6 +273,14 @@ function Choice(props: { locale: () => number; index: number }) {
   );
 }
 
+export function astralBack(): void {
+  if (course === undefined) {
+    goHome();
+  } else {
+    exitOpen.value = true;
+  }
+}
+
 export function AstralRunner(props: { locale: () => number }) {
   const locale = props.locale;
   language = locale;
@@ -283,7 +291,13 @@ export function AstralRunner(props: { locale: () => number }) {
     return (
       <PicturePractice
         title={title}
-        picture={<PictureRing label={title} value={() => 100 * elapsed() / total} text={timeText} />}
+        picture={
+          <PictureRing
+            label={title}
+            value={() => (100 * elapsed()) / total}
+            text={timeText}
+          />
+        }
       />
     );
   }
@@ -294,17 +308,7 @@ export function AstralRunner(props: { locale: () => number }) {
   return (
     <div className="practice-runner">
       <div className="practice-heading">
-        <button
-          id="practice-astral-exit"
-          className="mui-text"
-          onClick={() => {
-            if (course === undefined) {
-              goHome();
-            } else {
-              exitOpen.value = true;
-            }
-          }}
-        >
+        <button id="practice-astral-exit" className="mui-text" onClick={astralBack}>
           {t(locale(), "back_button")}
         </button>
       </div>
@@ -336,98 +340,102 @@ export function AstralRunner(props: { locale: () => number }) {
             : t(locale(), "patterns_pause_button")}
         </button>
       </div>
-      <Dialog
-        id="practice-astral-choice-dialog"
-        open={() => choosing.value}
-        label={() => t(locale(), "astral_choose_lesson")}
-        width={() => Math.min(520, viewport().width - 32)}
-        scrollable
-        onCancel={() => {
-          choosing.value = false;
-          goHome();
-        }}
-      >
-        <h2>{t(locale(), "astral_choose_lesson")}</h2>
-        <p className="practice-alert" when={contentError.value}>
-          {t(locale(), "astral_content_unavailable")}
-        </p>
-        <DialogBody>
-          <p className="practice-muted">{t(locale(), "astral_manual_intro_text")}</p>
-          {indices.map((index) => (
-            <Choice locale={locale} index={index} />
-          ))}
-        </DialogBody>
-        <DialogActions>
-          <button
-            id="practice-astral-choice-close"
-            className="mui-text"
-            onClick={() => {
-              choosing.value = false;
-              goHome();
-            }}
-          >
-            {t(locale(), "close_button")}
-          </button>
-          <button
-            id="practice-astral-choice-start"
-            className="mui-filled"
-            disabled={practices.length === 0}
-            onClick={begin}
-          >
-            {t(locale(), "practice_start_button")}
-          </button>
-        </DialogActions>
-      </Dialog>
-      <Dialog
-        id="practice-astral-exit-dialog"
-        open={() => exitOpen.value}
-        label={() => t(locale(), "exit_session_title")}
-        width={() => Math.min(360, viewport().width - 32)}
-        onCancel={() => {
-          exitOpen.value = false;
-        }}
-      >
-        <h2>{t(locale(), "exit_session_title")}</h2>
-        <p>
-          {practisedSeconds() >= 60
-            ? t(locale(), "meditation_save_elapsed_message")
-            : t(locale(), "meditation_under_minute_exit_message")}
-        </p>
-        <div className="practice-dialog-actions">
-          <button
-            id="practice-astral-exit-save"
-            className="mui-filled"
-            when={practisedSeconds() >= 60}
-            onClick={() => {
-              exitOpen.value = false;
-              const seconds = practisedSeconds();
-              saveSession(activity, startedAt, [seconds], details(locale, seconds));
-              goHome();
-            }}
-          >
-            {t(locale(), "save_button")}
-          </button>
-          <button
-            id="practice-astral-exit-discard"
-            className="mui-tonal"
-            onClick={() => {
-              exitOpen.value = false;
-              goHome();
-            }}
-          >
-            {t(locale(), practisedSeconds() >= 60 ? "discard_button" : "exit_button")}
-          </button>
-          <button
-            id="practice-astral-exit-cancel"
-            className="mui-text"
-            onClick={() => {
-              exitOpen.value = false;
-            }}
-          >
-            {t(locale(), "cancel_button")}
-          </button>
-        </div>
-      </Dialog>
+      {choosing.value ? (
+        <Dialog
+          id="practice-astral-choice-dialog"
+          open={() => choosing.value}
+          label={() => t(locale(), "astral_choose_lesson")}
+          width={() => Math.min(520, viewport().width - 32)}
+          scrollable
+          onCancel={() => {
+            choosing.value = false;
+            goHome();
+          }}
+        >
+          <h2>{t(locale(), "astral_choose_lesson")}</h2>
+          <p className="practice-alert" when={contentError.value}>
+            {t(locale(), "astral_content_unavailable")}
+          </p>
+          <DialogBody>
+            <p className="practice-muted">{t(locale(), "astral_manual_intro_text")}</p>
+            {indices.map((index) => (
+              <Choice locale={locale} index={index} />
+            ))}
+          </DialogBody>
+          <DialogActions>
+            <button
+              id="practice-astral-choice-close"
+              className="mui-text"
+              onClick={() => {
+                choosing.value = false;
+                goHome();
+              }}
+            >
+              {t(locale(), "close_button")}
+            </button>
+            <button
+              id="practice-astral-choice-start"
+              className="mui-filled"
+              disabled={practices.length === 0}
+              onClick={begin}
+            >
+              {t(locale(), "practice_start_button")}
+            </button>
+          </DialogActions>
+        </Dialog>
+      ) : undefined}
+      {exitOpen.value ? (
+        <Dialog
+          id="practice-astral-exit-dialog"
+          open={() => exitOpen.value}
+          label={() => t(locale(), "exit_session_title")}
+          width={() => Math.min(360, viewport().width - 32)}
+          onCancel={() => {
+            exitOpen.value = false;
+          }}
+        >
+          <h2>{t(locale(), "exit_session_title")}</h2>
+          <p>
+            {practisedSeconds() >= 60
+              ? t(locale(), "meditation_save_elapsed_message")
+              : t(locale(), "meditation_under_minute_exit_message")}
+          </p>
+          <div className="practice-dialog-actions">
+            <button
+              id="practice-astral-exit-save"
+              className="mui-filled"
+              when={practisedSeconds() >= 60}
+              onClick={() => {
+                exitOpen.value = false;
+                const seconds = practisedSeconds();
+                saveSession(activity, startedAt, [seconds], details(locale, seconds));
+                goHome();
+              }}
+            >
+              {t(locale(), "save_button")}
+            </button>
+            <button
+              id="practice-astral-exit-discard"
+              className="mui-tonal"
+              onClick={() => {
+                exitOpen.value = false;
+                goHome();
+              }}
+            >
+              {t(locale(), practisedSeconds() >= 60 ? "discard_button" : "exit_button")}
+            </button>
+            <button
+              id="practice-astral-exit-cancel"
+              className="mui-text"
+              onClick={() => {
+                exitOpen.value = false;
+              }}
+            >
+              {t(locale(), "cancel_button")}
+            </button>
+          </div>
+        </Dialog>
+      ) : undefined}
     </div>
   );
 }

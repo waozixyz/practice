@@ -10,6 +10,7 @@ import "ziran/mui/progress.css";
 import "ziran/mui/accordion.css";
 import "ziran/mui/platform.css";
 import { focus, signal } from "ziran";
+import { cancelAccount } from "waozi/entity/profile";
 import { systemTheme } from "ziran/mui/system";
 import { clockText, dateText, localMinute } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
@@ -45,6 +46,7 @@ import { practiceFor } from "./registry";
 import { t } from "./locale";
 import {
   WhmRunner,
+  whmBack,
   whmFrame,
   whmStart,
   whmCanPicture,
@@ -52,6 +54,7 @@ import {
 } from "./runners/whm";
 import {
   MeditationRunner,
+  meditationBack,
   meditationFrame,
   meditationStart,
   meditationCanPicture,
@@ -59,6 +62,7 @@ import {
 } from "./runners/meditation";
 import {
   PatternsRunner,
+  patternsBack,
   patternsFrame,
   patternsStart,
   patternsCanPicture,
@@ -66,18 +70,21 @@ import {
 } from "./runners/patterns";
 import {
   SalutationRunner,
+  salutationRunnerBack,
   salutationFrame,
   salutationStart,
   salutationCanPicture
 } from "./runners/salutation";
 import {
   TaiChiRunner,
+  taichiBack,
   taiChiFrame,
   taiChiStart,
   taiChiCanPicture
 } from "./runners/taichi";
 import {
   AstralRunner,
+  astralBack,
   astralFrame,
   astralStart,
   astralCanPicture,
@@ -85,6 +92,7 @@ import {
 } from "./runners/astral";
 import {
   WorkoutRunner,
+  workoutBack,
   workoutFrame,
   workoutStart,
   workoutCanPicture,
@@ -96,7 +104,7 @@ import { packsFrame, connectPackHost } from "./packs";
 import { practiceUnlockContext } from "./state";
 import { narrationFrame, narrationNotice } from "./narration";
 import { Customize, closeCustomize, customizeFrame } from "./customize";
-import { MusicSettings } from "./music-settings";
+import { closeMusicSettings, MusicSettings } from "./music-settings";
 import { musicLibraryFrame } from "./music-library";
 import { musicNotice } from "./music";
 import "./practice.css";
@@ -322,7 +330,7 @@ function openRunner(key: string): boolean {
 // service OPEN receipt routes the exact exercise id to its runner here.
 function openLinkedExercise(id: string): boolean {
   const runner = linkedRunner(id);
-  return runner !== "" && openRunner(runner);
+  return runner !== "" && startExercise(runner);
 }
 
 connectPracticeLinks(openLinkedExercise);
@@ -625,6 +633,46 @@ function Achievements(props: { locale: () => number }) {
   );
 }
 
+// Android Back and Escape use the same action as the visible control. The
+// runtime has already dismissed an open select, popover or dialog first.
+export function practiceBack(): boolean {
+  if (screen.value === "home" || inPicture.value) {
+    return false;
+  }
+  if (screen.value === "customize") {
+    closeCustomize();
+  } else if (screen.value === "runner") {
+    if (closeMusicSettings()) {
+      return true;
+    }
+    if (configured.value === "whm") {
+      whmBack();
+    } else if (configured.value === "meditation") {
+      meditationBack();
+    } else if (configured.value === "patterns") {
+      patternsBack();
+    } else if (configured.value === "sunsalutation") {
+      salutationRunnerBack();
+    } else if (configured.value === "taichi") {
+      taichiBack();
+    } else if (configured.value === "astral_projection") {
+      astralBack();
+    } else if (configured.value === "workout") {
+      workoutBack();
+    } else {
+      return false;
+    }
+  } else if (screen.value === "history" && editingAny()) {
+    draft.value = undefined;
+  } else {
+    if (screen.value === "profile") {
+      cancelAccount();
+    }
+    goHome();
+  }
+  return true;
+}
+
 export function App(props: {
   frame: () => boolean;
   locale: () => number;
@@ -641,13 +689,7 @@ export function App(props: {
             : " practice")
       }
       style={appearance.style()}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && screen.value === "customize") {
-          closeCustomize();
-          return true;
-        }
-        return false;
-      }}
+      onKeyDown={(event) => event.key === "Escape" && practiceBack()}
       onFrame={(time) => {
         const themeChanged = appearance.frame(time);
         const dataChanged = props.frame();
@@ -656,6 +698,9 @@ export function App(props: {
         const downloadsChanged = packsFrame();
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
+        if (screen.value !== "runner") {
+          closeMusicSettings();
+        }
         customizeFrame(
           time,
           appearance.result.value.state === "ready" &&

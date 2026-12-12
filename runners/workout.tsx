@@ -278,8 +278,13 @@ function finishWorkout(current: Run): void {
 
 export function workoutCanPicture(): boolean {
   const current = run;
-  return current !== undefined && current.identity === identity() &&
-    !current.finishing && !paused.value && !exit.value;
+  return (
+    current !== undefined &&
+    current.identity === identity() &&
+    !current.finishing &&
+    !paused.value &&
+    !exit.value
+  );
 }
 
 export function workoutDismissPicture(): void {
@@ -517,7 +522,9 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
   const step = current.timeline.steps[position.index];
   const previous =
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
-  const width = inPicture.value ? pictureSize() : Math.max(1, Math.min(440, viewport().width - 32));
+  const width = inPicture.value
+    ? pictureSize()
+    : Math.max(1, Math.min(440, viewport().width - 32));
   const height = Math.max(1, Math.min(308, Math.floor(width * 0.72)));
   const frame: FigureFrame = {
     exercise: step.exercise,
@@ -548,6 +555,17 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
   );
 }
 
+export function workoutBack(): void {
+  if (run !== undefined) {
+    requestExit();
+  } else if (library.value) {
+    resetWorkoutEditor();
+    library.value = false;
+  } else {
+    goHome();
+  }
+}
+
 export function WorkoutRunner(props: { locale: () => number; dark: () => boolean }) {
   repaint.value;
   const current = run;
@@ -555,14 +573,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
   if (current === undefined) {
     if (library.value) {
       return (
-        <WorkoutEditor
-          locale={props.locale}
-          onPlay={playCustom}
-          onBack={() => {
-            resetWorkoutEditor();
-            library.value = false;
-          }}
-        />
+        <WorkoutEditor locale={props.locale} onPlay={playCustom} onBack={workoutBack} />
       );
     }
     return <Setup locale={locale} />;
@@ -614,7 +625,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
   return (
     <section className="practice-runner">
       <div className="practice-heading">
-        <button id="workout-exit" className="mui-text" onClick={requestExit}>
+        <button id="workout-exit" className="mui-text" onClick={workoutBack}>
           {t(locale, "back_button")}
         </button>
         <h1>{current.title}</h1>
@@ -664,44 +675,46 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
           {t(locale, "skip_button")}
         </button>
       </div>
-      <Dialog
-        id="workout-exit-confirm"
-        open={() => exit.value}
-        onCancel={continueRun}
-        label={() => t(locale, "exit_session_title")}
-        width={() => Math.min(440, viewport().width - 32)}
-      >
-        <DialogBody>
-          <p>
-            {t(
-              locale,
-              canSave
-                ? "patterns_save_elapsed_message"
-                : "patterns_under_minute_exit_message"
-            )}
-          </p>
-        </DialogBody>
-        <DialogActions>
-          <button className="mui-text" onClick={continueRun}>
-            {t(locale, "cancel_button")}
-          </button>
-          <button
-            id="workout-discard"
-            className="mui-text"
-            onClick={() => leave(current, false)}
-          >
-            {t(locale, "discard_button")}
-          </button>
-          <button
-            id="workout-keep"
-            className="mui-tonal"
-            when={canSave}
-            onClick={() => leave(current, true)}
-          >
-            {t(locale, "save_button")}
-          </button>
-        </DialogActions>
-      </Dialog>
+      {exit.value ? (
+        <Dialog
+          id="workout-exit-confirm"
+          open={() => exit.value}
+          onCancel={continueRun}
+          label={() => t(locale, "exit_session_title")}
+          width={() => Math.min(440, viewport().width - 32)}
+        >
+          <DialogBody>
+            <p>
+              {t(
+                locale,
+                canSave
+                  ? "patterns_save_elapsed_message"
+                  : "patterns_under_minute_exit_message"
+              )}
+            </p>
+          </DialogBody>
+          <DialogActions>
+            <button className="mui-text" onClick={continueRun}>
+              {t(locale, "cancel_button")}
+            </button>
+            <button
+              id="workout-discard"
+              className="mui-text"
+              onClick={() => leave(current, false)}
+            >
+              {t(locale, "discard_button")}
+            </button>
+            <button
+              id="workout-keep"
+              className="mui-tonal"
+              when={canSave}
+              onClick={() => leave(current, true)}
+            >
+              {t(locale, "save_button")}
+            </button>
+          </DialogActions>
+        </Dialog>
+      ) : undefined}
     </section>
   );
 }

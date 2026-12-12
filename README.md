@@ -48,7 +48,9 @@ an accepted edit returns an unavailable receipt whose `poll` reports the exact
 outcome of that write once its snapshot is durable, overlapping edits stay
 blocked (identical retries share the handle) until `settle()` resolves the held
 write, stale bases get conflicts, and lost durable races report conflicts
-without destroying data. The guest view and scope mismatches stay unavailable.
+without destroying data. Signed-out practices use a private, device-local history. The installed link
+service requires a matching signed account. Local records stay separate from
+accounts and hosted users.
 The installed runtime uses `PracticeServiceFrame()` to advance a requested
 read and to settle and upload accepted writes without opening the Android
 window. It stops scheduling service work when those operations settle.
@@ -145,7 +147,8 @@ marker before deleting chunks. The bundled Tai Chi preview contains the full
 lesson list and the free timelines. Paid lessons use the course ZIP from the
 authenticated download and require current ownership throughout playback.
 
-Recorded narration uses the selected language and voice. Free Tai Chi
+Choose the language in Profile → Language. Narration follows that language,
+with the voice selected in Customize. Free Tai Chi
 foundations and lessons 1–3 include the original 3,680 Opus clips in one indexed
 resource; only the requested recording is decoded. Regenerate that resource with
 `python3 content/pack-preview.py ORIGINAL_PREVIEW_DIRECTORY`. The browser native
@@ -164,7 +167,11 @@ recording hashes match. Reopened tracks are checked again before decoding.
 Music follows each runner's pause, exit and account scope, with separate music
 and cue volume preferences. The original attribution is preserved in
 `content/music-LICENSE.md` and in the music controls (Free Music Archive,
-CC BY 4.0). Custom audio files are not included in that downloadable archive.
+CC BY 4.0). In Customize or during a session, use Music and sound → Add music
+for a personal MP3, FLAC, WAV, Ogg or Opus recording. Up to 16 recordings
+of 128 MiB each can be stored in the local library. The selected track is
+saved per practice. Deleting a recording clears its selections in this scope
+without deleting the original file.
 
 Home banners retain the original landscape and character layers. The C renderer
 in `content/banner_sky.c` paints the original drifting cloud fields, Hipparcos
@@ -181,7 +188,9 @@ the four four-second phases clockwise at 30 Hz, sharing the banner's pause and
 reduced-motion preference while the sky keeps its lower painting rate.
 
 The shared Material carousel crops the animated painting and its layers together
-below the four category tabs. Its counter covers all nine cards. Customize and
+below the four category tabs. The active card animates while both neighbors
+retain their layered previews. A horizontal drag moves this strip directly.
+Session settings stay in Customize. The counter covers all nine cards. Customize and
 the current install or start action stay below the pager during transitions.
 Each tab remembers its selected practice in the selected preference scope.
 An unavailable guest keeps only temporary choices, cleared when that scope changes.

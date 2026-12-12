@@ -279,8 +279,14 @@ function taiChiFinish(): void {
 }
 
 export function taiChiCanPicture(): boolean {
-  return playing >= 0 && !finished && !paused && !exitOpen.value &&
-    !courseOpen.value && !unlockOpen.value;
+  return (
+    playing >= 0 &&
+    !finished &&
+    !paused &&
+    !exitOpen.value &&
+    !courseOpen.value &&
+    !unlockOpen.value
+  );
 }
 
 export function taiChiFrame(time: number): boolean {
@@ -289,16 +295,19 @@ export function taiChiFrame(time: number): boolean {
     taiChiStart();
     return true;
   }
-  sessionMusic("taichi", playing >= 0 && !finished, paused || exitOpen.value);
-  if (paused || exitOpen.value) {
+  const held = paused || exitOpen.value || courseOpen.value || unlockOpen.value;
+  sessionMusic("taichi", playing >= 0 && !finished, held);
+  if (held) {
     pauseNarration();
   } else {
     resumeNarration();
   }
   if (unlockOpen.value && lockedItem >= 0) {
+    lastTime = 0;
     return preparePaidItem();
   }
-  if (playing < 0 || finished || paused || exitOpen.value) {
+  if (playing < 0 || finished || held) {
+    lastTime = 0;
     return false;
   }
   if (lastTime === 0) {
@@ -471,7 +480,9 @@ function clockText(): string {
 }
 
 function figureWidth(): number {
-  return inPicture.value ? Math.floor(pictureSize() / 1.2) : Math.min(360, viewport().width - 32);
+  return inPicture.value
+    ? Math.floor(pictureSize() / 1.2)
+    : Math.min(360, viewport().width - 32);
 }
 
 function figureHeight(): number {
@@ -612,6 +623,14 @@ function CourseList(props: { locale: () => number }) {
   );
 }
 
+export function taichiBack(): void {
+  if (playingItem() === undefined) {
+    goHome();
+  } else {
+    exitOpen.value = true;
+  }
+}
+
 export function TaiChiRunner(props: { locale: () => number }) {
   const locale = props.locale;
   language = locale;
@@ -641,17 +660,7 @@ export function TaiChiRunner(props: { locale: () => number }) {
   return (
     <div className="practice-runner">
       <div className="practice-heading">
-        <button
-          id="practice-taichi-exit"
-          className="mui-text"
-          onClick={() => {
-            if (item === undefined) {
-              goHome();
-            } else {
-              exitOpen.value = true;
-            }
-          }}
-        >
+        <button id="practice-taichi-exit" className="mui-text" onClick={taichiBack}>
           {t(locale(), "back_button")}
         </button>
       </div>
@@ -704,137 +713,143 @@ export function TaiChiRunner(props: { locale: () => number }) {
           {t(locale(), "skip_button")}
         </button>
       </div>
-      <Dialog
-        id="practice-taichi-unlock-dialog"
-        open={() => unlockOpen.value}
-        label={() => t(locale(), "tai_chi_unlock_title")}
-        width={() => Math.min(420, viewport().width - 32)}
-        onCancel={closeUnlock}
-      >
-        <h2>{t(locale(), "tai_chi_unlock_title")}</h2>
-        <p className="practice-alert" role="status">
-          {unlockMessage(locale())}
-        </p>
-        <DialogActions>
-          <button
-            id="practice-taichi-unlock-back"
-            className="mui-text"
-            onClick={closeUnlock}
-          >
-            {t(locale(), "back_button")}
-          </button>
-          <button
-            id="practice-taichi-unlock-retry"
-            className="mui-text"
-            when={!taiChiOwned.value && unlockNotice.value !== ""}
-            disabled={unlockBusy.value}
-            onClick={refreshUnlocks}
-          >
-            {t(locale(), "retry_button")}
-          </button>
-          <button
-            id="practice-taichi-unlock-buy"
-            className="mui-filled"
-            when={!taiChiOwned.value}
-            disabled={unlockBusy.value || taiChiPrice.value === undefined}
-            onClick={buyTaiChi}
-          >
-            {unlockPriceText(locale())}
-          </button>
-          <button
-            id="practice-taichi-course-download"
-            className="mui-filled"
-            when={taiChiOwned.value && taiChiCoursePack() !== undefined}
-            disabled={
-              packBusy.value ||
-              coursePackStatus() === "pending" ||
-              coursePackStatus() === "installed"
-            }
-            onClick={() => {
-              const pack = taiChiCoursePack();
-              if (pack !== undefined) {
-                downloadPack(pack);
-              }
-            }}
-          >
-            {t(locale(), "practice_pack_download")}
-          </button>
-        </DialogActions>
-      </Dialog>
-      <Dialog
-        id="practice-taichi-course-dialog"
-        open={() => courseOpen.value}
-        label={() => t(locale(), "tai_chi_course_title")}
-        width={() => Math.min(520, viewport().width - 32)}
-        scrollable
-        onCancel={() => {
-          courseOpen.value = false;
-          goHome();
-        }}
-      >
-        <h2>{t(locale(), "tai_chi_course_title")}</h2>
-        <p className="practice-meta">{courseProgress(locale)}</p>
-        <div className="practice-setting">
-          <p className="practice-setting-label">
-            {t(locale(), "tai_chi_character_label")}
+      {unlockOpen.value ? (
+        <Dialog
+          id="practice-taichi-unlock-dialog"
+          open={() => unlockOpen.value}
+          label={() => t(locale(), "tai_chi_unlock_title")}
+          width={() => Math.min(420, viewport().width - 32)}
+          onCancel={closeUnlock}
+        >
+          <h2>{t(locale(), "tai_chi_unlock_title")}</h2>
+          <p className="practice-alert" role="status">
+            {unlockMessage(locale())}
           </p>
-          <button
-            id="practice-taichi-character"
-            className="mui-tonal"
-            onClick={nextCharacter}
-          >
-            {characterName(locale)}
-          </button>
-        </div>
-        <DialogBody>
-          <CourseList locale={locale} />
-        </DialogBody>
-        <DialogActions>
-          <button
-            id="practice-taichi-course-close"
-            className="mui-text"
-            onClick={() => {
-              courseOpen.value = false;
-              goHome();
-            }}
-          >
-            {t(locale(), "close_button")}
-          </button>
-        </DialogActions>
-      </Dialog>
-      <Dialog
-        id="practice-taichi-exit-dialog"
-        open={() => exitOpen.value}
-        label={() => t(locale(), "exit_session_title")}
-        width={() => Math.min(360, viewport().width - 32)}
-        onCancel={() => {
-          exitOpen.value = false;
-        }}
-      >
-        <h2>{t(locale(), "exit_session_title")}</h2>
-        <p>{t(locale(), "all_progress_lost_message")}</p>
-        <div className="practice-dialog-actions">
-          <button
-            id="practice-taichi-exit-exit"
-            className="mui-filled mui-error"
-            onClick={() => {
-              exitOpen.value = false;
-              goHome();
-            }}
-          >
-            {t(locale(), "exit_button")}
-          </button>
-          <button
-            id="practice-taichi-exit-cancel"
-            className="mui-text"
-            onClick={() => {
-              exitOpen.value = false;
-            }}
-          >
-            {t(locale(), "cancel_button")}
-          </button>
-        </div>
-      </Dialog>
+          <DialogActions>
+            <button
+              id="practice-taichi-unlock-back"
+              className="mui-text"
+              onClick={closeUnlock}
+            >
+              {t(locale(), "back_button")}
+            </button>
+            <button
+              id="practice-taichi-unlock-retry"
+              className="mui-text"
+              when={!taiChiOwned.value && unlockNotice.value !== ""}
+              disabled={unlockBusy.value}
+              onClick={refreshUnlocks}
+            >
+              {t(locale(), "retry_button")}
+            </button>
+            <button
+              id="practice-taichi-unlock-buy"
+              className="mui-filled"
+              when={!taiChiOwned.value}
+              disabled={unlockBusy.value || taiChiPrice.value === undefined}
+              onClick={buyTaiChi}
+            >
+              {unlockPriceText(locale())}
+            </button>
+            <button
+              id="practice-taichi-course-download"
+              className="mui-filled"
+              when={taiChiOwned.value && taiChiCoursePack() !== undefined}
+              disabled={
+                packBusy.value ||
+                coursePackStatus() === "pending" ||
+                coursePackStatus() === "installed"
+              }
+              onClick={() => {
+                const pack = taiChiCoursePack();
+                if (pack !== undefined) {
+                  downloadPack(pack);
+                }
+              }}
+            >
+              {t(locale(), "practice_pack_download")}
+            </button>
+          </DialogActions>
+        </Dialog>
+      ) : undefined}
+      {courseOpen.value ? (
+        <Dialog
+          id="practice-taichi-course-dialog"
+          open={() => courseOpen.value}
+          label={() => t(locale(), "tai_chi_course_title")}
+          width={() => Math.min(520, viewport().width - 32)}
+          scrollable
+          onCancel={() => {
+            courseOpen.value = false;
+            goHome();
+          }}
+        >
+          <h2>{t(locale(), "tai_chi_course_title")}</h2>
+          <p className="practice-meta">{courseProgress(locale)}</p>
+          <div className="practice-setting">
+            <p className="practice-setting-label">
+              {t(locale(), "tai_chi_character_label")}
+            </p>
+            <button
+              id="practice-taichi-character"
+              className="mui-tonal"
+              onClick={nextCharacter}
+            >
+              {characterName(locale)}
+            </button>
+          </div>
+          <DialogBody>
+            <CourseList locale={locale} />
+          </DialogBody>
+          <DialogActions>
+            <button
+              id="practice-taichi-course-close"
+              className="mui-text"
+              onClick={() => {
+                courseOpen.value = false;
+                goHome();
+              }}
+            >
+              {t(locale(), "close_button")}
+            </button>
+          </DialogActions>
+        </Dialog>
+      ) : undefined}
+      {exitOpen.value ? (
+        <Dialog
+          id="practice-taichi-exit-dialog"
+          open={() => exitOpen.value}
+          label={() => t(locale(), "exit_session_title")}
+          width={() => Math.min(360, viewport().width - 32)}
+          onCancel={() => {
+            exitOpen.value = false;
+          }}
+        >
+          <h2>{t(locale(), "exit_session_title")}</h2>
+          <p>{t(locale(), "all_progress_lost_message")}</p>
+          <div className="practice-dialog-actions">
+            <button
+              id="practice-taichi-exit-exit"
+              className="mui-filled mui-error"
+              onClick={() => {
+                exitOpen.value = false;
+                goHome();
+              }}
+            >
+              {t(locale(), "exit_button")}
+            </button>
+            <button
+              id="practice-taichi-exit-cancel"
+              className="mui-text"
+              onClick={() => {
+                exitOpen.value = false;
+              }}
+            >
+              {t(locale(), "cancel_button")}
+            </button>
+          </div>
+        </Dialog>
+      ) : undefined}
     </div>
   );
 }

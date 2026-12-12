@@ -118,7 +118,10 @@ function metrics(
   );
 }
 
-export function PictureResults(props: { locale: () => number; activityName: (activity: number) => string }) {
+export function PictureResults(props: {
+  locale: () => number;
+  activityName: (activity: number) => string;
+}) {
   const summary = result.value;
   if (summary === undefined) {
     return null;
@@ -153,7 +156,9 @@ export function Results(props: { locale: () => number }) {
     return null;
   }
   const saved = summary.sessionId !== "";
-  const failed = writeStatus.value === "failed" || writeStatus.value === "conflict";
+  const pending = saved && writeStatus.value === "unavailable";
+  const failed =
+    summary.savable && (!saved || (!pending && writeStatus.value !== "ok"));
   return (
     <div className="practice-results">
       <h1>{t(locale(), "results_title")}</h1>
@@ -175,6 +180,7 @@ export function Results(props: { locale: () => number }) {
               <button
                 id={"practice-mood-" + String(index + 1)}
                 key={moodKeys[index]}
+                disabled={pending}
                 className={summary.mood === index + 1 ? "mui-filled" : "mui-tonal"}
                 onClick={() => {
                   if (saved) {
@@ -193,8 +199,15 @@ export function Results(props: { locale: () => number }) {
       <p className="practice-alert" role="alert" when={failed}>
         {t(locale(), "results_write_failed")}
       </p>
-      <p className="practice-muted">
-        {t(locale(), saved ? "results_saved_status" : "results_unsaved_status")}
+      <p className="practice-muted" role="status" when={!failed}>
+        {t(
+          locale(),
+          pending
+            ? "practice_write_pending"
+            : saved
+              ? "results_saved_status"
+              : "results_unsaved_status"
+        )}
       </p>
       <div className="practice-actions">
         <button id="practice-results-done" className="mui-filled" onClick={goHome}>
@@ -204,6 +217,7 @@ export function Results(props: { locale: () => number }) {
           id="practice-results-discard"
           className="mui-tonal"
           when={saved}
+          disabled={pending}
           onClick={() => {
             discardSession(summary.sessionId);
             goHome();

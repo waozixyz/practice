@@ -1,17 +1,31 @@
 import { readData, signal } from "ziran";
+import { languageCodes } from "ziran/i18n/languages";
+import { profileLanguage } from "waozi/entity/profile";
 import { App as PracticeView, appearance, startExercise } from "./view";
 import { practiceService, practiceServiceFrame, startPractice } from "./state";
 
 const language = signal(0);
+let deviceLanguage = 0;
+let appliedLanguage = "";
 let frame: (() => boolean) | undefined;
 
 function runFrame(): boolean {
   if (frame === undefined) {
-    language.value = readData("entity", "language", 0);
+    const stored = readData<number>("entity", "language", 0);
+    deviceLanguage = languageCodes[stored] === undefined ? 0 : stored;
+    language.value = deviceLanguage;
     frame = startPractice();
     return true;
   }
-  return frame();
+  const changed = frame();
+  const chosen = profileLanguage();
+  if (chosen === appliedLanguage) {
+    return changed;
+  }
+  appliedLanguage = chosen;
+  const index = languageCodes.indexOf(chosen);
+  language.value = index < 0 ? deviceLanguage : index;
+  return true;
 }
 
 export function App() {

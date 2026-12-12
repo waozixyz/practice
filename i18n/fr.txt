@@ -921,3 +921,7 @@ meditation_music_test_button|Tester la musique
 meditation_music_stop_test_button|Arrêter le test
 sun_salutation_tempo_preview_hint|Chaque inspiration ou expiration dure ce nombre de secondes. Plus de secondes ralentit le rythme.
 modify_start_speed_button|Modifier la vitesse de depart
+practice_music_add|Ajouter un titre
+practice_music_remove|Retirer ce titre de tous les exercices sur cet appareil ?
+practice_music_import_error|Choisissez un fichier MP3, FLAC, WAV, Ogg ou Opus de 128 Mo maximum.
+practice_bell|Cloche
