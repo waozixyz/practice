@@ -9,15 +9,33 @@ export function connectPracticeSettings(value: PracticeHost): void {
   host = value;
 }
 
+// A carousel reads its scope for several bindings in one frame. Compare
+// the current identity each time and serialize only when it changes.
+let lastScope:
+  { owner: string; node: string; localUser: string; key: string } | undefined;
+
 export function practiceSettingsScope(): string | undefined {
   if (host === undefined) {
     return "practice";
   }
   const scope = host.scope();
-  return scope === undefined
-    ? undefined
-    : "practice.scope:" +
-        JSON.stringify([scope.owner, scope.node, scope.localUser ?? ""]);
+  if (scope === undefined) {
+    lastScope = undefined;
+    return undefined;
+  }
+  const localUser = scope.localUser ?? "";
+  const saved = lastScope;
+  if (
+    saved !== undefined &&
+    saved.owner === scope.owner &&
+    saved.node === scope.node &&
+    saved.localUser === localUser
+  ) {
+    return saved.key;
+  }
+  const key = "practice.scope:" + JSON.stringify([scope.owner, scope.node, localUser]);
+  lastScope = { owner: scope.owner, node: scope.node, localUser, key };
+  return key;
 }
 
 function scopedValue(key: string): string | undefined {
