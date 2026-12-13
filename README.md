@@ -200,8 +200,8 @@ the current install or start action stay below the pager during transitions.
 Each tab remembers its selected practice in the selected preference scope.
 An unavailable guest keeps only temporary choices, cleared when that scope changes.
 Arrow buttons, left/right keys and ordinary horizontal swipes cycle within the
-selected category. A firm horizontal flick switches to the adjacent category
-and restores its last card, even from a category with only one practice.
+selected category. Only tabs change categories. With a single practice the
+carousel hides the entire pager, including the counter and both arrows.
 Vertical gestures continue scrolling the page. The custom card opens the routine
 library, with an unfinished Workout checkpoint taking precedence.
 Until a scoped home choice is saved, the host's original `exercise_type` and

@@ -211,11 +211,6 @@ function selectedIndex(): number {
   return 0;
 }
 
-function changeCategory(direction: number): void {
-  const next = selectedCard().entry.kind - 1 + direction;
-  chooseKind(String(((next + homeKinds.length) % homeKinds.length) + 1));
-}
-
 function cardTitle(locale: number, card: HomeCard): string {
   if (card.routine === 1) {
     return workoutText(locale, "exercise_workout_short");
@@ -391,7 +386,6 @@ export function Home(props: {
           }
           reducedMotion={props.reducedMotion}
           onChange={(index) => chooseCard(selectedCards()[index])}
-          onStrongSwipe={changeCategory}
           render={(index, active) => (
             <Slide
               active={active}
