@@ -12,14 +12,11 @@
     ],
     "types": [],
     "paths": {
-      "ziran/*": [
-        "./modules/ziran/*.zx.d.ts",
-        "./modules/ziran/*"
-      ],
-      "waozi/*": [
-        "./modules/waozi/*.zx.d.ts",
-        "./modules/waozi/*"
-      ]
+      "ziran/*": ["../../../modules/*"],
+      "waozi/entity/profile": ["../entity/profile/api.ts"],
+      "waozi/grants/grants": ["../grants/grants.ts"],
+      "waozi/grants/node": ["../grants/node.ts"],
+      "waozi/habits/links": ["../habits/links/service.ts"]
     }
   },
   "include": [
