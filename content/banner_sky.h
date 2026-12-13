@@ -9,7 +9,10 @@ typedef struct {
   uint32_t zenith, horizon, twilight, cloud_light, cloud_shade;
   double horizon_line, cloud_top, cloud_bottom, cloud_cover, cloud_scale;
   double cloud_stretch, cloud_soft, cloud_opacity, wind, disc;
-  int westward;
+  // Position at the top of the local arc, in the original 2:1 painting.
+  double light_x, light_y, travel;
+  uint32_t light, halo;
+  double glow_strength, tilt;
   double star_field;
 } PracticeSkyScenery;
 
@@ -32,7 +35,7 @@ typedef struct {
   PracticeSkyColor zenith, middle, horizon;
   double horizon_line, light_x, light_y, light_radius;
   PracticeSkyColor light, glow;
-  double glow_strength, moon_shadow;
+  double glow_strength, moon_shadow, axis_x, axis_y;
   int moon_waning;
   double stars, star_field, seconds;
   PracticeSkyColor cloud_light, cloud_shade, cloud_rim;
@@ -52,7 +55,8 @@ typedef struct {
   size_t density_capacity;
 } PracticeSkyPainter;
 
-extern const PracticeSkyScenery practice_banner_scenery[16];
+#define PRACTICE_SKY_COUNT 9
+extern const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2];
 
 PracticeSky practice_sky_at(const PracticeSkyScenery *, double hour, double unix_time,
                             double seconds, PracticeBannerView);

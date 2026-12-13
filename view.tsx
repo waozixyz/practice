@@ -10,7 +10,7 @@ import "ziran/mui/progress.css";
 import "ziran/mui/accordion.css";
 import "ziran/mui/platform.css";
 import { cancelAccount } from "waozi/entity/profile";
-import { systemTheme } from "ziran/mui/system";
+import { profileTheme } from "waozi/entity/profile";
 import { goHome, openPractice } from "./state";
 import {
   connectPracticeLinks,
@@ -105,7 +105,7 @@ import { musicLibraryFrame } from "./music-library";
 import { musicNotice } from "./music";
 import "./practice.css";
 
-export const appearance = systemTheme();
+export const appearance = profileTheme();
 connectPackHost({
   owned: () => taiChiOwned.value,
   context: practiceUnlockContext,

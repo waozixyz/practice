@@ -13,12 +13,14 @@ typedef struct {
   int id;
 } BannerImage;
 
+enum { BOX_LAYER = PRACTICE_SKY_COUNT * 2, IMAGE_COUNT = BOX_LAYER + 2 };
+
 typedef struct {
   ZxRuntime *runtime;
   PracticeSkyPainter painter;
-  BannerImage images[18];
-  double seconds[8], hours[8];
-  int widths[8], nights[8];
+  BannerImage images[IMAGE_COUNT];
+  double seconds[PRACTICE_SKY_COUNT], hours[PRACTICE_SKY_COUNT];
+  int widths[PRACTICE_SKY_COUNT], nights[PRACTICE_SKY_COUNT];
   int base, next;
   int box_width, box_night;
   double box_seconds;
@@ -27,7 +29,7 @@ typedef struct {
 static void dispose(void *data) {
   BannerPool *pool = data;
   zx_image_provider_close(pool->runtime, pool);
-  for (int i = 0; i < 18; i++) {
+  for (int i = 0; i < IMAGE_COUNT; i++) {
     free(pool->images[i].bytes);
   }
   free(pool->painter.density);
@@ -40,7 +42,7 @@ static const ZxClass banner_class = {.name = "Practice banner sky",
 static int image_load(void *data, int id, const unsigned char **bytes, size_t *length,
                       const char **mime, int *edge) {
   BannerPool *pool = data;
-  for (int i = 0; i < 18; i++) {
+  for (int i = 0; i < IMAGE_COUNT; i++) {
     const BannerImage *image = &pool->images[i];
     if (image->id == id && image->bytes) {
       *bytes = image->bytes;
@@ -69,7 +71,8 @@ static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int wid
     image->bytes[byte + 4] = (unsigned char)((unsigned)height >> (byte * 8));
   }
   /* Changed pixels need a fresh identity on every host. Unused image handles
-     expire through the existing bounded image caches; the pool owns 18 surfaces. */
+     expire through the existing bounded image caches; the pool owns the live surfaces.
+   */
   pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
   image->id = pool->base + pool->next;
   return image->bytes + 8;
@@ -90,11 +93,12 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   double hour = zx_check_number(args, count, 4, "practice.banner");
   double screen_width = zx_check_number(args, count, 5, "practice.banner");
   double sky_seconds = zx_check_number(args, count, 6, "practice.banner");
-  if (index != floor(index) || index < 0 || index > 7 || (night != 0 && night != 1) ||
-      !isfinite(seconds) || seconds < 0 || seconds > 1e12 || !isfinite(unix_time) ||
-      !isfinite(sky_seconds) || sky_seconds < 0 || sky_seconds > 1e12 ||
-      !isfinite(hour) || hour < 0 || hour >= 24 || !isfinite(screen_width) ||
-      screen_width < 1 || screen_width > 16384) {
+  if (index != floor(index) || index < 0 || index >= PRACTICE_SKY_COUNT ||
+      (night != 0 && night != 1) || !isfinite(seconds) || seconds < 0 ||
+      seconds > 1e12 || !isfinite(unix_time) || !isfinite(sky_seconds) ||
+      sky_seconds < 0 || sky_seconds > 1e12 || !isfinite(hour) || hour < 0 ||
+      hour >= 24 || !isfinite(screen_width) || screen_width < 1 ||
+      screen_width > 16384) {
     zx_error("invalid Practice banner frame");
   }
 #if defined(__ANDROID__)
@@ -148,7 +152,7 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
     int box_width = width * 3 / 4, box_height = box_width;
     int layout_changed = pool->box_width != box_width || pool->box_night != (int)night;
     for (int foreground = 0; foreground < 2; foreground++) {
-      BannerImage *image = &pool->images[16 + foreground];
+      BannerImage *image = &pool->images[BOX_LAYER + foreground];
       if (layout_changed || (foreground && pool->box_seconds != seconds)) {
         PracticeBannerCanvas canvas = {
             box_view, box_width, box_height,
@@ -161,8 +165,8 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
     pool->box_width = box_width;
     pool->box_night = (int)night;
     pool->box_seconds = seconds;
-    outline = image_value(r, &pool->images[16]);
-    marker = image_value(r, &pool->images[17]);
+    outline = image_value(r, &pool->images[BOX_LAYER]);
+    marker = image_value(r, &pool->images[BOX_LAYER + 1]);
   }
   ZxValue keys[] = {zx_utf8(r, "sky"), zx_utf8(r, "steam"), zx_utf8(r, "skyHeight"),
                     zx_utf8(r, "outline"), zx_utf8(r, "marker")};

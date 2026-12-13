@@ -181,11 +181,14 @@ without deleting the original file.
 Home banners retain the original landscape and character layers. The C renderer
 in `content/banner_sky.c` paints the original drifting cloud fields, Hipparcos
 stars, clock-dependent sun and moon, and cold vapour above the ice bath through
-the runtime's bounded RGBA image provider. Scene parameters and the 173-star
-selection retain their original values; no legacy runtime is used.
+the runtime's bounded RGBA image provider. The nine cards have their own
+light placement, tint and travel. The lunar phase follows the date. Lighting
+for Steady Box Breath stays outside the guide. The custom workout shares
+its foreground with the regular workout and has a separate twilight sky.
 Animation pauses while the home is hidden, keeps its phase on return and uses
-the original 15 Hz desktop / 10 Hz Android painting rates. The system's reduced
-motion preference displays the original still banner instead.
+the original 15 Hz desktop / 10 Hz Android painting rates. The system or profile
+reduced motion setting freezes the same layers in place. Only Sun Salutation
+and Tai Chi still ship a separate base painting for transparent areas.
 
 The Steady Box Breath banner keeps its original light and dark box geometry,
 four glowing corners behind the figure and a marker in front. Its marker follows

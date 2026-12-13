@@ -4,7 +4,7 @@ import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
 import type { PracticeKey } from "./registry";
-import { practiceBanner } from "./banners";
+import { bannerBase } from "./banners";
 import { bannerLayers } from "./banner-layers";
 
 interface BannerFrame {
@@ -31,8 +31,10 @@ let lastPaint = -1;
 let lastTime = -1;
 // Keep the phase of each sky with its native canvas. Remounting a tab or
 // changing the selected card can then reuse both paused neighbours.
+// The custom workout reuses the running illustration with its own twilight sky.
+const customWorkout = bannerLayers.length;
 const phases: number[] = [];
-for (let index = 0; index < bannerLayers.length; index++) {
+for (let index = 0; index <= customWorkout; index++) {
   phases.push(0);
 }
 let activeBanner = -1;
@@ -82,10 +84,6 @@ function bannerIndex(key: PracticeKey): number {
   return 0;
 }
 
-function needsBase(key: PracticeKey): boolean {
-  return key === "sunsalutation" || key === "taichi";
-}
-
 // Tabs can skip over the next mounted slide. Offer only the artwork for
 // their landing cards in the current theme, without advancing a painter.
 export function bannerPreloads(dark: boolean, currentKind: number): Resource[] {
@@ -97,9 +95,8 @@ export function bannerPreloads(dark: boolean, currentKind: number): Resource[] {
       continue;
     }
     seen[entry.kind - 1] = true;
-    if (needsBase(entry.key)) {
-      images.push(practiceBanner(entry.key, dark));
-    }
+    const base = bannerBase(entry.key, dark);
+    if (base !== undefined) images.push(base);
     const layers = bannerLayers[i][dark ? 1 : 0];
     images.push(layers[0]);
     images.push(layers[1]);
@@ -142,13 +139,14 @@ export function Banner(props: {
 }) {
   // Each neighbour captures the same layered sky as the active card once.
   // Only the active card advances its painter on subsequent frames.
-  const index = props.short() ? 7 : bannerIndex(props.practice);
+  const illustration = props.short() ? 7 : bannerIndex(props.practice);
+  const index = props.id === "workout-custom" ? customWorkout : illustration;
   if (props.active) {
     activeBanner = index;
   }
   // The animated sky overlaps the opaque landscape. Only these two paintings
   // have translucent pixels below the sky that still need the original base.
-  const base = needsBase(props.practice);
+  const base = () => bannerBase(props.practice, props.dark());
   const id = props.id;
   let lastTick = -1;
   let width = 0;
@@ -172,7 +170,7 @@ export function Banner(props: {
     cached = next;
     return next;
   };
-  const layers = () => bannerLayers[index][props.dark() ? 1 : 0];
+  const layers = () => bannerLayers[illustration][props.dark() ? 1 : 0];
   const height = () => Math.floor(artWidth() / 2);
   return (
     <div
@@ -196,24 +194,22 @@ export function Banner(props: {
       >
         <img
           className="practice-banner"
-          when={base || (!motion.value && !props.short())}
+          when={base() !== undefined}
           id={"practice-banner-" + id}
           style={"width:100%;height:" + String(height()) + "px;"}
-          src={practiceBanner(props.practice, props.dark())}
+          src={base()}
           alt=""
         />
         <img
           className="practice-banner-layer"
-          when={motion.value || props.short()}
           id={"practice-banner-sky-" + id}
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
           src={frame().sky}
-          onFrame={() => (props.active ? frame().sky : false)}
+          onFrame={() => (motion.value && props.active ? frame().sky : false)}
           alt=""
         />
         <img
           className="practice-banner-layer"
-          when={motion.value || props.short()}
           style="width:100%;height:100%;"
           src={layers()[0]}
           alt=""
@@ -221,14 +217,13 @@ export function Banner(props: {
         <img
           className="practice-banner-layer"
           id={"practice-banner-outline-" + id}
-          when={motion.value && frame().outline !== undefined}
+          when={frame().outline !== undefined}
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().outline}
           alt=""
         />
         <img
           className="practice-banner-layer"
-          when={motion.value || props.short()}
           style="width:100%;height:100%;"
           src={layers()[1]}
           alt=""
@@ -236,19 +231,23 @@ export function Banner(props: {
         <img
           className="practice-banner-layer"
           id={"practice-banner-marker-" + id}
-          when={motion.value && frame().marker !== undefined}
+          when={frame().marker !== undefined}
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().marker}
-          onFrame={() => (props.active ? (frame().marker ?? false) : false)}
+          onFrame={() =>
+            motion.value && props.active ? (frame().marker ?? false) : false
+          }
           alt=""
         />
         <img
           className="practice-banner-layer"
           id={"practice-banner-steam-" + id}
           style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
-          when={motion.value && frame().steam !== undefined}
+          when={frame().steam !== undefined}
           src={frame().steam}
-          onFrame={() => (props.active ? (frame().steam ?? false) : false)}
+          onFrame={() =>
+            motion.value && props.active ? (frame().steam ?? false) : false
+          }
           alt=""
         />
       </div>

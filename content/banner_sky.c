@@ -91,9 +91,9 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
     PracticeSkyColor rim = rising ? twilight : mix(twilight, rgb(0x4f8fa6), 0.6);
     sky.zenith = mix(zenith, mix(zenith, horizon, 0.3), sky.twilight);
     sky.horizon = mix(horizon, mix(horizon, rim, 0.6), sky.twilight);
-    sky.light = rgb(0xf6f1dc);
-    sky.glow = rgb(0x9cbcf2);
-    sky.glow_strength = 0.30;
+    sky.light = rgb(s->light);
+    sky.glow = rgb(s->halo);
+    sky.glow_strength = s->glow_strength;
     sky.stars = 1 - 0.55 * sky.twilight;
     sky.cloud_rim = mix(sky.glow, rim, 0.6 * sky.twilight);
   } else {
@@ -101,19 +101,25 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
     PracticeSkyColor pale = mix(zenith, horizon, 0.22 * (1 - height));
     sky.zenith = mix(pale, mix(pale, rgb(0x6d6aa8), 0.45), sky.twilight);
     sky.horizon = mix(horizon, rim, 0.9 * sky.twilight);
-    sky.light = mix(rgb(0xfffdf0), rgb(0xffc98a), sky.twilight);
-    sky.glow = mix(rgb(0xfff0b4), rim, 0.7 * sky.twilight);
-    sky.glow_strength = 0.62 + 0.12 * sky.twilight;
+    sky.light = mix(rgb(s->light), rgb(0xffc98a), sky.twilight);
+    sky.glow = mix(rgb(s->halo), rim, 0.7 * sky.twilight);
+    sky.glow_strength = s->glow_strength + 0.12 * sky.twilight;
     sky.cloud_rim = sky.glow;
   }
   sky.middle = mix(sky.zenith, sky.horizon, 0.42 + 0.2 * sky.twilight);
-  double across = s->westward ? 1 - sky.arc : sky.arc;
-  sky.light_x = window.left + window.width * (0.08 + 0.84 * across);
-  sky.light_y = s->horizon_line - (s->horizon_line - window.top) * 0.8 * height;
+  // Frame a different part of the sky in each scene. Follow a shallow arc
+  // so the portrait crop never puts the light directly behind a face.
+  sky.light_x =
+      window.left + window.width * (s->light_x + s->travel * (2 * sky.arc - 1));
+  sky.light_y = window.top +
+                window.height *
+                    (s->light_y + (1 - height) * (s->horizon_line - s->light_y) * 0.52);
+  sky.axis_x = cos(s->tilt);
+  sky.axis_y = sin(s->tilt);
   sky.light_radius = s->disc;
   double months = (unix_time - 947182440.0) / 2551442.9;
   double moon = months - floor(months);
-  sky.moon_shadow = fmin(cos(2 * SKY_PI * moon), 0.72);
+  sky.moon_shadow = cos(2 * SKY_PI * moon);
   sky.moon_waning = moon > 0.5;
   sky.cloud_light = mix(rgb(s->cloud_light), sky.glow, 0.35 * sky.twilight);
   sky.cloud_shade = mix(rgb(s->cloud_shade), sky.horizon, 0.25 * sky.twilight);
@@ -134,7 +140,7 @@ static void blend(unsigned char *pixels, size_t at, PracticeSkyColor color,
 
 static void paint_air(const PracticeSky *s, PracticeBannerCanvas c) {
   double step_x = c.view.width / c.width, step_y = c.view.height / c.height;
-  double reach = s->light_radius * (s->night ? 5 : 7);
+  double reach = s->light_radius > 0 ? s->light_radius * (s->night ? 3.4 : 5) : 0.52;
   double inverse_reach = 1 / (reach * reach);
   for (int row = 0; row < c.height; row++) {
     double v = c.view.top + (row + 0.5) * step_y;
@@ -214,6 +220,9 @@ static void paint_stars(const PracticeSky *s, PracticeBannerCanvas c) {
 }
 
 static void paint_light(const PracticeSky *s, PracticeBannerCanvas c) {
+  if (s->light_radius <= 0) {
+    return;
+  }
   double scale_x = c.width / (c.view.width * 2), scale_y = c.height / c.view.height;
   double radius_x = s->light_radius * scale_x, radius_y = s->light_radius * scale_y;
   double centre_x = (s->light_x - c.view.left) * 2 * scale_x;
@@ -232,17 +241,27 @@ static void paint_light(const PracticeSky *s, PracticeBannerCanvas c) {
         continue;
       }
       double x = (column + 0.5 - centre_x) / radius_x;
-      double cover = fmin((1 - sqrt(x * x + y * y)) * radius_y + 0.5, 1);
+      double r2 = x * x + y * y;
+      double cover = fmin((1 - sqrt(r2)) * radius_y + 0.5, 1);
       if (cover <= 0) {
         continue;
       }
+      // Evaluate the rotated terminator only inside the tiny disc. Opaque
+      // earthshine hides background stars on the unlit side of the moon.
+      PracticeSkyColor light = s->light;
       if (s->night) {
-        double side = s->moon_waning ? x : -x, limb = fmax(1 - y * y, 0);
-        double edge = s->moon_shadow * sqrt(limb);
-        double lit = fmax(0, fmin((side - edge) * radius_y * 0.8 + 0.5, 1));
-        cover *= 0.14 + 0.86 * lit;
+        double u = x * s->axis_x + y * s->axis_y;
+        double v = y * s->axis_x - x * s->axis_y;
+        double edge = s->moon_shadow * sqrt(fmax(1 - v * v, 0));
+        double lit = step(-0.62, 0.62, ((s->moon_waning ? -u : u) - edge) * radius_x);
+        PracticeSkyColor shade = mix(s->zenith, s->glow, 0.23 + 0.13 * r2);
+        // Soft pearl shading rather than a flat white cutout.
+        double detail = 0.09 * step(0.03, 0.33, (u + 0.58) * (u + 0.58) + v * v);
+        light = mix(shade, mix(light, s->glow, 0.14 * r2 + detail), lit);
+      } else {
+        light = mix(light, s->glow, 0.28 * r2 * r2);
       }
-      blend(c.pixels, ((size_t)row * c.width + column) * 4, s->light, cover);
+      blend(c.pixels, ((size_t)row * c.width + column) * 4, light, cover);
     }
   }
 }
