@@ -128,6 +128,18 @@ function activityName(locale: number, activity: number): string {
     : String(activity);
 }
 
+export function practiceName(key: string, locale: number): string {
+  const entry = practiceFor(key);
+  return entry === undefined ? key : activityName(locale, entry.activity);
+}
+
+/** The localized name of the practice in progress, for host status surfaces. */
+export function runningPractice(locale: number): string | undefined {
+  return screen.value === "runner" && configured.value !== ""
+    ? practiceName(configured.value, locale)
+    : undefined;
+}
+
 export function startExercise(key: string): boolean {
   if (screen.value === "runner" || screen.value === "results") {
     return false;
