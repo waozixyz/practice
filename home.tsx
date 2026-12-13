@@ -134,6 +134,7 @@ function selectedCard(): HomeCard {
       for (let index = 0; index < homeCards.length; index++) {
         if (homeCards[index].id === saved) {
           homeSelected = homeCards[index];
+          homeChoices[homeSelected.entry.kind - 1] = saved;
           break;
         }
       }
@@ -146,10 +147,18 @@ function selectedCard(): HomeCard {
 
 function chooseCard(card: HomeCard): void {
   selectedCard();
+  const previous = homeSelected;
+  if (previous?.id === card.id) {
+    return;
+  }
+  // home_card already identifies the current category's choice. Save that
+  // category separately only when leaving it, before replacing home_card.
+  if (previous !== undefined && previous.entry.kind !== card.entry.kind) {
+    setTextSetting("home_kind_" + String(previous.entry.kind), previous.id);
+  }
+  setTextSetting("home_card", card.id);
   homeSelected = card;
   homeChoices[card.entry.kind - 1] = card.id;
-  setTextSetting("home_card", card.id);
-  setTextSetting("home_kind_" + String(card.entry.kind), card.id);
   homeChange.value++;
 }
 
