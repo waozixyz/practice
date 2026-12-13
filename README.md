@@ -195,12 +195,13 @@ reduced-motion preference while the sky keeps its lower painting rate.
 The shared Material carousel crops the animated painting and its layers together
 below the four category tabs. The active card animates while both neighbors
 retain their layered previews. A horizontal drag moves this strip directly.
-Session settings stay in Settings. The counter covers all nine cards. Settings and
+The counter shows the position within the selected category. Settings and
 the current install or start action stay below the pager during transitions.
 Each tab remembers its selected practice in the selected preference scope.
 An unavailable guest keeps only temporary choices, cleared when that scope changes.
-Arrow buttons, left/right keys and horizontal swipes cycle through the full
-category order, including the full, four-minute and custom Workout cards.
+Arrow buttons, left/right keys and ordinary horizontal swipes cycle within the
+selected category. A firm horizontal flick switches to the adjacent category
+and restores its last card, even from a category with only one practice.
 Vertical gestures continue scrolling the page. The custom card opens the routine
 library, with an unfinished Workout checkpoint taking precedence.
 Until a scoped home choice is saved, the host's original `exercise_type` and

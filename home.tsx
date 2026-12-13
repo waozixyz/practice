@@ -95,6 +95,12 @@ for (let order = 0; order < homeOrder.length; order++) {
   }
 }
 
+const categoryCards: HomeCard[][] = [[], [], [], []];
+for (let i = 0; i < homeCards.length; i++) {
+  const card = homeCards[i];
+  categoryCards[card.entry.kind - 1].push(card);
+}
+
 const homeChange = signal(0);
 const carousel = carouselState();
 let homeScope: string | undefined;
@@ -177,33 +183,37 @@ function chooseKind(value: string): void {
       }
     }
   }
-  let first: HomeCard | undefined;
-  for (let index = 0; index < homeCards.length; index++) {
-    const card = homeCards[index];
-    if (card.entry.kind !== kind) {
-      continue;
-    }
-    if (first === undefined) {
-      first = card;
-    }
-    if (card.id === saved) {
-      chooseCard(card);
+  const cards = categoryCards[kind - 1];
+  if (cards === undefined || cards.length === 0) {
+    return;
+  }
+  for (let index = 0; index < cards.length; index++) {
+    if (cards[index].id === saved) {
+      chooseCard(cards[index]);
       return;
     }
   }
-  if (first !== undefined) {
-    chooseCard(first);
-  }
+  chooseCard(cards[0]);
+}
+
+function selectedCards(): HomeCard[] {
+  return categoryCards[selectedCard().entry.kind - 1];
 }
 
 function selectedIndex(): number {
   const current = selectedCard();
-  for (let i = 0; i < homeCards.length; i++) {
-    if (homeCards[i].id === current.id) {
+  const cards = categoryCards[current.entry.kind - 1];
+  for (let i = 0; i < cards.length; i++) {
+    if (cards[i].id === current.id) {
       return i;
     }
   }
   return 0;
+}
+
+function changeCategory(direction: number): void {
+  const next = selectedCard().entry.kind - 1 + direction;
+  chooseKind(String(((next + homeKinds.length) % homeKinds.length) + 1));
 }
 
 function cardTitle(locale: number, card: HomeCard): string {
@@ -375,14 +385,17 @@ export function Home(props: {
           nextLabel={() => t(locale(), "practice_home_next")}
           preloadImages={() => bannerPreloads(props.dark(), selectedCard().entry.kind)}
           index={selectedIndex}
-          count={() => homeCards.length}
-          scope={() => practiceSettingsScope() ?? ""}
+          count={() => selectedCards().length}
+          scope={() =>
+            (practiceSettingsScope() ?? "") + "/" + String(selectedCard().entry.kind)
+          }
           reducedMotion={props.reducedMotion}
-          onChange={(index) => chooseCard(homeCards[index])}
+          onChange={(index) => chooseCard(selectedCards()[index])}
+          onStrongSwipe={changeCategory}
           render={(index, active) => (
             <Slide
               active={active}
-              card={homeCards[index]}
+              card={selectedCards()[index]}
               locale={locale}
               dark={props.dark}
             />

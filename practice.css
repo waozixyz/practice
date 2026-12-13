@@ -379,8 +379,11 @@
   width: 84%;
   max-width: 480px;
   align-self: center;
-  justify-content: space-between;
   margin: 8px 0 12px;
+}
+
+.practice-home .mui-carousel-count {
+  flex-grow: 1;
 }
 
 .practice-offer {
