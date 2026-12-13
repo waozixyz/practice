@@ -900,12 +900,14 @@
 .lesson-card {
   display: flex;
   flex-direction: column;
-  border: 2px solid var(--mui-divider);
+  padding: 1px;
+  border: 1px solid var(--mui-divider);
   border-radius: 18px;
   background: var(--mui-surface-container);
   overflow: hidden;
 }
 .lesson-card-open {
+  padding: 0;
   border: 2px solid var(--mui-primary-main);
 }
 .practice button.lesson-card-head,
