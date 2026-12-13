@@ -14,6 +14,7 @@ def pack(clips):
     if not 0 < width < 64:
         raise ValueError("Invalid key width")
     headers, lacing, audio = bytearray(), bytearray(), bytearray()
+    first_bytes, second_bytes = bytearray(), bytearray()
     offsets = []
     for name, clip in clips:
         if not 0 < len(clip) <= 1048576:
@@ -30,19 +31,27 @@ def pack(clips):
                 raise ValueError(f"Truncated Ogg page: {name!r}")
             headers.extend(clip[pos:table])
             lacing.extend(clip[table:body])
-            audio.extend(clip[body:end])
+            # In these recordings every segment has a two-byte prefix. Opus
+            # packet headers compress well together, unlike the coded samples.
+            for size in clip[table:body]:
+                if size < 2:
+                    raise ValueError(f"Short Ogg segment: {name!r}")
+                first_bytes.append(clip[body])
+                second_bytes.append(clip[body + 1])
+                audio.extend(clip[body + 2:body + size])
+                body += size
             pos = end
 
     # Each key indexes a slice of each column. The next entry's offsets
     # delimit the clip, and the last clip ends at the column boundaries.
-    index = bytearray(struct.pack("<4sII", b"PVP2", len(clips), width))
+    index = bytearray(struct.pack("<4sII", b"PVP3", len(clips), width))
     first_header = len(index) + len(clips) * (width + 12)
     first_table = first_header + len(headers)
-    first_body = first_table + len(lacing)
+    first_body = first_table + 3 * len(lacing)
     for name, h, t, b in offsets:
         index.extend(name.ljust(width, b"\0"))
         index.extend(struct.pack("<III", first_header + h, first_table + t, first_body + b))
-    return b"".join((index, headers, lacing, audio))
+    return b"".join((index, headers, lacing, first_bytes, second_bytes, audio))
 
 
 def main():

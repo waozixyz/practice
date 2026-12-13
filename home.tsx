@@ -1,4 +1,10 @@
-import { signal } from "ziran";
+import { parseJson, signal } from "ziran";
+import { accountDocuments } from "ziran/storage/accounts";
+import {
+  documents,
+  type DocumentStorage,
+  type DocumentWrite
+} from "ziran/storage/documents";
 import { Carousel, carouselState } from "ziran/mui/carousel";
 import { Tabs } from "ziran/mui/tabs";
 import { workoutText } from "./runners/workout_locale";
@@ -26,12 +32,7 @@ import { AchievementAlertPreference } from "./achievement-alert";
 import { practices } from "./registry";
 import type { PracticeEntry } from "./registry";
 import { t } from "./locale";
-import {
-  numberSetting,
-  textSetting,
-  setTextSetting,
-  practiceSettingsScope
-} from "./settings";
+import { numberSetting, textSetting, practiceSettingsScope } from "./settings";
 import { PracticeOffer } from "./downloads";
 import { Banner, bannerPreloads } from "./banner";
 
@@ -66,7 +67,7 @@ function statusText(locale: number): string {
   if (status === "unavailable") {
     return t(locale, "practice_write_pending");
   }
-  if (status === "failed") {
+  if (status === "failed" || homeSaveFailed) {
     return t(locale, "results_write_failed");
   }
   if (syncStatus.value === "failed") {
@@ -107,6 +108,11 @@ let homeScope: string | undefined;
 let homeScopeReady = false;
 let homeSelected: HomeCard | undefined;
 let homeChoices = ["", "", "", ""];
+const homeFile = "home-cards-v1.json";
+let homeStore: DocumentStorage | undefined;
+let homeWrite: DocumentWrite | undefined;
+let homeOpening = false;
+let homeSaveFailed = false;
 const homeKinds = [
   "practice_kind_meditation",
   "practice_kind_yoga",
@@ -125,6 +131,89 @@ function legacyHomeCard(activity: number): HomeCard {
   return homeCards[0];
 }
 
+// One atomic snapshot keeps the selected tab and its per-category cards
+// together. The document service accepts it before the next paint and flushes
+// pending writes on pause. Only the newest snapshot can change the save status.
+function saveHome(): void {
+  if (homeStore === undefined || homeSelected === undefined || homeOpening) {
+    return;
+  }
+  homeWrite = homeStore.write(
+    homeFile,
+    JSON.stringify([homeSelected.id, ...homeChoices])
+  );
+  homeSaveFailed = homeWrite === undefined;
+}
+
+function restoreHome(): boolean {
+  const store = homeStore;
+  if (store === undefined) {
+    return false;
+  }
+  if (!store.ready() && !store.failed()) {
+    return false;
+  }
+  homeOpening = false;
+  const record = store.read(homeFile);
+  const saved = record.missing ? undefined : parseJson(record.text).value;
+  if (
+    !record.ok ||
+    (!record.missing && (!Array.isArray(saved) || saved.length !== 5))
+  ) {
+    homeSaveFailed = true;
+    return true;
+  }
+  // Older installations saved each card separately in the scalar store.
+  // An in-flight user choice wins if the browser opened storage after a tap.
+  const changed = homeSelected !== undefined;
+  const selected = Array.isArray(saved) ? saved[0] : textSetting("home_card", "");
+  for (let i = 0; i < homeChoices.length; i++) {
+    if (homeChoices[i] !== "") {
+      continue;
+    }
+    const id = Array.isArray(saved)
+      ? saved[i + 1]
+      : textSetting("home_kind_" + String(i + 1), "");
+    if (typeof id === "string") {
+      homeChoices[i] = id;
+    }
+  }
+  if (changed) {
+    saveHome();
+  } else {
+    for (let i = 0; i < homeCards.length; i++) {
+      const card = homeCards[i];
+      if (card.id === selected) {
+        homeSelected = card;
+        homeChoices[card.entry.kind - 1] = card.id;
+        break;
+      }
+    }
+  }
+  return true;
+}
+
+function homeFrame(): boolean {
+  if (homeOpening) {
+    if (homeScope !== practiceSettingsScope()) {
+      return true;
+    }
+    return restoreHome();
+  }
+  const pending = homeWrite;
+  if (pending === undefined) {
+    return false;
+  }
+  if (pending.done()) {
+    homeWrite = undefined;
+  } else if (pending.failed()) {
+    homeWrite = undefined;
+    homeSaveFailed = true;
+    return true;
+  }
+  return false;
+}
+
 function selectedCard(): HomeCard {
   homeChange.value;
   const scope = practiceSettingsScope();
@@ -133,18 +222,16 @@ function selectedCard(): HomeCard {
     homeScope = scope;
     homeSelected = undefined;
     homeChoices = ["", "", "", ""];
-    // Only this screen writes home_card. Resolve it once per account, and
-    // read each category's remembered card only when that tab is opened.
-    const saved = textSetting("home_card", "");
-    if (saved !== "") {
-      for (let index = 0; index < homeCards.length; index++) {
-        if (homeCards[index].id === saved) {
-          homeSelected = homeCards[index];
-          homeChoices[homeSelected.entry.kind - 1] = saved;
-          break;
-        }
-      }
-    }
+    homeWrite = undefined;
+    homeSaveFailed = false;
+    homeOpening = scope !== undefined;
+    // The exact settings scope includes the node and local user. Capture it
+    // once so a queued save never follows a subsequent account switch.
+    homeStore =
+      scope === undefined
+        ? undefined
+        : accountDocuments(documents("practice"), { owner: scope, node: "home" });
+    restoreHome();
   }
   // An embedded host can receive its legacy preferences after choosing the
   // account. Keep following them until there is a local selection.
@@ -157,14 +244,9 @@ function chooseCard(card: HomeCard): void {
   if (previous?.id === card.id) {
     return;
   }
-  // home_card already identifies the current category's choice. Save that
-  // category separately only when leaving it, before replacing home_card.
-  if (previous !== undefined && previous.entry.kind !== card.entry.kind) {
-    setTextSetting("home_kind_" + String(previous.entry.kind), previous.id);
-  }
-  setTextSetting("home_card", card.id);
   homeSelected = card;
   homeChoices[card.entry.kind - 1] = card.id;
+  saveHome();
   homeChange.value++;
 }
 
@@ -173,14 +255,11 @@ function chooseKind(value: string): void {
   const kind = Number(value);
   let saved = homeChoices[kind - 1];
   if (saved === "") {
-    saved = textSetting("home_kind_" + String(kind), "");
-    if (saved === "") {
-      const legacy = legacyHomeCard(
-        kind === 4 ? 6 : numberSetting("exercise_type", 0, 0, 6)
-      );
-      if (legacy.entry.kind === kind) {
-        saved = legacy.id;
-      }
+    const legacy = legacyHomeCard(
+      kind === 4 ? 6 : numberSetting("exercise_type", 0, 0, 6)
+    );
+    if (legacy.entry.kind === kind) {
+      saved = legacy.id;
     }
   }
   const cards = categoryCards[kind - 1];
@@ -334,7 +413,7 @@ export function Home(props: {
 }) {
   const locale = props.locale;
   return (
-    <div className="practice-home">
+    <div className="practice-home" onFrame={homeFrame}>
       <div className="practice-navigation">
         <Tabs
           id="practice-kinds"

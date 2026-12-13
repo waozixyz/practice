@@ -14,9 +14,9 @@ static uint32_t read32(const unsigned char *bytes) {
          (uint32_t)bytes[3] << 24;
 }
 
-/* The index stores three column offsets: fixed Ogg headers, segment tables,
- * and payloads. Interleave just the requested clip, preserving page CRCs and
- * every encoded packet. Never scan the recordings that precede this one. */
+/* The two packet prefix columns have exactly one byte per lacing entry.
+ * Use the same index for all three and restore only the requested recording,
+ * including its original page headers and checksums. */
 static unsigned char *unpack_clip(const unsigned char *bytes, size_t length,
                                   uint32_t entries, size_t width, uint32_t slot,
                                   size_t *size) {
@@ -25,17 +25,22 @@ static unsigned char *unpack_clip(const unsigned char *bytes, size_t length,
   const unsigned char *entry = first + slot * stride;
   size_t start = HEADER_SIZE + entries * stride;
   size_t tables = read32(first + 4), bodies = read32(first + 8);
+  if (tables < start || bodies < tables || bodies > length || (bodies - tables) % 3) {
+    return NULL;
+  }
+  size_t segments = (bodies - tables) / 3;
+  size_t table_end = tables + segments;
   size_t h = read32(entry), t = read32(entry + 4), b = read32(entry + 8);
   int last = slot + 1 == entries;
   size_t h_end = last ? tables : read32(entry + stride);
-  size_t t_end = last ? bodies : read32(entry + stride + 4);
+  size_t t_end = last ? table_end : read32(entry + stride + 4);
   size_t b_end = last ? length : read32(entry + stride + 8);
   if (h < start || h >= h_end || h_end > tables || t < tables || t > t_end ||
-      t_end > bodies || b < bodies || b > b_end || b_end > length ||
+      t_end > table_end || b < bodies || b > b_end || b_end > length ||
       (h_end - h) % PAGE_HEADER) {
     return NULL;
   }
-  *size = (h_end - h) + (t_end - t) + (b_end - b);
+  *size = (h_end - h) + 3 * (t_end - t) + (b_end - b);
   if (*size > CLIP_LIMIT) {
     return NULL;
   }
@@ -45,26 +50,27 @@ static unsigned char *unpack_clip(const unsigned char *bytes, size_t length,
   }
   unsigned char *out = clip;
   while (h < h_end) {
-    unsigned segments = bytes[h + PAGE_HEADER - 1];
-    if (memcmp(bytes + h, "OggS\0", 5) || segments > t_end - t) {
-      free(clip);
-      return NULL;
-    }
-    size_t payload = 0;
-    for (unsigned i = 0; i < segments; i++) {
-      payload += bytes[t + i];
-    }
-    if (payload > b_end - b) {
+    unsigned count = bytes[h + PAGE_HEADER - 1];
+    if (memcmp(bytes + h, "OggS\0", 5) || count > t_end - t) {
       free(clip);
       return NULL;
     }
     memcpy(out, bytes + h, PAGE_HEADER);
-    memcpy(out + PAGE_HEADER, bytes + t, segments);
-    memcpy(out + PAGE_HEADER + segments, bytes + b, payload);
-    out += PAGE_HEADER + segments + payload;
+    memcpy(out + PAGE_HEADER, bytes + t, count);
+    out += PAGE_HEADER + count;
     h += PAGE_HEADER;
-    t += segments;
-    b += payload;
+    for (unsigned i = 0; i < count; i++, t++) {
+      size_t segment_size = bytes[t];
+      if (segment_size < 2 || segment_size - 2 > b_end - b) {
+        free(clip);
+        return NULL;
+      }
+      out[0] = bytes[t + segments];
+      out[1] = bytes[t + 2 * segments];
+      memcpy(out + 2, bytes + b, segment_size - 2);
+      out += segment_size;
+      b += segment_size - 2;
+    }
   }
   if (t != t_end || b != b_end) {
     free(clip);
@@ -107,7 +113,7 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
   }
   const ZxResource *resource = &runtime->program.resources[(uint32_t)index.number];
   const unsigned char *bytes = resource->bytes;
-  if (resource->length < HEADER_SIZE || memcmp(bytes, "PVP2", 4)) {
+  if (resource->length < HEADER_SIZE || memcmp(bytes, "PVP3", 4)) {
     return zx_void();
   }
   uint32_t entries = read32(bytes + 4);

@@ -152,8 +152,9 @@ authenticated download and require current ownership throughout playback.
 Choose the language in Profile → Language. Narration follows that language,
 with the voice selected in Settings. Free Tai Chi
 foundations and lessons 1–3 include the original 3,680 Opus clips in one indexed
-resource. The PVP2 index groups Ogg page headers, lacing tables and encoded
-payloads separately for APK compression. The reader reconstructs only the
+resource. The PVP3 index groups Ogg page headers, lacing tables, the first
+two bytes of each segment and the remaining encoded data into separate
+columns for APK compression. The reader reconstructs only the
 requested recording, including its original page checksums, before decoding.
 Regenerate the resource with
 `python3 content/pack-preview.py ORIGINAL_PREVIEW_DIRECTORY`. The browser native
@@ -209,4 +210,7 @@ Vertical gestures continue scrolling the page. The custom card opens the routine
 library, with an unfinished Workout checkpoint taking precedence.
 Until a scoped home choice is saved, the host's original `exercise_type` and
 `workout_routine` preferences restore the selected practice and Workout variant.
-Explicit home choices take precedence over those imported values.
+Explicit home choices take precedence over those imported values. The active
+card and the last choice in each category share one account-scoped document.
+The storage worker saves each snapshot off the input thread. On first use,
+Practice reads the previous individual settings for that same account.
