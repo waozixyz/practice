@@ -68,9 +68,8 @@ export interface ActiveAccount {
   node: string;
 }
 
-// The home, the history, a running session and the results screen.
-export type Screen =
-  "home" | "customize" | "profile" | "history" | "achievements" | "runner" | "results";
+// Practice owns the exercise screens. Linked history belongs to Habits.
+export type Screen = "home" | "customize" | "profile" | "runner" | "results";
 
 export const screen = signal<Screen>("home");
 export const configured = signal<string>("");
@@ -138,12 +137,8 @@ const unavailableSnapshot: LinkRead = { status: "unavailable" };
 export const snapshot = signal<LinkRead>(unavailableSnapshot);
 export const writeStatus = signal<Status>("ok");
 export const syncStatus = signal<Status>("unavailable");
-const unavailableAchievements: AchievementRead = { status: "unavailable" };
-export const achievementSnapshot = signal<AchievementRead>(unavailableAchievements);
 const localAlertPreference = signal<boolean | undefined>(undefined);
 let localAwardAlerts: string[][] = [];
-let achievementLocale = -1;
-let nextAchievementRead = 0;
 export const activeAccount = signal<ActiveAccount | undefined>(undefined);
 
 // The view registers the exact runner routing for linked exercises; the
@@ -339,9 +334,6 @@ function pumpSettled(): void {
 function stop(): void {
   localAwardAlerts = [];
   localAlertPreference.value = undefined;
-  achievementSnapshot.value = unavailableAchievements;
-  achievementLocale = -1;
-  nextAchievementRead = 0;
   // A running session belongs to the account that started it. Never let a
   // completion or results action write into a newly selected account.
   stopSessionSounds();
@@ -906,52 +898,19 @@ function reconcileAwards(practice: Replica): void {
   }
 }
 
-export function openAchievements(): void {
-  nextAchievementRead = 0;
-  screen.value = "achievements";
-}
-
-export function frameAchievements(locale: number): boolean {
-  if (screen.value !== "achievements") {
-    return false;
-  }
-  const at = now();
-  const displayed = achievementSnapshot.value;
-  let result: AchievementRead;
+export function readAchievements(locale: number): AchievementRead {
   if (host !== undefined) {
-    result = host.achievements(locale, at * 1000);
-  } else {
-    if (
-      at < nextAchievementRead &&
-      locale === achievementLocale &&
-      (displayed.status !== "ok" ||
-        displayed.data?.revision === snapshot.value.data?.revision)
-    ) {
-      return false;
-    }
-    nextAchievementRead = at + 2;
-    result =
-      selected === "guest" &&
-      current !== undefined &&
-      current() &&
-      replica !== undefined
-        ? replica.achievements(locale)
-        : (hostedProvider?.achievements(locale) ?? { status: "unavailable" });
+    return host.achievements(locale, now() * 1000);
   }
   if (
-    locale !== achievementLocale ||
-    displayed.status !== result.status ||
-    displayed.data?.revision !== result.data?.revision
+    selected === "guest" &&
+    current !== undefined &&
+    current() &&
+    replica !== undefined
   ) {
-    achievementLocale = locale;
-    achievementSnapshot.value = result;
-    return true;
+    return replica.achievements(locale);
   }
-  return false;
-}
-
-export function openHistory(): void {
-  screen.value = "history";
+  return hostedProvider?.achievements(locale) ?? { status: "unavailable" };
 }
 
 export function goHome(): void {

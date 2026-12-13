@@ -1,3 +1,4 @@
+import { registeredAward } from "waozi/entity/profile";
 import { parseJson } from "ziran";
 import { isObject } from "ziran/json/json";
 import { calendarDate, dayOrdinal } from "ziran/time/calendar";
@@ -17,7 +18,11 @@ interface Award {
 }
 
 export function isPracticeAwardKey(key: string): boolean {
-  return key.startsWith(awardPrefix) && practiceAwardId(key.slice(awardPrefix.length));
+  if (!key.startsWith(awardPrefix)) {
+    return false;
+  }
+  const id = key.slice(awardPrefix.length);
+  return registeredAward(id) || practiceAwardId(id);
 }
 
 function awardValue(text: string): Award | undefined {

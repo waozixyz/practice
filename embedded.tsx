@@ -2,9 +2,6 @@ import { App as PracticeView } from "./view";
 import {
   connectPracticeHost,
   goHome,
-  openHistory,
-  openAchievements,
-  screen,
   practiceAwardsIdle,
   startPractice
 } from "./state";
@@ -31,17 +28,7 @@ export { practiceBack, startExercise } from "./view";
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 
-/** Host shortcuts must never dismiss an active session or its pending result. */
-export function openPracticeSection(section: "history" | "achievements"): void {
-  if (screen.value === "runner" || screen.value === "results") {
-    return;
-  }
-  if (section === "history") {
-    openHistory();
-  } else {
-    openAchievements();
-  }
-}
+export { practiceAchievementApp } from "./profile-achievements";
 
 export interface PracticeTabSession extends PracticeHost {
   openHome?: () => void;
@@ -80,7 +67,7 @@ export function createPracticeRuntime(
   selected: () => PracticeScope | undefined,
   preferences?: PracticeHost["preferences"]
 ): PracticeRuntime {
-  const runtime = createPracticeDataRuntime(selected);
+  const runtime = createPracticeDataRuntime(selected, undefined, preferences?.ledger);
   return {
     session: preparePracticeTab(runtime.host, preferences),
     request: runtime.request,

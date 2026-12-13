@@ -12,7 +12,7 @@ practice_kind_workout|운동
 tab_practice|연습
 practice_start_button|연습 시작
 practice_manual_button|사용 방법
-practice_configure_button|맞춤 설정
+practice_configure_button|설정
 practice_home_title_wim_hof|빔 호프 호흡
 practice_home_title_meditation|명상
 practice_home_title_patterns|안정된 박스 호흡
@@ -769,7 +769,8 @@ practice_pack_remove|다운로드 삭제
 practice_voice_missing|녹음된 언어를 다운로드하고 선택하면 안내를 들을 수 있습니다.
 practice_voice_failed|녹음된 안내를 재생할 수 없습니다.
 practice_voice_preview|무료 입문 레슨 · 포함된 음성
-practice_music|음악 및 소리
+practice_music|음악
+practice_sounds|효과음
 practice_music_attribution|음악: Elijah_K · Free Music Archive · CC BY 4.0 · 원본 녹음
 practice_music_none|음악 없음
 practice_music_volume|음악 음량

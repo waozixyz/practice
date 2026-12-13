@@ -1,7 +1,9 @@
+import { RunnerBar, PlaybackIcon } from "./controls";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { PracticeRing } from "./controls";
-import { Dialog } from "ziran/ui/dialog";
+import { Dialog, DialogBody } from "ziran/ui/dialog";
+import type { Element } from "ziran";
 import { now } from "ziran/time/time";
 import { filled } from "ziran/text/format";
 import { numberSetting, setNumberSetting } from "../settings";
@@ -426,7 +428,12 @@ export function salutationRunnerBack(): void {
   exitOpen.value = true;
 }
 
-export function SalutationRunner(props: { locale: () => number }) {
+export function SalutationRunner(props: {
+  minimize?: () => void;
+  sound: () => Element;
+  closeSound: () => void;
+  locale: () => number;
+}) {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine advances.
   if (inPicture.value) {
@@ -462,24 +469,16 @@ export function SalutationRunner(props: { locale: () => number }) {
   const artWidth = Math.max(80, Math.min(560, viewport().width - 64));
   return (
     <div className="practice-runner">
-      <div className="practice-heading">
-        <button
-          id="practice-salutation-exit"
-          className="mui-text"
-          onClick={salutationRunnerBack}
-        >
-          {t(locale(), "back_button")}
-        </button>
-        <button
-          id="practice-salutation-config"
-          className="mui-text"
-          onClick={() => {
-            configOpen.value = true;
-          }}
-        >
-          {t(locale(), "practice_configure_button")}
-        </button>
-      </div>
+      <RunnerBar
+        id="practice-salutation"
+        title={t(locale(), "practice_home_title_sun_salutation")}
+        locale={locale}
+        back={salutationRunnerBack}
+        minimize={props.minimize}
+        settings={() => {
+          configOpen.value = true;
+        }}
+      />
       <p className="practice-round-label">{stepText(locale)}</p>
       <h2 className="practice-pose">{headingText(locale)}</h2>
       <div
@@ -541,13 +540,15 @@ export function SalutationRunner(props: { locale: () => number }) {
           {t(locale(), "back_button")}
         </button>
         <button
+          aria-label={t(
+            locale(),
+            paused ? "patterns_resume_button" : "patterns_pause_button"
+          )}
           id="practice-salutation-pause"
-          className="mui-tonal"
+          className="mui-tonal practice-playback"
           onClick={pauseToggle}
         >
-          {paused
-            ? t(locale(), "patterns_resume_button")
-            : t(locale(), "patterns_pause_button")}
+          <PlaybackIcon paused={paused} />
         </button>
         <button
           id="practice-salutation-skip"
@@ -595,70 +596,78 @@ export function SalutationRunner(props: { locale: () => number }) {
       {configOpen.value ? (
         <Dialog
           id="practice-salutation-config-dialog"
+          scrollable={true}
           open={() => configOpen.value}
           label={() => t(locale(), "practice_configure_button")}
           width={() => Math.min(420, viewport().width - 32)}
           onCancel={() => {
+            props.closeSound();
             configOpen.value = false;
           }}
         >
           <h2>{t(locale(), "practice_configure_button")}</h2>
-          {stepper(
-            "practice-salutation-rounds",
-            t(locale(), "sun_salutation_repetitions_label"),
-            rounds,
-            2,
-            12,
-            1,
-            setRounds,
-            repaint
-          )}
-          {stepper(
-            "practice-salutation-start",
-            t(locale(), "sun_salutation_start_speed_label"),
-            start,
-            secondsMin,
-            secondsMax,
-            1,
-            setStart,
-            repaint
-          )}
-          {stepper(
-            "practice-salutation-end",
-            t(locale(), "sun_salutation_end_speed_label"),
-            end,
-            secondsMin,
-            secondsMax,
-            1,
-            setEnd,
-            repaint
-          )}
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "sun_salutation_character_label")}
-            </p>
-            <button
-              id="practice-salutation-character"
-              className="mui-tonal"
-              onClick={() => {
-                setCharacter(character === 1 ? 0 : 1);
-              }}
-            >
-              {characterName(locale)}
-            </button>
-          </div>
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "sun_salutation_duration_label")}
-            </p>
-            <p className="practice-setting-value">{estimatedDuration(locale)}</p>
-          </div>
-          <PackSettings practice="sunsalutation" locale={locale} />
+          <DialogBody>
+            <div className="practice-customize">
+              {props.sound()}
+              {stepper(
+                "practice-salutation-rounds",
+                t(locale(), "sun_salutation_repetitions_label"),
+                rounds,
+                2,
+                12,
+                1,
+                setRounds,
+                repaint
+              )}
+              {stepper(
+                "practice-salutation-start",
+                t(locale(), "sun_salutation_start_speed_label"),
+                start,
+                secondsMin,
+                secondsMax,
+                1,
+                setStart,
+                repaint
+              )}
+              {stepper(
+                "practice-salutation-end",
+                t(locale(), "sun_salutation_end_speed_label"),
+                end,
+                secondsMin,
+                secondsMax,
+                1,
+                setEnd,
+                repaint
+              )}
+              <div className="practice-setting">
+                <p className="practice-setting-label">
+                  {t(locale(), "sun_salutation_character_label")}
+                </p>
+                <button
+                  id="practice-salutation-character"
+                  className="mui-tonal"
+                  onClick={() => {
+                    setCharacter(character === 1 ? 0 : 1);
+                  }}
+                >
+                  {characterName(locale)}
+                </button>
+              </div>
+              <div className="practice-setting">
+                <p className="practice-setting-label">
+                  {t(locale(), "sun_salutation_duration_label")}
+                </p>
+                <p className="practice-setting-value">{estimatedDuration(locale)}</p>
+              </div>
+              <PackSettings practice="sunsalutation" locale={locale} />
+            </div>
+          </DialogBody>
           <div className="practice-dialog-actions">
             <button
               id="practice-salutation-config-done"
               className="mui-filled"
               onClick={() => {
+                props.closeSound();
                 configOpen.value = false;
               }}
             >

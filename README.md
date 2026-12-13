@@ -78,7 +78,8 @@ Breeze user uses empty owner/node plus `localUser`; an unavailable selection
 returns `undefined`. Render
 `<App session={session} locale={locale} />` inside the host's theme, where
 `locale` returns the current language index. This renders Practice's full
-configuration, runners, results and editable history. The installed Practice
+configuration, runners and results. Habits displays and edits sessions on the
+linked habit’s day screen. The installed Practice
 app owns session reads, durable writes and signed purchase operations through
 `xyz.waozi.practice.sessions` version 1. The host keeps presentation state and
 scoped preferences; it opens no Practice replica. Changing the account
@@ -116,9 +117,10 @@ The response also includes `awarded`, `earned_at` in Unix seconds and
 the session in the same account document. Imported and synced awards keep the
 earliest known earned date. When only historical progress establishes that an
 award was earned, both date fields are zero. Awards survive session deletion.
-Practice displays these records in its Achievements view, accessible from the
-standalone Profile and the embedded Practice header. The provider read exposes
-no session IDs or account settings.
+Practice registers its catalog with Entity Profile. Breeze registers each
+embedded app in the same tabbed view. On an account change, the old ledger is
+cleared before the new account's award cells are projected. The provider read
+exposes no session IDs or account settings.
 
 The rows use the released MingCute pictograms. The local path catalog comes
 from the SVGs referenced by the legacy icon package at
@@ -137,7 +139,7 @@ All free core archives under 1 MB ship in `content/bundled/`. Wim Hof,
 Meditation, Breathing Patterns, Astral Projection and all three Workout cards
 start offline. The included Tai Chi lessons also start immediately. The larger
 Sun Salutation archive installs from its card. Optional music and narration
-are separate. Customize edits the selected practice before starting a session.
+are separate. Settings edits the selected practice before starting a session.
 
 `content/catalog.txt` preserves the released 36-pack Practice catalog, including expected
 sizes, SHA-256 hashes, languages, voices and purchase product IDs. Downloads use
@@ -148,7 +150,7 @@ lesson list and the free timelines. Paid lessons use the course ZIP from the
 authenticated download and require current ownership throughout playback.
 
 Choose the language in Profile → Language. Narration follows that language,
-with the voice selected in Customize. Free Tai Chi
+with the voice selected in Settings. Free Tai Chi
 foundations and lessons 1–3 include the original 3,680 Opus clips in one indexed
 resource; only the requested recording is decoded. Regenerate that resource with
 `python3 content/pack-preview.py ORIGINAL_PREVIEW_DIRECTORY`. The browser native
@@ -167,7 +169,7 @@ recording hashes match. Reopened tracks are checked again before decoding.
 Music follows each runner's pause, exit and account scope, with separate music
 and cue volume preferences. The original attribution is preserved in
 `content/music-LICENSE.md` and in the music controls (Free Music Archive,
-CC BY 4.0). In Customize or during a session, use Music and sound → Add music
+CC BY 4.0). In Settings or during a session, use Music → Add music
 for a personal MP3, FLAC, WAV, Ogg or Opus recording. Up to 16 recordings
 of 128 MiB each can be stored in the local library. The selected track is
 saved per practice. Deleting a recording clears its selections in this scope
@@ -190,7 +192,7 @@ reduced-motion preference while the sky keeps its lower painting rate.
 The shared Material carousel crops the animated painting and its layers together
 below the four category tabs. The active card animates while both neighbors
 retain their layered previews. A horizontal drag moves this strip directly.
-Session settings stay in Customize. The counter covers all nine cards. Customize and
+Session settings stay in Settings. The counter covers all nine cards. Settings and
 the current install or start action stay below the pager during transitions.
 Each tab remembers its selected practice in the selected preference scope.
 An unavailable guest keeps only temporary choices, cleared when that scope changes.

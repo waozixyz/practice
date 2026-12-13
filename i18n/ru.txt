@@ -12,7 +12,7 @@ practice_kind_workout|Тренировка
 tab_practice|Практика
 practice_start_button|Начать практику
 practice_manual_button|Как делать
-practice_configure_button|Настроить
+practice_configure_button|Настройки
 practice_home_title_wim_hof|Дыхание Вима Хофа
 practice_home_title_meditation|Медитация
 practice_home_title_patterns|Ровное дыхание по квадрату
@@ -769,7 +769,8 @@ practice_pack_remove|Удалить загрузку
 practice_voice_missing|Загрузите и выберите язык записи, чтобы слушать руководство.
 practice_voice_failed|Не удалось воспроизвести запись руководства.
 practice_voice_preview|Бесплатные вводные уроки · встроенные голоса
-practice_music|Музыка и звук
+practice_music|Музыка
+practice_sounds|Звуки
 practice_music_attribution|Музыка Elijah_K · Free Music Archive · CC BY 4.0 · Оригинальные записи
 practice_music_none|Без музыки
 practice_music_volume|Громкость музыки

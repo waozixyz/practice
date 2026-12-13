@@ -85,7 +85,6 @@
 }
 
 .practice-home,
-.practice-history,
 .practice-results,
 .practice-runner {
   display: flex;
@@ -466,19 +465,6 @@
   }
 }
 
-.practice-achievement {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 12px;
-  padding-block: 12px;
-  border-bottom: 1px solid var(--mui-divider);
-}
-
-.practice-achievement h2,
-.practice-achievement p {
-  margin-block: 0 4px;
-}
-
 .practice-picture {
   display: flex;
   flex-direction: column;
@@ -486,6 +472,11 @@
   justify-content: center;
   padding: 4px 8px;
   min-height: 0;
+}
+.practice-picture.practice-number-picture {
+  padding: 0;
+  width: 100%;
+  height: 100%;
 }
 .practice-picture-art {
   display: flex;
@@ -602,7 +593,13 @@
   align-items: center;
   gap: 8px;
 }
+.custom-heading .custom-heading-balance {
+  width: 44px;
+  flex-shrink: 0;
+}
 .custom-heading button {
+  width: 44px;
+  flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
   padding: 10px;
@@ -620,6 +617,9 @@
 .custom-choices {
   flex-wrap: wrap;
   gap: 6px;
+}
+.custom-options .custom-choices button {
+  flex-basis: 0;
 }
 .custom-choices button {
   flex-grow: 1;
@@ -647,6 +647,9 @@
 }
 
 .practice-customize .custom-heading h1 {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
   font-size: var(--mui-font-20);
   font-weight: 650;
   letter-spacing: 0;
@@ -712,6 +715,10 @@
 .practice-ring-cue {
   font-size: var(--mui-font-16);
 }
+.practice-runner .practice-actions {
+  align-self: stretch;
+  justify-content: center;
+}
 .practice-runner .practice-actions button {
   appearance: none;
   box-shadow: none;
@@ -720,57 +727,106 @@
   padding: 8px 14px;
   border-radius: 22px;
 }
-.practice-track-list {
+.practice-sound-settings,
+.practice-audio-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-.practice-customize .custom-card .practice-track {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
   min-width: 0;
+  gap: 10px;
+}
+.practice-audio-section {
+  padding: 2px 0 14px;
+  border-bottom: 1px solid var(--mui-divider);
+}
+.practice-audio-section .practice-audio-title {
+  flex: 1;
+  color: var(--mui-primary-main);
+  font-size: var(--mui-font-15);
+  font-weight: 600;
+}
+.practice-audio-section .mui-slider,
+.practice-audio-section select {
   width: 100%;
-  min-height: 48px;
-  height: auto;
+}
+.practice-audio-section .practice-pack-row {
+  justify-content: space-between;
+}
+.practice-customize .sound-previews button {
+  flex: 1;
+  min-width: 52px;
+  min-height: 44px;
   border: 0;
   box-shadow: none;
-  border-radius: 14px;
-  padding: 8px 12px;
-  text-align: left;
-  color: var(--mui-text);
+  border-radius: 22px;
+  padding: 6px;
   background: var(--mui-surface-container);
+  color: var(--mui-primary-main);
 }
-.practice-customize .custom-card .practice-track[aria-pressed="true"] {
+.practice-customize .practice-audio-section #practice-add-music {
+  min-height: 44px;
+  padding: 6px 8px;
+}
+.practice-customize .practice-audio-section #practice-music-track {
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.practice-runner .practice-actions .practice-playback {
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
+  border-radius: 29px;
+  padding: 16px;
   background: var(--mui-primary-main);
   color: var(--mui-primary-contrast);
 }
-.practice-track-title {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.practice-pattern-stage {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  min-height: 58vh;
 }
-.practice-track-dot {
-  width: 21px;
-  height: 21px;
-  border: 1.5px solid currentColor;
-  border-radius: 11px;
-  font-weight: 700;
-  text-align: center;
+.practice-pattern-face {
+  border-radius: 50%;
+  background: var(--mui-surface-container);
 }
-
-.practice-pulse {
+.practice-pattern-cue {
   grid-column: 1;
   grid-row: 1;
-  color: var(--mui-primary-main);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
 }
-.practice-whm .practice-heading {
+.practice-pattern-cue p {
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: inherit;
+}
+.practice-pattern-cue .practice-pattern-seconds {
+  font-size: 26px;
+}
+.practice-runner .runner-toolbar {
   justify-content: space-between;
   flex-wrap: nowrap;
 }
-.practice-whm .practice-heading button {
+.practice-runner .runner-toolbar h1 {
+  margin: 0;
+  font-size: var(--mui-font-18);
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.runner-toolbar-balance {
+  width: 44px;
+}
+.practice-runner .runner-toolbar button {
   width: 44px;
   min-width: 44px;
   height: 44px;
@@ -782,15 +838,28 @@
   align-self: stretch;
   text-align: center;
 }
-.practice-live-music > button {
-  align-self: center;
-  min-height: 44px;
+.practice-live-music {
+  align-self: flex-end;
 }
-.practice-whm .practice-phase {
-  margin: 12px 0 4px;
-  color: var(--mui-primary-main);
-  font-weight: 600;
+.practice-live-music > button {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+}
+.practice-whm-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72vh;
+  align-self: stretch;
+}
+.practice-breath-face {
+  grid-column: 1;
+  grid-row: 1;
+  pointer-events: none;
 }
 .practice-whm .practice-ring-value {
-  font-size: 42px;
+  letter-spacing: 0;
+  text-align: center;
 }

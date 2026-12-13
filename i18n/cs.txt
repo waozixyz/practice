@@ -12,7 +12,7 @@ practice_kind_workout|Trénink
 tab_practice|Cvičení
 practice_start_button|Spustit cvičení
 practice_manual_button|Jak na to
-practice_configure_button|Přizpůsobit
+practice_configure_button|Nastavení
 practice_home_title_wim_hof|Wim Hofovo dýchání
 practice_home_title_meditation|Meditace
 practice_home_title_patterns|Klidné čtvercové dýchání
@@ -769,7 +769,8 @@ practice_pack_remove|Odstranit stažený obsah
 practice_voice_missing|Stáhněte a vyberte nahraný jazyk pro poslech průvodce.
 practice_voice_failed|Nahraného průvodce nelze přehrát.
 practice_voice_preview|Bezplatné úvodní lekce · hlasy v aplikaci
-practice_music|Hudba a zvuk
+practice_music|Hudba
+practice_sounds|Zvuky
 practice_music_attribution|Hudba od Elijah_K · Free Music Archive · CC BY 4.0 · Původní nahrávky
 practice_music_none|Bez hudby
 practice_music_volume|Hlasitost hudby

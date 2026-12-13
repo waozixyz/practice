@@ -77,12 +77,18 @@ export function PicturePreference(props: { locale: () => number }) {
   );
 }
 
-export function PicturePractice(props: { title: string; status?: string; picture: Element }) {
+export function PicturePractice(props: {
+  title: string;
+  status?: string;
+  picture: Element;
+}) {
   return (
     <section id="practice-picture" className="practice-picture">
       <div className="practice-picture-art">{props.picture}</div>
       <p className="practice-picture-title">{props.title}</p>
-      <p className="practice-picture-status" when={props.status !== undefined}>{props.status}</p>
+      <p className="practice-picture-status" when={props.status !== undefined}>
+        {props.status}
+      </p>
     </section>
   );
 }
@@ -92,17 +98,40 @@ export function pictureSize(): number {
   return Math.max(1, Math.min(size.width - 16, size.height - 44));
 }
 
-export function PictureRing(props: { label: string; value: () => number; text: () => string }) {
+export function PictureRing(props: {
+  label: string;
+  value: () => number;
+  text: () => string;
+}) {
+  const size = pictureSize();
+  const text = props.text();
   return (
-    <CircularProgress
-      id="practice-picture-circle"
-      label={() => props.label}
-      value={props.value}
-      valueText={props.text}
-      size={pictureSize}
-      thickness={4}
-      track
-    />
+    <div
+      className="practice-ring"
+      style={"width:" + String(size) + "px;height:" + String(size) + "px;"}
+    >
+      <div className="practice-ring-track">
+        <CircularProgress
+          id="practice-picture-circle"
+          label={() => props.label}
+          value={props.value}
+          valueText={props.text}
+          size={pictureSize}
+          thickness={4}
+          track
+        />
+      </div>
+      <p
+        className="practice-ring-value"
+        style={
+          "font-size:" +
+          String(Math.min(size * 0.29, (size * 1.05) / Math.max(1, text.length))) +
+          "px;"
+        }
+      >
+        {text}
+      </p>
+    </div>
   );
 }
 
@@ -113,7 +142,10 @@ export function PictureFinished(props: {
   secondary?: string;
 }) {
   return (
-    <section id="practice-picture-results" className="practice-picture practice-picture-finished">
+    <section
+      id="practice-picture-results"
+      className="practice-picture practice-picture-finished"
+    >
       <h1>{t(props.locale(), "session_window_finished")}</h1>
       <p className="practice-picture-title">{props.title}</p>
       <p>{props.primary}</p>

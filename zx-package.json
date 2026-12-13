@@ -43,6 +43,7 @@
       "figure",
       "content/banner.c",
       "content/banner.h",
+      "content/breath_circle.h",
       "content/banner_sky.c",
       "content/banner_sky.h",
       "content/banner_scenes.c",

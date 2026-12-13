@@ -12,7 +12,7 @@ practice_kind_workout|ワークアウト
 tab_practice|練習
 practice_start_button|プラクティスを開始
 practice_manual_button|使い方
-practice_configure_button|カスタマイズ
+practice_configure_button|設定
 practice_home_title_wim_hof|ヴィム・ホフ呼吸
 practice_home_title_meditation|瞑想
 practice_home_title_patterns|安定のボックス呼吸
@@ -769,7 +769,8 @@ practice_pack_remove|ダウンロードを削除
 practice_voice_missing|録音された言語をダウンロードして選択すると、ガイドを聞くことができます。
 practice_voice_failed|録音されたガイドを再生できませんでした。
 practice_voice_preview|無料の入門レッスン · 音声を収録
-practice_music|音楽とサウンド
+practice_music|音楽
+practice_sounds|効果音
 practice_music_attribution|音楽：Elijah_K · Free Music Archive · CC BY 4.0 · オリジナル録音
 practice_music_none|音楽なし
 practice_music_volume|音楽の音量

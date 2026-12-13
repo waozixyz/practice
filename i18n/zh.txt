@@ -12,7 +12,7 @@ practice_kind_workout|健身
 tab_practice|练习
 practice_start_button|开始练习
 practice_manual_button|使用方法
-practice_configure_button|自定义
+practice_configure_button|设置
 practice_home_title_wim_hof|Wim Hof 呼吸
 practice_home_title_meditation|冥想
 practice_home_title_patterns|稳定方块呼吸
@@ -769,7 +769,8 @@ practice_pack_remove|删除下载
 practice_voice_missing|下载并选择已录制的语言，即可收听此引导。
 practice_voice_failed|无法播放已录制的引导。
 practice_voice_preview|免费入门课程 · 内置语音
-practice_music|音乐与声音
+practice_music|音乐
+practice_sounds|提示音
 practice_music_attribution|音乐：Elijah_K · Free Music Archive · CC BY 4.0 · 原始录音
 practice_music_none|无音乐
 practice_music_volume|音乐音量

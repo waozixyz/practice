@@ -1,4 +1,5 @@
 #include "banner.h"
+#include "breath_circle.h"
 #include "banner_box.h"
 #include "banner_sky.h"
 
@@ -170,20 +171,53 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   return zx_object(r, keys, values, 5);
 }
 
-static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  (void)self;
-  (void)args;
-  (void)count;
+static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                           size_t count) {
+  BannerPool *pool = zx_userdata_data(self.heap->items[0], &banner_class);
+  double amount = zx_check_number(args, count, 0, "practice.breath");
+  double ticks = zx_check_number(args, count, 1, "practice.breath");
+  double progress = zx_check_number(args, count, 2, "practice.breath");
+  double dark = zx_check_number(args, count, 3, "practice.breath");
+  if (!(amount >= 0 && amount <= 1 && ticks >= 0 && ticks <= 999 &&
+        ticks == floor(ticks) && progress >= 0 && progress <= 1 &&
+        (dark == 0 || dark == 1))) {
+    zx_error("invalid breathing circle");
+  }
+  int size = ticks == 0 ? 160 : 320;
+  BannerImage *image = &pool->images[0];
+  breath_circle(resize_image(pool, image, size, size), size, (float)amount, (int)ticks,
+                (float)progress, (int)dark);
+  return image_value(r, image);
+}
+
+static ZxValue painter_owner(ZxRuntime *r) {
   BannerPool *pool = calloc(1, sizeof *pool);
   if (!pool) {
     zx_error("cannot allocate the Practice banner painter");
   }
   pool->runtime = r;
   pool->base = zx_image_provider(r, image_load, NULL, pool);
-  ZxValue owner = zx_userdata(r, &banner_class, pool, zx_void());
+  return zx_userdata(r, &banner_class, pool, zx_void());
+}
+
+static ZxValue create_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                             size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  ZxValue owner = painter_owner(r);
+  return zx_native_closure(r, draw_breath, &owner, 1);
+}
+
+static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  ZxValue owner = painter_owner(r);
   return zx_native_closure(r, paint, &owner, 1);
 }
 
 void zx_practice_banner_register(ZxRuntime *r) {
   zx_register_native(r, "practice.banner", create);
+  zx_register_native(r, "practice.breath", create_breath);
 }

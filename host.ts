@@ -1,3 +1,4 @@
+import type { AwardLedger } from "waozi/entity/profile";
 import type { AccountScope } from "ziran/storage/accounts";
 import type { Status } from "ziran/rpc/reply";
 import type { LinkEdit, LinkRead } from "waozi/habits/links";
@@ -10,6 +11,7 @@ export interface PracticeHost {
   preferences?: {
     legacySetting: (key: string) => string | undefined;
     externalAchievementAlerts?: boolean;
+    ledger?: AwardLedger;
   };
   frame: (time: number) => boolean;
   scope: () => PracticeDataScope | undefined;

@@ -12,7 +12,7 @@ practice_kind_workout|Workout
 tab_practice|Practice
 practice_start_button|Start Practice
 practice_manual_button|How to
-practice_configure_button|Customize
+practice_configure_button|Settings
 practice_home_title_wim_hof|Wim Hof Breathing
 practice_home_title_meditation|Meditation
 practice_home_title_patterns|Steady Box Breath
@@ -769,7 +769,8 @@ practice_pack_remove|Remove download
 practice_voice_missing|Download and select a recorded language to hear this guide.
 practice_voice_failed|Could not play the recorded guide.
 practice_voice_preview|Free introductory lessons · bundled voices
-practice_music|Music and sound
+practice_music|Music
+practice_sounds|Sounds
 practice_music_attribution|Music by Elijah_K · Free Music Archive · CC BY 4.0 · Original recordings
 practice_music_none|No music
 practice_music_volume|Music volume

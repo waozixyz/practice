@@ -1,6 +1,8 @@
+import { RunnerBar, PlaybackIcon } from "./controls";
 import { signal } from "ziran";
-import { PracticeRing } from "./controls";
-import { Dialog } from "ziran/ui/dialog";
+import { BreathCircle } from "./breath-circle";
+import { Dialog, DialogBody } from "ziran/ui/dialog";
+import type { Element } from "ziran";
 import { viewport } from "ziran";
 import { now } from "ziran/time/time";
 import { filled } from "ziran/text/format";
@@ -13,7 +15,7 @@ import {
 import { finishSession, goHome, saveSession } from "../state";
 import { sessionMusic } from "../music";
 import { t } from "../locale";
-import { inPicture, PicturePractice, PictureRing } from "../picture-in-picture";
+import { inPicture } from "../picture-in-picture";
 import { emptyDetails } from "../sessions";
 import { stepper } from "./controls";
 import { playBell, playBreathIn, playBreathOut, stopSessionSounds } from "./cues";
@@ -127,6 +129,7 @@ export function whmFrame(time: number): boolean {
   lastTime = time;
   const step = clockAdvance(seconds, clockRemainder);
   clockRemainder = step.remainder;
+  const previousText = circleText();
   const previousPhase = session.phase;
   const previousDirection = session.dir;
   const previousCount = session.count;
@@ -157,10 +160,17 @@ export function whmFrame(time: number): boolean {
   } else if (remind && session.phase === phaseHold) {
     playBell();
   }
-  if (step.ticks > 0) {
-    paint.value = paint.value + 1;
+  // Image-only frames update the moving band without laying out the runner.
+  if (
+    step.ticks === 0 ||
+    (previousPhase === session.phase &&
+      previousDirection === session.dir &&
+      previousText === circleText())
+  ) {
+    return false;
   }
-  return step.ticks > 0;
+  paint.value++;
+  return true;
 }
 
 function whmFinish(): void {
@@ -286,16 +296,77 @@ export function whmBack(): void {
   exitOpen.value = true;
 }
 
-export function WhmRunner(props: { locale: () => number }) {
+function tickCount() {
+  if (session.phase === phaseStarting) {
+    return Math.max(1, pauseSecondsFor(session));
+  }
+  if (session.phase === phaseHold) {
+    return 60;
+  }
+  if (session.phase === phaseRecover) {
+    return 15;
+  }
+  return session.maxBreaths;
+}
+
+export function WhmRunner(props: {
+  minimize?: () => void;
+  sound: () => Element;
+  closeSound: () => void;
+  locale: () => number;
+  dark: () => boolean;
+}) {
   const locale = props.locale;
-  paint.value; // The runner repaints when the machine steps.
-  if (inPicture.value) {
-    const title = t(locale(), "exercise_wim_hof");
-    return (
-      <PicturePractice
-        title={title}
-        picture={<PictureRing label={title} value={ringValue} text={circleText} />}
+  paint.value;
+  const compact = inPicture.value;
+  const size = compact
+    ? Math.max(1, Math.min(viewport().width, viewport().height) - 8)
+    : Math.max(96, Math.min(328, viewport().width - 48, viewport().height - 260));
+  const face = (
+    <div
+      className="practice-ring"
+      id="practice-whm-circle"
+      role="progressbar"
+      aria-label={t(locale(), "practice_home_title_wim_hof")}
+      aria-valuetext={cueText(locale()) + " " + circleText()}
+      aria-valuenow={Math.round(ringValue())}
+      style={"width:" + String(size) + "px;height:" + String(size) + "px;"}
+    >
+      <BreathCircle
+        size={size}
+        radius={breathSize}
+        ticks={tickCount}
+        progress={() => ringValue() / 100}
+        dark={props.dark}
       />
+      <p
+        className="practice-ring-value"
+        style={
+          "color:" +
+          (props.dark() ? "#102e2b" : "#ffffff") +
+          ";font-size:" +
+          String(
+            Math.min(
+              48,
+              size * (compact ? 0.21 : 0.14),
+              (size * 0.63) / Math.max(1, circleText().length)
+            )
+          ) +
+          "px;"
+        }
+      >
+        {circleText()}
+      </p>
+    </div>
+  );
+  if (compact) {
+    return (
+      <section
+        id="practice-picture"
+        className="practice-picture practice-whm practice-number-picture"
+      >
+        {face}
+      </section>
     );
   }
   const rounds = exitOpen.value ? completedRounds() : [];
@@ -324,62 +395,17 @@ export function WhmRunner(props: { locale: () => number }) {
         return false;
       }}
     >
-      <div className="practice-heading">
-        <button
-          id="practice-whm-exit"
-          aria-label={t(locale(), "back_button")}
-          className="mui-text"
-          onClick={whmBack}
-        >
-          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-            <path
-              d="M20 12H4M11 5l-7 7 7 7"
-              fill="none"
-              stroke="currentColor"
-              stroke-width={2}
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-        <h1>{filled(t(locale(), "session_round_label"), session.round + 1)}</h1>
-        <button
-          id="practice-whm-config"
-          aria-label={t(locale(), "practice_configure_button")}
-          className="mui-text"
-          onClick={() => {
-            configOpen.value = true;
-          }}
-        >
-          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-            <path
-              d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4h4V4zM13 10v4h4v-4zM7 16v4h4v-4z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width={1.8}
-              stroke-linecap="round"
-            />
-          </svg>
-        </button>
-      </div>
-      <p className="practice-phase">{cueText(locale())}</p>
-      <div className="practice-circle">
-        <PracticeRing
-          id="practice-whm-circle"
-          label={() => t(locale(), "practice_home_title_wim_hof")}
-          value={ringValue}
-          breath={breathSize}
-          valueText={() => circleText()}
-        />
-      </div>
-      <p className="practice-hint" when={session.phase === phaseBreathe}>
-        {String(Math.min(session.count + 1, session.maxBreaths)) +
-          " / " +
-          String(session.maxBreaths)}
-      </p>
-      <p className="practice-hint" when={session.phase === 2 && doubleTapSetting}>
-        {t(locale(), "double_tap_to_breathe_hint")}
-      </p>
+      <RunnerBar
+        id="practice-whm"
+        title={filled(t(locale(), "session_round_label"), session.round + 1)}
+        locale={locale}
+        back={whmBack}
+        minimize={props.minimize}
+        settings={() => {
+          configOpen.value = true;
+        }}
+      />
+      <div className="practice-whm-stage">{face}</div>
       <button
         id="practice-whm-breath"
         className="mui-filled practice-breath-button"
@@ -398,7 +424,11 @@ export function WhmRunner(props: { locale: () => number }) {
           {t(locale(), "back_button")}
         </button>
         <button
-          className="mui-filled"
+          aria-label={t(
+            locale(),
+            paused.value ? "patterns_resume_button" : "patterns_pause_button"
+          )}
+          className="mui-tonal practice-playback"
           id="practice-whm-pause-session"
           onClick={() => {
             paused.value = !paused.value;
@@ -408,7 +438,7 @@ export function WhmRunner(props: { locale: () => number }) {
             }
           }}
         >
-          {t(locale(), paused.value ? "patterns_resume_button" : "pause_button")}
+          <PlaybackIcon paused={paused.value} />
         </button>
         <button className="mui-tonal" id="practice-whm-next" onClick={() => seek(true)}>
           {t(locale(), "skip_button")}
@@ -468,144 +498,152 @@ export function WhmRunner(props: { locale: () => number }) {
       {configOpen.value ? (
         <Dialog
           id="practice-whm-config-dialog"
+          scrollable={true}
           open={() => configOpen.value}
           label={() => t(locale(), "practice_configure_button")}
           width={() => Math.min(420, viewport().width - 32)}
           onCancel={() => {
+            props.closeSound();
             configOpen.value = false;
           }}
         >
           <h2>{t(locale(), "practice_configure_button")}</h2>
-          {stepper(
-            "practice-whm-speed",
-            t(locale(), "speed_label"),
-            speed,
-            1,
-            8,
-            1,
-            (value) => {
-              setNumberSetting("whm_speed", value, 1, 8);
-              session.speedLevel = value;
-            },
-            repaint
-          )}
-          {stepper(
-            "practice-whm-breaths",
-            t(locale(), "max_breaths_label"),
-            breaths,
-            1,
-            999,
-            5,
-            (value) => {
-              setNumberSetting("whm_breaths", value, 1, 999);
-              session.maxBreaths = value;
-            },
-            repaint
-          )}
-          {stepper(
-            "practice-whm-rounds",
-            t(locale(), "max_rounds_label"),
-            roundsSetting,
-            1,
-            12,
-            1,
-            (value) => {
-              setNumberSetting("whm_rounds", value, 1, 12);
-              session.maxRounds = value;
-            },
-            repaint
-          )}
-          {stepper(
-            "practice-whm-pause",
-            t(locale(), "pause_after_round_label"),
-            pause,
-            0,
-            60,
-            1,
-            (value) => {
-              setNumberSetting("whm_pause", value, 0, 60);
-              session.pauseSeconds = value;
-            },
-            repaint
-          )}
-          {toggle(
-            locale(),
-            "practice-whm-progressive",
-            t(locale(), "progressive_speed_label"),
-            progressive,
-            (value) => {
-              setFlagSetting("whm_progressive", value);
-              session.progressiveSpeed = value ? 1 : 0;
-            }
-          )}
-          {stepper(
-            "practice-whm-start-speed",
-            t(locale(), "progressive_start_speed_label"),
-            startSpeed,
-            1,
-            Math.max(1, session.speedLevel),
-            1,
-            (value) => {
-              setNumberSetting("whm_start_speed", value, 1, 8);
-              session.progressiveStartSpeed = value;
-            },
-            repaint
-          )}
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "breath_animation_label")}
-            </p>
-            <button
-              id="practice-whm-animation"
-              className="mui-tonal"
-              onClick={() => {
-                const next = inOut ? animationLinear : animationInOut;
-                setFlagSetting("whm_in_out", next === animationInOut);
-                session.breathAnimation = next;
-                paint.value = paint.value + 1;
-              }}
-            >
-              {inOut
-                ? t(locale(), "breath_animation_in_out")
-                : t(locale(), "breath_animation_linear")}
-            </button>
-          </div>
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "whm_hold_reminder_label")}
-            </p>
-            <button
-              id="practice-whm-reminder"
-              className="mui-tonal"
-              onClick={() => {
-                const next = reminder === 0 ? 30 : reminder === 30 ? 60 : 0;
-                setNumberSetting("whm_reminder", next, 0, 60);
-                reminderInterval = next;
-                paint.value = paint.value + 1;
-              }}
-            >
-              {reminder === 0
-                ? t(locale(), "whm_hold_reminder_off")
-                : reminder === 30
-                  ? t(locale(), "whm_hold_reminder_30s")
-                  : t(locale(), "whm_hold_reminder_60s")}
-            </button>
-          </div>
-          {toggle(
-            locale(),
-            "practice-whm-double-tap",
-            t(locale(), "double_tap_to_breathe_label"),
-            doubleTapSetting,
-            (value) => {
-              setFlagSetting("whm_double_tap", value);
-              doubleTap = value;
-            }
-          )}
+          <DialogBody>
+            <div className="practice-customize">
+              {props.sound()}
+              {stepper(
+                "practice-whm-speed",
+                t(locale(), "speed_label"),
+                speed,
+                1,
+                8,
+                1,
+                (value) => {
+                  setNumberSetting("whm_speed", value, 1, 8);
+                  session.speedLevel = value;
+                },
+                repaint
+              )}
+              {stepper(
+                "practice-whm-breaths",
+                t(locale(), "max_breaths_label"),
+                breaths,
+                1,
+                999,
+                5,
+                (value) => {
+                  setNumberSetting("whm_breaths", value, 1, 999);
+                  session.maxBreaths = value;
+                },
+                repaint
+              )}
+              {stepper(
+                "practice-whm-rounds",
+                t(locale(), "max_rounds_label"),
+                roundsSetting,
+                1,
+                12,
+                1,
+                (value) => {
+                  setNumberSetting("whm_rounds", value, 1, 12);
+                  session.maxRounds = value;
+                },
+                repaint
+              )}
+              {stepper(
+                "practice-whm-pause",
+                t(locale(), "pause_after_round_label"),
+                pause,
+                0,
+                60,
+                1,
+                (value) => {
+                  setNumberSetting("whm_pause", value, 0, 60);
+                  session.pauseSeconds = value;
+                },
+                repaint
+              )}
+              {toggle(
+                locale(),
+                "practice-whm-progressive",
+                t(locale(), "progressive_speed_label"),
+                progressive,
+                (value) => {
+                  setFlagSetting("whm_progressive", value);
+                  session.progressiveSpeed = value ? 1 : 0;
+                }
+              )}
+              {stepper(
+                "practice-whm-start-speed",
+                t(locale(), "progressive_start_speed_label"),
+                startSpeed,
+                1,
+                Math.max(1, session.speedLevel),
+                1,
+                (value) => {
+                  setNumberSetting("whm_start_speed", value, 1, 8);
+                  session.progressiveStartSpeed = value;
+                },
+                repaint
+              )}
+              <div className="practice-setting">
+                <p className="practice-setting-label">
+                  {t(locale(), "breath_animation_label")}
+                </p>
+                <button
+                  id="practice-whm-animation"
+                  className="mui-tonal"
+                  onClick={() => {
+                    const next = inOut ? animationLinear : animationInOut;
+                    setFlagSetting("whm_in_out", next === animationInOut);
+                    session.breathAnimation = next;
+                    paint.value = paint.value + 1;
+                  }}
+                >
+                  {inOut
+                    ? t(locale(), "breath_animation_in_out")
+                    : t(locale(), "breath_animation_linear")}
+                </button>
+              </div>
+              <div className="practice-setting">
+                <p className="practice-setting-label">
+                  {t(locale(), "whm_hold_reminder_label")}
+                </p>
+                <button
+                  id="practice-whm-reminder"
+                  className="mui-tonal"
+                  onClick={() => {
+                    const next = reminder === 0 ? 30 : reminder === 30 ? 60 : 0;
+                    setNumberSetting("whm_reminder", next, 0, 60);
+                    reminderInterval = next;
+                    paint.value = paint.value + 1;
+                  }}
+                >
+                  {reminder === 0
+                    ? t(locale(), "whm_hold_reminder_off")
+                    : reminder === 30
+                      ? t(locale(), "whm_hold_reminder_30s")
+                      : t(locale(), "whm_hold_reminder_60s")}
+                </button>
+              </div>
+              {toggle(
+                locale(),
+                "practice-whm-double-tap",
+                t(locale(), "double_tap_to_breathe_label"),
+                doubleTapSetting,
+                (value) => {
+                  setFlagSetting("whm_double_tap", value);
+                  doubleTap = value;
+                }
+              )}
+            </div>
+          </DialogBody>
           <div className="practice-dialog-actions">
             <button
               id="practice-whm-config-done"
               className="mui-filled"
               onClick={() => {
+                props.closeSound();
                 configOpen.value = false;
               }}
             >

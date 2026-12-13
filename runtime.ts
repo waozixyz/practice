@@ -1,3 +1,4 @@
+import type { AwardLedger } from "waozi/entity/profile";
 import { documents } from "ziran/storage/documents";
 import { now } from "ziran/time/time";
 import { accountSync } from "ziran/mesh/inbe-sync";
@@ -45,7 +46,8 @@ export interface PracticeDataRuntime {
 /** A provider in the owning process, using Practice's ordinary durable store. */
 export function createPracticeDataRuntime(
   selected: () => PracticeScope | undefined,
-  frameAccounts: () => boolean = () => false
+  frameAccounts: () => boolean = () => false,
+  ledger?: AwardLedger
 ): PracticeDataRuntime {
   const storage = documents("practice");
   let binding: Binding | undefined;
@@ -111,7 +113,8 @@ export function createPracticeDataRuntime(
     const practice = practiceAccount(
       storage,
       local ? localPracticeScope(scope.localUser ?? "") : scope,
-      local
+      local,
+      ledger
     );
     let sync: AccountSync | undefined;
     function wake(): void {
@@ -231,7 +234,10 @@ export function createPracticeDataRuntime(
         }
         sync?.frame();
       },
-      stop: () => sync?.stop()
+      stop: () => {
+        ledger?.restore({});
+        sync?.stop();
+      }
     };
   }
 

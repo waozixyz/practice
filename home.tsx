@@ -3,7 +3,7 @@ import { Carousel, carouselState } from "ziran/mui/carousel";
 import { Tabs } from "ziran/mui/tabs";
 import { workoutText } from "./runners/workout_locale";
 import {
-  ProfileAction,
+  createAchievements,
   ProfilePicture,
   profilePicture,
   ProfileScreen
@@ -14,13 +14,14 @@ import {
   snapshot,
   syncStatus,
   writeStatus,
-  openAchievements,
+  readAchievements,
   practiceIsHosted,
   achievementAlertPreference,
   setAchievementAlertPreference
 } from "./state";
 import { pictureAvailable, PicturePreference } from "./picture-in-picture";
 import { BackgroundPlaybackPreference } from "./background-playback";
+import { practiceAchievementApp } from "./profile-achievements";
 import { AchievementAlertPreference } from "./achievement-alert";
 import { practices } from "./registry";
 import type { PracticeEntry } from "./registry";
@@ -214,6 +215,11 @@ function cardSubtitle(locale: number, card: HomeCard): string {
       : t(locale, subtitleKey(card.entry));
 }
 
+const achievements = createAchievements((locale) => t(locale, "achievements_title"));
+achievements.register(
+  practiceAchievementApp((locale) => readAchievements(locale).data)
+);
+
 export function PracticeProfile(props: {
   locale: () => number;
   android: () => boolean;
@@ -223,15 +229,11 @@ export function PracticeProfile(props: {
     <ProfileScreen
       active={() => screen.value === "profile"}
       unlocked={() => false}
+      achievements={achievements}
       onBack={goHome}
       locale={locale}
       actions={
         <div>
-          <ProfileAction
-            id="practice-open-achievements"
-            label={() => t(locale(), "achievements_title")}
-            onActivate={openAchievements}
-          />
           <AchievementAlertPreference
             locale={locale}
             enabled={achievementAlertPreference}

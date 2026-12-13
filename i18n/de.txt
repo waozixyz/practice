@@ -12,7 +12,7 @@ practice_kind_workout|Training
 tab_practice|Praxis
 practice_start_button|Praxis starten
 practice_manual_button|Anleitung
-practice_configure_button|Anpassen
+practice_configure_button|Einstellungen
 practice_home_title_wim_hof|Wim-Hof-Atmung
 practice_home_title_meditation|Meditation
 practice_home_title_patterns|Ruhiger Boxatem
@@ -769,7 +769,8 @@ practice_pack_remove|Download entfernen
 practice_voice_missing|Lade eine aufgenommene Sprache herunter und wähle sie aus, um die Anleitung zu hören.
 practice_voice_failed|Die aufgenommene Anleitung konnte nicht abgespielt werden.
 practice_voice_preview|Kostenlose Einführungslektionen · enthaltene Stimmen
-practice_music|Musik und Klang
+practice_music|Musik
+practice_sounds|Töne
 practice_music_attribution|Musik von Elijah_K · Free Music Archive · CC BY 4.0 · Originalaufnahmen
 practice_music_none|Keine Musik
 practice_music_volume|Musiklautstärke

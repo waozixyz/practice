@@ -12,7 +12,7 @@ practice_kind_workout|Entraînement
 tab_practice|Pratique
 practice_start_button|Démarrer la pratique
 practice_manual_button|Mode d’emploi
-practice_configure_button|Personnaliser
+practice_configure_button|Réglages
 practice_home_title_wim_hof|Respiration Wim Hof
 practice_home_title_meditation|Méditation
 practice_home_title_patterns|Respiration carrée stable
@@ -769,7 +769,8 @@ practice_pack_remove|Supprimer le téléchargement
 practice_voice_missing|Téléchargez et sélectionnez une langue enregistrée pour écouter ce guide.
 practice_voice_failed|Impossible de lire le guide enregistré.
 practice_voice_preview|Leçons d’introduction gratuites · voix incluses
-practice_music|Musique et son
+practice_music|Musique
+practice_sounds|Sons
 practice_music_attribution|Musique par Elijah_K · Free Music Archive · CC BY 4.0 · Enregistrements originaux
 practice_music_none|Sans musique
 practice_music_volume|Volume de la musique

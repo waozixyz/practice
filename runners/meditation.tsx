@@ -1,7 +1,9 @@
+import { RunnerBar, PlaybackIcon } from "./controls";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { PracticeRing } from "./controls";
-import { Dialog } from "ziran/ui/dialog";
+import { Dialog, DialogBody } from "ziran/ui/dialog";
+import type { Element } from "ziran";
 import { now } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
 import {
@@ -225,8 +227,8 @@ export function meditationFrame(time: number): boolean {
     return true;
   }
   if (!state.overtime && !state.extendControls) {
-    playBell();
     meditationFinish();
+    playBell();
     return true;
   }
   state.remaining = 0;
@@ -318,7 +320,12 @@ export function meditationBack(): void {
   exitOpen.value = true;
 }
 
-export function MeditationRunner(props: { locale: () => number }) {
+export function MeditationRunner(props: {
+  minimize?: () => void;
+  sound: () => Element;
+  closeSound: () => void;
+  locale: () => number;
+}) {
   const locale = props.locale;
   paint.value; // The runner repaints when the clock steps.
   if (inPicture.value) {
@@ -346,24 +353,16 @@ export function MeditationRunner(props: { locale: () => number }) {
   const bell = state.intervalBellMinutes;
   return (
     <div className="practice-runner">
-      <div className="practice-heading">
-        <button
-          id="practice-meditation-exit"
-          className="mui-text"
-          onClick={meditationBack}
-        >
-          {t(locale(), "back_button")}
-        </button>
-        <button
-          id="practice-meditation-config"
-          className="mui-text"
-          onClick={() => {
-            configOpen.value = true;
-          }}
-        >
-          {t(locale(), "practice_configure_button")}
-        </button>
-      </div>
+      <RunnerBar
+        id="practice-meditation"
+        title={t(locale(), "meditation_title")}
+        locale={locale}
+        back={meditationBack}
+        minimize={props.minimize}
+        settings={() => {
+          configOpen.value = true;
+        }}
+      />
       <div className="practice-circle">
         <PracticeRing
           id="practice-meditation-circle"
@@ -377,8 +376,12 @@ export function MeditationRunner(props: { locale: () => number }) {
       </p>
       <div className="practice-actions">
         <button
+          aria-label={t(
+            locale(),
+            state.paused ? "patterns_resume_button" : "patterns_pause_button"
+          )}
           id="practice-meditation-pause"
-          className="mui-tonal"
+          className="mui-tonal practice-playback"
           onClick={() => {
             state.paused = !state.paused;
             if (!state.paused) {
@@ -387,9 +390,7 @@ export function MeditationRunner(props: { locale: () => number }) {
             paint.value = paint.value + 1;
           }}
         >
-          {state.paused
-            ? t(locale(), "patterns_resume_button")
-            : t(locale(), "pause_button")}
+          <PlaybackIcon paused={state.paused} />
         </button>
         <button
           id="practice-meditation-extend-1"
@@ -474,112 +475,123 @@ export function MeditationRunner(props: { locale: () => number }) {
       {configOpen.value ? (
         <Dialog
           id="practice-meditation-config-dialog"
+          scrollable={true}
           open={() => configOpen.value}
           label={() => t(locale(), "practice_configure_button")}
           width={() => Math.min(420, viewport().width - 32)}
           onCancel={() => {
+            props.closeSound();
             configOpen.value = false;
           }}
         >
           <h2>{t(locale(), "practice_configure_button")}</h2>
-          {cycleButton(
-            "practice-meditation-duration",
-            t(locale(), "meditation_duration_setting"),
-            minutesLabel(minutes),
-            () => {
-              const index = presetIndex(durationPresets, minutes);
-              const next =
-                index < 0
-                  ? durationPresets[0]
-                  : durationPresets[(index + 1) % durationPresets.length];
-              setMinutes(next);
-            }
-          )}
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "meditation_custom_minutes")}
-            </p>
-            <div className="practice-stepper">
-              <button
-                id="practice-meditation-custom-minus"
-                className="mui-tonal"
-                disabled={minutes <= 1}
-                onClick={() => {
-                  setMinutes(Math.max(1, minutes - 1));
-                }}
-              >
-                −
-              </button>
-              <p className="practice-setting-value">{String(minutes)}</p>
-              <button
-                id="practice-meditation-custom-plus"
-                className="mui-tonal"
-                disabled={minutes >= 240}
-                onClick={() => {
-                  setMinutes(Math.min(240, minutes + 1));
-                }}
-              >
-                +
-              </button>
-            </div>
-          </div>
-          {cycleButton(
-            "practice-meditation-bell",
-            t(locale(), "meditation_interval_bell_label"),
-            bell === 0
-              ? t(locale(), "meditation_interval_bell_off")
-              : minutesLabel(bell),
-            () => {
-              const index = presetIndex(bellPresets, bell);
-              const next = bellPresets[(index + 1) % bellPresets.length];
-              setNumberSetting("meditation_bell", next, 0, 30);
-              state.intervalBellMinutes = next;
-              state.bellIndex = 0;
-              paint.value = paint.value + 1;
-            }
-          )}
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "meditation_overtime_label")}
-            </p>
-            <button
-              id="practice-meditation-overtime"
-              className="mui-tonal"
-              onClick={() => {
-                const next = !state.overtime;
-                setFlagSetting("meditation_overtime", next);
-                state.overtime = next;
-                paint.value = paint.value + 1;
-              }}
-            >
-              {t(locale(), state.overtime ? "practice_voice_on" : "practice_voice_off")}
-            </button>
-          </div>
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "meditation_extend_controls_label")}
-            </p>
-            <button
-              id="practice-meditation-extend-toggle"
-              className="mui-tonal"
-              onClick={() => {
-                const next = !state.extendControls;
-                setFlagSetting("meditation_extend", next);
-                state.extendControls = next;
-                paint.value = paint.value + 1;
-              }}
-            >
-              {t(
-                locale(),
-                state.extendControls ? "practice_voice_on" : "practice_voice_off"
+          <DialogBody>
+            <div className="practice-customize">
+              {props.sound()}
+              {cycleButton(
+                "practice-meditation-duration",
+                t(locale(), "meditation_duration_setting"),
+                minutesLabel(minutes),
+                () => {
+                  const index = presetIndex(durationPresets, minutes);
+                  const next =
+                    index < 0
+                      ? durationPresets[0]
+                      : durationPresets[(index + 1) % durationPresets.length];
+                  setMinutes(next);
+                }
               )}
-            </button>
-          </div>
+              <div className="practice-setting">
+                <p className="practice-setting-label">
+                  {t(locale(), "meditation_custom_minutes")}
+                </p>
+                <div className="practice-stepper">
+                  <button
+                    id="practice-meditation-custom-minus"
+                    className="mui-tonal"
+                    disabled={minutes <= 1}
+                    onClick={() => {
+                      setMinutes(Math.max(1, minutes - 1));
+                    }}
+                  >
+                    −
+                  </button>
+                  <p className="practice-setting-value">{String(minutes)}</p>
+                  <button
+                    id="practice-meditation-custom-plus"
+                    className="mui-tonal"
+                    disabled={minutes >= 240}
+                    onClick={() => {
+                      setMinutes(Math.min(240, minutes + 1));
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              {cycleButton(
+                "practice-meditation-bell",
+                t(locale(), "meditation_interval_bell_label"),
+                bell === 0
+                  ? t(locale(), "meditation_interval_bell_off")
+                  : minutesLabel(bell),
+                () => {
+                  const index = presetIndex(bellPresets, bell);
+                  const next = bellPresets[(index + 1) % bellPresets.length];
+                  setNumberSetting("meditation_bell", next, 0, 30);
+                  state.intervalBellMinutes = next;
+                  state.bellIndex = 0;
+                  paint.value = paint.value + 1;
+                }
+              )}
+              <div className="practice-setting">
+                <p className="practice-setting-label">
+                  {t(locale(), "meditation_overtime_label")}
+                </p>
+                <button
+                  id="practice-meditation-overtime"
+                  className="mui-tonal"
+                  onClick={() => {
+                    const next = !state.overtime;
+                    setFlagSetting("meditation_overtime", next);
+                    state.overtime = next;
+                    paint.value = paint.value + 1;
+                  }}
+                >
+                  {t(
+                    locale(),
+                    state.overtime ? "practice_voice_on" : "practice_voice_off"
+                  )}
+                </button>
+              </div>
+              <div className="practice-setting">
+                <p className="practice-setting-label">
+                  {t(locale(), "meditation_extend_controls_label")}
+                </p>
+                <button
+                  id="practice-meditation-extend-toggle"
+                  className="mui-tonal"
+                  onClick={() => {
+                    const next = !state.extendControls;
+                    setFlagSetting("meditation_extend", next);
+                    state.extendControls = next;
+                    paint.value = paint.value + 1;
+                  }}
+                >
+                  {t(
+                    locale(),
+                    state.extendControls ? "practice_voice_on" : "practice_voice_off"
+                  )}
+                </button>
+              </div>
+            </div>
+          </DialogBody>
           <div className="practice-dialog-actions">
             <button
               id="practice-meditation-config-done"
               className="mui-filled"
               onClick={() => {
+                props.closeSound();
                 configOpen.value = false;
               }}
             >
