@@ -19,7 +19,7 @@ xyz.waozi.practice.sessions = 1
 "ziran/zip" = "b8220c639266f6d0df485aa1b5f9f14aeb06c5b3"
 "ziran/crypto" = "e62db9c6b3e4da41f348b5f020dd669979973a39"
 "ziran/graphics" = "26835acdf469544c92ab2a57949c3c410a01ddaa"
-"ziran/gltf" = "latest"
+"ziran/gltf" = "d64d6b4e74119aebf692873f8fd36d607842bf2f"
 "waozi/habits" = "5ef619e8028b51178035e0b5ec105fe12c5d93f2"
 "ziran/app" = "a52b91a1947ab7090572605fe5f14c700bce4d56"
 "ziran/bytes" = "9cdb6f86deddfe995193bb40107d3535408a4f2f"
@@ -35,3 +35,6 @@ xyz.waozi.practice.sessions = 1
 "ziran/three" = "4403dda30e028cd0c17e4724f4797a8f51463792"
 "ziran/time" = "cd9b64f306c1e7185836267a837bfbfd9a63abf1"
 "ziran/ui" = "4d5b3cd11971b0e00d1c96f2c6bdc9bddc7bcdad"
+
+[sources]
+"ziran/gltf" = "../../../modules/gltf"
