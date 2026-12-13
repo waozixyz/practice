@@ -5,6 +5,46 @@ from pathlib import Path
 import struct
 
 
+def pack(clips):
+    """Group like bytes across clips so APK compression sees adjacent Ogg headers."""
+    clips = sorted(clips)
+    if len(clips) != 3680 or len({name for name, _ in clips}) != len(clips):
+        raise ValueError("Expected the original 3680 unique preview clips")
+    width = max(len(name) for name, _ in clips)
+    if not 0 < width < 64:
+        raise ValueError("Invalid key width")
+    headers, lacing, audio = bytearray(), bytearray(), bytearray()
+    offsets = []
+    for name, clip in clips:
+        if not 0 < len(clip) <= 1048576:
+            raise ValueError(f"Invalid preview length: {name!r}")
+        offsets.append((name, len(headers), len(lacing), len(audio)))
+        pos = 0
+        while pos < len(clip):
+            table = pos + 27
+            if table > len(clip) or clip[pos:pos + 5] != b"OggS\0":
+                raise ValueError(f"Invalid Ogg header: {name!r}")
+            body = table + clip[table - 1]
+            end = body + sum(clip[table:body])
+            if end > len(clip):
+                raise ValueError(f"Truncated Ogg page: {name!r}")
+            headers.extend(clip[pos:table])
+            lacing.extend(clip[table:body])
+            audio.extend(clip[body:end])
+            pos = end
+
+    # Each key indexes a slice of each column. The next entry's offsets
+    # delimit the clip, and the last clip ends at the column boundaries.
+    index = bytearray(struct.pack("<4sII", b"PVP2", len(clips), width))
+    first_header = len(index) + len(clips) * (width + 12)
+    first_table = first_header + len(headers)
+    first_body = first_table + len(lacing)
+    for name, h, t, b in offsets:
+        index.extend(name.ljust(width, b"\0"))
+        index.extend(struct.pack("<III", first_header + h, first_table + t, first_body + b))
+    return b"".join((index, headers, lacing, audio))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("original", type=Path)
@@ -14,20 +54,8 @@ def main():
         kind, language, filename = path.relative_to(args.original).parts
         voice = {"voice": "default", "voice-male": "male"}[kind]
         name = f"{language}/{voice}/{Path(filename).stem}".encode("ascii")
-        if len(name) >= 64:
-            raise ValueError(f"Preview key is too long: {name!r}")
-        clips.append((name.ljust(64, b"\0"), path.read_bytes()))
-    clips.sort()
-    if len(clips) != 3680 or len({name for name, _ in clips}) != len(clips):
-        raise ValueError("Expected the original 3680 unique preview clips")
-    offset = 8 + len(clips) * 72
-    with Path(__file__).with_name("taichi-preview.bin").open("wb") as output:
-        output.write(b"PVP1" + struct.pack("<I", len(clips)))
-        for name, data in clips:
-            output.write(name + struct.pack("<II", offset, len(data)))
-            offset += len(data)
-        for _, data in clips:
-            output.write(data)
+        clips.append((name, path.read_bytes()))
+    Path(__file__).with_name("taichi-preview.bin").write_bytes(pack(clips))
 
 
 if __name__ == "__main__":
