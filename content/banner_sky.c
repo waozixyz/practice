@@ -9,6 +9,7 @@
 
 #define SKY_PI 3.141592653589793
 #define NOISE_SIDE 128
+#define MAX_SKY_SIDE 448
 
 typedef struct {
   int hip;
@@ -147,7 +148,13 @@ static void paint_air(const PracticeSky *s, PracticeBannerCanvas c) {
       double u = c.view.left + (column + 0.5) * step_x;
       double dx = (u - s->light_x) * 2;
       double near = 1 / (1 + (dx * dx + dy * dy) * inverse_reach);
-      double amount = fmin(s->glow_strength * near * near + rim / (1 + dx * dx * 5), 1);
+      double amount = s->glow_strength * near * near;
+      if (rim > 0) {
+        amount += rim / (1 + dx * dx * 5);
+        if (amount > 1) {
+          amount = 1;
+        }
+      }
       size_t at = ((size_t)row * c.width + column) * 4;
       PracticeSkyColor color = mix(air, s->glow, amount);
       c.pixels[at] = (unsigned char)(color.r + 0.5);
@@ -240,37 +247,60 @@ static void paint_light(const PracticeSky *s, PracticeBannerCanvas c) {
   }
 }
 
-static double lattice(double u, double v, int frequency, int seed) {
-  double x = u * frequency, y = v * frequency;
-  int x0 = (int)floor(x), y0 = (int)floor(y);
-  double fx = x - x0, fy = y - y0;
-  double sx = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
-  double sy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
-  int x1 = (x0 + 1) % frequency, y1 = (y0 + 1) % frequency;
-  x0 %= frequency;
-  y0 %= frequency;
-  double top = hash(seed, x0, y0) + (hash(seed, x1, y0) - hash(seed, x0, y0)) * sx;
-  double bottom = hash(seed, x0, y1) + (hash(seed, x1, y1) - hash(seed, x0, y1)) * sx;
-  return top + (bottom - top) * sy;
+/* Every octave samples a regular grid. Reuse the two horizontal spans
+   bracketing a scanline, including the wrap to the first lattice point. */
+static double smooth(double t) {
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+static void lattice_row(double *row, int seed, int y, int frequency) {
+  int stride = NOISE_SIDE / frequency;
+  double left = hash(seed, 0, y);
+  for (int x = 0; x < frequency; x++) {
+    double right = hash(seed, (x + 1) % frequency, y);
+    for (int offset = 0; offset < stride; offset++) {
+      row[x * stride + offset] =
+          left + (right - left) * smooth((double)offset / stride);
+    }
+    left = right;
+  }
 }
 
 static void noise_fill(PracticeSkyPainter *p) {
+  double totals[NOISE_SIDE];
   for (int field = 0; field < 2; field++) {
     int first = field * NOISE_SIDE * NOISE_SIDE;
     double lowest = 1, highest = 0;
+    double rows[4][2][NOISE_SIDE];
     for (int y = 0; y < NOISE_SIDE; y++) {
-      for (int x = 0; x < NOISE_SIDE; x++) {
-        double total = 0, weight = 0.5;
-        int frequency = 4;
-        for (int octave = 0; octave < 4; octave++) {
-          total += lattice((double)x / NOISE_SIDE, (double)y / NOISE_SIDE, frequency,
-                           31 + field * 101 + octave * 17) *
-                   weight;
-          weight *= 0.5;
-          frequency *= 2;
+      memset(totals, 0, sizeof totals);
+      double weight = 0.5;
+      for (int octave = 0; octave < 4; octave++) {
+        int frequency = 4 << octave, stride = NOISE_SIDE / frequency;
+        int line = y / stride, offset = y % stride;
+        double *top = rows[octave][line % 2];
+        double *bottom = rows[octave][(line + 1) % 2];
+        if (!offset) {
+          int seed = 31 + field * 101 + octave * 17;
+          if (!y) {
+            lattice_row(top, seed, 0, frequency);
+          }
+          lattice_row(bottom, seed, (line + 1) % frequency, frequency);
         }
-        lowest = fmin(lowest, total);
-        highest = fmax(highest, total);
+        double sy = smooth((double)offset / stride);
+        for (int x = 0; x < NOISE_SIDE; x++) {
+          totals[x] += (top[x] + (bottom[x] - top[x]) * sy) * weight;
+        }
+        weight *= 0.5;
+      }
+      for (int x = 0; x < NOISE_SIDE; x++) {
+        double total = totals[x];
+        if (total < lowest) {
+          lowest = total;
+        }
+        if (total > highest) {
+          highest = total;
+        }
         p->noise[first + y * NOISE_SIDE + x] = (float)total;
       }
     }
@@ -281,20 +311,24 @@ static void noise_fill(PracticeSkyPainter *p) {
   p->noise_ready = 1;
 }
 
-static double noise_at(const PracticeSkyPainter *p, int field, double x, double y) {
-  double px = (x - floor(x)) * NOISE_SIDE, py = (y - floor(y)) * NOISE_SIDE;
-  int x0 = (int)px, y0 = (int)py;
-  double fx = px - x0, fy = py - y0;
-  x0 %= NOISE_SIDE;
-  y0 %= NOISE_SIDE;
-  int x1 = (x0 + 1) % NOISE_SIDE, y1 = (y0 + 1) % NOISE_SIDE;
-  int first = field * NOISE_SIDE * NOISE_SIDE;
-  double a = p->noise[first + y0 * NOISE_SIDE + x0],
-         b = p->noise[first + y0 * NOISE_SIDE + x1];
-  double c = p->noise[first + y1 * NOISE_SIDE + x0],
-         d = p->noise[first + y1 * NOISE_SIDE + x1];
-  double top = a + (b - a) * fx, bottom = c + (d - c) * fx;
-  return top + (bottom - top) * fy;
+typedef struct {
+  int first, next;
+  double fraction;
+} NoiseAxis;
+
+static NoiseAxis noise_axis(double x) {
+  double px = (x - floor(x)) * NOISE_SIDE;
+  int first = (int)px;
+  return (NoiseAxis){first % NOISE_SIDE, (first + 1) % NOISE_SIDE, px - first};
+}
+
+static double noise_at(const float *field, NoiseAxis x, NoiseAxis y) {
+  const float *upper = field + y.first * NOISE_SIDE;
+  const float *lower = field + y.next * NOISE_SIDE;
+  double a = upper[x.first], b = upper[x.next];
+  double c = lower[x.first], d = lower[x.next];
+  double top = a + (b - a) * x.fraction, bottom = c + (d - c) * x.fraction;
+  return top + (bottom - top) * y.fraction;
 }
 
 static void paint_clouds(PracticeSkyPainter *p, const PracticeSky *s,
@@ -305,19 +339,27 @@ static void paint_clouds(PracticeSkyPainter *p, const PracticeSky *s,
   if (last_row < first_row || layer.bottom <= layer.top) {
     return;
   }
+  /* Drift and scale are separable. Wrap each coordinate once per layer,
+     not once for every pixel in the cloud band. */
+  NoiseAxis broad_x[MAX_SKY_SIDE], fine_x[MAX_SKY_SIDE];
+  for (int column = 0; column < c.width; column++) {
+    double x = (c.view.left + (column + 0.5) * step_u) * 2;
+    broad_x[column] = noise_axis(x * layer.scale_x + layer.drift_x);
+    fine_x[column] = noise_axis(x * layer.scale_x * 2.3 + layer.detail_x);
+  }
   double band = layer.bottom - layer.top;
   for (int row = first_row; row <= last_row; row++) {
     double v = c.view.top + (row + 0.5) * step_v, rise = (layer.bottom - v) / band;
     double high = rise * rise,
            threshold = layer.threshold + rise * 0.26 + high * high * 0.5;
-    double broad_y = v * layer.scale_y * 0.3 + layer.drift_y;
-    double fine_y = v * layer.scale_y * 2.3 + layer.detail_y;
+    NoiseAxis broad_y = noise_axis(v * layer.scale_y * 0.3 + layer.drift_y);
+    NoiseAxis fine_y = noise_axis(v * layer.scale_y * 2.3 + layer.detail_y);
     for (int column = 0; column < c.width; column++) {
-      double x = (c.view.left + (column + 0.5) * step_u) * 2;
-      double broad = noise_at(p, 0, x * layer.scale_x + layer.drift_x, broad_y);
+      double broad = noise_at(p->noise, broad_x[column], broad_y);
       double density = 0;
       if (0.72 * broad + 0.28 > threshold) {
-        double fine = noise_at(p, 1, x * layer.scale_x * 2.3 + layer.detail_x, fine_y);
+        double fine =
+            noise_at(p->noise + NOISE_SIDE * NOISE_SIDE, fine_x[column], fine_y);
         double base = step(0, 0.12, rise + (fine - 0.5) * 0.1);
         density =
             step(threshold, threshold + layer.soft, 0.72 * broad + 0.28 * fine) * base;
@@ -361,8 +403,8 @@ static void paint_clouds(PracticeSkyPainter *p, const PracticeSky *s,
 
 int practice_sky_paint(PracticeSkyPainter *p, const PracticeSky *s,
                        PracticeBannerCanvas c) {
-  if (!c.pixels || c.width <= 0 || c.height <= 0 || c.width > 448 || c.height > 448 ||
-      c.view.width <= 0 || c.view.height <= 0) {
+  if (!c.pixels || c.width <= 0 || c.height <= 0 || c.width > MAX_SKY_SIDE ||
+      c.height > MAX_SKY_SIDE || c.view.width <= 0 || c.view.height <= 0) {
     return 0;
   }
   size_t needed = (size_t)c.width * c.height;

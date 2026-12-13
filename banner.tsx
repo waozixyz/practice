@@ -121,6 +121,9 @@ export function Banner(props: {
   if (props.active) {
     activeBanner = index;
   }
+  // The animated sky overlaps the opaque landscape. Only these two paintings
+  // have translucent pixels below the sky that still need the original base.
+  const needsBase = props.practice === "sunsalutation" || props.practice === "taichi";
   const id = props.id;
   let lastTick = -1;
   let width = 0;
@@ -168,6 +171,7 @@ export function Banner(props: {
       >
         <img
           className="practice-banner"
+          when={needsBase || (!motion.value && !props.short())}
           id={"practice-banner-" + id}
           style={"width:100%;height:" + String(height()) + "px;"}
           src={practiceBanner(props.practice, props.dark())}
