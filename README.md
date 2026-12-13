@@ -152,10 +152,10 @@ authenticated download and require current ownership throughout playback.
 Choose the language in Profile → Language. Narration follows that language,
 with the voice selected in Settings. Free Tai Chi
 foundations and lessons 1–3 include the original 3,680 Opus clips in one indexed
-resource. The PVP3 index groups Ogg page headers, lacing tables, the first
-two bytes of each segment and the remaining encoded data into separate
-columns for APK compression. The reader reconstructs only the
-requested recording, including its original page checksums, before decoding.
+resource. PVP4 stores the common Opus headers once and indexes the stream serial,
+gain, page positions and checksums per recording. Packet lengths, prefixes
+and final bytes occupy separate columns for APK compression. Playback
+reconstructs only the selected recording, byte for byte, before decoding.
 Regenerate the resource with
 `python3 content/pack-preview.py ORIGINAL_PREVIEW_DIRECTORY`. The browser native
 bridge maps resources separately for each main or embedded program.

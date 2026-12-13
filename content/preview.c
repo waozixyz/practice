@@ -7,28 +7,41 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { HEADER_SIZE = 12, NAME_SIZE = 64, PAGE_HEADER = 27, CLIP_LIMIT = 1048576 };
+enum {
+  HEADER_SIZE = 12,
+  NAME_SIZE = 64,
+  PREFIX = 136,
+  STREAM_FIELDS = 14,
+  PAGE_FIELDS = 8,
+  PAGE_HEADER = 27,
+  CLIP_LIMIT = 1048576
+};
 
 static uint32_t read32(const unsigned char *bytes) {
   return (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8 | (uint32_t)bytes[2] << 16 |
          (uint32_t)bytes[3] << 24;
 }
 
-/* The two packet prefix columns have exactly one byte per lacing entry.
- * Use the same index for all three and restore only the requested recording,
- * including its original page headers and checksums. */
+/* PVP4 shares the Opus identification and comment pages. Restore the serial,
+ * gain and original checksums, then expand just this recording's audio pages. */
 static unsigned char *unpack_clip(const unsigned char *bytes, size_t length,
                                   uint32_t entries, size_t width, uint32_t slot,
                                   size_t *size) {
   size_t stride = width + 12;
-  const unsigned char *first = bytes + HEADER_SIZE + width;
-  const unsigned char *entry = first + slot * stride;
-  size_t start = HEADER_SIZE + entries * stride;
-  size_t tables = read32(first + 4), bodies = read32(first + 8);
-  if (tables < start || bodies < tables || bodies > length || (bodies - tables) % 3) {
+  if (slot >= entries || length < HEADER_SIZE + PREFIX ||
+      entries > (length - HEADER_SIZE - PREFIX) / (stride + STREAM_FIELDS)) {
     return NULL;
   }
-  size_t segments = (bodies - tables) / 3;
+  const unsigned char *first = bytes + HEADER_SIZE + width;
+  const unsigned char *entry = first + slot * stride;
+  const unsigned char *prefix = bytes + HEADER_SIZE + entries * stride;
+  const unsigned char *stream = prefix + PREFIX + slot * STREAM_FIELDS;
+  size_t start = HEADER_SIZE + entries * (stride + STREAM_FIELDS) + PREFIX;
+  size_t tables = read32(first + 4), bodies = read32(first + 8);
+  if (tables < start || bodies < tables || bodies > length || (bodies - tables) % 4) {
+    return NULL;
+  }
+  size_t segments = (bodies - tables) / 4;
   size_t table_end = tables + segments;
   size_t h = read32(entry), t = read32(entry + 4), b = read32(entry + 8);
   int last = slot + 1 == entries;
@@ -37,10 +50,15 @@ static unsigned char *unpack_clip(const unsigned char *bytes, size_t length,
   size_t b_end = last ? length : read32(entry + stride + 8);
   if (h < start || h >= h_end || h_end > tables || t < tables || t > t_end ||
       t_end > table_end || b < bodies || b > b_end || b_end > length ||
-      (h_end - h) % PAGE_HEADER) {
+      (h_end - h) % PAGE_FIELDS) {
     return NULL;
   }
-  *size = (h_end - h) + 3 * (t_end - t) + (b_end - b);
+  size_t pages = (h_end - h) / PAGE_FIELDS;
+  if (pages > CLIP_LIMIT / PAGE_HEADER || t_end - t > CLIP_LIMIT / 4 ||
+      b_end - b > CLIP_LIMIT) {
+    return NULL;
+  }
+  *size = PREFIX + pages * PAGE_HEADER + 4 * (t_end - t) + (b_end - b);
   if (*size > CLIP_LIMIT) {
     return NULL;
   }
@@ -48,28 +66,42 @@ static unsigned char *unpack_clip(const unsigned char *bytes, size_t length,
   if (!clip) {
     return NULL;
   }
-  unsigned char *out = clip;
-  while (h < h_end) {
-    unsigned count = bytes[h + PAGE_HEADER - 1];
-    if (memcmp(bytes + h, "OggS\0", 5) || count > t_end - t) {
+  memcpy(clip, prefix, PREFIX);
+  memcpy(clip + 14, stream, 4);
+  memcpy(clip + 22, stream + 4, 4);
+  memcpy(clip + 44, stream + 8, 2);
+  memcpy(clip + 61, stream, 4);
+  memcpy(clip + 69, stream + 10, 4);
+  unsigned char *out = clip + PREFIX;
+  for (size_t page = 0; page < pages; page++, h += PAGE_FIELDS) {
+    unsigned count = bytes[h + 7];
+    if (count > t_end - t) {
       free(clip);
       return NULL;
     }
-    memcpy(out, bytes + h, PAGE_HEADER);
+    memset(out, 0, PAGE_HEADER);
+    memcpy(out, "OggS", 4);
+    out[5] = page + 1 == pages ? 4 : 0;
+    memcpy(out + 6, bytes + h, 3);
+    memcpy(out + 14, stream, 4);
+    unsigned sequence = (unsigned)page + 2;
+    out[18] = (unsigned char)sequence;
+    out[19] = (unsigned char)(sequence >> 8);
+    memcpy(out + 22, bytes + h + 3, 5);
     memcpy(out + PAGE_HEADER, bytes + t, count);
     out += PAGE_HEADER + count;
-    h += PAGE_HEADER;
     for (unsigned i = 0; i < count; i++, t++) {
       size_t segment_size = bytes[t];
-      if (segment_size < 2 || segment_size - 2 > b_end - b) {
+      if (segment_size < 3 || segment_size - 3 > b_end - b) {
         free(clip);
         return NULL;
       }
       out[0] = bytes[t + segments];
       out[1] = bytes[t + 2 * segments];
-      memcpy(out + 2, bytes + b, segment_size - 2);
+      memcpy(out + 2, bytes + b, segment_size - 3);
+      out[segment_size - 1] = bytes[t + 3 * segments];
       out += segment_size;
-      b += segment_size - 2;
+      b += segment_size - 3;
     }
   }
   if (t != t_end || b != b_end) {
@@ -113,7 +145,7 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
   }
   const ZxResource *resource = &runtime->program.resources[(uint32_t)index.number];
   const unsigned char *bytes = resource->bytes;
-  if (resource->length < HEADER_SIZE || memcmp(bytes, "PVP3", 4)) {
+  if (resource->length < HEADER_SIZE || memcmp(bytes, "PVP4", 4)) {
     return zx_void();
   }
   uint32_t entries = read32(bytes + 4);

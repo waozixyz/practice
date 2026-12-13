@@ -5,53 +5,87 @@ from pathlib import Path
 import struct
 
 
+# All preview recordings start with the same two complete Ogg pages apart
+# from the stream serial, two checksums and the signed Opus output gain.
+PREFIX = 136
+
+
+def split_prefix(clip):
+    header = bytearray(clip[:PREFIX])
+    if (
+        len(clip) <= PREFIX
+        or header[:5] != b"OggS\0"
+        or header[28:36] != b"OpusHead"
+        or header[47:52] != b"OggS\0"
+        or header[75:83] != b"OpusTags"
+        or header[14:18] != header[61:65]
+    ):
+        raise ValueError("Expected the two original Opus header pages")
+    fields = header[14:18] + header[22:26] + header[44:46] + header[69:73]
+    header[14:18] = header[61:65] = header[22:26] = header[69:73] = bytes(4)
+    header[44:46] = bytes(2)
+    return header, fields
+
+
 def pack(clips):
-    """Group like bytes across clips so APK compression sees adjacent Ogg headers."""
+    """Keep every original byte recoverable without decompressing other clips."""
     clips = sorted(clips)
     if len(clips) != 3680 or len({name for name, _ in clips}) != len(clips):
         raise ValueError("Expected the original 3680 unique preview clips")
     width = max(len(name) for name, _ in clips)
     if not 0 < width < 64:
         raise ValueError("Invalid key width")
-    headers, lacing, audio = bytearray(), bytearray(), bytearray()
-    first_bytes, second_bytes = bytearray(), bytearray()
+    template, _ = split_prefix(clips[0][1])
+    streams, pages, lacing, audio = bytearray(), bytearray(), bytearray(), bytearray()
+    first_bytes, second_bytes, last_bytes = bytearray(), bytearray(), bytearray()
     offsets = []
     for name, clip in clips:
-        if not 0 < len(clip) <= 1048576:
-            raise ValueError(f"Invalid preview length: {name!r}")
-        offsets.append((name, len(headers), len(lacing), len(audio)))
-        pos = 0
+        header, fields = split_prefix(clip)
+        if header != template or len(clip) > 1048576:
+            raise ValueError(f"Unexpected recording header or size: {name!r}")
+        streams.extend(fields)
+        offsets.append((name, len(pages), len(lacing), len(audio)))
+        pos, sequence = PREFIX, 2
         while pos < len(clip):
             table = pos + 27
             if table > len(clip) or clip[pos:pos + 5] != b"OggS\0":
                 raise ValueError(f"Invalid Ogg header: {name!r}")
             body = table + clip[table - 1]
             end = body + sum(clip[table:body])
-            if end > len(clip):
-                raise ValueError(f"Truncated Ogg page: {name!r}")
-            headers.extend(clip[pos:table])
+            flags, granule, serial, number = struct.unpack_from("<BQ4sI", clip, pos + 5)
+            if (
+                end > len(clip)
+                or serial != fields[:4]
+                or number != sequence
+                or flags != (4 if end == len(clip) else 0)
+                or granule >= 1 << 24
+            ):
+                raise ValueError(f"Unexpected Ogg page: {name!r}")
+            # The position, checksum and packet count vary on each page. The
+            # sequence, serial and end flag follow from the selected clip.
+            pages.extend(clip[pos + 6:pos + 9])
+            pages.extend(clip[pos + 22:table])
             lacing.extend(clip[table:body])
-            # In these recordings every segment has a two-byte prefix. Opus
-            # packet headers compress well together, unlike the coded samples.
             for size in clip[table:body]:
-                if size < 2:
-                    raise ValueError(f"Short Ogg segment: {name!r}")
+                if not 3 <= size < 255:
+                    raise ValueError(f"Unexpected Opus packet length: {name!r}")
                 first_bytes.append(clip[body])
                 second_bytes.append(clip[body + 1])
-                audio.extend(clip[body + 2:body + size])
+                last_bytes.append(clip[body + size - 1])
+                audio.extend(clip[body + 2:body + size - 1])
                 body += size
             pos = end
+            sequence += 1
 
-    # Each key indexes a slice of each column. The next entry's offsets
-    # delimit the clip, and the last clip ends at the column boundaries.
-    index = bytearray(struct.pack("<4sII", b"PVP3", len(clips), width))
-    first_header = len(index) + len(clips) * (width + 12)
-    first_table = first_header + len(headers)
-    first_body = first_table + 3 * len(lacing)
+    index = bytearray(struct.pack("<4sII", b"PVP4", len(clips), width))
+    first_page = len(index) + len(clips) * (width + 12) + PREFIX + len(streams)
+    first_table = first_page + len(pages)
+    first_body = first_table + 4 * len(lacing)
     for name, h, t, b in offsets:
         index.extend(name.ljust(width, b"\0"))
-        index.extend(struct.pack("<III", first_header + h, first_table + t, first_body + b))
-    return b"".join((index, headers, lacing, first_bytes, second_bytes, audio))
+        index.extend(struct.pack("<III", first_page + h, first_table + t, first_body + b))
+    columns = (pages, lacing, first_bytes, second_bytes, last_bytes, audio)
+    return b"".join((index, template, streams, *columns))
 
 
 def main():
