@@ -459,19 +459,28 @@ function Patterns(props: { locale: () => number }) {
   const lengths = [0, 3, 5, 10, 20];
   return (
     <section className="custom-card">
-      {options(
-        "pattern",
-        t(l, "patterns_preset_label"),
-        [0, 1, 2, 3, 4].map(
-          (p) =>
-            presetName(props.locale, p) +
-            "  ·  " +
-            [0, 1, 2, 3].map((i) => String(patternSeconds(p, parts, i))).join("–")
-        ),
-        [0, 1, 2, 3, 4],
-        preset,
-        (v) => put("patterns_preset", v, 0, 4)
-      )}
+      <div className="custom-options custom-patterns">
+        <strong>{t(l, "patterns_preset_label")}</strong>
+        {[0, 1, 2, 3, 4].map((p) => {
+          const name = presetName(props.locale, p);
+          const times = [0, 1, 2, 3]
+            .map((i) => String(patternSeconds(p, parts, i)))
+            .join("–");
+          return (
+            <button
+              key={String(p)}
+              id={"custom-pattern-" + String(p)}
+              className={preset === p ? "mui-filled" : "mui-tonal"}
+              aria-pressed={preset === p}
+              aria-label={name + " · " + times}
+              onClick={() => put("patterns_preset", p, 0, 4)}
+            >
+              <span className="practice-setting-label">{name}</span>
+              <span className="practice-setting-value">{times}</span>
+            </button>
+          );
+        })}
+      </div>
       <div when={preset === 4}>
         <strong>{t(l, "patterns_custom_label")}</strong>
         {["inhale", "hold_in", "exhale", "hold_out"].map((key, i) =>

@@ -583,7 +583,7 @@
 .practice-customize {
   width: 100%;
   max-width: 540px;
-  margin: 0 auto;
+  align-self: center;
   padding-bottom: 24px;
 }
 .custom-heading,
@@ -626,6 +626,26 @@
   min-width: 48px;
   min-height: 42px;
   padding: 8px 12px;
+}
+#custom-length-0 {
+  padding: 8px 4px;
+}
+.practice-customize .custom-patterns button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 14px;
+}
+.custom-patterns .practice-setting-label {
+  text-align: left;
+  color: inherit;
+}
+.custom-patterns .practice-setting-value {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: inherit;
 }
 .custom-preview {
   justify-content: center;

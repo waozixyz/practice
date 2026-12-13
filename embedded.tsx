@@ -3,6 +3,7 @@ import {
   connectPracticeHost,
   goHome,
   practiceAwardsIdle,
+  screen,
   startPractice
 } from "./state";
 import { AchievementAlert, AchievementAlertPreference } from "./achievement-alert";
@@ -29,6 +30,11 @@ export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 
 export { practiceAchievementApp } from "./profile-achievements";
+
+/** A host scroll container should reset when Practice changes screens. */
+export function practiceScrollKey(): string {
+  return "practice-" + screen.value;
+}
 
 export interface PracticeTabSession extends PracticeHost {
   openHome?: () => void;
