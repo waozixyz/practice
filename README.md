@@ -170,7 +170,9 @@ are separate. Settings edits the selected practice before starting a session.
 sizes, SHA-256 hashes, languages, voices and purchase product IDs. Downloads use
 the Grants authenticated pack reader. The device cache writes bounded chunks
 before its completion marker, verifies content on every reopen and removes the
-marker before deleting chunks. The bundled Tai Chi preview contains the full
+marker before deleting chunks. A downloaded or reopened pack stays one opened
+archive in native memory; only single files and 32 KiB parts cross into the
+app. The install button shows the percentage received and then saved. The bundled Tai Chi preview contains the full
 lesson list and the free timelines. Paid lessons use the course ZIP from the
 authenticated download and require current ownership throughout playback.
 

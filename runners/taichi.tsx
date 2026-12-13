@@ -244,7 +244,7 @@ function preparePaidItem(): boolean {
     return false;
   }
   readingCourse = undefined;
-  const full = result.state === "ready" ? openTaiChiCourse(result.bytes) : undefined;
+  const full = result.state === "ready" ? openTaiChiCourse(result.archive) : undefined;
   if (full === undefined) {
     markPackUnreadable(pack);
     return true;

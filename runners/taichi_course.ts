@@ -1,10 +1,8 @@
-import type { Resource } from "ziran";
 import { native } from "ziran";
 import type { FigureFrame } from "./figure";
 import { decodeBase64Url } from "ziran/bytes/base64url";
 import { beginBytes } from "ziran/zip/zip";
-import { openPack } from "waozi/grants/grants";
-import type { CatalogPack } from "waozi/grants/grants";
+import type { CatalogPack, PackArchive } from "waozi/grants/grants";
 import { catalog, packAllowed, packStatus } from "../packs";
 import { readCachedPack } from "../pack-cache";
 import type { PackReadOperation } from "../pack-cache";
@@ -131,13 +129,11 @@ export function readTaiChiCourse(): PackReadOperation | undefined {
     : undefined;
 }
 
-export function openTaiChiCourse(bytes: number[] | Resource): TaiChiCourse | undefined {
+/** Reads the course from the installed pack's archive and closes it. */
+export function openTaiChiCourse(archive: PackArchive): TaiChiCourse | undefined {
   const pack = paidPack;
   if (pack === undefined || !packAllowed(pack)) {
-    return undefined;
-  }
-  const archive = openPack(bytes, pack.size, pack.sha256);
-  if (archive === undefined) {
+    archive.close();
     return undefined;
   }
   const zipBytes = archive.file("assets/practices/taichi/course.zip");

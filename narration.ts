@@ -12,7 +12,6 @@ import {
   setVolume
 } from "ziran/audio/audio";
 import type { LoadedSound, LoadResult } from "ziran/audio/audio";
-import { openPack } from "waozi/grants/grants";
 import type { CatalogPack, PackArchive } from "waozi/grants/grants";
 import {
   catalog,
@@ -217,10 +216,11 @@ export function narrationFrame(language: number): boolean {
     }
     reading = undefined;
     const pack = selected;
+    if (result.state === "ready" && pack === undefined) {
+      result.archive.close();
+    }
     archive =
-      result.state === "ready" && pack !== undefined
-        ? openPack(result.bytes, pack.size, pack.sha256)
-        : undefined;
+      result.state === "ready" && pack !== undefined ? result.archive : undefined;
     if (archive === undefined) {
       if (pack !== undefined) {
         markPackUnreadable(pack);

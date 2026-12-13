@@ -66,6 +66,26 @@ function markCached(pack: CatalogPack, status: string): void {
   }
 }
 
+let progress = -1;
+
+/** Whole percent of the pack being downloaded or saved, else undefined. */
+export function packProgress(pack: CatalogPack): number | undefined {
+  packsChanged.value;
+  return selected?.sha256 === pack.sha256 && !removing && progress >= 0
+    ? progress
+    : undefined;
+}
+
+function measure(bytes: number, size: number): boolean {
+  const percent = size > 0 ? Math.min(100, Math.floor((bytes * 100) / size)) : 0;
+  if (percent === progress) {
+    return false;
+  }
+  progress = percent;
+  packsChanged.value++;
+  return true;
+}
+
 export function packStatus(pack: CatalogPack): PackStatus {
   packsChanged.value;
   return (
@@ -96,6 +116,7 @@ function clear(): void {
   persist = undefined;
   selected = undefined;
   context = undefined;
+  progress = -1;
   packBusy.value = false;
 }
 
@@ -232,14 +253,15 @@ export function packsFrame(): boolean {
   if (download !== undefined) {
     const result = download.poll();
     if (result.state === "pending") {
-      return changed;
+      return measure(download.received(), pack.size) || changed;
     }
     download = undefined;
     if (result.state === "failed") {
       fail();
       return true;
     }
-    persist = writeCachedPack(pack, result.bytes);
+    persist = writeCachedPack(pack, result.archive);
+    progress = -1;
     mark(pack, "saving");
     changed = true;
   }
@@ -248,6 +270,9 @@ export function packsFrame(): boolean {
     if (result === "failed") {
       fail();
       return true;
+    }
+    if (result === "pending" && !removing && measure(persist.written(), pack.size)) {
+      changed = true;
     }
     if (result === "done") {
       mark(pack, removing ? "missing" : "installed");

@@ -8,7 +8,6 @@ import {
 } from "ziran/graphics/image";
 import { digestSha256 } from "ziran/crypto/sha256";
 import { encodeHex } from "ziran/bytes/hex";
-import { openPack } from "waozi/grants/grants";
 import type { CatalogPack, PackArchive } from "waozi/grants/grants";
 import { catalog, packAllowed, packStatus } from "./packs";
 import { readCachedPack } from "./pack-cache";
@@ -202,14 +201,8 @@ export function practiceImages(practice: string): PracticeImages {
           dirty = true;
           break;
         }
-        archive = openPack(result.bytes, pack.size, pack.sha256);
-        if (archive === undefined) {
-          state = "failed";
-          failedPath = wanted;
-          dirty = true;
-        } else {
-          prepare();
-        }
+        archive = result.archive;
+        prepare();
       }
     }
     if (pending !== undefined) {

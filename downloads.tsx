@@ -4,7 +4,14 @@ import { Switch } from "ziran/mui/switch";
 import { contentPack } from "./images";
 import { languageCodes, languageNames } from "ziran/i18n/languages";
 import type { CatalogPack } from "waozi/grants/grants";
-import { catalog, downloadPack, packStatus, packAllowed, packBusy } from "./packs";
+import {
+  catalog,
+  downloadPack,
+  packStatus,
+  packAllowed,
+  packBusy,
+  packProgress
+} from "./packs";
 import { stopNarration } from "./narration";
 import { flagSetting, setFlagSetting, setTextSetting, textSetting } from "./settings";
 import { previewLanguages } from "./content/preview";
@@ -54,7 +61,10 @@ function offerLabel(
       amount(pack.size)
     );
   }
-  return t(locale, "practice_pack_" + status);
+  const percent = packProgress(pack);
+  return percent === undefined
+    ? t(locale, "practice_pack_" + status)
+    : t(locale, "practice_pack_" + status) + " " + String(percent) + "%";
 }
 
 /** The primary card action follows the installed content. The free Tai Chi

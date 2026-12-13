@@ -1,4 +1,3 @@
-import type { Resource } from "ziran";
 import { bundledPack } from "./content/bundled";
 import { documents } from "ziran/storage/documents";
 import type { DocumentWrite, DocumentStorage } from "ziran/storage/documents";
@@ -35,9 +34,10 @@ function valid(pack: CatalogPack): boolean {
   );
 }
 
+/** A ready pack is an opened archive. The reader owns it and closes it. */
 export type PackCacheRead =
   | { state: "pending" | "missing" | "failed" }
-  | { state: "ready"; bytes: number[] | Resource };
+  | { state: "ready"; archive: PackArchive };
 
 export interface PackReadOperation {
   poll: () => PackCacheRead;
@@ -77,14 +77,21 @@ export function readCachedPack(pack: CatalogPack): PackReadOperation {
   let length = 0;
   let index = -1;
   const resource = bundledPack(pack);
+  const bundled =
+    resource === undefined ? undefined : openPack(resource, pack.size, pack.sha256);
   let result: PackCacheRead = !valid(pack)
     ? { state: "failed" }
     : resource === undefined
       ? { state: "pending" }
-      : { state: "ready", bytes: resource };
+      : bundled === undefined
+        ? { state: "failed" }
+        : { state: "ready", archive: bundled };
+  // The archive belongs to the caller from the first poll that returns it.
+  let handed = false;
   return {
     poll: () => {
       if (result.state !== "pending") {
+        handed = result.state === "ready";
         return result;
       }
       const store = cache();
@@ -133,15 +140,20 @@ export function readCachedPack(pack: CatalogPack): PackReadOperation {
       length += chunk.length;
       index++;
       if (length === pack.size) {
-        const bytes = buffer.finish();
+        const archive = buffer.archive();
         buffer = undefined;
-        result = bytes === undefined ? { state: "failed" } : { state: "ready", bytes };
+        result =
+          archive === undefined ? { state: "failed" } : { state: "ready", archive };
+        handed = archive !== undefined;
       }
       return result;
     },
     cancel: () => {
       buffer?.close();
       buffer = undefined;
+      if (result.state === "ready" && !handed) {
+        result.archive.close();
+      }
       result = { state: "failed" };
     }
   };
@@ -151,26 +163,25 @@ export type PackCacheWrite = "pending" | "done" | "failed";
 
 export interface PackWriteOperation {
   poll: () => PackCacheWrite;
+  /** Bytes of the pack already durable, for progress against its size. */
+  written: () => number;
   cancel: () => void;
 }
 
-/** Persist authenticated bytes, or remove a pack by passing undefined. */
+/** Persist a downloaded archive, which this operation closes, or remove a
+    pack by passing undefined. */
 export function writeCachedPack(
   pack: CatalogPack,
-  bytes?: number[]
+  downloaded?: PackArchive
 ): PackWriteOperation {
-  const remove = bytes === undefined;
+  const remove = downloaded === undefined;
   let state: PackCacheWrite = "failed";
-  let archive: PackArchive | undefined;
+  let archive = downloaded;
   if (valid(pack) && bundledPack(pack) === undefined) {
-    if (bytes === undefined) {
-      state = "pending";
-    } else {
-      archive = openPack(bytes, pack.size, pack.sha256);
-      if (archive !== undefined) {
-        state = "pending";
-      }
-    }
+    state = "pending";
+  } else {
+    archive?.close();
+    archive = undefined;
   }
   let index = remove ? -1 : 0;
   let write: DocumentWrite | undefined;
@@ -227,6 +238,7 @@ export function writeCachedPack(
       }
       return state;
     },
+    written: () => (index < 0 ? pack.size : Math.min(pack.size, index * chunkBytes)),
     cancel: () => {
       archive?.close();
       archive = undefined;
