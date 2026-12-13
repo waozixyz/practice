@@ -1,6 +1,6 @@
 import type { Resource } from "ziran";
 import { native } from "ziran";
-import type { Element } from "ziran";
+import type { FigureFrame } from "./figure";
 import { decodeBase64Url } from "ziran/bytes/base64url";
 import { beginBytes } from "ziran/zip/zip";
 import { openPack } from "waozi/grants/grants";
@@ -77,16 +77,16 @@ export interface TaiChiCourse {
   cue: (time: number) => number;
   /** The start of the cued step after or before a time, for the skips. */
   nextStep: (time: number, forward: boolean) => number;
-  /** The playing item's figure at a time, as a scene group for an
-      orthographic canvas of this width and height. */
-  figure: (
+  /** The playing item's figure pose and camera at a time, for an
+      orthographic canvas of this width and height; undefined when nothing
+      plays. */
+  vrmFrame: (
     time: number,
     character: number,
     view: number,
     width: number,
-    height: number,
-    edge: unknown
-  ) => Element;
+    height: number
+  ) => FigureFrame | undefined;
 }
 
 const load = native("practice.taiChiLoad") as (

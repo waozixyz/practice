@@ -1,14 +1,24 @@
-/* The Tai Chi figure's stage: the framing of an item seen from one of the
-   four camera views, and the picture's meshes. */
+/* The figure's stage: the camera that frames an item from one of the four
+   views, and the axes it looks along. */
 
 #ifndef PRACTICE_TAICHI_STAGE_H
 #define PRACTICE_TAICHI_STAGE_H
 
-#include "flat.h"
+#include "taichi.h"
 
-#define TAICHI_MESH_RUN_CAPACITY 64
-#define TAICHI_MESH_VERTEX_CAPACITY 65536
-#define TAICHI_MESH_INDEX_CAPACITY 262144
+/* A camera looking along a view yaw with a slight downward tilt. */
+typedef struct {
+  double yaw;
+  double tilt;
+  TaiChiVec3 center;
+} TaiChiCamera;
+
+/* The camera's axes: toward the viewer, right and up on the picture. */
+typedef struct {
+  TaiChiVec3 toward;
+  TaiChiVec3 right;
+  TaiChiVec3 up;
+} TaiChiAxes;
 
 typedef struct {
   TaiChiCamera camera;
@@ -17,31 +27,12 @@ typedef struct {
   double view_center;
 } TaiChiFraming;
 
-/* Neighbouring operations of one opacity (0…255). Indices count from the
-   run's first vertex. */
-typedef struct {
-  int alpha_level;
-  int vertex_first;
-  int vertex_count;
-  int index_first;
-  int index_count;
-} TaiChiMeshRun;
-
-typedef struct {
-  float positions[TAICHI_MESH_VERTEX_CAPACITY * 3];
-  float uvs[TAICHI_MESH_VERTEX_CAPACITY * 2];
-  float colors[TAICHI_MESH_VERTEX_CAPACITY * 3];
-  uint32_t indices[TAICHI_MESH_INDEX_CAPACITY];
-  int vertex_count;
-  int index_count;
-  TaiChiMeshRun runs[TAICHI_MESH_RUN_CAPACITY];
-  int run_count;
-} TaiChiMeshes;
-
+TaiChiAxes taichi_camera_axes(TaiChiCamera camera);
 TaiChiFraming taichi_stage_framing(const TaiChiTimeline *timeline, const TaiChiRig *rig,
                                    int view, double aspect);
 int taichi_view_mirrored(int view);
-void taichi_stage_meshes(const TaiChiFlatFrame *frame, TaiChiFraming framing,
-                         int mirrored, double height, TaiChiMeshes *meshes);
+
+/* Whether the course character with this id is a man. */
+int taichi_character_male(const char *id, int length);
 
 #endif

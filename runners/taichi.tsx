@@ -58,14 +58,14 @@ import {
 import { PlaybackIcon, StepIcon } from "./controls";
 import { LessonCard, LessonItem, Segments, type LessonMark } from "./lessons";
 import { taiChiLessonArt } from "../content/lessons";
-import flatEdge from "../taichi/flat-edge.png";
+import { figureCamera, figureModel, type FigureFrame } from "./figure";
 import "../practice.css";
 
 // The Tai Chi runner: the original course of modules, lessons and their
 // demo, breakdown and follow-along items, each played on the original
 // timeline with its step words or movement names, and the Back, Pause and
-// Skip controls of the original movement view. The flat painted figure
-// plays the item from the chosen camera view. An item played to its end
+// Skip controls of the original movement view. The 3D figure plays the
+// item from the chosen camera view. An item played to its end
 // counts as practised and is recorded for the Tai Chi habit; exiting keeps
 // nothing, like the original exit prompt.
 
@@ -501,26 +501,43 @@ function figureWidth(): number {
   return Math.floor(figureHeight() / 1.2);
 }
 
-// The painted figure at the playing moment, from the chosen view.
+let frameKey = "";
+let frame: FigureFrame | undefined;
+
+// The figure's pose and camera at the playing moment, solved once for the
+// model and the camera that read it.
+function figureFrame(): FigureFrame | undefined {
+  const source = natives;
+  if (paint.value < 0 || source === undefined || playing < 0) {
+    return undefined;
+  }
+  const width = figureWidth();
+  const height = figureHeight();
+  const key =
+    paint.value + ":" + playback.time + ":" + character.value + ":" + view.value + ":" +
+    width + ":" + height;
+  if (key !== frameKey) {
+    frameKey = key;
+    frame = source.vrmFrame(playback.time, character.value, view.value, width, height);
+  }
+  return frame;
+}
+
+// The figure at the playing moment, from the chosen view.
 function Figure() {
   return (
     <Canvas
       id="practice-taichi-figure"
       orthographic={true}
       flat={true}
-      linear={true}
+      camera={() => figureCamera(figureFrame())}
       style={() => "width: " + figureWidth() + "px; height: " + figureHeight() + "px"}
     >
-      {paint.value >= 0 && natives !== undefined && playing >= 0
-        ? natives.figure(
-            playback.time,
-            character.value,
-            view.value,
-            figureWidth(),
-            figureHeight(),
-            flatEdge
-          )
-        : null}
+      <ambientLight intensity={1.4} />
+      <directionalLight position={[2, 4, 6]} intensity={1.2} />
+      {figureFrame() === undefined
+        ? null
+        : figureModel(character.value, "taichi", figureFrame)}
     </Canvas>
   );
 }

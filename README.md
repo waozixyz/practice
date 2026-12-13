@@ -150,8 +150,13 @@ the untracked paintings in `design/lessons/` with
 `content/lessons.ts` maps course item ids, Astral practice ids and exercise
 numbers to the images. An entry without artwork shows a plain tile.
 
-The Tai Chi and Workout figures hand their vertex positions, UVs, colours and
-indices to the Three canvas as `Float32Array` and `Uint32Array` attributes.
+Tai Chi and Workout show the 3D practice figures in `assets/figure`: the
+woman by default and the man through the character choice
+([models and licence](assets/figure/MODELS.md)). The natives in `figure/`
+retarget the course timeline and the Workout keyframes to the models' VRM
+bones and frame them with the same camera views as before. `SkinnedModel`
+from `ziran/three` draws them. Practice opens the files by path with
+`ziran/assets`, and `android/build.sh` packages them into the APK.
 
 ## Released media
 

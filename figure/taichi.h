@@ -1,8 +1,8 @@
 /* The Tai Chi figure: the course's key poses, the timeline that samples
-   them, the solver that turns a pose into joints and the flat painted
-   figure. Vectors and rotations are double precision and follow three.js,
-   which the course studio is built on, so the app reproduces the studio's
-   figure number for number.
+   them and the solver that turns a pose into joints. Vectors and
+   rotations are double precision and follow three.js, which the course
+   studio is built on, so the app reproduces the studio's poses number
+   for number.
 
    World axes: +Y up, the figure starts facing +Z, its left is +X. A yaw of
    t faces (sin t, 0, cos t), so a positive yaw turns the figure left. Side
@@ -322,7 +322,7 @@ typedef struct {
 TaiChiRig taichi_rig_for(const TaiChiCourse *course, int character);
 TaiChiSolved taichi_solve_pose(const TaiChiPose *pose, const TaiChiRig *rig);
 
-/* --- Vector and rotation helpers, shared by the solver and the painter --- */
+/* --- Vector and rotation helpers, shared by the solver and the retarget --- */
 
 static inline TaiChiVec2 taichi_v2(double x, double y) {
   TaiChiVec2 v = {x, y};

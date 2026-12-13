@@ -1674,64 +1674,23 @@ static FootPose workout_step_foot(FootPose from, FootPose to, double u,
   return foot;
 }
 
-static void prop_quad(TaiChiFlatFrame *frame, const TaiChiFlatView *view, TaiChiVec3 a,
-                      TaiChiVec3 b, TaiChiVec3 c, TaiChiVec3 d, uint32_t color,
-                      double opacity) {
-  if (frame->op_count >= TAICHI_FLAT_OP_CAPACITY ||
-      frame->point_count > TAICHI_FLAT_POINT_CAPACITY - 4) {
-    return;
-  }
-  TaiChiVec3 corners[] = {a, b, c, d};
-  frame->ops[frame->op_count++] = (TaiChiFlatOp){.kind = TAICHI_FLAT_FILL,
-                                                 .color = color,
-                                                 .alpha = opacity,
-                                                 .first = frame->point_count,
-                                                 .count = 4};
-  for (int i = 0; i < 4; i++) {
-    TaiChiVec3 relative = taichi_sub3(corners[i], view->center);
-    frame->points[frame->point_count++] =
-        taichi_v2(taichi_dot3(relative, view->right), taichi_dot3(relative, view->up));
+static void workout_box(WorkoutScene *scene, TaiChiVec3 low, TaiChiVec3 high,
+                        uint32_t color) {
+  if (scene->box_count < WORKOUT_BOX_CAPACITY) {
+    scene->boxes[scene->box_count++] = (WorkoutBox){low, high, color};
   }
 }
 
-static void prop_box(TaiChiFlatFrame *frame, const TaiChiFlatView *view, TaiChiVec3 low,
-                     TaiChiVec3 high, uint32_t top, uint32_t front, uint32_t side,
-                     double opacity) {
-  if (view->toward.y > 0.0) {
-    prop_quad(frame, view, taichi_v3(low.x, high.y, low.z),
-              taichi_v3(high.x, high.y, low.z), taichi_v3(high.x, high.y, high.z),
-              taichi_v3(low.x, high.y, high.z), top, opacity);
-  }
-  if (fabs(view->toward.z) > 0.02) {
-    double z = view->toward.z > 0.0 ? high.z : low.z;
-    prop_quad(frame, view, taichi_v3(low.x, low.y, z), taichi_v3(high.x, low.y, z),
-              taichi_v3(high.x, high.y, z), taichi_v3(low.x, high.y, z), front,
-              opacity);
-  }
-  if (fabs(view->toward.x) > 0.02) {
-    double x = view->toward.x > 0.0 ? high.x : low.x;
-    prop_quad(frame, view, taichi_v3(x, low.y, low.z), taichi_v3(x, low.y, high.z),
-              taichi_v3(x, high.y, high.z), taichi_v3(x, high.y, low.z), side, opacity);
-  }
-}
-
-static void workout_props(TaiChiFlatFrame *frame, int exercise, TaiChiCamera camera,
-                          bool dark, double opacity) {
+static void workout_equipment(WorkoutScene *scene, int exercise, bool dark) {
   WorkoutProp prop = workout_prop_for(exercise);
-  if (!prop.wall && !prop.bench) {
-    return;
-  }
-  TaiChiFlatView view;
-  taichi_flat_view_set(&view, camera);
   if (prop.wall) {
-    uint32_t face = dark ? 0x31444a : 0xd3e2dd;
-    uint32_t edge = dark ? 0x26363b : 0xb6ccc5;
-    prop_box(frame, &view, taichi_v3(-0.55, 0.0, prop.wall_at - 0.08),
-             taichi_v3(0.55, 1.95, prop.wall_at), edge, face, edge, opacity);
+    workout_box(scene, taichi_v3(-0.55, 0.0, prop.wall_at - 0.08),
+                taichi_v3(0.55, 1.95, prop.wall_at), dark ? 0x31444a : 0xd3e2dd);
     return;
   }
-  uint32_t top = dark ? 0x9a7556 : 0x8c6448;
-  uint32_t side = dark ? 0x7a5a41 : 0x6e4c36;
+  if (!prop.bench) {
+    return;
+  }
   uint32_t leg = dark ? 0x6a4d38 : 0x5c3f2d;
   double near = taichi_min(prop.bench_near, prop.bench_far);
   double far = taichi_max(prop.bench_near, prop.bench_far);
@@ -1739,40 +1698,33 @@ static void workout_props(TaiChiFlatFrame *frame, int exercise, TaiChiCamera cam
   double slab = 0.045;
   double xs[] = {-half + 0.03, half - 0.07};
   double zs[] = {near + 0.03, far - 0.07};
-  double center = (near + far) * 0.5;
-  for (int pass = 0; pass < 2; pass++) {
-    for (int x = 0; x < 2; x++) {
-      for (int z = 0; z < 2; z++) {
-        TaiChiVec3 offset = taichi_v3(xs[x] + 0.02, 0.0, zs[z] + 0.02 - center);
-        bool behind = taichi_dot3(view.toward, offset) < 0.0;
-        if ((pass == 0) == behind) {
-          prop_box(frame, &view, taichi_v3(xs[x], 0.0, zs[z]),
-                   taichi_v3(xs[x] + 0.04, WORKOUT_BENCH_TOP - slab, zs[z] + 0.04), leg,
-                   leg, leg, opacity);
-        }
-      }
+  for (int x = 0; x < 2; x++) {
+    for (int z = 0; z < 2; z++) {
+      workout_box(scene, taichi_v3(xs[x], 0.0, zs[z]),
+                  taichi_v3(xs[x] + 0.04, WORKOUT_BENCH_TOP - slab, zs[z] + 0.04), leg);
     }
   }
-  prop_box(frame, &view, taichi_v3(-half, WORKOUT_BENCH_TOP - slab, near),
-           taichi_v3(half, WORKOUT_BENCH_TOP, far), top, side, side, opacity);
+  workout_box(scene, taichi_v3(-half, WORKOUT_BENCH_TOP - slab, near),
+              taichi_v3(half, WORKOUT_BENCH_TOP, far), dark ? 0x9a7556 : 0x8c6448);
 }
 
-void workout_meshes(TaiChiFlatFrame *frame, TaiChiMeshes *meshes, WorkoutBlock next,
-                    WorkoutBlock prior, WorkoutPhase phase, int elapsed_ms,
-                    int length_ms, int total_ms, int custom, int man, int dark,
-                    double width, double height) {
-  TaiChiRig rig = workout_rig();
+void workout_scene(WorkoutScene *scene, WorkoutBlock next, WorkoutBlock prior,
+                   WorkoutPhase phase, int elapsed_ms, int length_ms, int total_ms,
+                   int custom, int dark, double aspect) {
+  scene->rig = workout_rig();
   WorkoutCustomFrame picture;
   if (custom) {
-    picture = workout_sequence_frame(next, prior, phase, elapsed_ms, length_ms, &rig);
+    picture =
+        workout_sequence_frame(next, prior, phase, elapsed_ms, length_ms, &scene->rig);
   } else {
     int exercise = next.exercise;
     picture.framing = workout_framing_for(exercise);
     picture.prop = exercise;
     picture.prop_opacity = 1.0;
-    picture.pose = phase == WORKOUT_PHASE_WORK
-                       ? workout_pose_at(exercise, elapsed_ms, &rig)
-                       : workout_rest_pose(exercise, phase, elapsed_ms, total_ms, &rig);
+    picture.pose =
+        phase == WORKOUT_PHASE_WORK
+            ? workout_pose_at(exercise, elapsed_ms, &scene->rig)
+            : workout_rest_pose(exercise, phase, elapsed_ms, total_ms, &scene->rig);
     if (phase == WORKOUT_PHASE_REST && exercise == WORKOUT_WALL_SIT) {
       TaiChiFraming start = workout_framing_for(WORKOUT_JUMPING_JACKS);
       picture.framing.camera.yaw =
@@ -1781,16 +1733,12 @@ void workout_meshes(TaiChiFlatFrame *frame, TaiChiMeshes *meshes, WorkoutBlock n
       picture.prop_opacity = taichi_smooth_ramp(elapsed_ms, 0.0, 1200.0);
     }
   }
-  double aspect = width / height;
   picture.framing.view_height = taichi_max(picture.framing.view_height, 2.2 / aspect);
-  frame->op_count = 0;
-  frame->point_count = 0;
+  scene->framing = picture.framing;
+  scene->box_count = 0;
+  scene->box_opacity = picture.prop_opacity;
   if (picture.prop >= 0 && picture.prop_opacity > 0.0) {
-    workout_props(frame, picture.prop, picture.framing.camera, dark,
-                  picture.prop_opacity);
+    workout_equipment(scene, picture.prop, dark);
   }
-  TaiChiSolved solved = workout_solve(&picture.pose, &rig);
-  const char *id = man ? "indigoMan" : "jadeWoman";
-  taichi_flat_append(frame, &solved, &rig, id, 9, picture.framing.camera);
-  taichi_stage_meshes(frame, picture.framing, 0, height, meshes);
+  scene->solved = workout_solve(&picture.pose, &scene->rig);
 }

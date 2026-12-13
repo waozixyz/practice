@@ -17,9 +17,9 @@ const char *const taichi_vrm_bone_names[TAI_CHI_VRM_BONES] = {
     "rightUpperLeg", "rightLowerLeg", "rightFoot", "rightToes",
 };
 
-/* Bind offsets of the two released VRoid practice figures. The humanoid
-   nodes in these files have identity bind rotations and unit scale. The
-   assets are installed independently, at assets/practices/shared/figure. */
+/* Bind offsets of the two VRoid practice figures in assets/figure, woman
+   and man. Their humanoid nodes have identity bind rotations and unit
+   scale. */
 static const TaiChiVec3 bind[2][TAI_CHI_VRM_BONES] = {
     {
         [HIPS] = {0.0003379, 0.9440497, -0.0058414},

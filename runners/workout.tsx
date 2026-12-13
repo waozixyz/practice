@@ -1,10 +1,9 @@
 import { native, randomId, signal, viewport, type Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
-import { Canvas } from "ziran/three/fiber";
+import { Canvas, type Vector3 } from "ziran/three/fiber";
 import { durationText } from "ziran/time/duration";
 import { now } from "ziran/time/time";
-import flatEdge from "../taichi/flat-edge.png";
 import { t } from "../locale";
 import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { sessionMusic } from "../music";
@@ -15,6 +14,7 @@ import { playBell } from "./cues";
 import { PlaybackIcon, StepIcon } from "./controls";
 import { LessonTile, Segments } from "./lessons";
 import { workoutExerciseArt } from "../content/lessons";
+import { figureCamera, figureModel, type FigureFrame } from "./figure";
 import { resetWorkoutEditor, WorkoutEditor } from "./workout_editor";
 import { workoutFormat, workoutText as w } from "./workout_locale";
 import {
@@ -35,7 +35,7 @@ import {
   type WorkoutTimeline
 } from "./workout_rules";
 
-interface FigureFrame {
+interface FigureMoment {
   exercise: number;
   variant: number;
   seconds: number;
@@ -52,14 +52,28 @@ interface FigureFrame {
   dark: number;
 }
 
-type PaintFigure = (frame: FigureFrame, edge: unknown) => Element;
+// A box of the wall or bench: corners in metres and a CSS colour.
+interface FigureBox {
+  low: Vector3;
+  high: Vector3;
+  color: string;
+}
 
-const createFigure = native("practice.workoutFigure") as () => PaintFigure;
+interface WorkoutFrame extends FigureFrame {
+  boxes: FigureBox[];
+  boxOpacity: number;
+}
+
+const figureAt = native("practice.workoutFrame") as (
+  moment: FigureMoment
+) => WorkoutFrame;
+
+// The frame the figure model follows; the latest the runner computed.
+let shown: WorkoutFrame | undefined;
 
 interface Run extends WorkoutCheckpoint {
   timeline: WorkoutTimeline;
   identity: string;
-  figure: PaintFigure;
   checkpointText: string;
   savedAt: number;
 }
@@ -182,7 +196,6 @@ function startRun(
     elapsed: data.elapsed,
     spoken: data.spoken,
     finishing: data.finishing,
-    figure: createFigure(),
     checkpointText: text,
     savedAt: -1
   };
@@ -558,7 +571,7 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
     ? pictureSize()
     : Math.max(1, Math.min(440, viewport().width - 32));
   const height = Math.max(1, Math.min(308, Math.floor(width * 0.72)));
-  const frame: FigureFrame = {
+  const frame = figureAt({
     exercise: step.exercise,
     variant: step.variant,
     seconds: step.work / 1000,
@@ -573,18 +586,53 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
     custom: current.mode === 2 ? 1 : 0,
     man: current.character,
     dark: props.dark ? 1 : 0
-  };
+  });
+  shown = frame;
   return (
     <Canvas
       id="workout-figure"
       orthographic={true}
       flat={true}
-      linear={true}
+      camera={() => figureCamera(frame)}
       style={() => "width: " + width + "px; height: " + height + "px"}
     >
-      {current.figure(frame, flatEdge)}
+      <ambientLight intensity={1.4} />
+      <directionalLight position={[2, 4, 6]} intensity={1.2} />
+      {equipment(frame)}
+      {figureModel(current.character, "workout", () => shown)}
     </Canvas>
   );
+}
+
+// The wall or bench of the exercise, fading in or out with its opacity.
+function equipment(frame: WorkoutFrame): Element[] {
+  const meshes: Element[] = [];
+  for (let index = 0; index < frame.boxes.length; index++) {
+    const box = frame.boxes[index];
+    meshes.push(
+      <mesh
+        position={[
+          (box.low[0] + box.high[0]) / 2,
+          (box.low[1] + box.high[1]) / 2,
+          (box.low[2] + box.high[2]) / 2
+        ]}
+      >
+        <boxGeometry
+          args={[
+            box.high[0] - box.low[0],
+            box.high[1] - box.low[1],
+            box.high[2] - box.low[2]
+          ]}
+        />
+        <meshLambertMaterial
+          color={box.color}
+          transparent={frame.boxOpacity < 1}
+          opacity={frame.boxOpacity}
+        />
+      </mesh>
+    );
+  }
+  return meshes;
 }
 
 export function workoutBack(): void {

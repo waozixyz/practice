@@ -1,28 +1,21 @@
-/* Practice's Tai Chi natives: the course read once from course.tch, the
-   timeline of the item being played, and the flat figure for a moment of
-   it as a three.js scene group of soft-edged meshes. */
+/* Practice's figure natives: the Tai Chi course read once from course.tch,
+   the timeline of the item being played, and for a moment of it or of a
+   Workout the VRM figure's pose and the camera that frames it. */
 
 #include "../content/preview.h"
 #include "../content/banner.h"
 #include "workout.h"
 #include "vrm.h"
-#include "zx/numeric_views.h"
 #include "zx/runtime.h"
-#include "zx/ui/builder.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-typedef struct {
-  TaiChiFlatFrame frame;
-  TaiChiMeshes meshes;
-} FigureCache;
 
 typedef struct {
   TaiChiCourse course;
   TaiChiTimeline timeline;
   int playing;
-  FigureCache picture;
 } TaiChi;
 
 static void finalize(void *data) {
@@ -114,7 +107,7 @@ static ZxValue outline(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t c
     int length;
     const char *id = taichi_course_string(course, character->id, &length);
     ZxValue fields[] = {text(r, course, character->id), zx_number(character->name),
-                        zx_boolean(taichi_flat_male(id, length))};
+                        zx_boolean(taichi_character_male(id, length))};
     values[index] = record(r, character_names, fields, 3);
   }
   ZxValue characters = zx_array(r, values, (size_t)course->character_count);
@@ -209,107 +202,48 @@ static ZxValue next_step(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_number(best);
 }
 
-static ZxValue numbers(ZxRuntime *r, const float *source, size_t length) {
-  return zx_numeric_array(r, ZX_TA_F32, source, length);
-}
-
-static ZxValue indices(ZxRuntime *r, const uint32_t *source, size_t length) {
-  return zx_numeric_array(r, ZX_TA_U32, source, length);
-}
-
-static ZxValue attribute(ZxRuntime *r, const char *attach, ZxValue array,
-                         int item_size) {
-  ZxValue args[] = {array, zx_number(item_size)};
-  ZxUiProperty properties[] = {{"attach", zx_utf8(r, attach)},
-                               {"args", zx_array(r, args, 2)}};
-  return zx_ui_element(r, "bufferAttribute", properties, 2, NULL, 0);
-}
-
-/* One run of the figure's meshes, drawn in painting order over what came
-   before it. */
-static ZxValue run_mesh(ZxRuntime *r, FigureCache *picture, int index, ZxValue edge) {
-  const TaiChiMeshes *meshes = &picture->meshes;
-  const TaiChiMeshRun *run = &meshes->runs[index];
-  ZxValue geometry_children[] = {
-      attribute(r, "attributes-position",
-                numbers(r, meshes->positions + run->vertex_first * 3,
-                        (size_t)run->vertex_count * 3),
-                3),
-      attribute(r, "attributes-uv",
-                numbers(r, meshes->uvs + run->vertex_first * 2,
-                        (size_t)run->vertex_count * 2),
-                2),
-      attribute(r, "attributes-color",
-                numbers(r, meshes->colors + run->vertex_first * 3,
-                        (size_t)run->vertex_count * 3),
-                3),
-      attribute(
-          r, "index",
-          indices(r, meshes->indices + run->index_first, (size_t)run->index_count), 1)};
-  ZxValue geometry = zx_ui_element(r, "bufferGeometry", NULL, 0, geometry_children, 4);
-  ZxUiProperty material_properties[] = {
-      {"map", edge},
-      {"vertexColors", zx_boolean(1)},
-      {"transparent", zx_boolean(1)},
-      {"opacity", zx_number(run->alpha_level / 255.0)},
-      {"depthTest", zx_boolean(0)},
-      {"depthWrite", zx_boolean(0)},
-      {"side", zx_number(2)},
-      {"toneMapped", zx_boolean(0)}};
-  ZxValue material =
-      zx_ui_element(r, "meshBasicMaterial", material_properties, 8, NULL, 0);
-  ZxValue mesh_children[] = {geometry, material};
-  ZxUiProperty mesh_properties[] = {{"renderOrder", zx_number(index)}};
-  return zx_ui_element(r, "mesh", mesh_properties, 1, mesh_children, 2);
-}
-
-static ZxValue figure_group(ZxRuntime *r, FigureCache *picture, ZxValue edge) {
-  ZxValue children[TAICHI_MESH_RUN_CAPACITY];
-  for (int index = 0; index < picture->meshes.run_count; index++) {
-    children[index] = run_mesh(r, picture, index, edge);
-  }
-  return zx_ui_element(r, "group", NULL, 0, children,
-                       (size_t)picture->meshes.run_count);
-}
-
-/* The figure at `time` of the playing item: character, camera view, the
-   picture's width and height in pixels and the soft-edge texture. A group
-   for an orthographic canvas of that size. */
-static ZxValue figure(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  TaiChi *taichi = state_of(self);
-  double time = zx_check_number(args, count, 0, "taiChi.figure");
-  double character = zx_check_number(args, count, 1, "taiChi.figure");
-  double view = zx_check_number(args, count, 2, "taiChi.figure");
-  double width = zx_check_number(args, count, 3, "taiChi.figure");
-  double height = zx_check_number(args, count, 4, "taiChi.figure");
-  ZxValue edge = count > 5 ? args[5] : zx_void();
-  if (!playing(taichi) || character != floor(character) || character < 0 ||
-      character >= taichi->course.character_count || view != floor(view) || view < 0 ||
-      view >= TAICHI_VIEW_COUNT || !(width > 0.0) || !(height > 0.0)) {
-    return zx_ui_element(r, "group", NULL, 0, NULL, 0);
-  }
-  const TaiChiCourse *course = &taichi->course;
-  TaiChiPose pose = taichi_timeline_sample(&taichi->timeline, time);
-  TaiChiRig rig = taichi_rig_for(course, (int)character);
-  TaiChiSolved solved = taichi_solve_pose(&pose, &rig);
-  TaiChiFraming framing =
-      taichi_stage_framing(&taichi->timeline, &rig, (int)view, width / height);
-  int length;
-  const char *id =
-      taichi_course_string(course, course->characters[(int)character].id, &length);
-  taichi_flat_paint(&taichi->picture.frame, &solved, &rig, id, length, framing.camera);
-  taichi_stage_meshes(&taichi->picture.frame, framing, taichi_view_mirrored((int)view),
-                      height, &taichi->picture.meshes);
-  return figure_group(r, &taichi->picture, edge);
-}
-
 static ZxValue vec3_value(ZxRuntime *r, TaiChiVec3 vector) {
   ZxValue values[] = {zx_number(vector.x), zx_number(vector.y), zx_number(vector.z)};
   return zx_array(r, values, 3);
 }
 
-/* The installed VRM figure uses the same item timeline and framing as the
-   painted stage. Only the final conversion to model-local joints differs. */
+/* The VRM figure's bone rotations and placement, and the orthographic
+   camera that frames it in a picture `height` pixels tall. The VRoid
+   models face -Z, so the model turns half round to face the course's +Z.
+   A mirrored view shows the figure as in a mirror. */
+static ZxValue vrm_record(ZxRuntime *r, TaiChiVrmPose pose, TaiChiFraming framing,
+                          int mirrored, double height) {
+  TaiChiAxes axes = taichi_camera_axes(framing.camera);
+  TaiChiVec3 target =
+      taichi_add_scaled3(framing.camera.center, axes.up, framing.view_center);
+  if (mirrored) {
+    pose.position.x = 2 * target.x - pose.position.x;
+  }
+  ZxValue names[TAI_CHI_VRM_BONES];
+  ZxValue rotations[TAI_CHI_VRM_BONES];
+  for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
+    TaiChiQuat q = pose.rotation[bone];
+    ZxValue parts[] = {zx_number(q.x), zx_number(q.y), zx_number(q.z), zx_number(q.w)};
+    names[bone] = zx_utf8(r, taichi_vrm_bone_names[bone]);
+    rotations[bone] = zx_array(r, parts, 4);
+  }
+  static const char *const fields[] = {"pose",   "position", "rotation", "scale",
+                                       "camera", "target",   "zoom"};
+  ZxValue values[] = {
+      zx_object(r, names, rotations, TAI_CHI_VRM_BONES),
+      vec3_value(r, pose.position),
+      vec3_value(r, taichi_v3(0, TAICHI_PI, 0)),
+      vec3_value(r, taichi_v3(mirrored ? -pose.scale : pose.scale, pose.scale,
+                              pose.scale)),
+      vec3_value(r, taichi_add_scaled3(target, axes.toward, 5.0)),
+      vec3_value(r, target),
+      zx_number(height / framing.view_height),
+  };
+  return record(r, fields, values, sizeof values / sizeof *values);
+}
+
+/* The figure at `time` of the playing item: character, camera view and
+   the picture's width and height in pixels; undefined when nothing plays. */
 static ZxValue vrm_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
                          size_t count) {
   TaiChi *taichi = state_of(self);
@@ -331,37 +265,10 @@ static ZxValue vrm_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   int length;
   const char *id =
       taichi_course_string(course, course->characters[(int)character].id, &length);
-  TaiChiVrmPose result = taichi_vrm_pose(&solved, &rig, taichi_flat_male(id, length));
-  TaiChiFraming frame =
+  TaiChiVrmPose pose = taichi_vrm_pose(&solved, &rig, taichi_character_male(id, length));
+  TaiChiFraming framing =
       taichi_stage_framing(&taichi->timeline, &rig, (int)view, width / height);
-  TaiChiFlatView axes;
-  taichi_flat_view_set(&axes, frame.camera);
-  TaiChiVec3 target =
-      taichi_add_scaled3(frame.camera.center, axes.up, frame.view_center);
-  int mirrored = taichi_view_mirrored((int)view);
-  if (mirrored) {
-    result.position.x = 2 * target.x - result.position.x;
-  }
-  ZxValue names[TAI_CHI_VRM_BONES];
-  ZxValue rotations[TAI_CHI_VRM_BONES];
-  for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
-    TaiChiQuat q = result.rotation[bone];
-    ZxValue parts[] = {zx_number(q.x), zx_number(q.y), zx_number(q.z), zx_number(q.w)};
-    names[bone] = zx_utf8(r, taichi_vrm_bone_names[bone]);
-    rotations[bone] = zx_array(r, parts, 4);
-  }
-  static const char *const fields[] = {"pose",   "position", "scale",
-                                       "camera", "target",   "zoom"};
-  ZxValue values[] = {
-      zx_object(r, names, rotations, TAI_CHI_VRM_BONES),
-      vec3_value(r, result.position),
-      vec3_value(r, taichi_v3(mirrored ? -result.scale : result.scale, result.scale,
-                              result.scale)),
-      vec3_value(r, taichi_add_scaled3(target, axes.toward, 5.0)),
-      vec3_value(r, target),
-      zx_number(height / frame.view_height),
-  };
-  return record(r, fields, values, sizeof values / sizeof *values);
+  return vrm_record(r, pose, framing, taichi_view_mirrored((int)view), height);
 }
 
 /* Reads course.tch from its bytes; undefined when they are not a whole
@@ -397,24 +304,16 @@ static ZxValue load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t coun
   }
   taichi->playing = -1;
   ZxValue state = zx_userdata(r, &taichi_class, taichi, zx_void());
-  static const char *const names[] = {"outline", "play", "cue",     "nextStep",
-                                      "figure",  "free", "vrmFrame"};
+  static const char *const names[] = {"outline", "play", "cue",
+                                      "nextStep", "free", "vrmFrame"};
   ZxValue values[] = {zx_native_closure(r, outline, &state, 1),
                       zx_native_closure(r, play, &state, 1),
                       zx_native_closure(r, cue, &state, 1),
                       zx_native_closure(r, next_step, &state, 1),
-                      zx_native_closure(r, figure, &state, 1),
                       zx_native_closure(r, free_item, &state, 1),
                       zx_native_closure(r, vrm_frame, &state, 1)};
   return record(r, names, values, sizeof values / sizeof *values);
 }
-
-static void workout_finalize(void *data) {
-  free(data);
-}
-
-static const ZxClass workout_class = {.name = "Workout figure",
-                                      .finalize = workout_finalize};
 
 static double number_field(ZxRuntime *r, ZxValue input, const char *name) {
   ZxValue field = zx_get(r, input, zx_utf8(r, name));
@@ -425,11 +324,14 @@ static int valid_integer(double value, int minimum, int maximum) {
   return value >= minimum && value <= maximum && value == floor(value);
 }
 
-static ZxValue workout_figure(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                              size_t count) {
-  FigureCache *picture = zx_userdata_data(self.heap->items[0], &workout_class);
-  if (count != 2 || args[0].type != ZX_OBJECT) {
-    zx_error("workoutFigure requires frame parameters and a texture");
+/* The Workout's moment as a VRM figure frame, with its wall or bench as
+   `boxes` (low and high corners in metres, CSS colour) drawn at
+   `boxOpacity`. */
+static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                             size_t count) {
+  (void)self;
+  if (count != 1 || args[0].type != ZX_OBJECT) {
+    zx_error("workoutFrame requires frame parameters");
   }
   ZxValue input = args[0];
   double exercise = number_field(r, input, "exercise");
@@ -460,23 +362,24 @@ static ZxValue workout_figure(ZxRuntime *r, ZxValue self, const ZxValue *args,
   }
   WorkoutBlock next = {(int)exercise, (int)variant, (int)seconds};
   WorkoutBlock previous = {(int)prior, (int)prior_variant, 0};
-  workout_meshes(&picture->frame, &picture->meshes, next, previous, (WorkoutPhase)phase,
-                 (int)elapsed, (int)length, (int)total, (int)custom, (int)man,
-                 (int)dark, width, height);
-  return figure_group(r, picture, args[1]);
-}
-
-static ZxValue workout_load(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                            size_t count) {
-  (void)self;
-  (void)args;
-  (void)count;
-  FigureCache *picture = calloc(1, sizeof *picture);
-  if (!picture) {
-    zx_error("cannot allocate the Workout figure");
+  WorkoutScene scene;
+  workout_scene(&scene, next, previous, (WorkoutPhase)phase, (int)elapsed, (int)length,
+                (int)total, (int)custom, (int)dark, width / height);
+  TaiChiVrmPose pose = taichi_vrm_pose(&scene.solved, &scene.rig, (int)man);
+  ZxValue frame = vrm_record(r, pose, scene.framing, 0, height);
+  ZxValue boxes[WORKOUT_BOX_CAPACITY];
+  static const char *const box_fields[] = {"low", "high", "color"};
+  for (int index = 0; index < scene.box_count; index++) {
+    const WorkoutBox *box = &scene.boxes[index];
+    char color[8];
+    snprintf(color, sizeof color, "#%06x", (unsigned)(box->color & 0xffffff));
+    ZxValue values[] = {vec3_value(r, box->low), vec3_value(r, box->high),
+                        zx_utf8(r, color)};
+    boxes[index] = record(r, box_fields, values, 3);
   }
-  ZxValue state = zx_userdata(r, &workout_class, picture, zx_void());
-  return zx_native_closure(r, workout_figure, &state, 1);
+  zx_set(r, frame, zx_utf8(r, "boxes"), zx_array(r, boxes, (size_t)scene.box_count));
+  zx_set(r, frame, zx_utf8(r, "boxOpacity"), zx_number(scene.box_opacity));
+  return frame;
 }
 
 void zx_practice_register(ZxRuntime *r, void *host) {
@@ -484,5 +387,5 @@ void zx_practice_register(ZxRuntime *r, void *host) {
   zx_practice_preview_register(r);
   zx_practice_banner_register(r);
   zx_register_native(r, "practice.taiChiLoad", load);
-  zx_register_native(r, "practice.workoutFigure", workout_load);
+  zx_register_native(r, "practice.workoutFrame", workout_frame);
 }

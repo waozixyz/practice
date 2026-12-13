@@ -4,6 +4,7 @@
 #include "stage.h"
 
 #define WORKOUT_MOVE_COUNT 18
+#define WORKOUT_BOX_CAPACITY 5
 
 typedef struct {
   int exercise;
@@ -17,11 +18,27 @@ typedef enum {
   WORKOUT_PHASE_REST
 } WorkoutPhase;
 
-/* Uses the same group and flat mesh data as the Tai Chi course. Bounds and
-   exercise IDs are checked at the Practice native entry point. */
-void workout_meshes(TaiChiFlatFrame *frame, TaiChiMeshes *meshes, WorkoutBlock next,
-                    WorkoutBlock prior, WorkoutPhase phase, int elapsed_ms,
-                    int length_ms, int total_ms, int custom, int man, int dark,
-                    double width, double height);
+/* A box of the wall or bench in world metres, coloured 0xRRGGBB. */
+typedef struct {
+  TaiChiVec3 low;
+  TaiChiVec3 high;
+  uint32_t color;
+} WorkoutBox;
+
+/* The moment of a Workout: the solved figure on its rig, the camera that
+   frames the exercise and the equipment it uses. */
+typedef struct {
+  TaiChiSolved solved;
+  TaiChiRig rig;
+  TaiChiFraming framing;
+  WorkoutBox boxes[WORKOUT_BOX_CAPACITY];
+  int box_count;
+  double box_opacity;
+} WorkoutScene;
+
+/* Bounds and exercise IDs are checked at the Practice native entry point. */
+void workout_scene(WorkoutScene *scene, WorkoutBlock next, WorkoutBlock prior,
+                   WorkoutPhase phase, int elapsed_ms, int length_ms, int total_ms,
+                   int custom, int dark, double aspect);
 
 #endif
