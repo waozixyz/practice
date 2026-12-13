@@ -361,28 +361,38 @@ export function createPracticeClient(
         nextRead = time + 2000;
         reading = call(practiceEndpoints.read, "{}");
         if (reading === undefined) {
+          changed = syncing !== "unavailable" || changed;
           data = { status: "unavailable" };
           syncing = "unavailable";
-          changed = true;
         }
       }
       if (reading !== undefined) {
         const result = reading.poll();
         if (result.state !== "pending") {
           reading = undefined;
-          data = decodeLinkRead(result.reply);
+          const next = decodeLinkRead(result.reply);
           const decoded =
             result.reply === undefined ? undefined : parseJson(result.reply);
           const wire = decoded !== undefined && decoded.ok ? decoded.value : undefined;
-          alertPreference =
+          const preference =
             isObject(wire) && typeof wire.achievementAlerts === "boolean"
               ? wire.achievementAlerts
               : undefined;
+          // An unchanged poll must not invalidate the entire host screen.
+          // A preference can change independently of the session revision.
+          if (
+            next.status !== syncing ||
+            next.data?.revision !== data.data?.revision ||
+            preference !== alertPreference
+          ) {
+            data = next;
+            syncing = next.status;
+            alertPreference = preference;
+            changed = true;
+          }
           if (alertPreference === false) {
             awardAlerts = [];
           }
-          syncing = data.status;
-          changed = true;
         }
       }
       return changed;
