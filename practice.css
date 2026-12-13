@@ -455,9 +455,9 @@
 }
 
 .practice-home #practice-kinds button.mui-tab[aria-selected="true"] {
-  border-bottom-color: var(--mui-primary-main);
+  border-bottom: 3px solid var(--mui-primary-main);
   font-weight: 600;
-  color: var(--mui-text);
+  color: var(--mui-primary-main);
 }
 
 @media (max-width: 359px) {

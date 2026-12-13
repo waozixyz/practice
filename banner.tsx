@@ -87,7 +87,7 @@ function bannerIndex(key: PracticeKey): number {
 function artHeight(): number {
   const screen = viewport();
   const controls = screen.width >= 680 ? 276 : 338;
-  return Math.max(150, screen.height - controls - (practiceIsHosted() ? 64 : 0));
+  return Math.max(150, screen.height - controls - (practiceIsHosted() ? 80 : 0));
 }
 
 function artWidth(): number {

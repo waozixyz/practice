@@ -2,7 +2,12 @@ import { signal } from "ziran";
 import { Carousel, carouselState } from "ziran/mui/carousel";
 import { Tabs } from "ziran/mui/tabs";
 import { workoutText } from "./runners/workout_locale";
-import { ProfilePicture, profilePicture, ProfileScreen } from "waozi/entity/profile";
+import {
+  ProfileAction,
+  ProfilePicture,
+  profilePicture,
+  ProfileScreen
+} from "waozi/entity/profile";
 import {
   screen,
   goHome,
@@ -209,19 +214,6 @@ function cardSubtitle(locale: number, card: HomeCard): string {
       : t(locale, subtitleKey(card.entry));
 }
 
-function Awards(props: { locale: () => number }) {
-  const locale = props.locale;
-  return (
-    <button
-      id="practice-open-achievements"
-      className="mui-outlined"
-      onClick={openAchievements}
-    >
-      {t(locale(), "achievements_title")}
-    </button>
-  );
-}
-
 export function PracticeProfile(props: {
   locale: () => number;
   android: () => boolean;
@@ -235,7 +227,11 @@ export function PracticeProfile(props: {
       locale={locale}
       actions={
         <div>
-          <Awards locale={locale} />
+          <ProfileAction
+            id="practice-open-achievements"
+            label={() => t(locale(), "achievements_title")}
+            onActivate={openAchievements}
+          />
           <AchievementAlertPreference
             locale={locale}
             enabled={achievementAlertPreference}
@@ -388,9 +384,6 @@ export function Home(props: {
       <p className="practice-muted" when={snapshot.value.status === "failed"}>
         {t(locale(), "results_write_failed")}
       </p>
-      <div when={practiceIsHosted()}>
-        <Awards locale={locale} />
-      </div>
     </div>
   );
 }
