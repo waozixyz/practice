@@ -193,7 +193,7 @@ export function Banner(props: {
           className="practice-banner-layer"
           id={"practice-banner-outline-" + id}
           when={motion.value && frame().outline !== undefined}
-          style="width:100%;height:100%;"
+          style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().outline}
           alt=""
         />
@@ -208,7 +208,7 @@ export function Banner(props: {
           className="practice-banner-layer"
           id={"practice-banner-marker-" + id}
           when={motion.value && frame().marker !== undefined}
-          style="width:100%;height:100%;"
+          style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().marker}
           onFrame={() => (props.active ? (frame().marker ?? false) : false)}
           alt=""

@@ -141,15 +141,16 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   }
   ZxValue outline = zx_void(), marker = zx_void();
   if (index == 3) {
-    int box_width = width * 2, box_height = width;
+    // Crop only transparent margins. At these fractions every supported
+    // canvas has an integral origin and retains its exact pixel spacing.
+    PracticeBannerView box_view = {0.3125, 0.125, 0.375, 0.75};
+    int box_width = width * 3 / 4, box_height = box_width;
     int layout_changed = pool->box_width != box_width || pool->box_night != (int)night;
     for (int foreground = 0; foreground < 2; foreground++) {
       BannerImage *image = &pool->images[16 + foreground];
       if (layout_changed || (foreground && pool->box_seconds != seconds)) {
         PracticeBannerCanvas canvas = {
-            {0, 0, 1, 1},
-            box_width,
-            box_height,
+            box_view, box_width, box_height,
             resize_image(pool, image, box_width, box_height)};
         if (!practice_box_paint((int)night, seconds, foreground, canvas)) {
           zx_error("cannot paint the Practice breathing box");

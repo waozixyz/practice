@@ -93,8 +93,7 @@ const homeChange = signal(0);
 const carousel = carouselState();
 let homeScope: string | undefined;
 let homeScopeReady = false;
-let homeChosen = false;
-let homeSelected = "whm";
+let homeSelected: HomeCard | undefined;
 let homeChoices = ["", "", "", ""];
 const homeKinds = [
   "practice_kind_meditation",
@@ -120,35 +119,28 @@ function selectedCard(): HomeCard {
   if (!homeScopeReady || homeScope !== scope) {
     homeScopeReady = true;
     homeScope = scope;
-    homeChosen = false;
-  }
-  // Legacy preferences may arrive after the host selects its account. Keep
-  // reading them until this view makes an explicit choice in that scope.
-  if (!homeChosen) {
-    const legacy = legacyHomeCard(numberSetting("exercise_type", 0, 0, 6));
-    const workout = legacyHomeCard(6);
-    homeSelected = textSetting("home_card", legacy.id);
+    homeSelected = undefined;
     homeChoices = ["", "", "", ""];
-    for (let kind = 1; kind <= 4; kind++) {
-      homeChoices[kind - 1] = textSetting(
-        "home_kind_" + String(kind),
-        kind === 4 ? workout.id : legacy.entry.kind === kind ? legacy.id : ""
-      );
+    // Only this screen writes home_card. Resolve it once per account, and
+    // read each category's remembered card only when that tab is opened.
+    const saved = textSetting("home_card", "");
+    if (saved !== "") {
+      for (let index = 0; index < homeCards.length; index++) {
+        if (homeCards[index].id === saved) {
+          homeSelected = homeCards[index];
+          break;
+        }
+      }
     }
   }
-  for (let index = 0; index < homeCards.length; index++) {
-    const card = homeCards[index];
-    if (card.id === homeSelected) {
-      return card;
-    }
-  }
-  return homeCards[0];
+  // An embedded host can receive its legacy preferences after choosing the
+  // account. Keep following them until there is a local selection.
+  return homeSelected ?? legacyHomeCard(numberSetting("exercise_type", 0, 0, 6));
 }
 
 function chooseCard(card: HomeCard): void {
   selectedCard();
-  homeChosen = true;
-  homeSelected = card.id;
+  homeSelected = card;
   homeChoices[card.entry.kind - 1] = card.id;
   setTextSetting("home_card", card.id);
   setTextSetting("home_kind_" + String(card.entry.kind), card.id);
@@ -158,7 +150,18 @@ function chooseCard(card: HomeCard): void {
 function chooseKind(value: string): void {
   selectedCard();
   const kind = Number(value);
-  const saved = homeChoices[kind - 1];
+  let saved = homeChoices[kind - 1];
+  if (saved === "") {
+    saved = textSetting("home_kind_" + String(kind), "");
+    if (saved === "") {
+      const legacy = legacyHomeCard(
+        kind === 4 ? 6 : numberSetting("exercise_type", 0, 0, 6)
+      );
+      if (legacy.entry.kind === kind) {
+        saved = legacy.id;
+      }
+    }
+  }
   let first: HomeCard | undefined;
   for (let index = 0; index < homeCards.length; index++) {
     const card = homeCards[index];
