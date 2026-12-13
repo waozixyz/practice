@@ -1,5 +1,5 @@
 import { native, signal, viewport } from "ziran";
-import type { ImageHandle } from "ziran";
+import type { ImageHandle, Resource } from "ziran";
 import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
@@ -82,6 +82,31 @@ function bannerIndex(key: PracticeKey): number {
   return 0;
 }
 
+function needsBase(key: PracticeKey): boolean {
+  return key === "sunsalutation" || key === "taichi";
+}
+
+// Tabs can skip over the next mounted slide. Offer only the artwork for
+// their landing cards in the current theme, without advancing a painter.
+export function bannerPreloads(dark: boolean, currentKind: number): Resource[] {
+  const images: Resource[] = [];
+  const seen = [false, false, false, false];
+  for (let i = 0; i < practices.length; i++) {
+    const entry = practices[i];
+    if (entry.kind === currentKind || seen[entry.kind - 1]) {
+      continue;
+    }
+    seen[entry.kind - 1] = true;
+    if (needsBase(entry.key)) {
+      images.push(practiceBanner(entry.key, dark));
+    }
+    const layers = bannerLayers[i][dark ? 1 : 0];
+    images.push(layers[0]);
+    images.push(layers[1]);
+  }
+  return images;
+}
+
 // Crop the complete painting as one unit. The vapour, stars, marker and
 // foreground all share the same 2:1 coordinate space.
 function artHeight(): number {
@@ -123,7 +148,7 @@ export function Banner(props: {
   }
   // The animated sky overlaps the opaque landscape. Only these two paintings
   // have translucent pixels below the sky that still need the original base.
-  const needsBase = props.practice === "sunsalutation" || props.practice === "taichi";
+  const base = needsBase(props.practice);
   const id = props.id;
   let lastTick = -1;
   let width = 0;
@@ -171,7 +196,7 @@ export function Banner(props: {
       >
         <img
           className="practice-banner"
-          when={needsBase || (!motion.value && !props.short())}
+          when={base || (!motion.value && !props.short())}
           id={"practice-banner-" + id}
           style={"width:100%;height:" + String(height()) + "px;"}
           src={practiceBanner(props.practice, props.dark())}

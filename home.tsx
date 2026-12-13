@@ -33,7 +33,7 @@ import {
   practiceSettingsScope
 } from "./settings";
 import { PracticeOffer } from "./downloads";
-import { Banner } from "./banner";
+import { Banner, bannerPreloads } from "./banner";
 
 // The registry uses short keys while the catalogs follow the original
 // activity names, so the card text maps a few keys onto their suffixes.
@@ -373,6 +373,7 @@ export function Home(props: {
           label={() => t(locale(), "tab_practice")}
           previousLabel={() => t(locale(), "practice_home_previous")}
           nextLabel={() => t(locale(), "practice_home_next")}
+          preloadImages={() => bannerPreloads(props.dark(), selectedCard().entry.kind)}
           index={selectedIndex}
           count={() => homeCards.length}
           scope={() => practiceSettingsScope() ?? ""}
