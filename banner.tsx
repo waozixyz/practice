@@ -84,36 +84,24 @@ function bannerIndex(key: PracticeKey): number {
   return 0;
 }
 
-// Tabs can skip over the next mounted slide. Offer only the artwork for
-// their landing cards in the current theme, without advancing a painter.
-export function bannerPreloads(dark: boolean, currentKind: number): Resource[] {
-  const images: Resource[] = [];
-  const seen = [false, false, false, false];
-  for (let i = 0; i < practices.length; i++) {
-    const entry = practices[i];
-    if (entry.kind === currentKind || seen[entry.kind - 1]) {
-      continue;
-    }
-    seen[entry.kind - 1] = true;
-    const base = bannerBase(entry.key, dark);
-    if (base !== undefined) images.push(base);
-    const layers = bannerLayers[i][dark ? 1 : 0];
-    images.push(layers[0]);
-    images.push(layers[1]);
+function illustrationFor(key: PracticeKey, short: boolean): number {
+  return short ? 7 : bannerIndex(key);
+}
+
+// Only the static artwork is needed to prepare a tab. Never advance its painter.
+export function appendBannerImages(
+  images: Resource[],
+  dark: boolean,
+  key: PracticeKey,
+  short: boolean
+): void {
+  const base = bannerBase(key, dark);
+  if (base !== undefined) {
+    images.push(base);
   }
-  return images;
-}
-
-// Crop the complete painting as one unit. The vapour, stars, marker and
-// foreground all share the same 2:1 coordinate space.
-function artHeight(): number {
-  const screen = viewport();
-  const controls = screen.width >= 680 ? 276 : 338;
-  return Math.max(150, screen.height - controls - (practiceIsHosted() ? 80 : 0));
-}
-
-function artWidth(): number {
-  return Math.max(viewport().width, artHeight() * 2);
+  const layers = bannerLayers[illustrationFor(key, short)][dark ? 1 : 0];
+  images.push(layers[0]);
+  images.push(layers[1]);
 }
 
 function frameFor(index: number, dark: boolean, width: number): BannerFrame {
@@ -139,65 +127,66 @@ export function Banner(props: {
 }) {
   // Each neighbour captures the same layered sky as the active card once.
   // Only the active card advances its painter on subsequent frames.
-  const illustration = props.short() ? 7 : bannerIndex(props.practice);
+  const illustration = illustrationFor(props.practice, props.short());
   const index = props.id === "workout-custom" ? customWorkout : illustration;
   if (props.active) {
     activeBanner = index;
   }
   // The animated sky overlaps the opaque landscape. Only these two paintings
   // have translucent pixels below the sky that still need the original base.
-  const base = () => bannerBase(props.practice, props.dark());
+  const dark = props.dark();
+  const base = bannerBase(props.practice, dark);
+  const layers = bannerLayers[illustration][dark ? 1 : 0];
   const id = props.id;
+  // The scene and all its layers use one viewport snapshot per layout. Only
+  // the paint tick changes between layouts, even during an animated swipe.
+  const screen = viewport();
+  const controls = screen.width >= 680 ? 276 : 338;
+  const artHeight = Math.max(
+    150,
+    screen.height - controls - (practiceIsHosted() ? 80 : 0)
+  );
+  const artWidth = Math.max(screen.width, artHeight * 2);
+  const height = Math.floor(artWidth / 2);
+  const width = Math.min(680, artWidth);
   let lastTick = -1;
-  let width = 0;
-  let night = false;
   let cached: BannerFrame | undefined;
   const frame = (): BannerFrame => {
-    const size = Math.min(680, artWidth());
     const previous = cached;
-    if (
-      previous !== undefined &&
-      (!props.active || lastTick === tick.value) &&
-      width === size &&
-      night === props.dark()
-    ) {
+    if (previous !== undefined && (!props.active || lastTick === tick.value)) {
       return previous;
     }
     lastTick = tick.value;
-    width = size;
-    night = props.dark();
-    const next = frameFor(index, night, width);
+    const next = frameFor(index, dark, width);
     cached = next;
     return next;
   };
-  const layers = () => bannerLayers[illustration][props.dark() ? 1 : 0];
-  const height = () => Math.floor(artWidth() / 2);
   return (
     <div
       className="practice-home-art"
       aria-hidden="true"
-      style={"height:" + String(artHeight()) + "px;"}
+      style={"height:" + String(artHeight) + "px;"}
     >
       <div
         className="practice-banner-scene"
         style={
           "width:" +
-          String(artWidth()) +
+          String(artWidth) +
           "px;height:" +
-          String(height()) +
+          String(height) +
           "px;left:" +
-          String((viewport().width - artWidth()) / 2) +
+          String((screen.width - artWidth) / 2) +
           "px;top:" +
-          String((artHeight() - height()) / 2) +
+          String((artHeight - height) / 2) +
           "px;"
         }
       >
         <img
           className="practice-banner"
-          when={base() !== undefined}
+          when={base !== undefined}
           id={"practice-banner-" + id}
-          style={"width:100%;height:" + String(height()) + "px;"}
-          src={base()}
+          style={"width:100%;height:" + String(height) + "px;"}
+          src={base}
           alt=""
         />
         <img
@@ -211,7 +200,7 @@ export function Banner(props: {
         <img
           className="practice-banner-layer"
           style="width:100%;height:100%;"
-          src={layers()[0]}
+          src={layers[0]}
           alt=""
         />
         <img
@@ -225,7 +214,7 @@ export function Banner(props: {
         <img
           className="practice-banner-layer"
           style="width:100%;height:100%;"
-          src={layers()[1]}
+          src={layers[1]}
           alt=""
         />
         <img
@@ -253,7 +242,7 @@ export function Banner(props: {
       </div>
       <div
         className="practice-art-fade"
-        style={"top:" + String(artHeight() - 120) + "px;"}
+        style={"top:" + String(artHeight - 120) + "px;"}
       />
     </div>
   );

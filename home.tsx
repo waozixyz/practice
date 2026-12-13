@@ -1,4 +1,4 @@
-import { parseJson, signal } from "ziran";
+import { parseJson, signal, type Resource } from "ziran";
 import { accountDocuments } from "ziran/storage/accounts";
 import {
   documents,
@@ -34,7 +34,7 @@ import type { PracticeEntry } from "./registry";
 import { t } from "./locale";
 import { numberSetting, textSetting, practiceSettingsScope } from "./settings";
 import { PracticeOffer } from "./downloads";
-import { Banner, bannerPreloads } from "./banner";
+import { Banner, appendBannerImages } from "./banner";
 
 // The registry uses short keys while the catalogs follow the original
 // activity names, so the card text maps a few keys onto their suffixes.
@@ -239,7 +239,6 @@ function selectedCard(): HomeCard {
 }
 
 function chooseCard(card: HomeCard): void {
-  selectedCard();
   const previous = homeSelected;
   if (previous?.id === card.id) {
     return;
@@ -250,9 +249,12 @@ function chooseCard(card: HomeCard): void {
   homeChange.value++;
 }
 
-function chooseKind(value: string): void {
-  selectedCard();
-  const kind = Number(value);
+// Tab activation and speculative decoding must target the same saved card.
+function landingCard(kind: number): HomeCard {
+  const cards = categoryCards[kind - 1];
+  if (cards.length === 1) {
+    return cards[0];
+  }
   let saved = homeChoices[kind - 1];
   if (saved === "") {
     const legacy = legacyHomeCard(
@@ -262,26 +264,35 @@ function chooseKind(value: string): void {
       saved = legacy.id;
     }
   }
-  const cards = categoryCards[kind - 1];
-  if (cards === undefined || cards.length === 0) {
-    return;
-  }
   for (let index = 0; index < cards.length; index++) {
     if (cards[index].id === saved) {
-      chooseCard(cards[index]);
-      return;
+      return cards[index];
     }
   }
-  chooseCard(cards[0]);
+  return cards[0];
 }
 
-function selectedCards(): HomeCard[] {
-  return categoryCards[selectedCard().entry.kind - 1];
+function chooseKind(value: string): void {
+  const kind = Number(value);
+  const cards = categoryCards[kind - 1];
+  if (cards !== undefined && cards.length > 0) {
+    selectedCard();
+    chooseCard(landingCard(kind));
+  }
 }
 
-function selectedIndex(): number {
-  const current = selectedCard();
-  const cards = categoryCards[current.entry.kind - 1];
+function bannerPreloads(dark: boolean, currentKind: number): Resource[] {
+  const images: Resource[] = [];
+  for (let kind = 1; kind <= categoryCards.length; kind++) {
+    if (kind !== currentKind && categoryCards[kind - 1].length > 0) {
+      const card = landingCard(kind);
+      appendBannerImages(images, dark, card.entry.key, card.routine === 1);
+    }
+  }
+  return images;
+}
+
+function selectedIndex(current: HomeCard, cards: HomeCard[]): number {
   for (let i = 0; i < cards.length; i++) {
     if (cards[i].id === current.id) {
       return i;
@@ -412,6 +423,16 @@ export function Home(props: {
   reducedMotion: () => boolean;
 }) {
   const locale = props.locale;
+  const current = selectedCard();
+  const kind = current.entry.kind;
+  const cards = categoryCards[kind - 1];
+  const index = selectedIndex(current, cards);
+  // The host consumes one set of hints. Until the account and document are
+  // ready the selected card is provisional, so leave that request pending.
+  const preload =
+    homeScope === undefined || homeOpening
+      ? undefined
+      : () => bannerPreloads(props.dark(), kind);
   return (
     <div className="practice-home" onFrame={homeFrame}>
       <div className="practice-navigation">
@@ -424,7 +445,7 @@ export function Home(props: {
               label: t(locale(), homeKinds[kind - 1])
             }))
           }
-          value={() => String(selectedCard().entry.kind)}
+          value={() => String(kind)}
           onChange={chooseKind}
         />
         {practiceIsHosted() ? undefined : (
@@ -447,9 +468,9 @@ export function Home(props: {
       </div>
       <div
         className="practice-home-content"
-        id={"practice-kinds-panel-" + String(selectedCard().entry.kind)}
+        id={"practice-kinds-panel-" + String(kind)}
         role="tabpanel"
-        aria-labelledby={"practice-kinds-tab-" + String(selectedCard().entry.kind)}
+        aria-labelledby={"practice-kinds-tab-" + String(kind)}
       >
         <Carousel
           id="practice-home-carousel"
@@ -457,24 +478,26 @@ export function Home(props: {
           label={() => t(locale(), "tab_practice")}
           previousLabel={() => t(locale(), "practice_home_previous")}
           nextLabel={() => t(locale(), "practice_home_next")}
-          preloadImages={() => bannerPreloads(props.dark(), selectedCard().entry.kind)}
-          index={selectedIndex}
-          count={() => selectedCards().length}
-          scope={() =>
-            (practiceSettingsScope() ?? "") + "/" + String(selectedCard().entry.kind)
-          }
+          preloadImages={preload}
+          index={() => index}
+          count={() => cards.length}
+          scope={() => (practiceSettingsScope() ?? "") + "/" + String(kind)}
           reducedMotion={props.reducedMotion}
-          onChange={(index) => chooseCard(selectedCards()[index])}
+          onChange={(next) => {
+            if (selectedCard().entry.kind === kind) {
+              chooseCard(cards[next]);
+            }
+          }}
           render={(index, active) => (
             <Slide
               active={active}
-              card={selectedCards()[index]}
+              card={cards[index]}
               locale={locale}
               dark={props.dark}
             />
           )}
         />
-        {cardActions(selectedCard(), locale, props.onStart)}
+        {cardActions(current, locale, props.onStart)}
       </div>
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
         {statusText(locale())}
