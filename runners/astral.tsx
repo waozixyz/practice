@@ -21,6 +21,9 @@ import {
   type AstralPlayback,
   type AstralPractice
 } from "./astral_rules";
+import { PlaybackIcon } from "./controls";
+import { LessonCard } from "./lessons";
+import { astralLessonArt } from "../content/lessons";
 import "../practice.css";
 
 // The astral projection runner: the card opens the choice of six guided
@@ -239,7 +242,7 @@ function Guide(props: { locale: () => number; practice: AstralPractice }) {
   return (
     <div className="practice-guide">
       {paragraphs.map((text) => (
-        <p className="practice-muted">{text}</p>
+        <p>{text}</p>
       ))}
     </div>
   );
@@ -250,26 +253,21 @@ function Choice(props: { locale: () => number; index: number }) {
   const entry = practices[props.index];
   const open = chosen.value === props.index;
   return (
-    <section className="practice-lesson">
-      <button
-        id={"practice-astral-lesson-" + props.index}
-        className={
-          open ? "mui-tonal practice-lesson-title" : "mui-text practice-lesson-title"
-        }
-        aria-expanded={open}
-        onClick={() => {
-          chosen.value = props.index;
-        }}
-      >
-        {t(locale(), entry.titleKey)}
-      </button>
-      <p className="practice-meta">
-        {minutesText(locale, entry.duration) +
-          " · " +
-          t(locale(), entry.descriptionKey)}
-      </p>
-      {open ? <Guide locale={locale} practice={entry} /> : null}
-    </section>
+    <LessonCard
+      id={"practice-astral-lesson-" + props.index}
+      art={astralLessonArt(entry.id)}
+      title={t(locale(), entry.titleKey)}
+      detail={
+        minutesText(locale, entry.duration) + " · " + t(locale(), entry.descriptionKey)
+      }
+      mark=""
+      markLabel=""
+      open={open}
+      onSelect={() => {
+        chosen.value = props.index;
+      }}
+      body={<Guide locale={locale} practice={entry} />}
+    />
   );
 }
 
@@ -307,11 +305,6 @@ export function AstralRunner(props: { locale: () => number }) {
   }
   return (
     <div className="practice-runner">
-      <div className="practice-heading">
-        <button id="practice-astral-exit" className="mui-text" onClick={astralBack}>
-          {t(locale(), "back_button")}
-        </button>
-      </div>
       <h2 className="practice-pose">
         {practice === undefined
           ? t(locale(), "exercise_astral_projection")
@@ -333,11 +326,18 @@ export function AstralRunner(props: { locale: () => number }) {
         />
         <p className="practice-meta">{timeText()}</p>
       </div>
-      <div className="practice-actions" when={course !== undefined}>
-        <button id="practice-astral-pause" className="mui-tonal" onClick={pauseToggle}>
-          {paused
-            ? t(locale(), "patterns_resume_button")
-            : t(locale(), "patterns_pause_button")}
+      <div className="practice-actions practice-transport" when={course !== undefined}>
+        <button
+          id="practice-astral-pause"
+          className="practice-playback"
+          aria-label={
+            paused
+              ? t(locale(), "patterns_resume_button")
+              : t(locale(), "patterns_pause_button")
+          }
+          onClick={pauseToggle}
+        >
+          <PlaybackIcon paused={paused} />
         </button>
       </div>
       {choosing.value ? (
@@ -357,10 +357,14 @@ export function AstralRunner(props: { locale: () => number }) {
             {t(locale(), "astral_content_unavailable")}
           </p>
           <DialogBody>
-            <p className="practice-muted">{t(locale(), "astral_manual_intro_text")}</p>
-            {indices.map((index) => (
-              <Choice locale={locale} index={index} />
-            ))}
+            <div className="lesson-list">
+              <p className="practice-muted">
+                {t(locale(), "astral_manual_intro_text")}
+              </p>
+              {indices.map((index) => (
+                <Choice locale={locale} index={index} />
+              ))}
+            </div>
           </DialogBody>
           <DialogActions>
             <button

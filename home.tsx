@@ -308,6 +308,9 @@ function cardTitle(locale: number, card: HomeCard): string {
   if (card.routine === 2) {
     return workoutText(locale, "workout_custom_entry");
   }
+  if (card.entry.key === "workout") {
+    return t(locale, "exercise_workout");
+  }
   return t(locale, titleKey(card.entry));
 }
 

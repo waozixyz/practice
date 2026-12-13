@@ -883,3 +883,305 @@
   letter-spacing: 0;
   text-align: center;
 }
+
+.lesson-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lesson-section-title {
+  margin: 14px 2px 2px;
+  font-size: var(--mui-font-13);
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--mui-text-secondary);
+}
+.lesson-card {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--mui-divider);
+  border-radius: 18px;
+  background: var(--mui-surface-container);
+  overflow: hidden;
+}
+.lesson-card-open {
+  border: 2px solid var(--mui-primary-main);
+}
+.practice button.lesson-card-head,
+.ziran-dialog button.lesson-card-head {
+  appearance: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 92px;
+  margin: 0;
+  padding: 10px 14px 10px 10px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--mui-text);
+  box-shadow: none;
+  text-align: left;
+}
+.lesson-art {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.lesson-art-large {
+  width: 96px;
+  height: 96px;
+  border-radius: 18px;
+}
+.lesson-art-empty {
+  background: var(--mui-hover);
+}
+.lesson-card-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.lesson-card-title {
+  font-size: var(--mui-font-16);
+  font-weight: 600;
+  line-height: 20px;
+}
+.lesson-card-detail {
+  font-size: var(--mui-font-13);
+  line-height: 18px;
+  color: var(--mui-text-secondary);
+}
+.lesson-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+}
+.lesson-mark-done {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+}
+.lesson-mark-locked {
+  color: var(--mui-text-secondary);
+}
+.lesson-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 10px 12px;
+}
+.ziran-dialog .lesson-card-body p,
+.lesson-card-body p {
+  margin: 0 6px 6px;
+  font-size: var(--mui-font-13);
+  line-height: 19px;
+  color: var(--mui-text-secondary);
+}
+.practice button.lesson-item,
+.ziran-dialog button.lesson-item {
+  appearance: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 12px 6px 8px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--mui-surface-raised);
+  color: var(--mui-text);
+  box-shadow: none;
+  text-align: left;
+}
+.lesson-item-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--mui-surface-container);
+  color: var(--mui-primary-main);
+}
+.lesson-item-next .lesson-item-play {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+}
+.lesson-item-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--mui-font-15);
+  font-weight: 500;
+}
+.lesson-item-detail {
+  flex-shrink: 0;
+  font-size: var(--mui-font-13);
+  color: var(--mui-text-secondary);
+}
+.lesson-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 2px 12px;
+}
+.ziran-dialog .lesson-progress p,
+.lesson-progress p {
+  margin: 0;
+  font-size: var(--mui-font-13);
+  color: var(--mui-text-secondary);
+}
+.lesson-segments {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--mui-divider);
+  border-radius: 25px;
+  background: var(--mui-surface-container);
+}
+.practice button.lesson-segment,
+.ziran-dialog button.lesson-segment {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--mui-text-secondary);
+  box-shadow: none;
+  font-size: var(--mui-font-14);
+  font-weight: 500;
+}
+.practice button.lesson-segment-selected,
+.ziran-dialog button.lesson-segment-selected {
+  background: var(--mui-primary-container);
+  color: var(--mui-primary-on-container);
+  font-weight: 600;
+}
+.lesson-strip {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+}
+.lesson-tile {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 6px;
+  width: 96px;
+}
+.lesson-tile-plain {
+  justify-content: center;
+  min-height: 72px;
+  padding: 10px 8px;
+  border: 1px solid var(--mui-divider);
+  border-radius: 18px;
+  background: var(--mui-surface-container);
+  box-sizing: border-box;
+}
+.lesson-tile-title {
+  font-size: var(--mui-font-13);
+  font-weight: 500;
+  line-height: 17px;
+  text-align: center;
+}
+.lesson-tile-detail {
+  font-size: var(--mui-font-12);
+  color: var(--mui-text-secondary);
+  text-align: center;
+}
+
+.practice-full > .runner-toolbar {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.practice-full > .runner-toolbar h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--mui-font-18);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: center;
+}
+.practice-full > .runner-toolbar button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 22px;
+}
+.practice-full > .runner-toolbar .practice-live-music {
+  align-self: center;
+}
+.practice-runner .practice-round-label,
+.practice-runner .practice-time {
+  align-self: stretch;
+  margin: 0;
+  text-align: center;
+}
+.practice-runner .practice-time {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 40px;
+}
+.practice-runner .practice-transport {
+  gap: 28px;
+}
+.practice-runner .practice-transport button.mui-text {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  padding: 12px;
+  border-radius: 24px;
+}
+.practice-runner .lesson-segments {
+  align-self: stretch;
+}
+.practice-setup {
+  align-items: stretch;
+  width: 100%;
+  max-width: 540px;
+  align-self: center;
+}
+.practice-setup .practice-setup-summary {
+  margin: 0 2px;
+  text-align: center;
+}
+.practice button.practice-setup-start {
+  appearance: none;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 26px;
+  box-shadow: none;
+  font-size: var(--mui-font-16);
+  font-weight: 600;
+}
+.practice-runner .practice-progress .practice-meta {
+  margin: 0;
+  text-align: center;
+}
+.practice-setup #workout-library {
+  align-self: center;
+  min-height: 44px;
+}

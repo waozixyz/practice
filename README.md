@@ -133,6 +133,26 @@ cell and syncs with the owner’s achievements. A live save can return one
 group of newly earned IDs with its durable write receipt. Alerts defer while a
 practice is active. Startup, history import and sync restore awards silently.
 
+## Lesson choosers
+
+Tai Chi, Astral Projection and Workout open on an illustrated chooser. Tai Chi
+lists every lesson as a card with its artwork, duration and a mark for
+practised or locked lessons. The open card shows its items, each started by
+its own row. Astral Projection shows the six guided lessons the same way with
+the guide of the selected lesson. Workout shows the selected routine as a
+strip of its exercises, then the character and the start action.
+`runners/lessons.tsx` holds the shared cards, rows, tiles and segmented
+choices.
+
+The artwork in `content/lessons/` is 216 px WebP at quality 82, exported from
+the untracked paintings in `design/lessons/` with
+`convert SOURCE.png -resize 216x216 -quality 82 TARGET.webp`.
+`content/lessons.ts` maps course item ids, Astral practice ids and exercise
+numbers to the images. An entry without artwork shows a plain tile.
+
+The Tai Chi and Workout figures hand their vertex positions, UVs, colours and
+indices to the Three canvas as `Float32Array` and `Uint32Array` attributes.
+
 ## Released media
 
 All free core archives under 1 MB ship in `content/bundled/`. Wim Hof,

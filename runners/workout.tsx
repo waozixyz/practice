@@ -12,6 +12,9 @@ import { pauseNarration, resumeNarration, say, stopNarration } from "../narratio
 import { numberSetting, practiceSettingsScope, setNumberSetting } from "../settings";
 import { activeAccount, finishSession, goHome, saveSession } from "../state";
 import { playBell } from "./cues";
+import { PlaybackIcon, StepIcon } from "./controls";
+import { LessonTile, Segments } from "./lessons";
+import { workoutExerciseArt } from "../content/lessons";
 import { resetWorkoutEditor, WorkoutEditor } from "./workout_editor";
 import { workoutFormat, workoutText as w } from "./workout_locale";
 import {
@@ -426,39 +429,83 @@ function playCustom(plan: WorkoutPlan, timeline: WorkoutTimeline): void {
   begin(timeline, 2, plan.name, encodePlan(plan));
 }
 
+// The routine named by the home card, shown before a run starts.
+function routineTitle(locale: number): string {
+  return homeRoutine.value === 1
+    ? w(locale, "exercise_workout_short")
+    : t(locale, "exercise_workout");
+}
+
+export function workoutTitle(locale: number): string {
+  if (run !== undefined) {
+    return run.title;
+  }
+  return library.value ? w(locale, "workout_custom_entry") : routineTitle(locale);
+}
+
 function Setup(props: { locale: number }) {
   const locale = props.locale;
   const scope = identity();
   const text =
     practiceSettingsScope() === undefined ? "" : workoutCheckpointText(scope);
   const recovery = readWorkoutCheckpoint(text);
+  const short = homeRoutine.value === 1;
+  const timeline = presetTimeline(short);
   return (
-    <section className="practice-runner">
-      <div className="practice-heading">
-        <button id="workout-back" className="mui-text" onClick={goHome}>
-          {t(locale, "back_button")}
-        </button>
-        <h1>{t(locale, "practice_home_title_workout")}</h1>
-      </div>
+    <section className="practice-runner practice-setup">
       {recovery === undefined ? (
-        <div className="practice-actions">
+        <div className="lesson-list">
+          <Segments
+            id="workout-routine"
+            label={t(locale, "practice_home_title_workout")}
+            options={[
+              t(locale, "exercise_workout"),
+              w(locale, "exercise_workout_short")
+            ]}
+            selected={short ? 1 : 0}
+            onSelect={(index) => {
+              homeRoutine.value = index;
+            }}
+          />
+          <p className="practice-muted practice-setup-summary">
+            {t(
+              locale,
+              short
+                ? "practice_home_subtitle_workout_short"
+                : "practice_home_subtitle_workout"
+            )}
+          </p>
+          <div className="lesson-strip" id="workout-exercises">
+            {timeline.steps.map((step) => (
+              <LessonTile
+                art={workoutExerciseArt(step.exercise)}
+                title={w(locale, "workout_name_" + exerciseNames[step.exercise])}
+                detail={durationText(Math.floor(step.work / 1000))}
+              />
+            ))}
+          </div>
+          <h3 className="lesson-section-title">
+            {t(locale, "tai_chi_character_label")}
+          </h3>
+          <Segments
+            id="workout-character"
+            label={t(locale, "tai_chi_character_label")}
+            options={[
+              w(locale, "workout_character_woman"),
+              w(locale, "workout_character_man")
+            ]}
+            selected={model.value}
+            onSelect={(index) => {
+              model.value = index;
+              setNumberSetting("workout_character", index, 0, 1);
+            }}
+          />
           <button
-            id="workout-full"
-            className={homeRoutine.value === 0 ? "mui-filled" : "mui-tonal"}
-            onClick={() =>
-              begin(presetTimeline(false), 0, t(locale, "exercise_workout"))
-            }
+            id="workout-begin"
+            className="mui-filled practice-setup-start"
+            onClick={() => begin(timeline, short ? 1 : 0, routineTitle(locale))}
           >
-            {t(locale, "exercise_workout")}
-          </button>
-          <button
-            id="workout-short"
-            className={homeRoutine.value === 1 ? "mui-filled" : "mui-tonal"}
-            onClick={() =>
-              begin(presetTimeline(true), 1, w(locale, "exercise_workout_short"))
-            }
-          >
-            {w(locale, "exercise_workout_short")}
+            {t(locale, "practice_start_button")}
           </button>
           <button
             id="workout-library"
@@ -471,11 +518,11 @@ function Setup(props: { locale: number }) {
           </button>
         </div>
       ) : (
-        <div className="practice-actions">
-          <p>{recovery.data.title}</p>
+        <div className="lesson-list">
+          <h2 className="practice-pose">{recovery.data.title}</h2>
           <button
             id="workout-resume"
-            className="mui-filled"
+            className="mui-filled practice-setup-start"
             onClick={() => resumeWorkout(scope, text)}
           >
             {t(
@@ -497,21 +544,6 @@ function Setup(props: { locale: number }) {
           </button>
         </div>
       )}
-      <div className="practice-actions">
-        {["workout_character_woman", "workout_character_man"].map((key, index) => (
-          <button
-            className={model.value === index ? "mui-tonal" : "mui-text"}
-            id={"workout-character-" + String(index)}
-            aria-pressed={model.value === index}
-            onClick={() => {
-              model.value = index;
-              setNumberSetting("workout_character", index, 0, 1);
-            }}
-          >
-            {w(locale, key)}
-          </button>
-        ))}
-      </div>
     </section>
   );
 }
@@ -624,12 +656,6 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
   const canSave = current.coverage.played >= 60000;
   return (
     <section className="practice-runner">
-      <div className="practice-heading">
-        <button id="workout-exit" className="mui-text" onClick={workoutBack}>
-          {t(locale, "back_button")}
-        </button>
-        <h1>{current.title}</h1>
-      </div>
       <p className="practice-round-label">
         {workoutFormat(locale, "workout_exercise_number", [
           String(position.index + 1),
@@ -638,7 +664,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
       </p>
       <h2 className="practice-pose">{w(locale, heading)}</h2>
       <Figure run={current} position={position} dark={props.dark()} />
-      <p className="practice-meta">{w(locale, instruction)}</p>
+      <p className="practice-hint">{w(locale, instruction)}</p>
       <p id="workout-time" className="practice-time">
         {durationText(left)}
       </p>
@@ -647,32 +673,38 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         label={() => current.title}
         value={() => current.elapsed / current.timeline.duration}
       />
-      <div className="practice-actions">
+      <div className="practice-actions practice-transport">
         <button
           id="workout-previous"
           className="mui-text"
+          aria-label={t(locale, "back_button")}
           disabled={position.phase === "prepare" || position.index === 0}
           onClick={() => seek(current, position, -1)}
         >
-          {t(locale, "back_button")}
+          <StepIcon forward={false} />
         </button>
         <button
           id="workout-pause"
-          className="mui-tonal"
+          className="practice-playback"
+          aria-label={t(
+            locale,
+            paused.value ? "patterns_resume_button" : "pause_button"
+          )}
           onClick={() => setPause(!paused.value)}
         >
-          {t(locale, paused.value ? "patterns_resume_button" : "pause_button")}
+          <PlaybackIcon paused={paused.value} />
         </button>
         <button
           id="workout-skip"
           className="mui-text"
+          aria-label={t(locale, "skip_button")}
           disabled={
             position.phase === "prepare" ||
             position.index + 1 === current.timeline.steps.length
           }
           onClick={() => seek(current, position, 1)}
         >
-          {t(locale, "skip_button")}
+          <StepIcon forward={true} />
         </button>
       </div>
       {exit.value ? (

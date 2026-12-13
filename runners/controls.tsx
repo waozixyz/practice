@@ -165,3 +165,18 @@ export function PlaybackIcon(props: { paused: boolean }) {
     </svg>
   );
 }
+
+export function StepIcon(props: { forward: boolean }) {
+  return (
+    <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+      <path
+        d={props.forward ? "M6 5L15 12L6 19ZM18 5V19" : "M18 5L9 12L18 19ZM6 5V19"}
+        fill="currentColor"
+        stroke="currentColor"
+        stroke-width={2}
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}

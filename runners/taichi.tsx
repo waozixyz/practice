@@ -11,7 +11,12 @@ import {
   setTextSetting,
   textSetting
 } from "../settings";
-import { finishSession, goHome, practiceUnlockContext } from "../state";
+import {
+  finishSession,
+  goHome,
+  practiceIsHosted,
+  practiceUnlockContext
+} from "../state";
 import { t } from "../locale";
 import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
@@ -50,6 +55,9 @@ import {
   subtitleAt,
   type Playback
 } from "./taichi_rules";
+import { PlaybackIcon, StepIcon } from "./controls";
+import { LessonCard, LessonItem, Segments, type LessonMark } from "./lessons";
+import { taiChiLessonArt } from "../content/lessons";
 import flatEdge from "../taichi/flat-edge.png";
 import "../practice.css";
 
@@ -352,19 +360,6 @@ function chooseView(value: number): void {
   repaint();
 }
 
-function nextCharacter(): void {
-  const value = (character.value + 1) % characterCount;
-  character.value = value;
-  setNumberSetting("taichi_character", value, 0, characterCount - 1);
-}
-
-function characterName(locale: () => number): string {
-  if (course === undefined || character.value >= course.characters.length) {
-    return "";
-  }
-  return t(locale(), courseString(course, course.characters[character.value].name));
-}
-
 function pauseToggle(): void {
   paused = !paused;
   if (paused) {
@@ -382,11 +377,14 @@ function itemTitle(locale: () => number, item: CourseItem): string {
 
 // "Breakdown · 1:08", or the duration alone for an item without versions.
 function itemDetail(locale: () => number, item: CourseItem): string {
-  const duration = durationText(Math.floor(item.duration + 0.5));
+  // A lesson that still needs the course has no timeline to measure.
+  const seconds = Math.floor(item.duration + 0.5);
+  const duration = seconds > 0 ? durationText(seconds) : "";
   if (course === undefined || item.version < 0) {
     return duration;
   }
-  return t(locale(), courseString(course, item.version)) + " · " + duration;
+  const version = t(locale(), courseString(course, item.version));
+  return duration === "" ? version : version + " · " + duration;
 }
 
 // The lesson's subtitle and its first item's detail, when it has one.
@@ -396,7 +394,10 @@ function lessonMeta(locale: () => number, subtitle: number, first: CourseItem): 
     return detail;
   }
   const text = t(locale(), courseString(course, subtitle));
-  return text === "" ? detail : text + " · " + detail;
+  if (text === "") {
+    return detail;
+  }
+  return detail === "" ? text : text + " · " + detail;
 }
 
 // The words on screen: the current step's in an item taught step by step,
@@ -479,14 +480,25 @@ function clockText(): string {
   );
 }
 
-function figureWidth(): number {
-  return inPicture.value
-    ? Math.floor(pictureSize() / 1.2)
-    : Math.min(360, viewport().width - 32);
-}
+// The session keeps its title, views, guide line and controls on screen
+// together, so the figure takes the height that remains below a host's
+// navigation bar.
+const sessionChrome = 372;
+const hostNavigation = 72;
 
 function figureHeight(): number {
-  return Math.floor(figureWidth() * 1.2);
+  if (inPicture.value) {
+    return pictureSize();
+  }
+  const screen = viewport();
+  const widest = Math.floor(Math.min(360, screen.width - 32) * 1.2);
+  const free =
+    screen.height - sessionChrome - (practiceIsHosted() ? hostNavigation : 0);
+  return Math.max(180, Math.min(widest, free));
+}
+
+function figureWidth(): number {
+  return Math.floor(figureHeight() / 1.2);
 }
 
 // The painted figure at the playing moment, from the chosen view.
@@ -513,31 +525,55 @@ function Figure() {
   );
 }
 
+function itemMark(index: number): LessonMark {
+  if (done[index]) {
+    return "done";
+  }
+  return !taiChiOwned.value && natives !== undefined && !natives.free(index)
+    ? "locked"
+    : "";
+}
+
+function markLabel(locale: () => number, mark: LessonMark): string {
+  if (mark === "done") {
+    return t(locale(), "done_button");
+  }
+  return mark === "locked" ? t(locale(), "tai_chi_unlock_title") : "";
+}
+
+// A lesson is practised once every item in it is, and locked while its
+// first item still needs the course.
+function lessonMark(first: number, count: number): LessonMark {
+  let practised = count > 0;
+  for (let index = first; index < first + count; index++) {
+    if (!done[index]) {
+      practised = false;
+    }
+  }
+  return practised ? "done" : itemMark(first) === "locked" ? "locked" : "";
+}
+
 function ItemRow(props: { locale: () => number; index: number; next: number }) {
   const locale = props.locale;
   if (course === undefined) {
     return null;
   }
   const item = course.items[props.index];
-  const mark = done[props.index] ? "✓ " : "";
-  const access =
-    taiChiOwned.value || natives === undefined
-      ? ""
-      : natives.free(props.index)
-        ? " · " + t(locale(), "tai_chi_free_item")
-        : " · " + t(locale(), "tai_chi_unlock_title");
+  const mark = itemMark(props.index);
+  const free =
+    mark === "" && !taiChiOwned.value && natives !== undefined
+      ? " · " + t(locale(), "tai_chi_free_item")
+      : "";
   return (
-    <button
+    <LessonItem
       id={"practice-taichi-item-" + props.index}
-      className={
-        props.index === props.next
-          ? "mui-tonal practice-item"
-          : "mui-text practice-item"
-      }
-      onClick={() => play(props.index)}
-    >
-      {mark + itemTitle(locale, item) + " · " + itemDetail(locale, item) + access}
-    </button>
+      title={itemTitle(locale, item)}
+      detail={itemDetail(locale, item) + free}
+      mark={mark}
+      markLabel={markLabel(locale, mark)}
+      next={props.index === props.next}
+      onPlay={() => play(props.index)}
+    />
   );
 }
 
@@ -546,8 +582,9 @@ function LessonRow(props: { locale: () => number; index: number; next: number })
   if (course === undefined) {
     return null;
   }
-  const lesson = course.lessons[props.index];
-  const first = course.items[lesson.itemFirst];
+  const loaded = course;
+  const lesson = loaded.lessons[props.index];
+  const first = loaded.items[lesson.itemFirst];
   const open = selectedLesson.value === props.index;
   const items: number[] = [];
   for (
@@ -558,29 +595,30 @@ function LessonRow(props: { locale: () => number; index: number; next: number })
     items.push(index);
   }
   const summary = lesson.summary < 0 ? lesson.subtitle : lesson.summary;
+  const mark = lessonMark(lesson.itemFirst, lesson.itemCount);
   return (
-    <section className="practice-lesson" key={"lesson-" + props.index}>
-      <button
-        id={"practice-taichi-lesson-" + props.index}
-        className="mui-text practice-lesson-title"
-        aria-expanded={open}
-        onClick={() => {
-          selectedLesson.value = open ? -1 : props.index;
-        }}
-      >
-        {(done[lesson.itemFirst] ? "✓ " : "") +
-          t(locale(), courseString(course, lesson.title))}
-      </button>
-      <p className="practice-meta">{lessonMeta(locale, lesson.subtitle, first)}</p>
-      <p className="practice-muted" when={open && summary >= 0}>
-        {t(locale(), courseString(course, summary))}
-      </p>
-      {open
-        ? items.map((index) => (
+    <LessonCard
+      id={"practice-taichi-lesson-" + props.index}
+      art={taiChiLessonArt(courseString(loaded, first.id))}
+      title={t(locale(), courseString(loaded, lesson.title))}
+      detail={lessonMeta(locale, lesson.subtitle, first)}
+      mark={mark}
+      markLabel={markLabel(locale, mark)}
+      open={open}
+      onSelect={() => {
+        selectedLesson.value = open ? -1 : props.index;
+      }}
+      body={
+        <div className="lesson-list">
+          <p when={summary >= 0 && summary !== lesson.subtitle}>
+            {t(locale(), courseString(loaded, summary))}
+          </p>
+          {items.map((index) => (
             <ItemRow locale={locale} index={index} next={props.next} />
-          ))
-        : null}
-    </section>
+          ))}
+        </div>
+      }
+    />
   );
 }
 
@@ -592,6 +630,32 @@ function courseProgress(locale: () => number): string {
   return filled(t(locale(), "tai_chi_progress"), progress[0], progress[1]);
 }
 
+function courseProgressValue(): number {
+  if (course === undefined) {
+    return 0;
+  }
+  const progress = lessonProgress(course, done);
+  return progress[1] === 0 ? 0 : (progress[0] / progress[1]) * 100;
+}
+
+function characterNames(locale: () => number): string[] {
+  const names: string[] = [];
+  if (course !== undefined) {
+    for (let index = 0; index < characterCount; index++) {
+      const entry = course.characters[index];
+      names.push(
+        entry === undefined ? "" : t(locale(), courseString(course, entry.name))
+      );
+    }
+  }
+  return names;
+}
+
+function chooseCharacter(value: number): void {
+  character.value = value;
+  setNumberSetting("taichi_character", value, 0, characterCount - 1);
+}
+
 function CourseList(props: { locale: () => number }) {
   const locale = props.locale;
   if (course === undefined) {
@@ -600,7 +664,7 @@ function CourseList(props: { locale: () => number }) {
   const loaded = course;
   const next = itemToPlay(loaded, done, chosen);
   return (
-    <div className="practice-course">
+    <div className="lesson-list">
       {loaded.modules.map((module, moduleIndex) => {
         const lessons: number[] = [];
         for (
@@ -611,8 +675,10 @@ function CourseList(props: { locale: () => number }) {
           lessons.push(index);
         }
         return (
-          <section className="practice-group" key={"module-" + moduleIndex}>
-            <h2>{t(locale(), courseString(loaded, module.title))}</h2>
+          <section className="lesson-list" key={"module-" + moduleIndex}>
+            <h3 className="lesson-section-title">
+              {t(locale(), courseString(loaded, module.title))}
+            </h3>
             {lessons.map((index) => (
               <LessonRow locale={locale} index={index} next={next} />
             ))}
@@ -648,22 +714,12 @@ export function TaiChiRunner(props: { locale: () => number }) {
   if (course === undefined) {
     return (
       <div className="practice-runner">
-        <div className="practice-heading">
-          <button id="practice-taichi-home" className="mui-text" onClick={goHome}>
-            {t(locale(), "back_button")}
-          </button>
-        </div>
         <p className="practice-alert">{t(locale(), "tai_chi_course_unavailable")}</p>
       </div>
     );
   }
   return (
     <div className="practice-runner">
-      <div className="practice-heading">
-        <button id="practice-taichi-exit" className="mui-text" onClick={taichiBack}>
-          {t(locale(), "back_button")}
-        </button>
-      </div>
       <p className="practice-round-label">{subtitleText(locale)}</p>
       <p className="practice-alert" role="alert" when={playError.value}>
         {t(locale(), "tai_chi_course_unavailable")}
@@ -674,18 +730,15 @@ export function TaiChiRunner(props: { locale: () => number }) {
       <div className="practice-circle" when={item !== undefined}>
         <Figure />
       </div>
-      <div className="practice-actions" when={item !== undefined}>
-        {viewKeys.map((key, index) => (
-          <button
-            id={"practice-taichi-view-" + index}
-            className={view.value === index ? "mui-tonal" : "mui-text"}
-            aria-pressed={view.value === index}
-            onClick={() => chooseView(index)}
-          >
-            {t(locale(), key)}
-          </button>
-        ))}
-      </div>
+      {item !== undefined ? (
+        <Segments
+          id="practice-taichi-view"
+          label={t(locale(), "exercise_tai_chi")}
+          options={viewKeys.map((key) => t(locale(), key))}
+          selected={view.value}
+          onSelect={chooseView}
+        />
+      ) : undefined}
       <p className="practice-hint">{cueText(locale)}</p>
       <div className="practice-progress" when={item !== undefined}>
         <LinearProgress
@@ -695,22 +748,35 @@ export function TaiChiRunner(props: { locale: () => number }) {
         />
         <p className="practice-meta">{clockText()}</p>
       </div>
-      <div className="practice-actions" when={item !== undefined}>
+      <div className="practice-actions practice-transport" when={item !== undefined}>
         <button
           id="practice-taichi-back"
-          className="mui-tonal"
+          className="mui-text"
+          aria-label={t(locale(), "back_button")}
           disabled={playback.time <= 0}
           onClick={stepBack}
         >
-          {t(locale(), "back_button")}
+          <StepIcon forward={false} />
         </button>
-        <button id="practice-taichi-pause" className="mui-tonal" onClick={pauseToggle}>
-          {paused
-            ? t(locale(), "patterns_resume_button")
-            : t(locale(), "patterns_pause_button")}
+        <button
+          id="practice-taichi-pause"
+          className="practice-playback"
+          aria-label={
+            paused
+              ? t(locale(), "patterns_resume_button")
+              : t(locale(), "patterns_pause_button")
+          }
+          onClick={pauseToggle}
+        >
+          <PlaybackIcon paused={paused} />
         </button>
-        <button id="practice-taichi-skip" className="mui-tonal" onClick={stepForward}>
-          {t(locale(), "skip_button")}
+        <button
+          id="practice-taichi-skip"
+          className="mui-text"
+          aria-label={t(locale(), "skip_button")}
+          onClick={stepForward}
+        >
+          <StepIcon forward={true} />
         </button>
       </div>
       {unlockOpen.value ? (
@@ -785,19 +851,21 @@ export function TaiChiRunner(props: { locale: () => number }) {
           }}
         >
           <h2>{t(locale(), "tai_chi_course_title")}</h2>
-          <p className="practice-meta">{courseProgress(locale)}</p>
-          <div className="practice-setting">
-            <p className="practice-setting-label">
-              {t(locale(), "tai_chi_character_label")}
-            </p>
-            <button
-              id="practice-taichi-character"
-              className="mui-tonal"
-              onClick={nextCharacter}
-            >
-              {characterName(locale)}
-            </button>
+          <div className="lesson-progress">
+            <LinearProgress
+              id="practice-taichi-course-progress"
+              label={() => t(locale(), "tai_chi_course_title")}
+              value={courseProgressValue}
+            />
+            <p>{courseProgress(locale)}</p>
           </div>
+          <Segments
+            id="practice-taichi-character"
+            label={t(locale(), "tai_chi_character_label")}
+            options={characterNames(locale)}
+            selected={character.value}
+            onSelect={chooseCharacter}
+          />
           <DialogBody>
             <CourseList locale={locale} />
           </DialogBody>

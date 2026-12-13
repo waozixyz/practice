@@ -9,6 +9,8 @@ import "ziran/mui/layout.css";
 import "ziran/mui/progress.css";
 import "ziran/mui/accordion.css";
 import "ziran/mui/platform.css";
+import { signal } from "ziran";
+import { Snackbar } from "ziran/mui/snackbar";
 import { cancelAccount } from "waozi/entity/profile";
 import { profileTheme } from "waozi/entity/profile";
 import { goHome, openPractice } from "./state";
@@ -86,7 +88,8 @@ import {
   workoutFrame,
   workoutStart,
   workoutCanPicture,
-  workoutDismissPicture
+  workoutDismissPicture,
+  workoutTitle
 } from "./runners/workout";
 import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { practiceReady } from "./downloads";
@@ -326,6 +329,25 @@ function Runner(props: { locale: () => number }) {
   return null;
 }
 
+// Voice and music problems appear once as a toast. A dismissed message
+// stays hidden until the session screen is left.
+const dismissedNotice = signal("");
+
+function sessionNotice(): string {
+  if (narrationNotice.value !== "") {
+    return narrationNotice.value;
+  }
+  return musicNotice.value === "practice_music_missing" ? "" : musicNotice.value;
+}
+
+function sessionTitle(locale: number): string {
+  if (configured.value === "workout") {
+    return workoutTitle(locale);
+  }
+  const entry = practiceFor(configured.value);
+  return entry === undefined ? "" : activityName(locale, entry.activity);
+}
+
 function workoutDark(): boolean {
   const system = appearance.result.value;
   return system.state === "ready" && system.theme.mode === "dark";
@@ -393,6 +415,7 @@ export function App(props: {
         const narrationChanged = narrationFrame(props.locale());
         if (screen.value !== "runner") {
           closeMusicSettings();
+          dismissedNotice.value = "";
         }
         customizeFrame(
           time,
@@ -454,22 +477,18 @@ export function App(props: {
               take={takePracticeAwardAlert}
             />
           )}
-          <p
-            className="practice-alert"
-            role="status"
-            when={narrationNotice.value !== ""}
-          >
-            {t(props.locale(), narrationNotice.value)}
-          </p>
-          <p
-            className="practice-alert"
-            role="status"
-            when={
-              musicNotice.value !== "" && musicNotice.value !== "practice_music_missing"
+          <Snackbar
+            id="practice-notice"
+            open={() =>
+              sessionNotice() !== "" && sessionNotice() !== dismissedNotice.value
             }
-          >
-            {t(props.locale(), musicNotice.value)}
-          </p>
+            message={() => t(props.locale(), sessionNotice())}
+            action={() => t(props.locale(), "done_button")}
+            autoHideDuration={6000}
+            onClose={() => {
+              dismissedNotice.value = sessionNotice();
+            }}
+          />
           {screen.value === "home" ? (
             <Home
               locale={props.locale}
@@ -486,30 +505,55 @@ export function App(props: {
             <PracticeProfile locale={props.locale} android={onAndroid} />
           ) : screen.value === "runner" ? (
             <div className="practice-full">
-              <div
-                className="practice-actions"
-                when={
-                  (configured.value === "taichi" ||
-                    configured.value === "astral_projection" ||
-                    configured.value === "workout") &&
-                  pictureCloseAction() !== undefined
-                }
-              >
-                <button
-                  id="practice-minimize"
-                  className="mui-text"
-                  onClick={minimizePractice}
-                >
-                  {t(props.locale(), "session_minimize_button")}
-                </button>
-              </div>
               {configured.value === "workout" ||
               configured.value === "taichi" ||
               configured.value === "astral_projection" ? (
-                <MusicSettings
-                  practice={() => configured.value}
-                  locale={props.locale}
-                />
+                <div className="practice-heading runner-toolbar">
+                  <button
+                    id="practice-session-back"
+                    className="mui-text"
+                    aria-label={t(props.locale(), "back_button")}
+                    onClick={practiceBack}
+                  >
+                    <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+                      <path
+                        d="M20 12H4M11 5l-7 7 7 7"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width={2}
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    id="practice-minimize"
+                    className="mui-text"
+                    when={pictureCloseAction() !== undefined}
+                    aria-label={t(props.locale(), "session_minimize_button")}
+                    onClick={minimizePractice}
+                  >
+                    <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden={true}>
+                      <path
+                        d="M3 5H21V19H3ZM12 11H18V16H12Z"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width={1.8}
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <h1>{sessionTitle(props.locale())}</h1>
+                  <span
+                    className="runner-toolbar-balance"
+                    when={pictureCloseAction() !== undefined}
+                    aria-hidden={true}
+                  />
+                  <MusicSettings
+                    practice={() => configured.value}
+                    locale={props.locale}
+                  />
+                </div>
               ) : undefined}
               <Runner locale={props.locale} />
             </div>
