@@ -32,6 +32,7 @@ import {
   phaseNext,
   breathSessionInit,
   breathStep,
+  emptyBreathCue,
   breathSeek,
   clockAdvance,
   pauseSecondsFor,
@@ -48,7 +49,9 @@ const activity = 0;
 let session: BreathSession = breathSessionInit();
 let startedAt = 0;
 let lastTime = 0;
-let clockRemainder = 0;
+// Reuse the clock and event outputs across frames, including catch-up ticks.
+const clock = { ticks: 0, remainder: 0 };
+const cue = emptyBreathCue(session);
 let reminderInterval = 0;
 let doubleTap = false;
 let advanced = false;
@@ -96,7 +99,7 @@ export function whmStart(): void {
   configure();
   startedAt = now();
   lastTime = 0;
-  clockRemainder = 0;
+  clock.remainder = 0;
   exitOpen.value = false;
   configOpen.value = false;
   paint.value = paint.value + 1;
@@ -127,15 +130,14 @@ export function whmFrame(time: number): boolean {
   }
   const seconds = (time - lastTime) / 1000;
   lastTime = time;
-  const step = clockAdvance(seconds, clockRemainder);
-  clockRemainder = step.remainder;
-  const previousText = session.phase === phaseBreathe ? "" : circleText();
+  clockAdvance(seconds, clock.remainder, clock);
+  const previousValue = circleValue();
   const previousPhase = session.phase;
   const previousDirection = session.dir;
   const previousCount = session.count;
   let remind = false;
-  for (let i = 0; i < step.ticks; i++) {
-    const cue = breathStep(session, reminderInterval);
+  for (let i = 0; i < clock.ticks; i++) {
+    breathStep(session, reminderInterval, cue);
     remind = remind || cue.heldReminder;
     if (cue.completed) {
       whmFinish();
@@ -162,12 +164,10 @@ export function whmFrame(time: number): boolean {
   }
   // Image-only frames update the moving band without laying out the runner.
   if (
-    step.ticks === 0 ||
+    clock.ticks === 0 ||
     (previousPhase === session.phase &&
       previousDirection === session.dir &&
-      (session.phase === phaseBreathe
-        ? previousCount === session.count
-        : previousText === circleText()))
+      previousValue === circleValue())
   ) {
     return false;
   }
@@ -188,7 +188,7 @@ function whmFinish(): void {
 
 function seek(forward: boolean): void {
   stopSessionSounds();
-  clockRemainder = 0;
+  clock.remainder = 0;
   lastTime = 0;
   breathSeek(session, forward);
   if (session.completed) {
@@ -205,16 +205,14 @@ function endHold(): void {
   }
 }
 
-function circleText(): string {
+function circleValue(): number {
   if (session.phase === phaseStarting) {
-    return String(
-      Math.max(0, pauseSecondsFor(session) - Math.floor(session.sectick / 60))
-    );
+    return Math.max(0, pauseSecondsFor(session) - Math.floor(session.sectick / 60));
   }
   if (session.phase === phaseRecover) {
-    return session.r < session.rmax ? "0" : String(Math.max(0, 15 - session.count));
+    return session.r < session.rmax ? 0 : Math.max(0, 15 - session.count);
   }
-  return String(session.phase === phaseNext ? 0 : session.count);
+  return session.phase === phaseNext ? 0 : session.count;
 }
 
 // Sample the remainder for display only. Session transitions, saved times and
@@ -222,23 +220,23 @@ function circleText(): string {
 function ringValue(): number {
   if (session.phase === phaseBreathe) {
     return (
-      (session.count * 100 + breathProgress(session, clockRemainder)) /
+      (session.count * 100 + breathProgress(session, clock.remainder)) /
       session.maxBreaths
     );
   }
   if (session.phase === phaseHold) {
-    return ((session.count * 60 + session.sectick + clockRemainder) % 3600) / 36;
+    return ((session.count * 60 + session.sectick + clock.remainder) % 3600) / 36;
   }
   if (session.phase === phaseRecover) {
     return session.r < session.rmax
       ? 100
-      : Math.max(0, 100 - (session.count * 60 + session.sectick + clockRemainder) / 9);
+      : Math.max(0, 100 - (session.count * 60 + session.sectick + clock.remainder) / 9);
   }
   if (session.phase === phaseStarting) {
     return Math.max(
       0,
       100 -
-        ((session.sectick + clockRemainder) * 100) /
+        ((session.sectick + clock.remainder) * 100) /
           Math.max(1, pauseSecondsFor(session) * 60)
     );
   }
@@ -247,7 +245,8 @@ function ringValue(): number {
 
 function breathSize(): number {
   return (
-    (drawRadius(session, clockRemainder) - session.rmin) / (session.rmax - session.rmin)
+    (drawRadius(session, clock.remainder) - session.rmin) /
+    (session.rmax - session.rmin)
   );
 }
 
@@ -333,13 +332,14 @@ export function WhmRunner(props: {
   const size = compact
     ? Math.max(1, Math.min(viewport().width, viewport().height) - 8)
     : Math.max(96, Math.min(328, viewport().width - 48, viewport().height - 260));
+  const circleText = String(circleValue());
   const face = (
     <div
       className="practice-ring"
       id="practice-whm-circle"
       role="progressbar"
       aria-label={t(locale(), "practice_home_title_wim_hof")}
-      aria-valuetext={cueText(locale()) + " " + circleText()}
+      aria-valuetext={cueText(locale()) + " " + circleText}
       aria-valuenow={Math.round(ringValue())}
       style={"width:" + String(size) + "px;height:" + String(size) + "px;"}
     >
@@ -360,13 +360,13 @@ export function WhmRunner(props: {
             Math.min(
               48,
               size * (compact ? 0.21 : 0.14),
-              (size * 0.63) / Math.max(1, circleText().length)
+              (size * 0.63) / Math.max(1, circleText.length)
             )
           ) +
           "px;"
         }
       >
-        {circleText()}
+        {circleText}
       </p>
     </div>
   );

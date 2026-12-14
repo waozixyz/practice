@@ -211,18 +211,26 @@ export interface ClockStep {
   remainder: number;
 }
 
-export function clockAdvance(seconds: number, remainder: number): ClockStep {
+export function clockAdvance(
+  seconds: number,
+  remainder: number,
+  result: ClockStep = { ticks: 0, remainder: 0 }
+): ClockStep {
   let carried = remainder;
   if (!(carried >= 0) || carried >= 1) {
     carried = 0;
   }
   if (!(seconds > 0)) {
-    return { ticks: 0, remainder: carried };
+    result.ticks = 0;
+    result.remainder = carried;
+    return result;
   }
   const capped = seconds > 300 ? 300 : seconds;
   const ticks = capped * 60 + carried;
   const whole = Math.floor(ticks + 0.000000001);
-  return { ticks: whole, remainder: Math.max(0, ticks - whole) };
+  result.ticks = whole;
+  result.remainder = Math.max(0, ticks - whole);
+  return result;
 }
 
 export interface BreathCue {
@@ -253,10 +261,14 @@ export function breathBreathe(session: BreathSession): {
   session: BreathSession;
   cue: number;
 } {
+  return { session, cue: advanceBreathe(session) };
+}
+
+function advanceBreathe(session: BreathSession): number {
   const span = session.rmax - session.rmin;
   const ticks = effectiveHalfTicks(session);
   if (span <= 0 || ticks <= 0) {
-    return { session, cue: 0 };
+    return 0;
   }
   session.breathFrame += 1;
   if (session.breathFrame > ticks) {
@@ -286,7 +298,7 @@ export function breathBreathe(session: BreathSession): {
     session.count = 0;
     session.phase = phaseHold;
   }
-  return { session, cue };
+  return cue;
 }
 
 export function breathHold(
@@ -296,9 +308,13 @@ export function breathHold(
   session: BreathSession;
   reminder: boolean;
 } {
+  return { session, reminder: advanceHold(session, reminderInterval) };
+}
+
+function advanceHold(session: BreathSession, reminderInterval: number): boolean {
   session.sectick += 1;
   if (session.sectick < 60) {
-    return { session, reminder: false };
+    return false;
   }
   session.sectick = 0;
   session.count += 1;
@@ -306,10 +322,10 @@ export function breathHold(
   if (reminderInterval === 30 || reminderInterval === 60) {
     const bucket = Math.floor(session.count / reminderInterval);
     if (bucket > 0 && session.count % reminderInterval === 0) {
-      return { session, reminder: true };
+      return true;
     }
   }
-  return { session, reminder: false };
+  return false;
 }
 
 export function breathRecover(session: BreathSession): BreathSession {
@@ -381,43 +397,45 @@ export function breathNext(session: BreathSession): BreathSession {
   return session;
 }
 
-// One 60 Hz tick. CUES carry the half-breath sounds, ROUNDFINISHED marks
-// the recover phase entry after a hold, and COMPLETED marks the session.
-export function breathStep(
-  session: BreathSession,
-  reminderInterval: number
-): BreathCue {
-  const result: BreathCue = {
+export function emptyBreathCue(session: BreathSession): BreathCue {
+  return {
     session,
     cue: 0,
     heldReminder: false,
     completed: false,
     roundFinished: false
   };
+}
+
+// One 60 Hz tick. CUES carry the half-breath sounds, ROUNDFINISHED marks
+// the recover phase entry after a hold, and COMPLETED marks the session.
+export function breathStep(
+  session: BreathSession,
+  reminderInterval: number,
+  result: BreathCue = emptyBreathCue(session)
+): BreathCue {
+  result.session = session;
+  result.cue = 0;
+  result.heldReminder = false;
+  result.completed = false;
+  result.roundFinished = false;
   if (session.completed !== 0) {
     return result;
   }
-  const wasHold = session.phase === phaseHold;
   if (session.phase === phaseStarting) {
     result.session = breathStart(session);
     return result;
   }
   if (session.phase === phaseBreathe) {
-    const breathed = breathBreathe(session);
-    result.session = breathed.session;
-    result.cue = breathed.cue;
+    result.cue = advanceBreathe(session);
     return result;
   }
   if (session.phase === phaseHold) {
-    const held = breathHold(session, reminderInterval);
-    result.session = held.session;
-    result.heldReminder = held.reminder;
+    result.heldReminder = advanceHold(session, reminderInterval);
     return result;
   }
   if (session.phase === phaseRecover) {
-    if (wasHold || session.r === session.rmin) {
-      result.roundFinished = session.r === session.rmin;
-    }
+    result.roundFinished = session.r === session.rmin;
     result.session = breathRecover(session);
     return result;
   }
