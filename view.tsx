@@ -17,6 +17,7 @@ import { profileTheme } from "waozi/entity/profile";
 import { goHome, openPractice } from "./state";
 import {
   connectPracticeLinks,
+  writeStatus,
   screen,
   configured,
   achievementAlertPreference,
@@ -445,7 +446,12 @@ export function App(props: {
           lastDataPoll < 0 ||
           time < lastDataPoll ||
           compact !== polledPicture ||
-          time - lastDataPoll >= (compact ? 1000 : 100) ||
+          // A settled Wim Hof player only needs its live session. Reconcile
+          // history on restore or completion, and keep pending writes moving.
+          (time - lastDataPoll >= (compact ? 1000 : 100) &&
+            (!compact ||
+              configured.value !== "whm" ||
+              writeStatus.value === "unavailable")) ||
           screen.value !== polledScreen ||
           (screen.value !== "home" && screen.value !== "runner");
         const themeChanged = (!compact || poll) && appearance.frame(time);

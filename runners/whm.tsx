@@ -116,7 +116,7 @@ export function whmDismissPicture(): void {
 
 export function whmFrame(time: number): boolean {
   const held = exitOpen.value || paused.value || configOpen.value;
-  sessionMusic("whm", session.completed === 0, held);
+  sessionMusic("whm", session.completed === 0, held, inPicture.value);
   if (session.completed !== 0 || held) {
     lastTime = 0;
     return false;

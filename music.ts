@@ -120,9 +120,19 @@ export function stopMusic(): void {
 }
 
 /** Called by the active runner, including its pause and exit-dialog states. */
-export function sessionMusic(practice: string, active: boolean, paused: boolean): void {
+export function sessionMusic(
+  practice: string,
+  active: boolean,
+  paused: boolean,
+  compact = false
+): void {
   if (!active) {
     stopMusic();
+    return;
+  }
+  // PiP has no track selector. A selection change calls stopMusic(), which
+  // clears target. Active tracks still pump their decoder and playback here.
+  if (compact && target === practice && selected < 0) {
     return;
   }
   const next = selectedMusic(practice);
