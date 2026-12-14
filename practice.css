@@ -1300,12 +1300,23 @@ button.practice-breath-button.mui-outlined:enabled {
   display: flex;
   gap: 8px;
 }
-.whm-choices button {
+.whm-settings .whm-choices button {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 1 1 0;
-  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  gap: 6px;
+  text-transform: none;
+}
+.whm-choices button.mui-outlined,
+.whm-settings button.whm-disclosure {
+  color: var(--mui-text);
+}
+.whm-choices button.mui-outlined {
+  border-color: var(--mui-divider);
 }
 .whm-settings button.whm-disclosure {
   width: 100%;
