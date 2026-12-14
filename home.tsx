@@ -1,3 +1,4 @@
+import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import { parseJson, signal, viewport, type Resource } from "ziran";
 import { accountDocuments } from "ziran/storage/accounts";
@@ -35,7 +36,7 @@ import type { PracticeEntry } from "./registry";
 import { t } from "./locale";
 import { numberSetting, textSetting, practiceSettingsScope } from "./settings";
 import { PracticeOffer } from "./downloads";
-import { Banner, appendBannerImages } from "./banner";
+import { Banner, appendBannerImages, hoverBanner, leaveBanner } from "./banner";
 
 // The registry uses short keys while the catalogs follow the original
 // activity names, so the card text maps a few keys onto their suffixes.
@@ -219,6 +220,7 @@ function selectedCard(): HomeCard {
   homeChange.value;
   const scope = practiceSettingsScope();
   if (!homeScopeReady || homeScope !== scope) {
+    closeStatistics();
     homeScopeReady = true;
     homeScope = scope;
     homeSelected = undefined;
@@ -410,6 +412,7 @@ function cardActions(
 const preferencesOpen = signal(false);
 
 export function closePracticePreferences(): boolean {
+  if (closeStatistics()) return true;
   if (!preferencesOpen.value) {
     return false;
   }
@@ -488,6 +491,8 @@ export function Home(props: {
         </svg>
         </button>
       </div>
+      {statisticsOpen.value ? <Statistics locale={locale} title={cardTitle(locale(), current)}
+        activity={current.entry.activity} routine={current.routine} status={statusText(locale())} /> : undefined}
       {preferencesOpen.value ? (
         <Dialog
           id="practice-preferences-dialog"
@@ -515,6 +520,8 @@ export function Home(props: {
       ) : undefined}
       <div
         className="practice-home-content"
+        onPointerMove={hoverBanner}
+        onPointerLeave={leaveBanner}
         id={"practice-kinds-panel-" + String(kind)}
         role="tabpanel"
         aria-labelledby={"practice-kinds-tab-" + String(kind)}
@@ -544,6 +551,14 @@ export function Home(props: {
             />
           )}
         />
+        <button id="practice-statistics" className="mui-text"
+          aria-label={t(locale(), "stats_title") + " · " + cardTitle(locale(), current)}
+          title={t(locale(), "stats_title")} aria-expanded={statisticsOpen.value}
+          onClick={() => { statisticsOpen.value = true; }}>
+          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+            <path d="M4 3v17h17M8 15v-4m5 4V5m5 10V8" stroke="currentColor" fill="none" stroke-width={2} stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
         {cardActions(current, locale, props.onStart)}
       </div>
       <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>

@@ -931,3 +931,12 @@ practice_music_add|Přidat hudbu
 practice_music_remove|Odebrat skladbu ze všech cvičení na tomto zařízení?
 practice_music_import_error|Vyberte soubor MP3, FLAC, WAV, Ogg nebo Opus do 128 MB.
 practice_bell|Zvonek
+stats_title|Statistiky
+stats_empty|Pro toto cvičení zatím nejsou uložené žádné záznamy.
+stats_hold_seconds|Doba zadržení dechu (1–999 sekund)
+stats_remove_round|Smazat toto kolo?
+stats_remove_last|Toto je poslední kolo. Smazat celé cvičení?
+stats_best_hold|Nejdelší zadržení dechu
+stats_duration|Délka
+stats_older|Starší cvičení
+stats_newer|Novější cvičení

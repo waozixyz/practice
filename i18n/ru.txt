@@ -931,3 +931,12 @@ practice_music_add|Добавить музыку
 practice_music_remove|Убрать этот трек из всех практик на этом устройстве?
 practice_music_import_error|Выберите файл MP3, FLAC, WAV, Ogg или Opus размером до 128 МБ.
 practice_bell|Колокол
+stats_title|Статистика
+stats_empty|Для этой практики пока нет сохранённых занятий.
+stats_hold_seconds|Задержка дыхания (1–999 секунд)
+stats_remove_round|Удалить этот раунд?
+stats_remove_last|Это последний раунд. Удалить всё занятие?
+stats_best_hold|Самая долгая задержка
+stats_duration|Длительность
+stats_older|Предыдущее занятие
+stats_newer|Следующее занятие

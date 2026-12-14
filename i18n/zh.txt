@@ -931,3 +931,12 @@ practice_music_add|添加音乐
 practice_music_remove|从此设备的所有练习中移除这首音乐吗？
 practice_music_import_error|请选择不超过 128 MB 的 MP3、FLAC、WAV、Ogg 或 Opus 文件。
 practice_bell|铃声
+stats_title|统计
+stats_empty|此练习暂无已保存的记录。
+stats_hold_seconds|屏息时间（1–999 秒）
+stats_remove_round|删除本轮？
+stats_remove_last|这是最后一轮。要删除整次练习吗？
+stats_best_hold|最长屏息时间
+stats_duration|时长
+stats_older|上一次练习
+stats_newer|下一次练习

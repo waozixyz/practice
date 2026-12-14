@@ -931,3 +931,12 @@ practice_music_add|Ajouter un titre
 practice_music_remove|Retirer ce titre de tous les exercices sur cet appareil ?
 practice_music_import_error|Choisissez un fichier MP3, FLAC, WAV, Ogg ou Opus de 128 Mo maximum.
 practice_bell|Cloche
+stats_title|Statistiques
+stats_empty|Aucune séance enregistrée pour cet exercice.
+stats_hold_seconds|Rétention (1 à 999 secondes)
+stats_remove_round|Supprimer ce tour ?
+stats_remove_last|C’est le dernier tour. Supprimer toute la séance ?
+stats_best_hold|Rétention la plus longue
+stats_duration|Durée
+stats_older|Séance précédente
+stats_newer|Séance suivante

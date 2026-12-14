@@ -931,3 +931,12 @@ practice_music_add|Add music
 practice_music_remove|Remove this track from all practices on this device?
 practice_music_import_error|Choose an MP3, FLAC, WAV, Ogg or Opus file up to 128 MB.
 practice_bell|Bell
+stats_title|Statistics
+stats_empty|No sessions saved yet for this practice.
+stats_hold_seconds|Hold time (1–999 seconds)
+stats_remove_round|Delete this round?
+stats_remove_last|This is the last round. Delete the entire session?
+stats_best_hold|Longest hold
+stats_duration|Duration
+stats_older|Older session
+stats_newer|Newer session

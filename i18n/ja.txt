@@ -931,3 +931,12 @@ practice_music_add|音楽を追加
 practice_music_remove|この端末のすべての練習からこの曲を削除しますか？
 practice_music_import_error|128 MB 以下の MP3、FLAC、WAV、Ogg、Opus ファイルを選んでください。
 practice_bell|ベル
+stats_title|統計
+stats_empty|この練習の記録はまだありません。
+stats_hold_seconds|息止め時間（1～999秒）
+stats_remove_round|このラウンドを削除しますか？
+stats_remove_last|最後のラウンドです。セッション全体を削除しますか？
+stats_best_hold|最長息止め時間
+stats_duration|時間
+stats_older|前のセッション
+stats_newer|次のセッション

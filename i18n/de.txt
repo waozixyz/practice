@@ -931,3 +931,12 @@ practice_music_add|Musik hinzufügen
 practice_music_remove|Diesen Titel auf diesem Gerät aus allen Übungen entfernen?
 practice_music_import_error|Wähle eine MP3-, FLAC-, WAV-, Ogg- oder Opus-Datei bis 128 MB.
 practice_bell|Glocke
+stats_title|Statistik
+stats_empty|Für diese Übung sind noch keine Einheiten gespeichert.
+stats_hold_seconds|Atemhaltezeit (1–999 Sekunden)
+stats_remove_round|Diese Runde löschen?
+stats_remove_last|Das ist die letzte Runde. Die ganze Einheit löschen?
+stats_best_hold|Längste Atemhaltezeit
+stats_duration|Dauer
+stats_older|Ältere Einheit
+stats_newer|Neuere Einheit

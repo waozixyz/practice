@@ -1,5 +1,5 @@
 import { native, signal, viewport } from "ziran";
-import type { ImageHandle, Resource } from "ziran";
+import type { ImageHandle, Resource, PointerEvent } from "ziran";
 import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
@@ -38,6 +38,30 @@ for (let index = 0; index <= customWorkout; index++) {
 }
 let activeBanner = -1;
 let skyRate = 15;
+let targetX = 0,
+  targetY = 0,
+  shiftX = 0,
+  shiftY = 0;
+let lastSample = -1;
+
+function moveLayers(time: number, delta: number, android: boolean) {
+  if (delta > 500 || delta <= 0) {
+    targetX = targetY = shiftX = shiftY = 0;
+    lastSample = -1;
+    return;
+  }
+  if (android && (lastSample < 0 || time - lastSample >= 30)) {
+    const sample = native("window.tilt") as () => { x: number; y: number };
+    const tilt = sample();
+    targetX = tilt.x;
+    targetY = tilt.y;
+    lastSample = time;
+  }
+  // Smooth in elapsed time, independent of display refresh rate.
+  const weight = delta / (85 + delta);
+  shiftX += (targetX - shiftX) * weight;
+  shiftY += (targetY - shiftY) * weight;
+}
 
 export function homeBannerFrame(
   time: number,
@@ -51,10 +75,13 @@ export function homeBannerFrame(
   const delta = lastTime < 0 ? 0 : time - lastTime;
   lastTime = time;
   if (!enabled) {
+    targetX = targetY = shiftX = shiftY = 0;
+    lastSample = -1;
     return changed;
   }
   // Keep the foreground on the display clock. Repainting the much slower
   // sky is independent of the steam and the box breathing marker.
+  moveLayers(time, delta, android);
   skyRate = android ? 10 : 15;
   if (activeBanner < 0 || delta <= 0 || delta > 500) {
     return changed;
@@ -117,6 +144,29 @@ function frameFor(index: number, dark: boolean, width: number): BannerFrame {
   );
 }
 
+function bannerHeight() {
+  const screen = viewport();
+  const controls = screen.width >= 680 ? 276 : 338;
+  return Math.max(150, screen.height - controls - (practiceIsHosted() ? 80 : 0));
+}
+
+// Carousel slides deliberately ignore pointer input. Observe the bubbling event
+// on the container without taking capture away from swipe navigation.
+export function leaveBanner(): boolean {
+  targetX = targetY = 0;
+  return false;
+}
+
+export function hoverBanner(event: PointerEvent): boolean {
+  if (event.pointerType !== "mouse" || !motion.value) return false;
+  const height = bannerHeight(),
+    y = event.clientY - 56;
+  if (y < 0 || y > height) return leaveBanner();
+  targetX = Math.max(-1, Math.min(1, (2 * event.clientX) / viewport().width - 1));
+  targetY = (2 * y) / height - 1;
+  return false;
+}
+
 export function Banner(props: {
   active: boolean;
   practice: PracticeKey;
@@ -140,12 +190,20 @@ export function Banner(props: {
   // The scene and all its layers use one viewport snapshot per layout. Only
   // the paint tick changes between layouts, even during an animated swipe.
   const screen = viewport();
-  const controls = screen.width >= 680 ? 276 : 338;
-  const artHeight = Math.max(
-    150,
-    screen.height - controls - (practiceIsHosted() ? 80 : 0)
-  );
-  const artWidth = Math.max(screen.width, artHeight * 2);
+  const artHeight = bannerHeight();
+  // Overscan the background on every edge. The character is transparent and
+  // shares its transform with the animated steam, outline and breath marker.
+  const travel = Math.min(16, screen.width * 0.031, artHeight * 0.04);
+  const margin = Math.ceil(travel * 0.55) + 1;
+  const artWidth = Math.max(screen.width + 2 * margin, (artHeight + margin * 2) * 2);
+  const offset = (depth: number, source?: ImageHandle) => {
+    if (!props.active || !motion.value) return false;
+    return {
+      offsetX: Math.round(shiftX * depth * travel),
+      offsetY: Math.round(shiftY * depth * travel * 0.58),
+      source
+    };
+  };
   const height = Math.floor(artWidth / 2);
   const width = Math.min(680, artWidth);
   let lastTick = -1;
@@ -186,6 +244,7 @@ export function Banner(props: {
           id={"practice-banner-" + id}
           style={"width:100%;height:" + String(height) + "px;"}
           src={base}
+          onFrame={() => offset(-0.42)}
           alt=""
         />
         <img
@@ -193,13 +252,16 @@ export function Banner(props: {
           id={"practice-banner-sky-" + id}
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
           src={frame().sky}
-          onFrame={() => (motion.value && props.active ? frame().sky : false)}
+          onFrame={() =>
+            motion.value && props.active ? offset(-0.18, frame().sky) : false
+          }
           alt=""
         />
         <img
           className="practice-banner-layer"
           style="width:100%;height:100%;"
           src={layers[0]}
+          onFrame={() => offset(-0.42)}
           alt=""
         />
         <img
@@ -208,12 +270,14 @@ export function Banner(props: {
           when={frame().outline !== undefined}
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().outline}
+          onFrame={() => offset(0.78)}
           alt=""
         />
         <img
           className="practice-banner-layer"
           style="width:100%;height:100%;"
           src={layers[1]}
+          onFrame={() => offset(0.78)}
           alt=""
         />
         <img
@@ -223,7 +287,7 @@ export function Banner(props: {
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().marker}
           onFrame={() =>
-            motion.value && props.active ? (frame().marker ?? false) : false
+            motion.value && props.active ? offset(0.78, frame().marker) : false
           }
           alt=""
         />
@@ -234,7 +298,7 @@ export function Banner(props: {
           when={frame().steam !== undefined}
           src={frame().steam}
           onFrame={() =>
-            motion.value && props.active ? (frame().steam ?? false) : false
+            motion.value && props.active ? offset(0.78, frame().steam) : false
           }
           alt=""
         />

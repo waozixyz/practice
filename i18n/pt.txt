@@ -931,3 +931,12 @@ practice_music_add|Adicionar música
 practice_music_remove|Remover esta faixa de todas as práticas neste dispositivo?
 practice_music_import_error|Selecione um arquivo MP3, FLAC, WAV, Ogg ou Opus de até 128 MB.
 practice_bell|Sino
+stats_title|Estatísticas
+stats_empty|Ainda não há sessões salvas desta prática.
+stats_hold_seconds|Retenção (1–999 segundos)
+stats_remove_round|Excluir esta rodada?
+stats_remove_last|Esta é a última rodada. Excluir toda a sessão?
+stats_best_hold|Maior retenção
+stats_duration|Duração
+stats_older|Sessão anterior
+stats_newer|Próxima sessão
