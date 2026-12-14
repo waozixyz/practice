@@ -174,13 +174,49 @@ function History(props: {
     if (row.id === selected.value) index = rows.length;
     rows.push(row);
   }
-  if (!rows.length) return <p>{t(locale, "stats_empty")}</p>;
-  const row = rows[index];
+  const metric = t(
+    locale,
+    activity === 0
+      ? "stats_best_hold"
+      : activity === 2
+        ? "sun_salutation_repetitions_label"
+        : "stats_duration"
+  );
+  const format = (n: number) => formatValue(locale, activity, n);
+  if (!rows.length) {
+    // Label only the scale. Until the first session there are no dates,
+    // marks, selected values or edit targets to announce.
+    const limit = activity === 2 ? 10 : activity === 0 ? 60 : 300;
+    return (
+      <div className="practice-stats-editor">
+        <strong>{metric}</strong>
+        <div className="value-chart" id="practice-session-trend">
+          <div
+            className="value-chart-row"
+            id="practice-session-trend-plot"
+            role="img"
+            aria-label={metric + " · " + t(locale, "stats_empty")}
+          >
+            <div className="value-chart-scale practice-empty-axis">
+              <p>{format(limit)}</p>
+              <p>{format(limit / 2)}</p>
+              <p>{format(0)}</p>
+            </div>
+            <div className="practice-empty-grid" aria-hidden="true">
+              <div />
+              <div />
+              <div />
+            </div>
+          </div>
+        </div>
+        <p>{t(locale, "stats_empty")}</p>
+      </div>
+    );
+  }
   const start = Math.max(0, Math.min(index - 3, rows.length - 7));
   const end = Math.min(rows.length, start + 7) - 1;
   const points: ChartPoint[] = [];
   let peak = 1;
-  const format = (n: number) => formatValue(locale, activity, n);
   for (let i = end; i >= start; i--) {
     const value = measure(rows[i]);
     peak = Math.max(peak, value);
@@ -194,6 +230,7 @@ function History(props: {
   const choose = (at: number) => {
     if (at >= 0 && at < rows.length) selected.value = rows[at].id;
   };
+  const row = rows[index];
   const begin = (i: number, remove: boolean) => {
     selected.value = row.id;
     draft.value = String(row.rounds[i]);
@@ -201,43 +238,33 @@ function History(props: {
     if (!remove) focus("practice-hold");
   };
   if (editing.value) return <RoundEditor links={links} row={row} locale={locale} />;
-  const metric = t(
-    locale,
-    activity === 0
-      ? "stats_best_hold"
-      : activity === 2
-        ? "sun_salutation_repetitions_label"
-        : "stats_duration"
-  );
   return (
     <div className="practice-stats-editor">
       <div className="practice-stats-line">
         <strong>{metric}</strong>
         <strong>{format(measure(row))}</strong>
       </div>
-      {rows.length > 1 ? (
-        <ValueChart
-          id="practice-session-trend"
-          label={() => metric}
-          width={() => Math.min(540, viewport().width - 24) - 60}
-          height={116}
-          color={() => "currentColor"}
-          points={() => points}
-          bands={() => []}
-          minimum={() => 0}
-          maximum={() => peak}
-          topLabel={() => format(peak)}
-          bottomLabel={() => format(0)}
-          firstLabel={() => dateText(rows[end].local_date)}
-          lastLabel={() => dateText(rows[start].local_date)}
-          mode="line"
-          slots={points.length}
-          selected={() => end - index}
-          onSelect={(i) => {
-            if (i >= 0 && i < points.length) choose(end - i);
-          }}
-        />
-      ) : undefined}
+      <ValueChart
+        id="practice-session-trend"
+        label={() => metric}
+        width={() => Math.min(540, viewport().width - 24) - 60}
+        height={116}
+        color={() => "currentColor"}
+        points={() => points}
+        bands={() => []}
+        minimum={() => 0}
+        maximum={() => peak}
+        topLabel={() => format(peak)}
+        bottomLabel={() => format(0)}
+        firstLabel={() => (rows.length > 1 ? dateText(rows[end].local_date) : "")}
+        lastLabel={() => (rows.length > 1 ? dateText(rows[start].local_date) : "")}
+        mode="line"
+        slots={points.length}
+        selected={() => end - index}
+        onSelect={(i) => {
+          if (i >= 0 && i < points.length) choose(end - i);
+        }}
+      />
       <div className="practice-stats-line">
         <button
           id="practice-older"

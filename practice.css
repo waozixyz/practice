@@ -128,6 +128,12 @@
   margin: 0;
 }
 
+.practice-banner-window {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .practice-banner-layer {
   position: absolute;
   left: 0;
@@ -612,7 +618,7 @@ button.practice-breath-button.mui-outlined:enabled {
 }
 .practice-customize {
   width: 100%;
-  max-width: 540px;
+  max-width: 1080px;
   align-self: center;
   padding-bottom: 24px;
 }
@@ -648,6 +654,9 @@ button.practice-breath-button.mui-outlined:enabled {
   flex-wrap: wrap;
   gap: 6px;
 }
+.practice-customize .custom-card .custom-choices button {
+  text-transform: none;
+}
 .custom-options .custom-choices button {
   flex-basis: 0;
 }
@@ -656,6 +665,19 @@ button.practice-breath-button.mui-outlined:enabled {
   min-width: 48px;
   min-height: 42px;
   padding: 8px 12px;
+}
+.practice-customize .custom-options-bell .custom-choices button,
+.practice-customize .custom-options-duration .custom-choices button {
+  padding: 8px 4px;
+  min-width: 44px;
+}
+@media (max-width: 480px) {
+  .practice-customize .custom-options-duration .custom-choices button {
+    flex-basis: 29%;
+  }
+  .practice-customize .custom-options-bell .custom-choices button {
+    flex-basis: 21%;
+  }
 }
 #custom-length-0 {
   padding: 8px 4px;
@@ -1399,6 +1421,22 @@ button.practice-breath-button.mui-outlined:enabled {
   color: var(--mui-text);
 }
 .practice-home #practice-statistics { right: 62px; }
+.practice-empty-axis,
+.practice-empty-grid {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 116px;
+}
+.practice-empty-grid {
+  flex-grow: 1;
+  padding: 6px 0;
+  box-sizing: border-box;
+}
+.practice-empty-grid > div {
+  height: 1px;
+  background: var(--mui-divider);
+}
 .practice-stats-editor {
   display: flex;
   flex-direction: column;

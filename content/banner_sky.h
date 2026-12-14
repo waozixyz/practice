@@ -61,6 +61,7 @@ extern const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2];
 PracticeSky practice_sky_at(const PracticeSkyScenery *, double hour, double unix_time,
                             double seconds, PracticeBannerView);
 int practice_sky_paint(PracticeSkyPainter *, const PracticeSky *, PracticeBannerCanvas);
+void practice_disc_paint(const PracticeSky *, PracticeBannerCanvas);
 void practice_steam_paint(int night, double seconds, PracticeBannerCanvas);
 
 #endif

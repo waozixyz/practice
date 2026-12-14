@@ -219,7 +219,8 @@ static void paint_stars(const PracticeSky *s, PracticeBannerCanvas c) {
   }
 }
 
-static void paint_light(const PracticeSky *s, PracticeBannerCanvas c) {
+void practice_disc_paint(const PracticeSky *s, PracticeBannerCanvas c) {
+  memset(c.pixels, 0, (size_t)c.width * c.height * 4);
   if (s->light_radius <= 0) {
     return;
   }
@@ -261,7 +262,11 @@ static void paint_light(const PracticeSky *s, PracticeBannerCanvas c) {
       } else {
         light = mix(light, s->glow, 0.28 * r2 * r2);
       }
-      blend(c.pixels, ((size_t)row * c.width + column) * 4, light, cover);
+      unsigned char *pixel = c.pixels + ((size_t)row * c.width + column) * 4;
+      pixel[0] = (unsigned char)(light.r + 0.5);
+      pixel[1] = (unsigned char)(light.g + 0.5);
+      pixel[2] = (unsigned char)(light.b + 0.5);
+      pixel[3] = (unsigned char)(255 * cover + 0.5);
     }
   }
 }
@@ -442,7 +447,6 @@ int practice_sky_paint(PracticeSkyPainter *p, const PracticeSky *s,
   if (s->night) {
     paint_stars(s, c);
   }
-  paint_light(s, c);
   for (int index = 0; index < 3; index++) {
     paint_clouds(p, s, s->layers[index], c);
   }

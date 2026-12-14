@@ -9,6 +9,10 @@ import { bannerLayers } from "./banner-layers";
 
 interface BannerFrame {
   sky: ImageHandle;
+  disc?: ImageHandle;
+  discLeft: number;
+  discTop: number;
+  discSize: number;
   steam?: ImageHandle;
   skyHeight: number;
   outline?: ImageHandle;
@@ -38,29 +42,28 @@ for (let index = 0; index <= customWorkout; index++) {
 }
 let activeBanner = -1;
 let skyRate = 15;
-let targetX = 0,
-  targetY = 0,
-  shiftX = 0,
-  shiftY = 0;
+let targetX = 0;
+let filteredX = 0;
+let shiftX = 0;
 let lastSample = -1;
 
 function moveLayers(time: number, delta: number, android: boolean) {
-  if (delta > 500 || delta <= 0) {
-    targetX = targetY = shiftX = shiftY = 0;
-    lastSample = -1;
-    return;
-  }
+  if (delta <= 0) return;
   if (android && (lastSample < 0 || time - lastSample >= 30)) {
     const sample = native("window.tilt") as () => { x: number; y: number };
-    const tilt = sample();
-    targetX = tilt.x;
-    targetY = tilt.y;
+    const x = Math.max(-1, Math.min(1, sample().x));
+    // Sensor noise around a resting orientation must not rock the scene.
+    if (Math.abs(x - targetX) > 0.035) targetX = x;
     lastSample = time;
   }
-  // Smooth in elapsed time, independent of display refresh rate.
-  const weight = delta / (85 + delta);
-  shiftX += (targetX - shiftX) * weight;
-  shiftY += (targetY - shiftY) * weight;
+  // Two low-pass stages ease into reversals. Duplicate ticks and suspended
+  // tabs must never jump to centre or fast-forward across the whole scene.
+  const elapsed = Math.min(40, delta);
+  const weight = elapsed / (105 + elapsed);
+  filteredX += (targetX - filteredX) * weight;
+  shiftX += (filteredX - shiftX) * weight;
+  if (Math.abs(shiftX - targetX) < 0.0001 && Math.abs(filteredX - targetX) < 0.0001)
+    shiftX = filteredX = targetX;
 }
 
 export function homeBannerFrame(
@@ -75,7 +78,7 @@ export function homeBannerFrame(
   const delta = lastTime < 0 ? 0 : time - lastTime;
   lastTime = time;
   if (!enabled) {
-    targetX = targetY = shiftX = shiftY = 0;
+    targetX = filteredX = shiftX = 0;
     lastSample = -1;
     return changed;
   }
@@ -153,7 +156,7 @@ function bannerHeight() {
 // Carousel slides deliberately ignore pointer input. Observe the bubbling event
 // on the container without taking capture away from swipe navigation.
 export function leaveBanner(): boolean {
-  targetX = targetY = 0;
+  targetX = 0;
   return false;
 }
 
@@ -163,7 +166,6 @@ export function hoverBanner(event: PointerEvent): boolean {
     y = event.clientY - 56;
   if (y < 0 || y > height) return leaveBanner();
   targetX = Math.max(-1, Math.min(1, (2 * event.clientX) / viewport().width - 1));
-  targetY = (2 * y) / height - 1;
   return false;
 }
 
@@ -191,21 +193,65 @@ export function Banner(props: {
   // the paint tick changes between layouts, even during an animated swipe.
   const screen = viewport();
   const artHeight = bannerHeight();
-  // Overscan the background on every edge. The character is transparent and
-  // shares its transform with the animated steam, outline and breath marker.
-  const travel = Math.min(16, screen.width * 0.031, artHeight * 0.04);
-  const margin = Math.ceil(travel * 0.55) + 1;
-  const artWidth = Math.max(screen.width + 2 * margin, (artHeight + margin * 2) * 2);
-  const offset = (depth: number, source?: ImageHandle) => {
-    if (!props.active || !motion.value) return false;
-    return {
-      offsetX: Math.round(shiftX * depth * travel),
-      offsetY: Math.round(shiftY * depth * travel * 0.58),
-      source
-    };
-  };
+  // Only horizontal overscan is needed. Keep subpixel positions through to
+  // the compositor and move every contact point at the same depth.
+  const travel = Math.min(12, screen.width * 0.018);
+  const margin = Math.ceil(travel) + 1;
+  const artWidth = Math.max(screen.width + 2 * margin, artHeight * 2);
   const height = Math.floor(artWidth / 2);
-  const width = Math.min(680, artWidth);
+  const width = Math.min(896, artWidth);
+  const foreground = 1;
+  const ridge = 0.32;
+  const trees = 0.63;
+  const sky = 0.08;
+  const offset = (depth: number, source?: ImageHandle) => {
+    if (!props.active) return false;
+    return { offsetX: motion.value ? shiftX * depth * travel : 0, offsetY: 0, source };
+  };
+  // The painted scenery is a single transparent texture. Sample it through
+  // adjoining windows at its original scale, with boundaries in water or
+  // on the paths behind the figure. Share the same rounded edges on all hosts.
+  const plane = (
+    name: string,
+    depth: number,
+    top: number,
+    bottom: number,
+    left: number,
+    right: number
+  ) => {
+    const x = Math.round(left * artWidth),
+      y = Math.round(top * height);
+    const w = Math.round(right * artWidth) - x,
+      h = Math.round(bottom * height) - y;
+    return (
+      <div
+        className="practice-banner-window"
+        style={"left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;"}
+      >
+        <img
+          className="practice-banner-layer"
+          id={"practice-banner-" + name + "-" + id}
+          style={
+            "left:" +
+            -x +
+            "px;top:" +
+            -y +
+            "px;width:" +
+            artWidth +
+            "px;height:" +
+            height +
+            "px;"
+          }
+          src={layers[0]}
+          onFrame={() => offset(depth)}
+          alt=""
+        />
+      </div>
+    );
+  };
+  // Coordinates follow the different shoreline/terrace in each painting.
+  const horizon = [0.39, 0.445, 0.53, 0.74, 0.45, 0.43, 0.57, 0.55][illustration];
+  const ground = [0.49, 0.64, 0.68, 0.86, 0.585, 0.655, 0.736, 0.645][illustration];
   let lastTick = -1;
   let cached: BannerFrame | undefined;
   const frame = (): BannerFrame => {
@@ -218,6 +264,9 @@ export function Banner(props: {
     cached = next;
     return next;
   };
+  const lightLeft = frame().discLeft * artWidth;
+  const lightTop = frame().discTop * height;
+  const lightSize = frame().discSize * artWidth;
   return (
     <div
       className="practice-home-art"
@@ -244,7 +293,7 @@ export function Banner(props: {
           id={"practice-banner-" + id}
           style={"width:100%;height:" + String(height) + "px;"}
           src={base}
-          onFrame={() => offset(-0.42)}
+          onFrame={() => offset(foreground)}
           alt=""
         />
         <img
@@ -253,31 +302,63 @@ export function Banner(props: {
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
           src={frame().sky}
           onFrame={() =>
-            motion.value && props.active ? offset(-0.18, frame().sky) : false
+            motion.value && props.active ? offset(sky, frame().sky) : false
           }
           alt=""
         />
         <img
           className="practice-banner-layer"
-          style="width:100%;height:100%;"
-          src={layers[0]}
-          onFrame={() => offset(-0.42)}
+          when={frame().disc !== undefined}
+          id={"practice-banner-disc-" + id}
+          style={
+            "left:" +
+            lightLeft +
+            "px;top:" +
+            lightTop +
+            "px;width:" +
+            lightSize +
+            "px;height:" +
+            lightSize +
+            "px;"
+          }
+          src={frame().disc}
+          onFrame={() => {
+            if (!props.active || !motion.value) return false;
+            const next = frame();
+            return {
+              offsetX: shiftX * sky * travel + (next.discLeft * artWidth - lightLeft),
+              offsetY: next.discTop * height - lightTop,
+              source: next.disc
+            };
+          }}
           alt=""
         />
+        {illustration === 0 ? (
+          <div className="practice-banner-layer" style="width:100%;height:100%;">
+            {plane("west", trees, 0, horizon, 0, 0.145)}
+            {plane("ridge", ridge, 0, horizon, 0.145, 0.546)}
+            {plane("east", trees, 0, horizon, 0.546, 1)}
+          </div>
+        ) : (
+          plane("ridge", ridge, 0, horizon, 0, 1)
+        )}
+        {plane("shore", trees, horizon, ground, 0, 1)}
+        {plane("ground", foreground, ground, 1, 0, 1)}
         <img
           className="practice-banner-layer"
           id={"practice-banner-outline-" + id}
           when={frame().outline !== undefined}
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().outline}
-          onFrame={() => offset(0.78)}
+          onFrame={() => offset(foreground)}
           alt=""
         />
         <img
           className="practice-banner-layer"
           style="width:100%;height:100%;"
+          id={"practice-banner-person-" + id}
           src={layers[1]}
-          onFrame={() => offset(0.78)}
+          onFrame={() => offset(foreground)}
           alt=""
         />
         <img
@@ -287,7 +368,7 @@ export function Banner(props: {
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().marker}
           onFrame={() =>
-            motion.value && props.active ? offset(0.78, frame().marker) : false
+            motion.value && props.active ? offset(foreground, frame().marker) : false
           }
           alt=""
         />
@@ -298,7 +379,7 @@ export function Banner(props: {
           when={frame().steam !== undefined}
           src={frame().steam}
           onFrame={() =>
-            motion.value && props.active ? offset(0.78, frame().steam) : false
+            motion.value && props.active ? offset(foreground, frame().steam) : false
           }
           alt=""
         />

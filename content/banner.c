@@ -19,13 +19,19 @@ typedef struct {
   int id;
 } BannerImage;
 
-enum { BOX_LAYER = PRACTICE_SKY_COUNT * 2, IMAGE_COUNT = BOX_LAYER + 2 };
+enum {
+  BOX_LAYER = PRACTICE_SKY_COUNT * 2,
+  DISC_LAYER = BOX_LAYER + 2,
+  IMAGE_COUNT = DISC_LAYER + PRACTICE_SKY_COUNT,
+  DISC_SIZE = 192
+};
 
 typedef struct {
   ZxRuntime *runtime;
   PracticeSkyPainter painter;
   BannerImage images[IMAGE_COUNT];
   double seconds[PRACTICE_SKY_COUNT], hours[PRACTICE_SKY_COUNT];
+  PracticeBannerView discs[PRACTICE_SKY_COUNT];
   int widths[PRACTICE_SKY_COUNT], nights[PRACTICE_SKY_COUNT];
   int base, next;
   int box_width, box_night;
@@ -123,6 +129,8 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   int resized = pool->widths[slot] != width || pool->nights[slot] != (int)night;
   int changed =
       resized || pool->seconds[slot] != sky_seconds || pool->hours[slot] != hour;
+  BannerImage *disc = &pool->images[DISC_LAYER + slot];
+  PracticeBannerView *bounds = &pool->discs[slot];
   if (changed) {
     PracticeBannerCanvas sky_canvas = {view, width, height,
                                        resize_image(pool, sky_image, width, height)};
@@ -130,6 +138,16 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
                                       (PracticeBannerView){0, 0, 1, 1});
     if (!practice_sky_paint(&pool->painter, &sky, sky_canvas)) {
       zx_error("cannot paint the Practice sky");
+    }
+    /* The cloud buffer is deliberately small. Sample the curved limb and
+       lunar terminator separately, only when their lighting changes. */
+    if (scene->disc > 0 && (resized || pool->hours[slot] != hour)) {
+      double span = sky.light_radius * 1.025;
+      *bounds = (PracticeBannerView){sky.light_x - span / 2, sky.light_y - span,
+                                    span, span * 2};
+      PracticeBannerCanvas canvas = {
+          *bounds, DISC_SIZE, DISC_SIZE, resize_image(pool, disc, DISC_SIZE, DISC_SIZE)};
+      practice_disc_paint(&sky, canvas);
     }
     pool->widths[slot] = width;
     pool->nights[slot] = (int)night;
@@ -178,10 +196,12 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
     marker = image_value(r, &pool->images[BOX_LAYER + 1]);
   }
   ZxValue keys[] = {zx_utf8(r, "sky"), zx_utf8(r, "steam"), zx_utf8(r, "skyHeight"),
-                    zx_utf8(r, "outline"), zx_utf8(r, "marker")};
+                    zx_utf8(r, "outline"), zx_utf8(r, "marker"), zx_utf8(r, "disc"),
+                    zx_utf8(r, "discLeft"), zx_utf8(r, "discTop"), zx_utf8(r, "discSize")};
   ZxValue values[] = {image_value(r, sky_image), steam, zx_number(view.height), outline,
-                      marker};
-  return zx_object(r, keys, values, 5);
+                      marker, scene->disc > 0 ? image_value(r, disc) : zx_void(),
+                      zx_number(bounds->left), zx_number(bounds->top), zx_number(bounds->width)};
+  return zx_object(r, keys, values, sizeof(keys) / sizeof(keys[0]));
 }
 
 static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,

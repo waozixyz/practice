@@ -245,10 +245,11 @@ function options(
   labels: string[],
   values: number[],
   value: number,
-  select: (v: number) => void
+  select: (v: number) => void,
+  descriptions?: string[]
 ) {
   return (
-    <div className="custom-options" key={key}>
+    <div className={"custom-options custom-options-" + key} key={key}>
       <strong>{label}</strong>
       <div className="custom-choices">
         {labels.map((text, index) => (
@@ -256,6 +257,7 @@ function options(
             key={String(index)}
             id={"custom-" + key + "-" + String(index)}
             className={values[index] === value ? "mui-filled" : "mui-tonal"}
+            aria-label={descriptions ? descriptions[index] : text}
             aria-pressed={values[index] === value}
             onClick={() => select(values[index])}
           >
@@ -388,6 +390,8 @@ function Meditation(props: { locale: () => number }) {
   const l = props.locale();
   const minutes = numberSetting("meditation_minutes", 15, 1, 240);
   const custom = numberSetting("meditation_custom_minutes", minutes, 1, 240);
+  const minuteUnit = t(l, "practice_home_minutes").replace("%d", "").trim();
+  const bellOff = t(l, "meditation_interval_bell_off");
   const customMode =
     flagSetting("meditation_custom_mode", false) || !durationPresets.includes(minutes);
   return (
@@ -436,15 +440,14 @@ function Meditation(props: { locale: () => number }) {
       {toggle("meditation_overtime", t(l, "meditation_overtime_label"), true)}
       {options(
         "bell",
-        t(l, "meditation_interval_bell_label"),
-        bellPresets.map((v) =>
-          v === 0
-            ? t(l, "meditation_interval_bell_off")
-            : filled(t(l, "practice_home_minutes"), v)
-        ),
+        t(l, "meditation_interval_bell_label") + " (" + minuteUnit + ")",
+        bellPresets.map((v) => (v === 0 ? bellOff : String(v))),
         bellPresets,
         numberSetting("meditation_bell", 0, 0, 30),
-        (v) => put("meditation_bell", v, 0, 30)
+        (v) => put("meditation_bell", v, 0, 30),
+        bellPresets.map((v) =>
+          v === 0 ? bellOff : filled(t(l, "practice_home_minutes"), v)
+        )
       )}
     </section>
   );
@@ -529,10 +532,7 @@ function Movement(props: {
         workoutText(l, "workout_character_man")
       ]
     : sun
-      ? [
-          t(l, "sun_salutation_character_woman"),
-          t(l, "sun_salutation_character_man")
-        ]
+      ? [t(l, "sun_salutation_character_woman"), t(l, "sun_salutation_character_man")]
       : [t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")];
   const state = salutationSettings();
   const total = salutationDurationSeconds(state);
