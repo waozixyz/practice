@@ -13,13 +13,7 @@ import catalogText from "./content/catalog.txt";
 // only; it cannot replace these expected hashes, sizes or product names.
 export const catalog = parseCatalog(catalogText) ?? [];
 export type PackStatus =
-  | "pending"
-  | "missing"
-  | "installed"
-  | "failed"
-  | "downloading"
-  | "saving"
-  | "removing";
+  "pending" | "missing" | "installed" | "failed" | "downloading" | "removing";
 export const packsChanged = signal(0);
 export const packBusy = signal(false);
 
@@ -68,7 +62,7 @@ function markCached(pack: CatalogPack, status: string): void {
 
 let progress = -1;
 
-/** Whole percent of the pack being downloaded or saved, else undefined. */
+/** Progress of one download, including making the pack available offline. */
 export function packProgress(pack: CatalogPack): number | undefined {
   packsChanged.value;
   return selected?.sha256 === pack.sha256 && !removing && progress >= 0
@@ -76,8 +70,10 @@ export function packProgress(pack: CatalogPack): number | undefined {
     : undefined;
 }
 
+// Each byte is received once and written to the offline cache once. Count
+// both passes together and wait for the durable marker before showing Start.
 function measure(bytes: number, size: number): boolean {
-  const percent = size > 0 ? Math.min(100, Math.floor((bytes * 100) / size)) : 0;
+  const percent = size > 0 ? Math.min(99, Math.floor((bytes * 100) / (2 * size))) : 0;
   if (percent === progress) {
     return false;
   }
@@ -261,8 +257,6 @@ export function packsFrame(): boolean {
       return true;
     }
     persist = writeCachedPack(pack, result.archive);
-    progress = -1;
-    mark(pack, "saving");
     changed = true;
   }
   if (persist !== undefined) {
@@ -271,7 +265,11 @@ export function packsFrame(): boolean {
       fail();
       return true;
     }
-    if (result === "pending" && !removing && measure(persist.written(), pack.size)) {
+    if (
+      result === "pending" &&
+      !removing &&
+      measure(pack.size + persist.written(), pack.size)
+    ) {
       changed = true;
     }
     if (result === "done") {
