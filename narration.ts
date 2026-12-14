@@ -188,6 +188,15 @@ export function say(
 
 export function narrationFrame(language: number): boolean {
   locale = language;
+  if (
+    voice === 0 &&
+    decoding === undefined &&
+    reading === undefined &&
+    selected === undefined &&
+    previewLanguage === ""
+  ) {
+    return false;
+  }
   const volume = numberSetting("sound_volume", 100, 0, 100) / 100;
   if (voice !== 0) {
     setVolume(voice, volume);

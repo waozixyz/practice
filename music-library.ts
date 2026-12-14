@@ -218,6 +218,13 @@ function readArchive(): void {
 
 export function musicLibraryFrame(): boolean {
   const before = musicLibraryStatus.value;
+  if (
+    phase === "idle" &&
+    before !== "pending" &&
+    !(requested && archive === undefined && before === "installed")
+  ) {
+    return false;
+  }
   const data = store();
   if (data.failed()) {
     failed();

@@ -110,6 +110,8 @@ import { musicNotice } from "./music";
 import "./practice.css";
 
 export const appearance = profileTheme();
+let lastDataPoll = -1;
+let polledScreen = "";
 connectPackHost({
   owned: () => taiChiOwned.value,
   context: practiceUnlockContext,
@@ -434,8 +436,20 @@ export function App(props: {
       onKeyDown={(event) => event.key === "Escape" && practiceBack()}
       onFrame={(time) => {
         const themeChanged = appearance.frame(time);
-        const dataChanged = props.frame();
-        const ownershipChanged = unlockFrame();
+        // Keep the session clock and the media pumps at display cadence. A
+        // settled home or runner only needs periodic account and history polls.
+        const poll =
+          lastDataPoll < 0 ||
+          time < lastDataPoll ||
+          time - lastDataPoll >= 100 ||
+          screen.value !== polledScreen ||
+          (screen.value !== "home" && screen.value !== "runner");
+        const dataChanged = poll && props.frame();
+        const ownershipChanged = poll && unlockFrame();
+        if (poll) {
+          lastDataPoll = dataChanged || ownershipChanged ? -1 : time;
+          polledScreen = screen.value;
+        }
         const downloadsChanged = packsFrame();
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());

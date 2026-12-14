@@ -27,7 +27,6 @@ const createPainter: () => (
 const paint = createPainter();
 const tick = signal(0);
 const motion = signal(true);
-let lastPaint = -1;
 let lastTime = -1;
 // Keep the phase of each sky with its native canvas. Remounting a tab or
 // changing the selected card can then reuse both paused neighbours.
@@ -38,7 +37,6 @@ for (let index = 0; index <= customWorkout; index++) {
   phases.push(0);
 }
 let activeBanner = -1;
-let elapsed = 0;
 let skyRate = 15;
 
 export function homeBannerFrame(
@@ -55,21 +53,22 @@ export function homeBannerFrame(
   if (!enabled) {
     return changed;
   }
-  // Preserve the original phase while hidden or after a clock discontinuity.
-  if (delta >= 0 && delta <= 500) {
-    elapsed += delta / 1000;
-  }
-  // The breath marker runs at 30 Hz; C skies retain 15 Hz desktop / 10 Hz Android.
+  // Keep the foreground on the display clock. Repainting the much slower
+  // sky is independent of the steam and the box breathing marker.
   skyRate = android ? 10 : 15;
-  const frame = Math.floor(elapsed * 30);
-  if (frame === lastPaint) {
+  if (activeBanner < 0 || delta <= 0 || delta > 500) {
     return changed;
   }
-  if (activeBanner >= 0 && lastPaint >= 0) {
-    phases[activeBanner] += frame - lastPaint;
+  const before = phases[activeBanner];
+  const after = before + delta / 1000;
+  phases[activeBanner] = after;
+  if (
+    activeBanner === 0 ||
+    activeBanner === 3 ||
+    Math.floor(before * skyRate) !== Math.floor(after * skyRate)
+  ) {
+    tick.value++;
   }
-  lastPaint = frame;
-  tick.value++;
   // The visible image callbacks publish each new handle directly. Only a
   // change in which layers are mounted requires rebuilding the home screen.
   return changed;
@@ -106,15 +105,15 @@ export function appendBannerImages(
 
 function frameFor(index: number, dark: boolean, width: number): BannerFrame {
   const unixTime = now();
-  const frame = phases[index];
+  const seconds = phases[index];
   return paint(
     index,
     dark ? 1 : 0,
-    frame / 30,
+    seconds,
     unixTime,
     Math.max(0, localMinute(unixTime) - 1) / 60,
     width,
-    Math.floor((frame * skyRate) / 30) / skyRate
+    Math.floor(seconds * skyRate) / skyRate
   );
 }
 

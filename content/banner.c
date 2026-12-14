@@ -23,7 +23,7 @@ typedef struct {
   int widths[PRACTICE_SKY_COUNT], nights[PRACTICE_SKY_COUNT];
   int base, next;
   int box_width, box_night;
-  double box_seconds;
+  double box_seconds, steam_seconds;
 } BannerPool;
 
 static void dispose(void *data) {
@@ -113,8 +113,9 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   PracticeBannerView view = {0, 0, 1, scene->horizon_line + 0.03};
   int height = (int)fmax(floor(width * view.height / 2 + 0.5), 8);
   BannerImage *sky_image = &pool->images[(int)index * 2];
-  int changed = pool->widths[slot] != width || pool->nights[slot] != (int)night ||
-                pool->seconds[slot] != sky_seconds || pool->hours[slot] != hour;
+  int resized = pool->widths[slot] != width || pool->nights[slot] != (int)night;
+  int changed =
+      resized || pool->seconds[slot] != sky_seconds || pool->hours[slot] != hour;
   if (changed) {
     PracticeBannerCanvas sky_canvas = {view, width, height,
                                        resize_image(pool, sky_image, width, height)};
@@ -136,11 +137,12 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
     int steam_height = (int)fmax(
         floor(steam_width * steam_view.height / (2 * steam_view.width) + 0.5), 8);
     BannerImage *steam_image = &pool->images[1];
-    if (changed) {
+    if (resized || pool->steam_seconds != seconds) {
       PracticeBannerCanvas canvas = {
           steam_view, steam_width, steam_height,
           resize_image(pool, steam_image, steam_width, steam_height)};
-      practice_steam_paint((int)night, sky_seconds, canvas);
+      practice_steam_paint((int)night, seconds, canvas);
+      pool->steam_seconds = seconds;
     }
     steam = image_value(r, steam_image);
   }

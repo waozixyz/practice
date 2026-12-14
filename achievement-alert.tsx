@@ -42,12 +42,22 @@ export function AchievementAlert(props: {
 }) {
   const message = signal("");
   let scope = "";
+  let lastPoll = -1;
   function close(): void {
     message.value = "";
   }
   return (
     <div
-      onFrame={() => {
+      onFrame={(time) => {
+        if (
+          message.value === "" &&
+          lastPoll >= 0 &&
+          time >= lastPoll &&
+          time - lastPoll < 150
+        ) {
+          return false;
+        }
+        lastPoll = time;
         const selected = props.scope();
         const clear = selected !== scope || props.enabled() !== true;
         scope = selected;
