@@ -12,6 +12,7 @@ practice_kind_workout|Тренировка
 tab_practice|Практика
 practice_start_button|Начать практику
 practice_manual_button|Как делать
+practice_customize_button|Настроить
 practice_configure_button|Настройки
 practice_home_title_wim_hof|Дыхание Вима Хофа
 practice_home_title_meditation|Медитация

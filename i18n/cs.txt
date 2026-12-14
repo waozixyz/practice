@@ -12,6 +12,7 @@ practice_kind_workout|Trénink
 tab_practice|Cvičení
 practice_start_button|Spustit cvičení
 practice_manual_button|Jak na to
+practice_customize_button|Přizpůsobit
 practice_configure_button|Nastavení
 practice_home_title_wim_hof|Wim Hofovo dýchání
 practice_home_title_meditation|Meditace

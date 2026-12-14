@@ -12,6 +12,7 @@ practice_kind_workout|Training
 tab_practice|Praxis
 practice_start_button|Praxis starten
 practice_manual_button|Anleitung
+practice_customize_button|Anpassen
 practice_configure_button|Einstellungen
 practice_home_title_wim_hof|Wim-Hof-Atmung
 practice_home_title_meditation|Meditation

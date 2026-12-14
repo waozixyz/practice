@@ -428,8 +428,14 @@
 }
 
 .practice-home .practice-offer-row button.practice-configure {
+  text-transform: none;
   background: var(--mui-surface-container);
   color: var(--mui-text);
+}
+
+.practice-home .practice-configure span {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .practice-home .practice-offer-row button.practice-configure:hover {

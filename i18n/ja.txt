@@ -12,6 +12,7 @@ practice_kind_workout|ワークアウト
 tab_practice|練習
 practice_start_button|プラクティスを開始
 practice_manual_button|使い方
+practice_customize_button|カスタマイズ
 practice_configure_button|設定
 practice_home_title_wim_hof|ヴィム・ホフ呼吸
 practice_home_title_meditation|瞑想

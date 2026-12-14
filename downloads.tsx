@@ -90,6 +90,7 @@ export function PracticeOffer(props: {
   start: () => void;
 }) {
   const pack = contentPack(props.practice);
+  const customize = t(props.locale(), "practice_customize_button");
   return (
     <div className="practice-offer-row">
       <button
@@ -113,8 +114,8 @@ export function PracticeOffer(props: {
       <button
         className="mui-text practice-configure"
         id={"practice-customize-" + props.id}
-        title={t(props.locale(), "practice_configure_button")}
-        aria-label={t(props.locale(), "practice_configure_button")}
+        title={customize}
+        aria-label={customize}
         onClick={() => {
           configured.value = props.practice;
           screen.value = "customize";
@@ -130,7 +131,7 @@ export function PracticeOffer(props: {
             stroke-linecap="round"
           />
         </svg>
-        <span>{t(props.locale(), "practice_configure_button")}</span>
+        <span>{customize}</span>
       </button>
     </div>
   );

@@ -12,6 +12,7 @@ practice_kind_workout|운동
 tab_practice|연습
 practice_start_button|연습 시작
 practice_manual_button|사용 방법
+practice_customize_button|맞춤 설정
 practice_configure_button|설정
 practice_home_title_wim_hof|빔 호프 호흡
 practice_home_title_meditation|명상

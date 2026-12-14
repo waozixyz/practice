@@ -12,6 +12,7 @@ practice_kind_workout|Treino
 tab_practice|Prática
 practice_start_button|Iniciar prática
 practice_manual_button|Como fazer
+practice_customize_button|Personalizar
 practice_configure_button|Configurações
 practice_home_title_wim_hof|Respiração Wim Hof
 practice_home_title_meditation|Meditação

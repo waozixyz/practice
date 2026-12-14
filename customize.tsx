@@ -857,7 +857,7 @@ export function Customize(props: {
             locale(),
             startEditor.value
               ? "progressive_start_speed_label"
-              : "practice_configure_button"
+              : "practice_customize_button"
           )}
         </h1>
         <span className="custom-heading-balance" aria-hidden={true} />

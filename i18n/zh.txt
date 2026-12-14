@@ -12,6 +12,7 @@ practice_kind_workout|健身
 tab_practice|练习
 practice_start_button|开始练习
 practice_manual_button|使用方法
+practice_customize_button|自定义
 practice_configure_button|设置
 practice_home_title_wim_hof|Wim Hof 呼吸
 practice_home_title_meditation|冥想
