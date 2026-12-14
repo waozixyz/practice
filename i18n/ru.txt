@@ -63,7 +63,6 @@ results_mood_2|Плохо
 results_mood_3|Нормально
 results_mood_4|Хорошо
 results_mood_5|Отлично
-results_saved_status|Сохранено в истории
 results_habit_offer|Сделать %s привычкой?
 results_habit_offer_hint|Каждый день, когда вы практикуете, привычка отмечается.
 results_habit_not_now|Не сейчас

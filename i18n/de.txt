@@ -63,7 +63,6 @@ results_mood_2|Mies
 results_mood_3|Geht so
 results_mood_4|Gut
 results_mood_5|Super
-results_saved_status|In der Historie gespeichert
 results_habit_offer|%s zur Gewohnheit machen?
 results_habit_offer_hint|An jedem Tag, an dem du übst, wird die Gewohnheit abgehakt.
 results_habit_not_now|Nicht jetzt

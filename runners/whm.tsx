@@ -1,4 +1,4 @@
-import { RunnerBar, PlaybackIcon } from "./controls";
+import { RunnerBar, PlaybackIcon, StepIcon } from "./controls";
 import { signal } from "ziran";
 import { BreathCircle } from "./breath-circle";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
@@ -417,18 +417,19 @@ export function WhmRunner(props: {
       </button>
       <div className="practice-actions" when={advanced}>
         <button
-          className="mui-tonal"
+          className="mui-text"
+          aria-label={t(locale(), "back_button")}
           id="practice-whm-back"
           onClick={() => seek(false)}
         >
-          {t(locale(), "back_button")}
+          <StepIcon forward={false} />
         </button>
         <button
           aria-label={t(
             locale(),
             paused.value ? "patterns_resume_button" : "patterns_pause_button"
           )}
-          className="mui-tonal practice-playback"
+          className="mui-filled practice-playback"
           id="practice-whm-pause-session"
           onClick={() => {
             paused.value = !paused.value;
@@ -440,8 +441,13 @@ export function WhmRunner(props: {
         >
           <PlaybackIcon paused={paused.value} />
         </button>
-        <button className="mui-tonal" id="practice-whm-next" onClick={() => seek(true)}>
-          {t(locale(), "skip_button")}
+        <button
+          className="mui-text"
+          aria-label={t(locale(), "skip_button")}
+          id="practice-whm-next"
+          onClick={() => seek(true)}
+        >
+          <StepIcon forward={true} />
         </button>
       </div>
       {exitOpen.value ? (

@@ -492,14 +492,7 @@ export function Results(props: ResultsProps) {
     ? "results_write_failed"
     : pending
       ? "practice_write_pending"
-      : saved
-        ? "results_saved_status"
-        : "results_unsaved_status";
-  const tone = failed
-    ? "result-error"
-    : saved && !pending
-      ? "result-saved"
-      : "result-info";
+      : "results_unsaved_status";
   return (
     <div className="practice-results">
       <div className="result-scroll">
@@ -517,10 +510,15 @@ export function Results(props: ResultsProps) {
               ))}
             </section>
           )}
-          <ResultStatus text={t(locale, status)} tone={tone} width={width} />
           {saved && !pending && !failed ? (
             <HabitOffer locale={locale} summary={summary} name={title} width={width} />
-          ) : undefined}
+          ) : (
+            <ResultStatus
+              text={t(locale, status)}
+              tone={failed ? "result-error" : "result-info"}
+              width={width}
+            />
+          )}
           <MoodPicker
             summary={summary}
             locale={locale}

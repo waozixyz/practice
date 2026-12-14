@@ -63,7 +63,6 @@ results_mood_2|Low
 results_mood_3|Okay
 results_mood_4|Good
 results_mood_5|Great
-results_saved_status|Saved to history
 results_habit_offer|Make %s a habit?
 results_habit_offer_hint|Each day you practise it, the habit is checked off.
 results_habit_not_now|Not now

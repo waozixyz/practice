@@ -455,7 +455,7 @@ export function SalutationRunner(props: {
       <div
         className="practice-runner salutation-loading"
         role="status"
-        style={() => "height:" + Math.max(270, viewport().height - 144) + "px"}
+        style={"height:" + Math.max(270, viewport().height - 144) + "px"}
       >
         <h1>{title}</h1>
         <p>{t(locale(), "sun_salutation_loading")}</p>

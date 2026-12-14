@@ -63,7 +63,6 @@ results_mood_2|低落
 results_mood_3|普通
 results_mood_4|不错
 results_mood_5|很好
-results_saved_status|已保存到历史记录
 results_habit_offer|把%s设为习惯？
 results_habit_offer_hint|每天练习后，这个习惯都会自动打勾。
 results_habit_not_now|暂不

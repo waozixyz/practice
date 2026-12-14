@@ -63,7 +63,6 @@ results_mood_2|いまいち
 results_mood_3|ふつう
 results_mood_4|良い
 results_mood_5|最高
-results_saved_status|履歴に保存しました
 results_habit_offer|%sを習慣にしますか？
 results_habit_offer_hint|練習した日は習慣にチェックが付きます。
 results_habit_not_now|今はしない

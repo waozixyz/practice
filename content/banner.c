@@ -182,12 +182,13 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   double ticks = zx_check_number(args, count, 1, "practice.breath");
   double progress = zx_check_number(args, count, 2, "practice.breath");
   double dark = zx_check_number(args, count, 3, "practice.breath");
-  if (!(amount >= 0 && amount <= 1 && ticks >= 0 && ticks <= 999 &&
-        ticks == floor(ticks) && progress >= 0 && progress <= 1 &&
-        (dark == 0 || dark == 1))) {
+  double edge = zx_check_number(args, count, 4, "practice.breath");
+  if (!(edge >= 96 && edge <= 320 && fmod(edge, 2) == 0 && amount >= 0 && amount <= 1 &&
+        ticks >= 0 && ticks <= 999 && ticks == floor(ticks) && progress >= 0 &&
+        progress <= 1 && (dark == 0 || dark == 1))) {
     zx_error("invalid breathing circle");
   }
-  int size = ticks == 0 ? 160 : 320;
+  int size = (int)edge;
   BannerImage *image = &pool->images[0];
   breath_circle(resize_image(pool, image, size, size), size, (float)amount, (int)ticks,
                 (float)progress, (int)dark);

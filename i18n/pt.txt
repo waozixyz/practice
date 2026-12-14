@@ -63,7 +63,6 @@ results_mood_2|Mal
 results_mood_3|Normal
 results_mood_4|Bem
 results_mood_5|Ótimo
-results_saved_status|Salvo no histórico
 results_habit_offer|Transformar %s em um hábito?
 results_habit_offer_hint|Cada dia em que você praticar, o hábito será marcado.
 results_habit_not_now|Agora não

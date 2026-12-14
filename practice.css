@@ -373,6 +373,7 @@
   justify-content: center;
   gap: 6px;
   min-height: 82px;
+  box-sizing: border-box;
   padding: 6px 18px;
   text-align: center;
 }
@@ -421,6 +422,9 @@
   width: 100%;
   border-radius: 28px;
   min-height: 48px;
+  box-sizing: border-box;
+  line-height: 24px;
+  text-transform: none;
   padding: 10px 18px;
   font-size: var(--mui-font-16);
   font-weight: 500;
@@ -465,6 +469,8 @@
   flex: 1;
   min-width: 0;
   padding: 8px 2px;
+  text-transform: none;
+  line-height: 18px;
   letter-spacing: 0;
   font-size: var(--mui-font-13);
   background: transparent;
@@ -809,7 +815,7 @@
   padding: 10px 14px;
   border-radius: 12px;
 }
-.practice-runner .practice-actions .practice-playback {
+.practice-runner .practice-actions button.practice-playback {
   width: 58px;
   min-width: 58px;
   height: 58px;
@@ -818,16 +824,57 @@
   background: var(--mui-primary-main);
   color: var(--mui-primary-contrast);
 }
+.practice-pattern-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+}
+.practice-pattern-summary,
+.practice-pattern-clock,
+.practice-pattern-phases {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.practice-pattern-summary {
+  justify-content: space-between;
+  font-size: var(--mui-font-18);
+  font-weight: 600;
+}
+.practice-pattern-summary p {
+  margin: 0;
+}
+.practice-pattern-clock {
+  color: var(--muted);
+  font-size: var(--mui-font-16);
+  font-weight: 500;
+}
+.practice-pattern-phases span {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--mui-divider);
+}
+.practice-pattern-phases .complete {
+  background: var(--mui-primary-main);
+  opacity: 0.45;
+}
+.practice-pattern-phases .current {
+  background: var(--mui-primary-main);
+}
 .practice-pattern-stage {
   display: flex;
   align-self: stretch;
   align-items: center;
   justify-content: center;
-  min-height: 58vh;
 }
 .practice-pattern-face {
   border-radius: 50%;
-  background: var(--mui-surface-container);
+  border: 1px solid var(--mui-divider);
 }
 .practice-pattern-cue {
   grid-column: 1;
@@ -845,9 +892,6 @@
   font-weight: 600;
   letter-spacing: 0;
   color: inherit;
-}
-.practice-pattern-cue .practice-pattern-seconds {
-  font-size: 26px;
 }
 .practice-runner .runner-toolbar {
   justify-content: space-between;
