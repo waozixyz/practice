@@ -107,6 +107,7 @@ import {
 import { closeMusicSettings, MusicSettings } from "./music-settings";
 import { musicLibraryFrame } from "./music-library";
 import { musicNotice } from "./music";
+import { refreshRunnerSettings } from "./settings";
 import "./practice.css";
 
 export const appearance = profileTheme();
@@ -250,8 +251,9 @@ function runningSessionClose(): (() => void) | undefined {
 }
 
 function pictureCloseAction(): (() => void) | undefined {
-  return pictureAvailable(onAndroid()) && picturePreference()
-    ? runningSessionClose()
+  const close = runningSessionClose();
+  return close !== undefined && pictureAvailable(onAndroid()) && picturePreference()
+    ? close
     : undefined;
 }
 
@@ -449,6 +451,7 @@ export function App(props: {
         if (poll) {
           lastDataPoll = dataChanged || ownershipChanged ? -1 : time;
           polledScreen = screen.value;
+          refreshRunnerSettings(polledScreen === "runner");
         }
         const downloadsChanged = packsFrame();
         const musicChanged = musicLibraryFrame();

@@ -7,6 +7,7 @@ let host: PracticeHost | undefined;
 
 export function connectPracticeSettings(value: PracticeHost): void {
   host = value;
+  runnerSettings = undefined;
 }
 
 // A carousel reads its scope for several bindings in one frame. Compare
@@ -21,6 +22,7 @@ export function practiceSettingsScope(): string | undefined {
   const scope = host.scope();
   if (scope === undefined) {
     lastScope = undefined;
+    runnerSettings = undefined;
     return undefined;
   }
   const localUser = scope.localUser ?? "";
@@ -34,8 +36,19 @@ export function practiceSettingsScope(): string | undefined {
     return saved.key;
   }
   const key = "practice.scope:" + JSON.stringify([scope.owner, scope.node, localUser]);
+  runnerSettings = undefined;
   lastScope = { owner: scope.owner, node: scope.node, localUser, key };
   return key;
+}
+
+// Music, narration, picture-in-picture and background playback all consult
+// preferences on every runner tick. Keep raw SQLite reads for one data poll.
+// Resolve legacy preferences live so a completed import is visible immediately.
+let runnerSettings: { scope: string; values: Record<string, string> } | undefined;
+
+export function refreshRunnerSettings(running: boolean): void {
+  const scope = running && host !== undefined ? practiceSettingsScope() : undefined;
+  runnerSettings = scope === undefined ? undefined : { scope, values: {} };
 }
 
 function scopedValue(key: string): string | undefined {
@@ -43,7 +56,15 @@ function scopedValue(key: string): string | undefined {
   if (scope === undefined) {
     return undefined;
   }
-  const saved = readData("practice", JSON.stringify([scope, key]), "");
+  const cache = runnerSettings?.scope === scope ? runnerSettings.values : undefined;
+  const name = "$" + key;
+  let saved = cache?.[name];
+  if (saved === undefined) {
+    saved = readData("practice", JSON.stringify([scope, key]), "");
+    if (cache !== undefined) {
+      cache[name] = saved;
+    }
+  }
   if (saved.startsWith("v:")) {
     return saved.slice(2);
   }
@@ -56,7 +77,11 @@ function write(key: string, value: number | string): void {
     if (host === undefined) {
       writeData("practice", key, value);
     } else {
-      writeData("practice", JSON.stringify([scope, key]), "v:" + String(value));
+      const saved = "v:" + String(value);
+      writeData("practice", JSON.stringify([scope, key]), saved);
+      if (runnerSettings?.scope === scope) {
+        runnerSettings.values["$" + key] = saved;
+      }
     }
   }
 }
