@@ -136,7 +136,7 @@ sun_salutation_breathe_out|呼气
 sun_salutation_character_woman|女性
 sun_salutation_loading|正在加载 3D 模型…
 sun_salutation_character_label|角色
-sun_salutation_character_short_hair_man|短发男性
+sun_salutation_character_man|男性
 sun_salutation_closing_cue|双臂垂放体侧，让呼吸平静下来
 sun_salutation_closing_title|休息
 sun_salutation_cue_1|双脚并拢，双手合十于胸前

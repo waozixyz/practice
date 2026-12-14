@@ -1,6 +1,6 @@
 import { parseJson } from "ziran";
 import { isObject } from "ziran/json/json";
-import { validId } from "ziran/mesh/inbe-cursor";
+import { validId } from "waozi/entity/inbe-cursor";
 import { localDate } from "ziran/time/time";
 import { languageCodes } from "ziran/i18n/languages";
 import type { LinkEdit, LinkRead, LinkReceipt } from "waozi/habits/links";

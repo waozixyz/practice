@@ -136,7 +136,7 @@ sun_salutation_breathe_out|Exhala
 sun_salutation_character_woman|Mujer
 sun_salutation_loading|Cargando el modelo 3D…
 sun_salutation_character_label|Personaje
-sun_salutation_character_short_hair_man|Hombre de pelo corto
+sun_salutation_character_man|Hombre
 sun_salutation_closing_cue|Brazos a los lados, deja que la respiración se calme
 sun_salutation_closing_title|Descansa
 sun_salutation_cue_1|Pies juntos, palmas unidas frente al pecho

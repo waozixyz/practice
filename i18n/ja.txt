@@ -136,7 +136,7 @@ sun_salutation_breathe_out|息を吐いて
 sun_salutation_character_woman|女性
 sun_salutation_loading|3Dモデルを読み込んでいます…
 sun_salutation_character_label|キャラクター
-sun_salutation_character_short_hair_man|短髪の男性
+sun_salutation_character_man|男性
 sun_salutation_closing_cue|腕を体の横に下ろし、呼吸を落ち着けて
 sun_salutation_closing_title|休息
 sun_salutation_cue_1|足をそろえ、胸の前で手のひらを合わせて

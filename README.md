@@ -193,8 +193,10 @@ Sun Salutation uses the twelve original 3D poses and transitions in
 `figure/salutation.c`, with alternating lunges, a camera that turns into profile for floor poses, and breath-timed
 holds. The session clock starts after the figure appears. Both character models
 ship with the app. The previous PNG animation pack is no longer needed.
-`content/salutation-voices.bin` includes all 20 original Opus cues for both
-voices in all ten languages. Rebuild the indexed recordings with
+`content/salutation-voices.bin` includes 20 Opus cues for each voice in all ten
+languages. The default guide in de, en, es, fr, ja, ko, pt, ru and zh uses the
+same Jungle Bright Teacher reference with Qwen3-TTS. Czech and the male voice
+retain their recorded guides. Rebuild the indexed recordings with
 `python3 content/pack-preview.py --salutation ORIGINAL_SUNSALUTATION_DIRECTORY`.
 The `voice` and `voice-male` directories are read without re-encoding.
 

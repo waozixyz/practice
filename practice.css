@@ -560,6 +560,13 @@ button.practice-breath-button.mui-outlined:enabled {
   flex: 1;
   min-width: 0;
 }
+.practice-navigation #practice-preferences {
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex-shrink: 0;
+}
 .practice-navigation .mui-tabs {
   align-items: stretch;
 }
@@ -1375,6 +1382,10 @@ button.practice-breath-button.mui-outlined:enabled {
   border-color: var(--mui-primary-main);
   background: var(--mui-primary-container);
   color: var(--mui-primary-on-container);
+}
+.character-cards button.character-card > span {
+  width: 100%;
+  text-align: center;
 }
 .character-card > ziran-three {
   pointer-events: none;

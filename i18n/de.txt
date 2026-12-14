@@ -136,7 +136,7 @@ sun_salutation_breathe_out|Atme aus
 sun_salutation_character_woman|Frau
 sun_salutation_loading|3D-Modell wird geladen…
 sun_salutation_character_label|Figur
-sun_salutation_character_short_hair_man|Mann mit kurzen Haaren
+sun_salutation_character_man|Mann
 sun_salutation_closing_cue|Arme seitlich, lass den Atem zur Ruhe kommen
 sun_salutation_closing_title|Ruhe
 sun_salutation_cue_1|Füße zusammen, Handflächen vor der Brust

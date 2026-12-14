@@ -1,4 +1,5 @@
-import { parseJson, signal, type Resource } from "ziran";
+import { Dialog, DialogBody } from "ziran/ui/dialog";
+import { parseJson, signal, viewport, type Resource } from "ziran";
 import { accountDocuments } from "ziran/storage/accounts";
 import {
   documents,
@@ -331,10 +332,7 @@ achievements.register(
   practiceAchievementApp((locale) => readAchievements(locale).data)
 );
 
-export function PracticeProfile(props: {
-  locale: () => number;
-  android: () => boolean;
-}) {
+export function PracticeProfile(props: { locale: () => number }) {
   const locale = props.locale;
   return (
     <ProfileScreen
@@ -344,22 +342,7 @@ export function PracticeProfile(props: {
       achievements={achievements}
       onBack={goHome}
       locale={locale}
-      actions={
-        <div>
-          <AchievementAlertPreference
-            locale={locale}
-            enabled={achievementAlertPreference}
-            busy={() => writeStatus.value === "unavailable"}
-            change={setAchievementAlertPreference}
-          />
-          {pictureAvailable(props.android()) ? (
-            <PicturePreference locale={locale} />
-          ) : undefined}
-          {props.android() ? (
-            <BackgroundPlaybackPreference locale={locale} />
-          ) : undefined}
-        </div>
-      }
+
     />
   );
 }
@@ -424,7 +407,18 @@ function cardActions(
   );
 }
 
+const preferencesOpen = signal(false);
+
+export function closePracticePreferences(): boolean {
+  if (!preferencesOpen.value) {
+    return false;
+  }
+  preferencesOpen.value = false;
+  return true;
+}
+
 export function Home(props: {
+  android: () => boolean;
   locale: () => number;
   onStart: (key: string) => void;
   dark: () => boolean;
@@ -473,7 +467,52 @@ export function Home(props: {
             />
           </button>
         )}
+        <button
+          className="mui-text"
+          id="practice-preferences"
+          aria-label={t(locale(), "practice_configure_button")}
+          title={t(locale(), "practice_configure_button")}
+          aria-expanded={preferencesOpen.value}
+          onClick={() => {
+            preferencesOpen.value = true;
+          }}
+        >
+          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+          <path
+            d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4h4V4zM13 10v4h4v-4zM7 16v4h4v-4z"
+            stroke="currentColor"
+            fill="none"
+            stroke-width={1.8}
+            stroke-linecap="round"
+          />
+        </svg>
+        </button>
       </div>
+      {preferencesOpen.value ? (
+        <Dialog
+          id="practice-preferences-dialog"
+          open={() => preferencesOpen.value}
+          label={() => t(locale(), "practice_configure_button")}
+          closeLabel={() => t(locale(), "done_button")}
+          scrollable={true}
+          width={() => Math.min(520, viewport().width - 32)}
+          onCancel={closePracticePreferences}
+        >
+          <h2>{t(locale(), "practice_configure_button")}</h2>
+          <DialogBody>
+            <div className="practice-voice-settings">
+              {pictureAvailable(props.android()) ? <PicturePreference locale={locale} /> : undefined}
+              {props.android() ? <BackgroundPlaybackPreference locale={locale} /> : undefined}
+              <AchievementAlertPreference
+                locale={locale}
+                enabled={achievementAlertPreference}
+                busy={() => writeStatus.value === "unavailable"}
+                change={setAchievementAlertPreference}
+              />
+            </div>
+          </DialogBody>
+        </Dialog>
+      ) : undefined}
       <div
         className="practice-home-content"
         id={"practice-kinds-panel-" + String(kind)}

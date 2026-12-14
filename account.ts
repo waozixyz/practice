@@ -1,3 +1,4 @@
+import { downloadPageLimit } from "waozi/entity/inbe-wire";
 import { registeredAward, type AwardLedger } from "waozi/entity/profile";
 import { parseJson } from "ziran";
 import { copyObject, isObject } from "ziran/json/json";
@@ -35,8 +36,8 @@ import {
   readPracticeAward,
   restampPracticeAward
 } from "./award-records";
-import { validCursor, validId } from "ziran/mesh/inbe-cursor";
-import type { AccountSyncStore, Exchange, Request, Upload } from "ziran/mesh/inbe-sync";
+import { validCursor, validId } from "waozi/entity/inbe-cursor";
+import type { AccountSyncStore, Exchange, Request, Upload } from "waozi/entity/inbe-sync";
 import type { Status } from "ziran/rpc/reply";
 import type {
   LinkDay,
@@ -961,7 +962,7 @@ export function practiceAccount(
       };
     }
     function stage(cursor: string, page: Page): Status {
-      if (finished || !validCursor(page.cursor, since) || page.records.length > 16) {
+      if (finished || !validCursor(page.cursor, since) || page.records.length > downloadPageLimit) {
         return "invalid";
       }
       for (let i = 0; i < page.records.length; i++) {

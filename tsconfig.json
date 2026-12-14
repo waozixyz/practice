@@ -13,6 +13,7 @@
     "types": [],
     "paths": {
       "ziran/*": ["../../../modules/*"],
+      "waozi/entity/inbe-*": ["../entity/profile/inbe-*.ts"],
       "waozi/entity/profile": ["../entity/profile/api.ts"],
       "waozi/grants/grants": ["../grants/grants.ts"],
       "waozi/grants/node": ["../grants/node.ts"],

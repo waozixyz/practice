@@ -1,8 +1,8 @@
 import type { AwardLedger } from "waozi/entity/profile";
 import { documents } from "ziran/storage/documents";
 import { now } from "ziran/time/time";
-import { accountSync } from "ziran/mesh/inbe-sync";
-import type { AccountSync } from "ziran/mesh/inbe-sync";
+import { accountSync } from "waozi/entity/inbe-sync";
+import type { AccountSync } from "waozi/entity/inbe-sync";
 import { accountSigner } from "ziran/mesh/keys";
 import { nodeOrigin } from "ziran/mesh/origin";
 import { generate, publicKey, sign, verify } from "ziran/mldsa44/keys";

@@ -136,7 +136,7 @@ sun_salutation_breathe_out|Expire
 sun_salutation_character_woman|Mulher
 sun_salutation_loading|Carregando o modelo 3D…
 sun_salutation_character_label|Personagem
-sun_salutation_character_short_hair_man|Homem de cabelo curto
+sun_salutation_character_man|Homem
 sun_salutation_closing_cue|Braços ao lado do corpo, deixe a respiração se acalmar
 sun_salutation_closing_title|Descanse
 sun_salutation_cue_1|Pés juntos, palmas unidas diante do peito

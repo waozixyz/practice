@@ -11,10 +11,10 @@ import {
   refreshAccount,
   startStandaloneAccounts
 } from "waozi/entity/profile";
-import { accountSync } from "ziran/mesh/inbe-sync";
+import { accountSync } from "waozi/entity/inbe-sync";
 import { nodeOrigin } from "ziran/mesh/origin";
-import type { AccountSync } from "ziran/mesh/inbe-sync";
-import type { AccountSyncStore } from "ziran/mesh/inbe-sync";
+import type { AccountSync } from "waozi/entity/inbe-sync";
+import type { AccountSyncStore } from "waozi/entity/inbe-sync";
 import type { Status } from "ziran/rpc/reply";
 import { createLinkService } from "waozi/habits/links";
 import type {

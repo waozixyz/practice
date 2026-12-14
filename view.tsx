@@ -25,7 +25,7 @@ import {
 } from "./state";
 import { AchievementAlert } from "./achievement-alert";
 import { linkedRunner } from "./habits";
-import { Home, PracticeProfile } from "./home";
+import { closePracticePreferences, Home, PracticeProfile } from "./home";
 import { homeBannerFrame } from "./banner";
 import { PictureResults, Results } from "./results";
 import {
@@ -404,7 +404,10 @@ function workoutDark(): boolean {
 }
 
 export function practiceBack(): boolean {
-  if (screen.value === "home" || inPicture.value) {
+  if (screen.value === "home") {
+    return closePracticePreferences();
+  }
+  if (inPicture.value) {
     return false;
   }
   if (screen.value === "customize") {
@@ -575,6 +578,7 @@ export function App(props: {
           {practiceNotice(props.locale)}
           {screen.value === "home" ? (
             <Home
+              android={onAndroid}
               locale={props.locale}
               onStart={openRunner}
               dark={workoutDark}
@@ -586,7 +590,7 @@ export function App(props: {
           ) : screen.value === "customize" ? (
             <Customize locale={props.locale} onStart={openRunner} dark={workoutDark} />
           ) : screen.value === "profile" ? (
-            <PracticeProfile locale={props.locale} android={onAndroid} />
+            <PracticeProfile locale={props.locale} />
           ) : screen.value === "runner" ? (
             <div className="practice-full">
               {configured.value === "workout" ||

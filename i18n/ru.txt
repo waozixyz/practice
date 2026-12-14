@@ -136,7 +136,7 @@ sun_salutation_breathe_out|Выдохните
 sun_salutation_character_woman|Женщина
 sun_salutation_loading|Загрузка 3D-модели…
 sun_salutation_character_label|Персонаж
-sun_salutation_character_short_hair_man|Коротковолосый мужчина
+sun_salutation_character_man|Мужчина
 sun_salutation_closing_cue|Руки вдоль тела, дайте дыханию успокоиться
 sun_salutation_closing_title|Отдых
 sun_salutation_cue_1|Стопы вместе, ладони сложены у груди

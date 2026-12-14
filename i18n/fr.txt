@@ -136,7 +136,7 @@ sun_salutation_breathe_out|Expirez
 sun_salutation_character_woman|Femme
 sun_salutation_loading|Chargement du modèle 3D…
 sun_salutation_character_label|Personnage
-sun_salutation_character_short_hair_man|Homme aux cheveux courts
+sun_salutation_character_man|Homme
 sun_salutation_closing_cue|Bras le long du corps, laissez le souffle s'apaiser
 sun_salutation_closing_title|Repos
 sun_salutation_cue_1|Pieds joints, paumes jointes devant la poitrine

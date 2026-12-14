@@ -29,6 +29,7 @@ function portrait(index: number, wardrobe: Wardrobe, id: string) {
     outfit = wardrobe;
   }
   if (previewWidth !== width) {
+    previews = [];
     poses = [];
     previewWidth = width;
   }

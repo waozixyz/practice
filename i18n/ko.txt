@@ -136,7 +136,7 @@ sun_salutation_breathe_out|숨을 내쉬세요
 sun_salutation_character_woman|여성
 sun_salutation_loading|3D 모델 불러오는 중…
 sun_salutation_character_label|캐릭터
-sun_salutation_character_short_hair_man|짧은 머리 남성
+sun_salutation_character_man|남성
 sun_salutation_closing_cue|팔을 옆에 두고 호흡을 가라앉히세요
 sun_salutation_closing_title|휴식
 sun_salutation_cue_1|발을 모으고 가슴 앞에서 손바닥을 모으세요

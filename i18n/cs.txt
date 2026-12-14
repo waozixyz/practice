@@ -136,7 +136,7 @@ sun_salutation_breathe_out|Vydechněte
 sun_salutation_character_woman|Žena
 sun_salutation_loading|Načítání 3D modelu…
 sun_salutation_character_label|Postava
-sun_salutation_character_short_hair_man|Muž s krátkými vlasy
+sun_salutation_character_man|Muž
 sun_salutation_closing_cue|Paže podél těla, nechte dech zklidnit
 sun_salutation_closing_title|Odpočinek
 sun_salutation_cue_1|Chodidla u sebe, dlaně spojené před hrudí

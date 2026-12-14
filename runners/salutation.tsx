@@ -629,7 +629,7 @@ export function SalutationRunner(props: {
                 label={t(locale(), "sun_salutation_character_label")}
                 options={[
                   t(locale(), "sun_salutation_character_woman"),
-                  t(locale(), "sun_salutation_character_short_hair_man")
+                  t(locale(), "sun_salutation_character_man")
                 ]}
                 selected={character}
                 onSelect={setCharacter}
