@@ -63,6 +63,11 @@ results_mood_3|Normal
 results_mood_4|Bem
 results_mood_5|Ótimo
 results_saved_status|Salvo no histórico
+results_habit_offer|Transformar %s em um hábito?
+results_habit_offer_hint|Cada dia em que você praticar, o hábito será marcado.
+results_habit_not_now|Agora não
+results_habit_add|Adicionar hábito
+results_habit_added|Adicionado aos Hábitos
 results_unsaved_status|Não salvo (menos de um minuto)
 results_write_failed|Não foi possível salvar as alterações. Tente novamente.
 close_button|Fechar

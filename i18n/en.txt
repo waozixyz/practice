@@ -63,6 +63,11 @@ results_mood_3|Okay
 results_mood_4|Good
 results_mood_5|Great
 results_saved_status|Saved to history
+results_habit_offer|Make %s a habit?
+results_habit_offer_hint|Each day you practise it, the habit is checked off.
+results_habit_not_now|Not now
+results_habit_add|Add habit
+results_habit_added|Added to Habits
 results_unsaved_status|Not saved (under one minute)
 results_write_failed|Could not save changes. Please try again.
 close_button|Close

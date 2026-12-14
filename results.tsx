@@ -1,127 +1,371 @@
-import { PictureFinished } from "./picture-in-picture";
+import { signal, viewport } from "ziran";
 import { filled } from "ziran/text/format";
+import { displayWidth } from "ziran/text/utf8";
 import { durationText } from "ziran/time/duration";
-import { writeStatus } from "./state";
-import { discardSession, goHome, result, saveMood, summaryWithMood } from "./state";
 import { t } from "./locale";
+import { PictureFinished } from "./picture-in-picture";
+import type { HabitReceipt } from "./host";
+import type { ResultSummary } from "./state";
+import {
+  discardSession,
+  resultHabit,
+  goHome,
+  result,
+  saveMood,
+  summaryWithMood,
+  writeStatus
+} from "./state";
 import "./practice.css";
+import "./results.css";
 
-// The results screen: the metrics of the finished run in the original
-// results layout, the mood question, and Done or Discard.
+interface ResultsProps {
+  locale: () => number;
+  activityName: (activity: number) => string;
+}
 
-const moodKeys = [
-  "results_mood_1",
-  "results_mood_2",
-  "results_mood_3",
-  "results_mood_4",
-  "results_mood_5"
-];
-
-// Three moods, then two, so each word keeps its width on a phone.
-const moodRows = [
-  [0, 1, 2],
-  [3, 4]
-];
-
-function average(rounds: number[]): number {
-  let total = 0;
-  for (let i = 0; i < rounds.length; i++) {
-    total += rounds[i];
+// The original Inner Breeze faces, in order of the stored mood values 1–5.
+const moods = [
+  {
+    color: "#d66864",
+    muted: "#b19290",
+    mouth: "M7.4 8.2L12 10.3M24.6 8.2L20 10.3M11.4 24.9Q16 19 20.6 24.9"
+  },
+  { color: "#e2985c", muted: "#bf9a7c", mouth: "M11.8 23.6Q16 19.4 20.2 23.6" },
+  { color: "#e6c862", muted: "#cbbd89", mouth: "M11.5 22.3H20.5" },
+  {
+    color: "#80c478",
+    muted: "#8aad86",
+    mouth: "M10.6 19.4C12.7 24.1 19.3 24.1 21.4 19.4"
+  },
+  {
+    color: "#58b8b6",
+    muted: "#79a9a8",
+    mouth: "M8.5 17.8H23.5C23.5 27.8 8.5 27.8 8.5 17.8Z"
   }
-  return rounds.length > 0 ? Math.floor(total / rounds.length) : 0;
+];
+
+function MoodFace(props: { index: number; picked: number }) {
+  const face = moods[props.index];
+  const selected = props.picked === props.index + 1;
+  const faded = props.picked > 0 && !selected;
+  const size = selected ? 38 : 32;
+  const grin = props.index === 4;
+  const ink = "#342c36";
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden={true}>
+      <circle cx={16} cy={16} r={15} fill={faded ? face.muted : face.color} />
+      <circle
+        cx={16}
+        cy={16}
+        r={14.3}
+        fill="none"
+        stroke={ink}
+        stroke-opacity={0.18}
+        stroke-width={1.4}
+      />
+      <circle cx={10.6} cy={13} r={1.65} fill={ink} />
+      <circle cx={21.4} cy={13} r={1.65} fill={ink} />
+      <path
+        d={face.mouth}
+        stroke={grin ? "none" : ink}
+        stroke-width={2}
+        stroke-linecap="round"
+        fill={grin ? ink : "none"}
+      />
+      {grin ? (
+        <path d="M12.3 24.4Q16 20.1 19.7 24.4Q16 26.3 12.3 24.4Z" fill="#ec6c80" />
+      ) : undefined}
+    </svg>
+  );
+}
+
+function fitLabel(text: string, width: number, min: number, max: number): string {
+  const cells = Math.max(1, displayWidth(text));
+  return (
+    "font-size:" +
+    Math.max(min, Math.min(max, Math.floor((width * 1.72) / cells))) +
+    "px"
+  );
+}
+
+function MoodPicker(props: {
+  locale: number;
+  summary: ResultSummary;
+  pending: boolean;
+  width: number;
+}) {
+  const summary = props.summary;
+  return (
+    <section className="result-card result-mood">
+      <h2>{t(props.locale, "results_mood_title")}</h2>
+      <div className="result-faces">
+        {moods.map((face, index) => {
+          const mood = index + 1;
+          const selected = summary.mood === mood;
+          const label = t(props.locale, "results_mood_" + String(mood));
+          return (
+            <div
+              className={selected ? "result-choice result-picked" : "result-choice"}
+              key={face.color}
+            >
+              <button
+                id={"practice-mood-" + String(mood)}
+                aria-label={label}
+                aria-pressed={selected}
+                disabled={props.pending}
+                onClick={() => {
+                  if (summary.sessionId !== "") {
+                    saveMood(summary.sessionId, mood);
+                  } else {
+                    result.value = summaryWithMood(summary, mood);
+                  }
+                }}
+              >
+                <span
+                  className={
+                    summary.mood > 0 && !selected
+                      ? "result-face result-muted-face"
+                      : "result-face"
+                  }
+                >
+                  <MoodFace index={index} picked={summary.mood} />
+                </span>
+              </button>
+              <span
+                className="result-name"
+                style={fitLabel(label, (props.width - 56) / 5, 8, 12)}
+              >
+                {label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 function best(rounds: number[]): number {
   let value = 0;
-  for (let i = 0; i < rounds.length; i++) {
-    if (rounds[i] > value) {
-      value = rounds[i];
-    }
+  for (const seconds of rounds) {
+    value = Math.max(value, seconds);
   }
   return value;
 }
 
-function roundRows(rounds: number[]) {
-  return rounds.map((seconds, index) => (
-    <p className="practice-round" key={String(index)}>
-      {filled(t(0, "round_result_label"), index + 1, seconds)}
-    </p>
-  ));
+function average(rounds: number[]): number {
+  let total = 0;
+  for (const seconds of rounds) {
+    total += seconds;
+  }
+  return rounds.length > 0 ? Math.floor(total / rounds.length) : 0;
 }
 
-// "Duration 5:00": the catalog places the time at its %s.
-export function durationLine(locale: () => number, seconds: number): string {
-  const template = t(locale(), "results_duration");
+function textLine(template: string, value: string): string {
   const at = template.indexOf("%s");
-  const time = durationText(seconds);
   return at < 0
-    ? template + " " + time
-    : template.slice(0, at) + time + template.slice(at + 2);
+    ? template + " " + value
+    : template.slice(0, at) + value + template.slice(at + 2);
 }
 
-function metrics(
-  locale: () => number,
-  activity: number,
-  title: string,
-  rounds: number[],
-  durationSeconds: number,
-  cycles: number
-) {
-  if (activity === 0) {
-    return (
-      <div className="practice-metrics">
-        <p>{filled(t(locale(), "results_rounds"), rounds.length)}</p>
-        {roundRows(rounds)}
-        <p when={rounds.length > 0} className="practice-meta">
-          {t(locale(), "results_metric_average") +
-            " " +
-            filled(t(locale(), "results_metric_seconds"), average(rounds))}
-        </p>
-        <p when={rounds.length > 0} className="practice-meta">
-          {t(locale(), "results_metric_best") +
-            " " +
-            filled(t(locale(), "results_metric_seconds"), best(rounds))}
-        </p>
-      </div>
-    );
+export function durationLine(locale: () => number, seconds: number): string {
+  return textLine(t(locale(), "results_duration"), durationText(seconds));
+}
+
+function summaryLines(locale: () => number, summary: ResultSummary): string[] {
+  if (summary.activity === 2) {
+    return [filled(t(locale(), "results_repetitions"), summary.rounds[0] ?? 0)];
   }
-  if (activity === 3) {
-    return (
-      <div className="practice-metrics">
-        <p>{durationLine(locale, durationSeconds)}</p>
-        <p>{filled(t(locale(), "results_cycles"), cycles)}</p>
-        <p when={title !== ""}>{t(locale(), "results_pattern") + " " + title}</p>
-      </div>
-    );
+  const lines = [durationLine(locale, summary.details.duration_seconds)];
+  if (summary.activity === 3) {
+    if (summary.title !== "") {
+      lines.push(textLine(t(locale(), "results_pattern"), summary.title));
+    }
+    if (summary.details.cycles > 0) {
+      lines.push(filled(t(locale(), "results_cycles"), summary.details.cycles));
+    }
   }
-  if (activity === 2) {
-    const repetitions = rounds.length > 0 ? rounds[0] : 0;
-    return (
-      <div className="practice-metrics">
-        <p>{filled(t(locale(), "results_repetitions"), repetitions)}</p>
-        <p className="practice-meta">{durationText(durationSeconds)}</p>
-      </div>
-    );
+  return lines;
+}
+
+function secondsLabel(locale: number, value: number): string {
+  return filled(t(locale, "results_metric_seconds"), value);
+}
+
+function roundLabel(locale: number, index: number, value: number): string {
+  return filled(t(locale, "round_result_label"), index + 1, value);
+}
+
+interface RoundProps {
+  locale: number;
+  rounds: number[];
+  width: number;
+}
+
+function RoundPlot(props: RoundProps) {
+  const rounds = props.rounds;
+  const width = props.width - 2;
+  const ceiling = Math.max(20, Math.ceil(best(rounds) / 20) * 20);
+  const points = rounds.map((seconds, i) => ({
+    x: 33 + Math.round(((width - 66) * i) / (rounds.length - 1)),
+    y: 143 - Math.round((112 * seconds) / ceiling)
+  }));
+  const end = width - 33;
+  const guide = "M33 31H" + end + "M33 87H" + end + "M33 143H" + end;
+  let line = "";
+  let stems = "";
+  for (let i = 0; i < points.length; i++) {
+    const position = points[i].x + " " + points[i].y;
+    line += (i === 0 ? "M" : "L") + position;
+    stems += "M" + position + "V143";
   }
-  if (activity === 4) {
-    return (
-      <div className="practice-metrics">
-        <p when={title !== ""}>{title}</p>
-        <p>{durationLine(locale, durationSeconds)}</p>
-      </div>
-    );
+  // Label evenly spaced rounds, always including both ends without a crowded last pair.
+  const intervals = Math.min(
+    rounds.length - 1,
+    Math.max(1, Math.min(5, Math.floor((width - 66) / 48)))
+  );
+  const labels: number[] = [];
+  for (let i = 0; i <= intervals; i++) {
+    labels.push(Math.round((i * (rounds.length - 1)) / intervals));
+  }
+  // Keep times clear of both slopes at a trough, even on a twelve-round phone plot.
+  function labelTop(i: number): number {
+    const y = points[i].y;
+    const aboveLeft = i === 0 || points[i - 1].y < y;
+    const aboveRight = i + 1 === points.length || points[i + 1].y < y;
+    return rounds.length > 6 && aboveLeft && aboveRight && y <= 117 ? y + 7 : y - 28;
   }
   return (
-    <div className="practice-metrics">
-      <p>{durationLine(locale, durationSeconds)}</p>
+    <div className="result-plot" aria-hidden={true}>
+      <svg width={width} height={176} viewBox={"0 0 " + width + " 176"}>
+        <path
+          d={guide}
+          fill="none"
+          stroke="currentColor"
+          stroke-width={1}
+          stroke-opacity={0.22}
+        />
+        <path
+          d={stems}
+          fill="none"
+          stroke="currentColor"
+          stroke-width={1}
+          stroke-opacity={0.25}
+        />
+        <path
+          d={line}
+          fill="none"
+          stroke="currentColor"
+          stroke-width={3}
+          stroke-linejoin="round"
+        />
+        {points.map((point, index) => (
+          <circle
+            key={String(index)}
+            cx={point.x}
+            cy={point.y}
+            r={5}
+            fill="currentColor"
+          />
+        ))}
+      </svg>
+      {labels.map((i) => (
+        <div
+          key={"value-" + String(i)}
+          className="result-annotation"
+          style={"left:" + (points[i].x - 30) + "px;top:" + labelTop(i) + "px"}
+        >
+          {secondsLabel(props.locale, rounds[i])}
+        </div>
+      ))}
+      {labels.map((i) => (
+        <div
+          key={"axis-" + String(i)}
+          className="result-annotation result-axis"
+          style={"left:" + (points[i].x - 30) + "px"}
+        >
+          {String(i + 1)}
+        </div>
+      ))}
     </div>
   );
 }
 
-export function PictureResults(props: {
-  locale: () => number;
-  activityName: (activity: number) => string;
-}) {
+function RoundSummary(props: RoundProps) {
+  const rounds = props.rounds;
+  const locale = props.locale;
+  const peak = best(rounds);
+  const metrics = [
+    { label: t(locale, "results_metric_rounds"), value: String(rounds.length) },
+    { label: t(locale, "results_metric_best"), value: secondsLabel(locale, peak) }
+  ];
+  if (rounds.length > 1) {
+    metrics.push({
+      label: t(locale, "results_metric_average"),
+      value: secondsLabel(locale, average(rounds))
+    });
+  }
+  return (
+    <div className="result-rounds">
+      <div className="result-stats">
+        {metrics.map((metric, index) => (
+          <section key={metric.label} className="result-card result-stat">
+            <div className={index === 1 ? "result-line result-best" : "result-line"} />
+            <span
+              style={fitLabel(
+                metric.label,
+                (props.width + 8) / metrics.length - 20,
+                11,
+                17
+              )}
+            >
+              {metric.label}
+            </span>
+            <strong>{metric.value}</strong>
+          </section>
+        ))}
+      </div>
+      <section className="result-card result-chart">
+        <h2>{t(locale, "round_times_title")}</h2>
+        {rounds.length > 1 ? (
+          <RoundPlot rounds={rounds} locale={locale} width={props.width} />
+        ) : (
+          <div className="result-single">
+            <strong>{secondsLabel(locale, peak)}</strong>
+            <span>
+              {rounds.length === 1
+                ? roundLabel(locale, 0, peak)
+                : filled(t(locale, "results_rounds"), 0)}
+            </span>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function RoundList(props: RoundProps) {
+  return (
+    <section className="result-card result-list">
+      <h2>{t(props.locale, "round_times_title")}</h2>
+      <div className="result-items">
+        {props.rounds.map((value, i) => {
+          const label = roundLabel(props.locale, i, value);
+          return (
+            <span
+              key={String(i)}
+              style={fitLabel(label, (props.width - 38) / 2 - 14, 10, 14)}
+            >
+              {label}
+            </span>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function PictureResults(props: ResultsProps) {
   const summary = result.value;
   if (summary === undefined) {
     return null;
@@ -149,81 +393,156 @@ export function PictureResults(props: {
   );
 }
 
-export function Results(props: { locale: () => number }) {
+function ResultStatus(props: { text: string; tone: string; width: number }) {
+  const failed = props.tone === "result-error";
+  const color = failed
+    ? "#e2534e"
+    : props.tone === "result-saved"
+      ? "#6cc791"
+      : "currentColor";
+  return (
+    <div className={"result-status " + props.tone} role={failed ? "alert" : "status"}>
+      <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+        <circle cx={12} cy={12} r={12} fill={color} fill-opacity={0.25} />
+        <circle cx={12} cy={12} r={5} fill={color} />
+      </svg>
+      <span style={fitLabel(props.text, props.width - 68, 12, 16)}>{props.text}</span>
+    </div>
+  );
+}
+
+const habitChoice = signal<{ id: string; receipt?: HabitReceipt }>({ id: "" });
+
+function HabitOffer(props: {
+  locale: number;
+  summary: ResultSummary;
+  name: string;
+  width: number;
+}) {
+  const id = props.summary.sessionId;
+  const choice = habitChoice.value;
   const locale = props.locale;
+  if (choice.id === id && !choice.receipt) {
+    return null;
+  }
+  const status = choice.id === id ? choice.receipt?.() : undefined;
+  if (status === "added") {
+    return (
+      <ResultStatus
+        text={t(locale, "results_habit_added")}
+        tone="result-saved"
+        width={props.width}
+      />
+    );
+  }
+  const add = resultHabit(props.summary, props.name);
+  if (!add && !status) {
+    return null;
+  }
+  const title = textLine(t(locale, "results_habit_offer"), props.name);
+  return (
+    <section className="result-card result-habit">
+      <h2 style={fitLabel(title, props.width - 32, 14, 18)}>{title}</h2>
+      <p>{t(locale, "results_habit_offer_hint")}</p>
+      {status === "failed" ? (
+        <p className="practice-alert" role="alert">
+          {t(locale, "results_write_failed")}
+        </p>
+      ) : undefined}
+      <div>
+        <button
+          id="practice-habit-skip"
+          disabled={status === "pending"}
+          onClick={() => {
+            habitChoice.value = { id };
+          }}
+        >
+          {t(locale, "results_habit_not_now")}
+        </button>
+        <button
+          id="practice-habit-add"
+          className="mui-filled"
+          disabled={!add || status === "pending"}
+          onClick={() => {
+            if (add) {
+              habitChoice.value = { id, receipt: add() };
+            }
+          }}
+        >
+          {t(locale, "results_habit_add")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function Results(props: ResultsProps) {
+  const locale = props.locale();
   const summary = result.value;
   if (summary === undefined) {
     return null;
   }
+  const width = Math.min(600, viewport().width - 32);
+  const title = props.activityName(summary.activity);
   const saved = summary.sessionId !== "";
   const pending = saved && writeStatus.value === "unavailable";
   const failed =
     summary.savable && (!saved || (!pending && writeStatus.value !== "ok"));
+  const status = failed
+    ? "results_write_failed"
+    : pending
+      ? "practice_write_pending"
+      : saved
+        ? "results_saved_status"
+        : "results_unsaved_status";
+  const tone = failed
+    ? "result-error"
+    : saved && !pending
+      ? "result-saved"
+      : "result-info";
   return (
     <div className="practice-results">
-      <h1>{t(locale(), "results_title")}</h1>
-      <section className="practice-group">
-        {metrics(
-          locale,
-          summary.activity,
-          summary.title,
-          summary.rounds,
-          summary.details.duration_seconds,
-          summary.details.cycles
-        )}
-      </section>
-      <section className="practice-group">
-        <h2>{t(locale(), "results_mood_title")}</h2>
-        {moodRows.map((row) => (
-          <div className="practice-moods">
-            {row.map((index) => (
-              <button
-                id={"practice-mood-" + String(index + 1)}
-                key={moodKeys[index]}
-                disabled={pending}
-                className={summary.mood === index + 1 ? "mui-filled" : "mui-tonal"}
-                onClick={() => {
-                  if (saved) {
-                    saveMood(summary.sessionId, index + 1);
-                  } else {
-                    result.value = summaryWithMood(summary, index + 1);
-                  }
-                }}
-              >
-                {t(locale(), moodKeys[index])}
-              </button>
-            ))}
+      <div className="result-scroll">
+        <div className="result-body">
+          <div className="result-header">
+            <p>{t(locale, "results_title")}</p>
+            <h1 style={fitLabel(title, width, 20, 34)}>{title}</h1>
           </div>
-        ))}
-      </section>
-      <p className="practice-alert" role="alert" when={failed}>
-        {t(locale(), "results_write_failed")}
-      </p>
-      <p className="practice-muted" role="status" when={!failed}>
-        {t(
-          locale(),
-          pending
-            ? "practice_write_pending"
-            : saved
-              ? "results_saved_status"
-              : "results_unsaved_status"
-        )}
-      </p>
-      <div className="practice-actions">
-        <button id="practice-results-done" className="mui-filled" onClick={goHome}>
-          {t(locale(), "done_button")}
-        </button>
+          {summary.activity === 0 ? (
+            <RoundSummary rounds={summary.rounds} locale={locale} width={width} />
+          ) : (
+            <section className="result-card result-summary">
+              {summaryLines(props.locale, summary).map((line, index) => (
+                <p key={String(index)}>{line}</p>
+              ))}
+            </section>
+          )}
+          <ResultStatus text={t(locale, status)} tone={tone} width={width} />
+          {saved && !pending && !failed ? (
+            <HabitOffer locale={locale} summary={summary} name={title} width={width} />
+          ) : undefined}
+          <MoodPicker
+            summary={summary}
+            locale={locale}
+            pending={pending}
+            width={width}
+          />
+          {summary.activity === 0 && summary.rounds.length > 1 ? (
+            <RoundList rounds={summary.rounds} locale={locale} width={width} />
+          ) : undefined}
+        </div>
+      </div>
+      <div className="result-actions">
         <button
           id="practice-results-discard"
-          className="mui-tonal"
           when={saved}
           disabled={pending}
-          onClick={() => {
-            discardSession(summary.sessionId);
-            goHome();
-          }}
+          onClick={() => discardSession(summary.sessionId)}
         >
-          {t(locale(), "discard_button")}
+          {t(locale, "discard_button")}
+        </button>
+        <button id="practice-results-done" className="mui-filled" onClick={goHome}>
+          {t(locale, "done_button")}
         </button>
       </div>
     </div>

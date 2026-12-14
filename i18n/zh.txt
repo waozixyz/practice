@@ -63,6 +63,11 @@ results_mood_3|普通
 results_mood_4|不错
 results_mood_5|很好
 results_saved_status|已保存到历史记录
+results_habit_offer|把%s设为习惯？
+results_habit_offer_hint|每天练习后，这个习惯都会自动打勾。
+results_habit_not_now|暂不
+results_habit_add|添加习惯
+results_habit_added|已添加到习惯
 results_unsaved_status|未保存（少于一分钟）
 results_write_failed|无法保存更改，请立即同步。
 close_button|关闭

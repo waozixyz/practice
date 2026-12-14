@@ -426,7 +426,9 @@ export function App(props: {
           ? " practice practice-in-picture"
           : screen.value === "home"
             ? " practice practice-home-screen"
-            : " practice")
+            : screen.value === "results"
+              ? " practice practice-results-screen"
+              : " practice")
       }
       style={appearance.style()}
       onKeyDown={(event) => event.key === "Escape" && practiceBack()}
@@ -571,7 +573,10 @@ export function App(props: {
               <Runner locale={props.locale} />
             </div>
           ) : (
-            <Results locale={props.locale} />
+            <Results
+              locale={props.locale}
+              activityName={(activity) => activityName(props.locale(), activity)}
+            />
           )}
         </div>
       )}

@@ -63,6 +63,11 @@ results_mood_3|ふつう
 results_mood_4|良い
 results_mood_5|最高
 results_saved_status|履歴に保存しました
+results_habit_offer|%sを習慣にしますか？
+results_habit_offer_hint|練習した日は習慣にチェックが付きます。
+results_habit_not_now|今はしない
+results_habit_add|習慣に追加
+results_habit_added|習慣に追加しました
 results_unsaved_status|保存されませんでした（1分未満）
 results_write_failed|変更を保存できませんでした。もう一度お試しください。
 close_button|閉じる

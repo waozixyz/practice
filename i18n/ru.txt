@@ -63,6 +63,11 @@ results_mood_3|Нормально
 results_mood_4|Хорошо
 results_mood_5|Отлично
 results_saved_status|Сохранено в истории
+results_habit_offer|Сделать %s привычкой?
+results_habit_offer_hint|Каждый день, когда вы практикуете, привычка отмечается.
+results_habit_not_now|Не сейчас
+results_habit_add|Добавить привычку
+results_habit_added|Добавлено в Привычки
 results_unsaved_status|Не сохранено (меньше одной минуты)
 results_write_failed|Не удалось сохранить изменения. Повторите попытку.
 close_button|Закрыть

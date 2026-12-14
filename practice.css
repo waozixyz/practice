@@ -85,7 +85,6 @@
 }
 
 .practice-home,
-.practice-results,
 .practice-runner {
   display: flex;
   flex-direction: column;
@@ -281,30 +280,6 @@
   flex-direction: column;
   gap: 8px;
   margin: 8px 0;
-}
-
-.practice-metrics {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.practice-metrics p {
-  margin: 0;
-}
-
-.practice-moods {
-  display: flex;
-  gap: 8px;
-}
-
-.practice-moods + .practice-moods {
-  margin-top: 8px;
-}
-
-.practice-moods button {
-  flex-grow: 1;
-  white-space: nowrap;
 }
 
 .practice-course {

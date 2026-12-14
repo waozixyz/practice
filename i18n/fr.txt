@@ -63,6 +63,11 @@ results_mood_3|Correct
 results_mood_4|Bien
 results_mood_5|Super
 results_saved_status|Enregistré dans l'historique
+results_habit_offer|Faire de %s une habitude ?
+results_habit_offer_hint|Chaque jour où vous pratiquez, l’habitude est cochée.
+results_habit_not_now|Pas maintenant
+results_habit_add|Ajouter l’habitude
+results_habit_added|Ajoutée aux Habitudes
 results_unsaved_status|Non enregistré (moins d'une minute)
 results_write_failed|Impossible d’enregistrer les modifications. Réessayez.
 close_button|Fermer

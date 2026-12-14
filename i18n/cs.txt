@@ -63,6 +63,11 @@ results_mood_3|Ujde to
 results_mood_4|Dobře
 results_mood_5|Skvěle
 results_saved_status|Uloženo do historie
+results_habit_offer|Udělat z %s návyk?
+results_habit_offer_hint|Každý den, kdy cvičíte, se návyk odškrtne.
+results_habit_not_now|Teď ne
+results_habit_add|Přidat návyk
+results_habit_added|Přidáno do Návyků
 results_unsaved_status|Neuloženo (méně než jedna minuta)
 results_write_failed|Změny se nepodařilo uložit. Zkuste to znovu.
 close_button|Zavřít

@@ -1,16 +1,19 @@
 import type { AwardLedger } from "waozi/entity/profile";
 import type { AccountScope } from "ziran/storage/accounts";
 import type { Status } from "ziran/rpc/reply";
-import type { LinkEdit, LinkRead } from "waozi/habits/links";
+import type { LinkEdit, LinkRead, LinkTarget } from "waozi/habits/links";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
 import type { AchievementRead } from "./achievements";
 import type { Details } from "./sessions";
+
+export type HabitReceipt = () => "pending" | "added" | "failed";
 
 /** A presentation host never opens or syncs a second Practice replica. */
 export interface PracticeHost {
   preferences?: {
     legacySetting: (key: string) => string | undefined;
     externalAchievementAlerts?: boolean;
+    offerHabit?: (target: LinkTarget, name: string) => (() => HabitReceipt) | undefined;
     ledger?: AwardLedger;
   };
   frame: (time: number) => boolean;

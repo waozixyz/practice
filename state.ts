@@ -35,7 +35,7 @@ import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
 import { practiceGrants } from "waozi/grants/grants";
 import { stopSessionSounds } from "./runners/cues";
 import type { AchievementRead } from "./achievements";
-import type { PracticeHost } from "./host";
+import type { HabitReceipt, PracticeHost } from "./host";
 import { createPracticeService } from "./host-service";
 import type { PracticeProvider } from "./host-service";
 import { createLegacyService, localPracticeScope } from "./legacy-service";
@@ -788,6 +788,7 @@ export function startPractice(): () => boolean {
         beforeSync = syncStatus.value;
       writeStatus.value = connected.writeStatus();
       syncStatus.value = connected.syncStatus();
+      finishDiscard();
       return (
         selectionChanged ||
         changed ||
@@ -817,6 +818,7 @@ export function startPractice(): () => boolean {
       refresh();
     }
     syncFrame();
+    finishDiscard();
     return (
       accountsChanged ||
       changed ||
@@ -913,7 +915,10 @@ export function readAchievements(locale: number): AchievementRead {
   return hostedProvider?.achievements(locale) ?? { status: "unavailable" };
 }
 
+let discarding = false;
+
 export function goHome(): void {
+  discarding = false;
   stopSessionSounds();
   configured.value = "";
   result.value = undefined;
@@ -982,6 +987,34 @@ export function saveSession(
     : "";
 }
 
+// Only the first saved session for this activity can offer a linked habit.
+// A pending write or an old account snapshot cannot qualify a new result.
+export function resultHabit(
+  summary: ResultSummary,
+  name: string
+): (() => HabitReceipt) | undefined {
+  const offer = host?.preferences?.offerHabit;
+  const data = snapshot.value.data;
+  if (!offer || !data || snapshot.value.status !== "ok" || summary.sessionId === "") {
+    return undefined;
+  }
+  let found = false;
+  for (const day of data.days) {
+    if (day.activity !== summary.activity) {
+      continue;
+    }
+    if (day.id !== summary.sessionId) {
+      return undefined;
+    }
+    found = true;
+  }
+  if (!found) {
+    return undefined;
+  }
+  const target = data.targets.find((item) => item.activity === summary.activity);
+  return target === undefined ? undefined : offer(target, name);
+}
+
 export function saveMood(id: string, mood: number): void {
   if (host !== undefined) {
     writeStatus.value = host.mood(id, mood);
@@ -1009,13 +1042,30 @@ export function saveMood(id: string, mood: number): void {
   }
 }
 
+// A rejected discard must leave the result and its error visible. An accepted
+// asynchronous deletion closes the screen only when the store acknowledges it.
+function finishDiscard(): void {
+  if (!discarding || writeStatus.value === "unavailable") {
+    return;
+  }
+  discarding = false;
+  if (writeStatus.value === "ok") {
+    goHome();
+  }
+}
+
 export function discardSession(id: string): void {
+  if (!id || result.value?.sessionId !== id || discarding) {
+    return;
+  }
   if (host !== undefined) {
     writeStatus.value = host.discard(id);
+  } else if (replica !== undefined && current !== undefined && current()) {
+    applyReceipt(replica.discard(id));
+  } else {
+    writeStatus.value = "failed";
     return;
   }
-  if (replica === undefined || current === undefined || !current() || id === "") {
-    return;
-  }
-  applyReceipt(replica.discard(id));
+  discarding = true;
+  finishDiscard();
 }
