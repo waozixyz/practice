@@ -20,6 +20,24 @@ import astralElevator from "./lessons/astral-elevator.webp";
 import astralSpin from "./lessons/astral-spin.webp";
 import astralRope from "./lessons/astral-rope.webp";
 import astralRollOut from "./lessons/astral-roll-out.webp";
+import workoutJumpingJacks from "./lessons/workout-jumping-jacks.webp";
+import workoutWallSit from "./lessons/workout-wall-sit.webp";
+import workoutPushUps from "./lessons/workout-push-ups.webp";
+import workoutCrunches from "./lessons/workout-crunches.webp";
+import workoutStepUps from "./lessons/workout-step-ups.webp";
+import workoutSquats from "./lessons/workout-squats.webp";
+import workoutTricepsDips from "./lessons/workout-triceps-dips.webp";
+import workoutPlank from "./lessons/workout-plank.webp";
+import workoutHighKnees from "./lessons/workout-high-knees.webp";
+import workoutLunges from "./lessons/workout-lunges.webp";
+import workoutPushUpRotation from "./lessons/workout-push-up-rotation.webp";
+import workoutSidePlank from "./lessons/workout-side-plank.webp";
+import workoutStepJacks from "./lessons/workout-step-jacks.webp";
+import workoutMiniSquats from "./lessons/workout-mini-squats.webp";
+import workoutHeelRaises from "./lessons/workout-heel-raises.webp";
+import workoutEasyMarch from "./lessons/workout-easy-march.webp";
+import workoutSideReaches from "./lessons/workout-side-reaches.webp";
+import workoutBackTaps from "./lessons/workout-back-taps.webp";
 
 // Artwork for the lesson choosers. Each function maps a stable content id
 // to its illustration; an id without artwork shows a plain tile.
@@ -52,25 +70,25 @@ const astral: [string, Resource][] = [
 ];
 
 // In the order of exerciseNames in runners/workout_rules.ts.
-const workout: (Resource | undefined)[] = [
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined,
-  undefined
+const workout: Resource[] = [
+  workoutJumpingJacks,
+  workoutWallSit,
+  workoutPushUps,
+  workoutCrunches,
+  workoutStepUps,
+  workoutSquats,
+  workoutTricepsDips,
+  workoutPlank,
+  workoutHighKnees,
+  workoutLunges,
+  workoutPushUpRotation,
+  workoutSidePlank,
+  workoutStepJacks,
+  workoutMiniSquats,
+  workoutHeelRaises,
+  workoutEasyMarch,
+  workoutSideReaches,
+  workoutBackTaps
 ];
 
 function find(list: [string, Resource][], id: string): Resource | undefined {
