@@ -1,3 +1,4 @@
+import { CharacterCards } from "./runners/character-cards";
 import { signal, viewport } from "ziran";
 import { BreathCircle } from "./runners/breath-circle";
 import { Dialog } from "ziran/ui/dialog";
@@ -576,14 +577,17 @@ function Movement(props: {
           <p className="practice-muted">{t(l, "sun_salutation_tempo_preview_hint")}</p>
         </div>
       ) : undefined}
-      {options(
-        key,
-        t(l, sun ? "sun_salutation_character_label" : "tai_chi_character_label"),
-        labels,
-        [0, 1],
-        numberSetting(key, 0, 0, 1),
-        (v) => put(key, v, 0, 1)
-      )}
+      <strong>
+        {t(l, sun ? "sun_salutation_character_label" : "tai_chi_character_label")}
+      </strong>
+      <CharacterCards
+        id={"custom-" + key}
+        wardrobe={sun ? "salutation" : workout ? "workout" : "taichi"}
+        label={t(l, sun ? "sun_salutation_character_label" : "tai_chi_character_label")}
+        options={labels}
+        selected={numberSetting(key, 0, 0, 1)}
+        onSelect={(v) => put(key, v, 0, 1)}
+      />
       {workout ? (
         <button
           className="mui-tonal"

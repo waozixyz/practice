@@ -49,6 +49,17 @@ export function figureModel(
   ) {
     return built;
   }
+  built = loadFigure(character, wardrobe, frame);
+  builtCharacter = character;
+  builtWardrobe = wardrobe;
+  return built;
+}
+
+export function loadFigure(
+  character: number,
+  wardrobe: Wardrobe,
+  frame: () => FigureFrame | undefined
+): Element {
   const path = files[character];
   const bytes = asset(path);
   if (bytes === undefined) {
@@ -56,7 +67,7 @@ export function figureModel(
   }
   const hidden =
     wardrobe === "taichi" ? taiChiHidden[character] : workoutHidden[character];
-  built = (
+  return (
     <SkinnedModel
       bytes={bytes}
       hiddenMeshes={hidden}
@@ -66,7 +77,4 @@ export function figureModel(
       }}
     />
   );
-  builtCharacter = character;
-  builtWardrobe = wardrobe;
-  return built;
 }

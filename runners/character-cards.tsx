@@ -1,0 +1,81 @@
+import { native, viewport, type Element } from "ziran";
+import { loadFigure, type FigureFrame, type Wardrobe } from "./figure";
+import { FigureScene } from "./scene";
+import { phaseIntro } from "./salutation_rules";
+
+// A still pose from the same rig and wardrobe as the practice. Keep these
+// separate from the runner's changing pose, including during live settings.
+const standing = native("practice.salutationFrame") as (
+  phase: number,
+  step: number,
+  side: number,
+  ticks: number,
+  breathTicks: number,
+  stepTicks: number,
+  character: number,
+  width: number,
+  height: number
+) => FigureFrame;
+let previews: Element[] = [];
+let poses: FigureFrame[] = [];
+let previewWidth = 0;
+let outfit = "";
+
+function portrait(index: number, wardrobe: Wardrobe, id: string) {
+  const width = Math.max(64, Math.min(164, Math.floor((viewport().width - 128) / 2)));
+  const height = Math.min(184, Math.floor(width * 1.35));
+  if (wardrobe !== outfit) {
+    previews = [];
+    outfit = wardrobe;
+  }
+  if (previewWidth !== width) {
+    poses = [];
+    previewWidth = width;
+  }
+  if (poses[index] === undefined) {
+    poses[index] = standing(phaseIntro, 0, 0, 0, 240, 480, index, width, height);
+  }
+  const frame = poses[index];
+  if (previews[index] === undefined) {
+    previews[index] = loadFigure(index, wardrobe, () => frame);
+  }
+  return (
+    <FigureScene
+      id={id + "-model-" + String(index)}
+      width={width}
+      height={height}
+      frame={frame}
+      model={previews[index]}
+    />
+  );
+}
+
+export function CharacterCards(props: {
+  id: string;
+  wardrobe: Wardrobe;
+  label: string;
+  options: string[];
+  selected: number;
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <div className="character-cards" role="group" aria-label={props.label}>
+      {props.options.map((label, index) => (
+        <button
+          key={String(index)}
+          id={props.id + "-" + String(index)}
+          className={
+            props.selected === index
+              ? "character-card mui-tonal"
+              : "character-card mui-outlined"
+          }
+          aria-pressed={props.selected === index}
+          onClick={() => props.onSelect(index)}
+        >
+          {portrait(index, props.wardrobe, props.id)}
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

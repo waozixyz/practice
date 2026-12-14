@@ -101,7 +101,7 @@ import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { practiceReady } from "./downloads";
 import { packsFrame, connectPackHost } from "./packs";
 import { practiceUnlockContext } from "./state";
-import { narrationFrame, narrationNotice } from "./narration";
+import { narrationFrame, narrationNotice, prepareNarration } from "./narration";
 import {
   Customize,
   closeCustomize,
@@ -457,6 +457,7 @@ export function App(props: {
               : " practice")
       }
       aria-hidden={hidden}
+      data-background-frames={screen.value === "runner" ? "true" : "false"}
       style={
         hidden
           ? "position:absolute;width:0;height:0;min-height:0;overflow:hidden"
@@ -487,6 +488,7 @@ export function App(props: {
           refreshRunnerSettings(polledScreen === "runner");
         }
         const downloadsChanged = packsFrame();
+        const voiceStarted = prepareNarration(props.locale(), time);
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
         if (screen.value !== "runner") {
@@ -513,7 +515,7 @@ export function App(props: {
           canMinimize === polledCanMinimize &&
           screen.value === "runner"
         ) {
-          return downloadsChanged || musicChanged || narrationChanged;
+          return voiceStarted || downloadsChanged || musicChanged || narrationChanged;
         }
         polledCanMinimize = canMinimize;
         polledWaitingForBreath = waiting;
@@ -537,6 +539,7 @@ export function App(props: {
           themeChanged ||
           dataChanged ||
           ownershipChanged ||
+          voiceStarted ||
           downloadsChanged ||
           musicChanged ||
           narrationChanged ||

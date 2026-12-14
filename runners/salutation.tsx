@@ -1,3 +1,4 @@
+import { CharacterCards } from "./character-cards";
 import { RunnerBar, PlaybackIcon, StepIcon } from "./controls";
 import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
@@ -254,7 +255,7 @@ function advanceSeconds(seconds: number): boolean {
 }
 
 export function salutationCanPicture(): boolean {
-  return !preparing && !finished && !paused && !exitOpen.value && !configOpen.value;
+  return !preparing && !finished && !paused && !exitOpen.value;
 }
 
 export function salutationFrame(time: number): boolean {
@@ -276,7 +277,7 @@ export function salutationFrame(time: number): boolean {
     startedAt = now();
     narrate();
   }
-  const held = paused || exitOpen.value || configOpen.value;
+  const held = paused || exitOpen.value;
   sessionMusic("sunsalutation", !finished, held);
   if (held) {
     pauseNarration();
@@ -412,6 +413,7 @@ function setEnd(value: number): void {
 function setCharacter(value: number): void {
   state.character = value;
   setNumberSetting("sun_character", value, 0, 1);
+  repaint();
 }
 
 function repaint(): void {
@@ -425,12 +427,6 @@ function estimatedDuration(locale: () => number): string {
     Math.floor(total / 60),
     total % 60
   );
-}
-
-function characterName(locale: () => number): string {
-  return state.character === 1
-    ? t(locale(), "sun_salutation_character_short_hair_man")
-    : t(locale(), "sun_salutation_character_woman");
 }
 
 export function salutationRunnerBack(): void {
@@ -587,7 +583,7 @@ export function SalutationRunner(props: {
           scrollable={true}
           open={() => configOpen.value}
           label={() => t(locale(), "practice_configure_button")}
-          width={() => Math.min(420, viewport().width - 32)}
+          width={() => Math.min(580, viewport().width - 32)}
           onCancel={() => {
             props.closeSound();
             configOpen.value = false;
@@ -627,20 +623,17 @@ export function SalutationRunner(props: {
                 setEnd,
                 repaint
               )}
-              <div className="practice-setting">
-                <p className="practice-setting-label">
-                  {t(locale(), "sun_salutation_character_label")}
-                </p>
-                <button
-                  id="practice-salutation-character"
-                  className="mui-tonal"
-                  onClick={() => {
-                    setCharacter(character === 1 ? 0 : 1);
-                  }}
-                >
-                  {characterName(locale)}
-                </button>
-              </div>
+              <CharacterCards
+                id="practice-salutation-character"
+                wardrobe="salutation"
+                label={t(locale(), "sun_salutation_character_label")}
+                options={[
+                  t(locale(), "sun_salutation_character_woman"),
+                  t(locale(), "sun_salutation_character_short_hair_man")
+                ]}
+                selected={character}
+                onSelect={setCharacter}
+              />
               <div className="practice-setting">
                 <p className="practice-setting-label">
                   {t(locale(), "sun_salutation_duration_label")}

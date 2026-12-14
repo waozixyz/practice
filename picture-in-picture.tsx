@@ -86,11 +86,16 @@ export function syncPicture(
   }
 }
 
+export function minimizePractice(): void {
+  miniHidden.value = !picturePreference();
+  miniPlayer.value = true;
+  inPicture.value = true;
+}
+
 export function enterPicture(close: () => void): void {
   syncPicture(true, close, primary);
   if (minimize !== undefined) {
-    miniPlayer.value = true;
-    inPicture.value = true;
+    minimizePractice();
     minimize();
     return;
   }

@@ -1,3 +1,4 @@
+import { CharacterCards } from "./character-cards";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
@@ -883,14 +884,15 @@ export function TaiChiRunner(props: { locale: () => number }) {
             />
             <p>{courseProgress(locale)}</p>
           </div>
-          <Segments
-            id="practice-taichi-character"
-            label={t(locale(), "tai_chi_character_label")}
-            options={characterNames(locale)}
-            selected={character.value}
-            onSelect={chooseCharacter}
-          />
           <DialogBody>
+            <CharacterCards
+              wardrobe="taichi"
+              id="practice-taichi-character"
+              label={t(locale(), "tai_chi_character_label")}
+              options={characterNames(locale)}
+              selected={character.value}
+              onSelect={chooseCharacter}
+            />
             <CourseList locale={locale} />
           </DialogBody>
           <DialogActions>

@@ -29,6 +29,7 @@ export {
   miniPlayer,
   miniHidden,
   miniSize,
+  minimizePractice,
   setMiniPlayerHost,
   expandMiniPlayer
 } from "./picture-in-picture";

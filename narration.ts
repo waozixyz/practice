@@ -15,6 +15,8 @@ import type { LoadedSound, LoadResult } from "ziran/audio/audio";
 import type { CatalogPack, PackArchive } from "waozi/grants/grants";
 import {
   catalog,
+  downloadPack,
+  packBusy,
   markPackUnreadable,
   packAllowed,
   packStatus,
@@ -22,7 +24,12 @@ import {
 } from "./packs";
 import { readCachedPack } from "./pack-cache";
 import type { PackReadOperation } from "./pack-cache";
-import { flagSetting, numberSetting, textSetting } from "./settings";
+import {
+  practiceSettingsScope,
+  flagSetting,
+  numberSetting,
+  textSetting
+} from "./settings";
 import { previewVoice } from "./content/preview";
 
 let locale = 0;
@@ -57,6 +64,51 @@ export function narrationPack(practice: string): CatalogPack | undefined {
     }
   }
   return undefined;
+}
+
+// Resolve just the current language on a change. The pack manager allows one
+// transfer at a time, and failed transfers stay available for manual retry.
+let voiceLanguage = "";
+let voices: CatalogPack[] = [];
+let nextVoiceCheck = 0;
+
+export function prepareNarration(language: number, time: number): boolean {
+  const code = languageCodes[language] ?? "";
+  if (code !== voiceLanguage) {
+    voiceLanguage = code;
+    voices = [];
+    for (const pack of catalog) {
+      if (code !== "" && pack.language === code && pack.practice !== "sunsalutation") {
+        if (pack.practice === "workout") {
+          voices.unshift(pack);
+        } else {
+          voices.push(pack);
+        }
+      }
+    }
+    nextVoiceCheck = 0;
+  }
+  if (packBusy.value || time < nextVoiceCheck || voices.length === 0) {
+    return false;
+  }
+  nextVoiceCheck = time + 1000;
+  if (
+    practiceSettingsScope() === undefined ||
+    !flagSetting("voice_narration_enabled", true)
+  ) {
+    return false;
+  }
+  for (const pack of voices) {
+    if (
+      packStatus(pack) === "missing" &&
+      packAllowed(pack) &&
+      pack.voice === textSetting("voice_" + pack.practice, "")
+    ) {
+      downloadPack(pack);
+      return true;
+    }
+  }
+  return false;
 }
 
 function stopClip(): void {

@@ -45,7 +45,7 @@ export function MusicSettings(props: { practice: () => string; locale: () => num
           label={() => t(props.locale(), "practice_configure_button")}
           closeLabel={() => t(props.locale(), "done_button")}
           scrollable={true}
-          width={() => Math.min(420, viewport().width - 32)}
+          width={() => Math.min(580, viewport().width - 32)}
           onCancel={closeMusicSettings}
         >
           <h2>{t(props.locale(), "practice_configure_button")}</h2>

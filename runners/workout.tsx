@@ -1,3 +1,4 @@
+import { CharacterCards } from "./character-cards";
 import { native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
@@ -327,7 +328,9 @@ export function workoutFrame(time: number): boolean {
   const frameTime = Math.floor(time);
   const delta = previousTime < 0 ? 0 : frameTime - previousTime;
   previousTime = frameTime;
-  if (delta < 0 || delta > 1000) {
+  // Background tabs may deliver ticks more than a second apart. Credit the
+  // full elapsed interval across steps, just as the visible clock does.
+  if (delta < 0) {
     return false;
   }
   const before = positionAt(current.timeline, current.elapsed);
@@ -493,7 +496,8 @@ function Setup(props: { locale: number }) {
           <h3 className="lesson-section-title">
             {t(locale, "tai_chi_character_label")}
           </h3>
-          <Segments
+          <CharacterCards
+            wardrobe="workout"
             id="workout-character"
             label={t(locale, "tai_chi_character_label")}
             options={[
@@ -560,10 +564,14 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
   const step = current.timeline.steps[position.index];
   const previous =
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
+  const view = viewport();
+  // Leave room for the toolbar, cue, countdown and playback controls.
+  const height = inPicture.value
+    ? Math.max(1, Math.floor(pictureSize() * 0.72))
+    : Math.min(4096, Math.max(150, view.height - (view.width < 520 ? 388 : 344)));
   const width = inPicture.value
     ? pictureSize()
-    : Math.max(1, Math.min(440, viewport().width - 32));
-  const height = Math.max(1, Math.min(308, Math.floor(width * 0.72)));
+    : Math.max(1, Math.min(4096, view.width - 32, Math.ceil(height * 1.43)));
   const frame = figureAt({
     exercise: step.exercise,
     variant: step.variant,

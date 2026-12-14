@@ -203,7 +203,7 @@ function patternsFinish(): void {
 }
 
 export function patternsCanPicture(): boolean {
-  return state.active && !state.paused && !exitOpen.value && !configOpen.value;
+  return state.active && !state.paused && !exitOpen.value;
 }
 
 export function patternsDismissPicture(): void {
@@ -214,7 +214,7 @@ export function patternsDismissPicture(): void {
 }
 
 export function patternsFrame(time: number): boolean {
-  const held = state.paused || exitOpen.value || configOpen.value;
+  const held = state.paused || exitOpen.value;
   sessionMusic("patterns", state.active, held);
   if (!state.active || held) {
     lastTime = 0;
@@ -610,7 +610,7 @@ export function PatternsRunner(props: {
           scrollable={true}
           open={() => configOpen.value}
           label={() => t(locale(), "practice_configure_button")}
-          width={() => Math.min(440, viewport().width - 32)}
+          width={() => Math.min(580, viewport().width - 32)}
           onCancel={() => {
             props.closeSound();
             configOpen.value = false;

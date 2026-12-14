@@ -161,12 +161,7 @@ function meditationFinish(): void {
 }
 
 export function meditationCanPicture(): boolean {
-  return (
-    !state.paused &&
-    !exitOpen.value &&
-    !configOpen.value &&
-    (!state.completeWaiting || state.overtime)
-  );
+  return !state.paused && !exitOpen.value && (!state.completeWaiting || state.overtime);
 }
 
 export function meditationDismissPicture(): void {
@@ -177,20 +172,10 @@ export function meditationDismissPicture(): void {
 }
 
 export function meditationFrame(time: number): boolean {
-  sessionMusic(
-    "meditation",
-    true,
-    state.paused ||
-      (state.completeWaiting && !state.overtime) ||
-      exitOpen.value ||
-      configOpen.value
-  );
-  if (
-    state.paused ||
-    (state.completeWaiting && !state.overtime) ||
-    exitOpen.value ||
-    configOpen.value
-  ) {
+  const held =
+    state.paused || (state.completeWaiting && !state.overtime) || exitOpen.value;
+  sessionMusic("meditation", true, held);
+  if (held) {
     lastTime = 0;
     return false;
   }
@@ -478,7 +463,7 @@ export function MeditationRunner(props: {
           scrollable={true}
           open={() => configOpen.value}
           label={() => t(locale(), "practice_configure_button")}
-          width={() => Math.min(420, viewport().width - 32)}
+          width={() => Math.min(580, viewport().width - 32)}
           onCancel={() => {
             props.closeSound();
             configOpen.value = false;

@@ -1255,3 +1255,110 @@ button.practice-breath-button.mui-outlined:enabled {
   align-self: center;
   min-height: 44px;
 }
+
+.practice-customize.whm-settings {
+  max-width: none;
+  padding-bottom: 0;
+}
+.whm-primary,
+.whm-values,
+.whm-animation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.whm-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  background: var(--mui-surface-container);
+  border-radius: 20px;
+  padding: 8px;
+}
+.whm-values {
+  flex-grow: 1;
+}
+.whm-settings .practice-setting-label {
+  min-width: 0;
+  font-size: var(--mui-body1-size);
+}
+.whm-settings .practice-setting-value {
+  font-weight: 600;
+  font-size: var(--mui-h6-size);
+}
+.whm-settings .practice-stepper button {
+  min-width: 44px;
+  width: 44px;
+  padding: 0;
+  border-radius: 22px;
+  font-size: 20px;
+}
+.whm-choices {
+  display: flex;
+  gap: 8px;
+}
+.whm-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  gap: 8px;
+}
+.whm-settings button.whm-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  border-top: 1px solid var(--mui-divider);
+  border-radius: 0;
+  text-transform: none;
+  text-align: left;
+}
+.whm-disclosure span {
+  font-size: 22px;
+}
+@media (min-width: 600px) {
+  .whm-primary,
+  .whm-animation {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+  .whm-gauge {
+    padding: 16px;
+  }
+  .whm-choices {
+    flex-grow: 1;
+  }
+}
+.character-cards {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+.character-cards button.character-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 4px 12px;
+  border-radius: 16px;
+  border: 2px solid var(--mui-divider);
+  text-transform: none;
+  white-space: normal;
+}
+.character-cards button.character-card[aria-pressed="true"],
+.practice-customize .character-cards button.character-card[aria-pressed="true"] {
+  border-color: var(--mui-primary-main);
+  background: var(--mui-primary-container);
+  color: var(--mui-primary-on-container);
+}
+.character-card > ziran-three {
+  pointer-events: none;
+}
