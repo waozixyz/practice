@@ -17,15 +17,27 @@ static void joint_planes(WorkoutPose *pose, TaiChiRig *rig) {
     // Keep elbows facing back as the hands meet the ground during a fold.
     WorkoutHand *hand = &pose->hands[side];
     if (hand->flat > 0) {
-      TaiChiVec3 elbow = taichi_rotate(taichi_v3(sign * 0.08, 0.6, -1),
-                                       workout_conjugate(trunk.chest_quat));
+      // When the chest lowers past the wrists, a fixed backward hint can
+      // put the elbow below the floor. Keep the elbow above the line from
+      // the shoulder to the planted wrist throughout the descent.
+      TaiChiVec3 pole = taichi_v3(sign * 0.08, 0.6, -1);
+      if (hand->mode == WORKOUT_AT_WORLD) {
+        TaiChiVec3 reach = taichi_sub3(hand->at, trunk.shoulders[side]);
+        pole = taichi_v3(sign * 0.046, reach.z, reach.y);
+      }
+      TaiChiVec3 elbow = taichi_rotate(pole, workout_conjugate(trunk.chest_quat));
       elbow.x *= sign;
       hand->pole = taichi_lerp3(hand->pole, elbow, hand->flat);
     }
   }
 }
 
-static WorkoutPose posture(int step, int other_side, TaiChiRig *rig) {
+// Forward travel for knee contact at each VRM's measured shin length.
+static double kneeling_travel(int male) {
+  return male ? 0.181 : 0.200;
+}
+
+static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
   WorkoutPose pose = workout_standing();
   pose.pelvis = taichi_v3(0, 0.904, 0.284);
   workout_feet(&pose, 0.075, 0.301, 0, 0, 0);
@@ -58,7 +70,10 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig) {
     if (step == 2 || step == 9) {
       workout_body(&pose, 0, 0.694, 0.245, 0, 88, 0, 0, 62, -21);
     } else if (step == 3 || step == 8) {
-      workout_body(&pose, 0, 0.342, 0.014, 0, 43, 0, 0, 50, -44);
+      // Each VRM has a different thigh-to-shin ratio. Shift the pelvis back
+      // just far enough for the trailing knee to settle on the mat while
+      // leaving the hands, front foot and rear toes planted.
+      workout_body(&pose, 0, 0.342, male ? -0.024 : -0.038, 0, 43, 0, 0, 50, -44);
       workout_foot(&pose, 1, -0.075, back, 0, -75, 0);
       if ((step == 8) != other_side) {
         pose = workout_mirror(pose);
@@ -73,7 +88,12 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig) {
         workout_body(&pose, 0, 0.343, 0.105, 0, 75, 0, 0, 0, -12);
         workout_elbows(&pose, 0.55, -0.7, -0.35);
       } else if (step == 5) {
-        workout_body(&pose, 0, 0.31, 0.074, 0, 116, 0, 0, 0, -96);
+        // Draw the toes in with the knees so the shoulders travel beyond
+        // the wrists. The bend then keeps both elbows pointing backward.
+        workout_body(&pose, 0, 0.31, 0.136, 0, 121, 0, 0, 0, -96);
+        for (int side = 0; side < 2; side++) {
+          pose.feet[side].z += kneeling_travel(male);
+        }
       } else if (step == 6) {
         workout_body(&pose, 0, 0.13, 0.095, 0, 50, 0, 0, -14, -72);
       } else {
@@ -89,18 +109,18 @@ static double eased(double u) {
   return taichi_smoothstep(taichi_clamp(u, 0, 1));
 }
 
-static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig) {
+static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
   const int prayer = 96;
   if (time.phase == 0) {
-    return posture(-1, 0, rig);
+    return posture(-1, 0, rig, male);
   }
   if (time.phase == 2) {
-    WorkoutPose start = posture(11, 0, rig), rest = posture(-1, 0, rig);
+    WorkoutPose start = posture(11, 0, rig, male), rest = posture(-1, 0, rig, male);
     return workout_blend(&start, &rest, eased((double)time.ticks / prayer), rig);
   }
   int step = time.step;
   int move = step == 0 ? prayer : (int)taichi_min(360, time.breath_ticks * 3 / 4);
-  WorkoutPose to = posture(step, time.other_side, rig);
+  WorkoutPose to = posture(step, time.other_side, rig, male);
   if (time.ticks >= move) {
     // Let the chest rise during a hold without moving the contact points.
     int held = time.ticks - move, length = time.step_ticks - move;
@@ -113,22 +133,27 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig) {
     joint_planes(&to, rig);
     return to;
   }
-  WorkoutPose from = posture(step - 1, time.other_side, rig);
+  WorkoutPose from = posture(step - 1, time.other_side, rig, male);
   double u = (double)time.ticks / move;
   double body = eased(u / 0.84), head = eased((u - 0.16) / 0.84);
   WorkoutPose pose = workout_blend(&from, &to, body, rig);
   WorkoutPose arms = workout_blend(&from, &to, eased((u - 0.08) / 0.84), rig);
   for (int side = 0; side < 2; side++) {
     pose.hands[side] = arms.hands[side];
-    pose.feet[side] = (step == 6 || step == 7 || (step == 8 && to.feet[side].z < 0))
-                          ? workout_lerp_foot(from.feet[side], to.feet[side], head)
-                          : workout_step_foot(from.feet[side], to.feet[side], u, rig);
+    pose.feet[side] =
+        (step == 5 || step == 6 || step == 7 || (step == 8 && to.feet[side].z < 0))
+            ? workout_lerp_foot(from.feet[side], to.feet[side], step == 5 ? body : head)
+            : workout_step_foot(from.feet[side], to.feet[side], u, rig);
   }
-  if (step == 4) {
+  if (step == 3) {
+    // Wait for the trailing foot to reach the back of the mat before
+    // settling onto that knee.
+    pose.pelvis.y = from.pelvis.y + (to.pelvis.y - from.pelvis.y) * eased(u);
+  } else if (step == 4) {
     // Lift the hips to clear the stepping leg on the way into plank.
     double arc = sin(TAICHI_PI * body);
     pose.curl += 7 * arc * arc;
-    pose.pelvis.y += 0.096 * arc * arc;
+    pose.pelvis.y += 0.105 * arc * arc;
     pose.pelvis.z -= 0.022 * arc * arc;
     for (int side = 0; side < 2; side++) {
       if (from.feet[side].z > 0) {
@@ -139,11 +164,17 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig) {
   } else if (step == 6) {
     // Extend the legs while rolling off the balls of the feet. Otherwise
     // the intermediate ankle targets drive bent knees through the mat.
-    double slide = sin(TAICHI_PI * u);
+    double slide = sin(TAICHI_PI * taichi_clamp(u / 0.85, 0, 1));
     for (int side = 0; side < 2; side++) {
-      pose.feet[side].z -= 0.034 * slide * slide;
+      pose.feet[side].z -= (male ? 0.053 : 0.042) * slide * slide;
     }
-    pose.pelvis.z = from.pelvis.z + (to.pelvis.z - from.pelvis.z) * eased(u / 0.6);
+    // Start lifting the chest before lowering the hips into cobra.
+    double press = sin(TAICHI_PI * taichi_clamp(u / 0.48, 0, 1));
+    pose.pelvis.y += 0.012 * press * press;
+    double travel = kneeling_travel(male);
+    pose.pelvis.z = from.pelvis.z +
+                    (to.pelvis.z - from.pelvis.z + travel) * eased(u / 0.6) -
+                    travel * head;
   } else if (step == 7) {
     double rise = eased(u / 0.6);
     pose.pelvis.y = from.pelvis.y + (to.pelvis.y - from.pelvis.y) * rise;
@@ -160,8 +191,18 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
   // Measured sole and ball offsets after each VRM is scaled to the rig.
   rig->ankle_height = male ? 0.112 : 0.084;
   rig->ball = male ? 0.154 : 0.127;
-  WorkoutPose pose = sequence(time, rig);
+  WorkoutPose pose = sequence(time, rig, male);
   *solved = workout_solve(&pose, rig);
+  // The exercise solver pivots about a point at the ball. Account for the
+  // thickness of the toes as each VRM rolls over that point, independently
+  // of the lift that controls how far the toes bend.
+  if (time.phase == 1 && (time.step == 6 || time.step == 7)) {
+    for (int side = 0; side < 2; side++) {
+      double roll = -pose.feet[side].pitch;
+      double contact = eased((roll - 75) / 18) * (1 - eased((roll - 109) / 31));
+      solved->ankles[side].y += (male ? 0.014 : 0.005) * contact;
+    }
+  }
   // Turn with the forward fold so the floor sequence reads in profile.
   // Keep the angle fixed through both lunges, plank, cobra and downward dog.
   double floor_view = 0;
