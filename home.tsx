@@ -238,6 +238,10 @@ function selectedCard(): HomeCard {
   return homeSelected ?? legacyHomeCard(numberSetting("exercise_type", 0, 0, 6));
 }
 
+export function practiceStartId(): string {
+  return "practice-start-" + selectedCard().id;
+}
+
 function chooseCard(card: HomeCard): void {
   const previous = homeSelected;
   if (previous?.id === card.id) {
@@ -335,6 +339,7 @@ export function PracticeProfile(props: {
   return (
     <ProfileScreen
       active={() => screen.value === "profile"}
+      pictureApp="practice"
       unlocked={() => false}
       achievements={achievements}
       onBack={goHome}
@@ -461,7 +466,7 @@ export function Home(props: {
             }}
           >
             <ProfilePicture
-              choice={() => profilePicture("entity")}
+              choice={() => profilePicture("practice")}
               size={40}
               label={() => t(locale(), "entity_profile")}
               avatar={true}

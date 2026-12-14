@@ -8,7 +8,7 @@ import {
 } from "./state";
 import { AchievementAlert, AchievementAlertPreference } from "./achievement-alert";
 import {
-  inPicture,
+  systemPicture,
   pictureAvailable,
   PicturePreference,
   syncPicture
@@ -25,11 +25,29 @@ import type { PracticeHost } from "./host";
 import { createPracticeDataRuntime } from "./runtime";
 import type { LinkProvider } from "waozi/habits/links";
 
-export { practiceBack, practiceName, runningPractice, startExercise } from "./view";
+export {
+  miniPlayer,
+  miniHidden,
+  miniSize,
+  setMiniPlayerHost,
+  expandMiniPlayer
+} from "./picture-in-picture";
+export {
+  pictureAction,
+  practiceBack,
+  practiceName,
+  runningPractice,
+  startExercise
+} from "./view";
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 
+export { practiceStartId } from "./home";
 export { practiceAchievementApp } from "./profile-achievements";
+
+export function practiceRunning(): boolean {
+  return screen.value === "runner";
+}
 
 /** A host scroll container should reset when Practice changes screens. */
 export function practiceScrollKey(): string {
@@ -90,7 +108,7 @@ function preparePracticeTab(
   host.openHome = goHome;
   connectPracticeSettings(host);
   host.pictureInPictureUI = {
-    active: () => inPicture.value,
+    active: () => systemPicture.value,
     hide: () => syncPicture(false),
     preference: (locale, android) =>
       pictureAvailable(android) ? <PicturePreference locale={locale} /> : undefined

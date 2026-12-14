@@ -4,20 +4,40 @@ import { Switch } from "ziran/mui/switch";
 import { t } from "./locale";
 import { flagSetting, practiceSettingsScope, setFlagSetting } from "./settings";
 
+// Runners use the compact layout in both presentations. Android owns only
+// the outer window and must restore the previous in-app presentation.
 export const inPicture = signal(false);
+export const systemPicture = signal(false);
+export const miniPlayer = signal(false);
+export const miniHidden = signal(false);
+let minimize: (() => void) | undefined;
+
+export function setMiniPlayerHost(show: () => void): void {
+  minimize = show;
+}
+
+export function expandMiniPlayer(): void {
+  miniHidden.value = false;
+  miniPlayer.value = false;
+  inPicture.value = systemPicture.value;
+}
+
+export function miniSize(): number {
+  const size = viewport();
+  return Math.max(1, Math.min(156, size.width - 24, size.height - 160));
+}
+
 const preferenceRevision = signal(0);
 let supported: boolean | undefined;
 let enabled = false;
+let primary: { label: string; run: () => void } | undefined;
 let dismiss: (() => void) | undefined;
 
 export function pictureAvailable(android: boolean): boolean {
-  if (!android) {
-    return false;
-  }
-  if (supported === undefined) {
+  if (android && supported === undefined) {
     supported = (native("window.pictureInPictureAvailable") as () => boolean)();
   }
-  return supported === true;
+  return minimize !== undefined || (android && supported === true);
 }
 
 export function picturePreference(): boolean {
@@ -26,12 +46,17 @@ export function picturePreference(): boolean {
 }
 
 function onPictureEvent(event: string): void {
-  if (event === "picture") {
+  if (event === "action" && systemPicture.value) {
+    primary?.run();
+  } else if (event === "picture") {
+    systemPicture.value = true;
     inPicture.value = true;
   } else if (event === "restore") {
-    inPicture.value = false;
-  } else if (event === "dismiss" && inPicture.value) {
-    inPicture.value = false;
+    systemPicture.value = false;
+    inPicture.value = miniPlayer.value;
+  } else if (event === "dismiss" && systemPicture.value) {
+    systemPicture.value = false;
+    expandMiniPlayer();
     const close = dismiss;
     dismiss = undefined;
     if (close !== undefined) {
@@ -40,22 +65,35 @@ function onPictureEvent(event: string): void {
   }
 }
 
-export function syncPicture(allow: boolean, close?: () => void): void {
+export function syncPicture(
+  allow: boolean,
+  close?: () => void,
+  action?: { label: string; run: () => void }
+): void {
+  const previous = primary?.label;
+  primary = allow ? action : undefined;
   if (close !== undefined || !inPicture.value) {
     dismiss = close;
   }
-  if (allow !== enabled) {
+  if (supported === true && (allow !== enabled || previous !== primary?.label)) {
     enabled = allow;
     const configure = native("window.pictureInPicture") as (
       enabled: boolean,
-      handler: (event: string) => void
+      handler: (event: string) => void,
+      action: string
     ) => void;
-    configure(allow, onPictureEvent);
+    configure(allow, onPictureEvent, primary?.label ?? "");
   }
 }
 
 export function enterPicture(close: () => void): void {
-  syncPicture(true, close);
+  syncPicture(true, close, primary);
+  if (minimize !== undefined) {
+    miniPlayer.value = true;
+    inPicture.value = true;
+    minimize();
+    return;
+  }
   (native("window.enterPictureInPicture") as () => boolean)();
 }
 
@@ -94,6 +132,9 @@ export function PicturePractice(props: {
 }
 
 export function pictureSize(): number {
+  if (miniPlayer.value && !systemPicture.value) {
+    return Math.max(1, miniSize() - 16);
+  }
   const size = viewport();
   return Math.max(1, Math.min(size.width - 16, size.height - 44));
 }

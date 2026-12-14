@@ -15,10 +15,16 @@ import {
 import { finishSession, goHome, saveSession } from "../state";
 import { sessionMusic } from "../music";
 import { t } from "../locale";
-import { inPicture } from "../picture-in-picture";
+import { inPicture, miniPlayer, miniSize, systemPicture } from "../picture-in-picture";
 import { emptyDetails } from "../sessions";
 import { stepper } from "./controls";
-import { playBell, playBreathIn, playBreathOut, stopSessionSounds } from "./cues";
+import {
+  prepareBreathCues,
+  playBell,
+  playBreathIn,
+  playBreathOut,
+  stopSessionSounds
+} from "./cues";
 import {
   animationInOut,
   animationLinear,
@@ -97,6 +103,7 @@ function configure(): void {
 export function whmStart(): void {
   session = breathSessionInit();
   configure();
+  prepareBreathCues();
   startedAt = now();
   lastTime = 0;
   clock.remainder = 0;
@@ -119,7 +126,7 @@ export function whmDismissPicture(): void {
 
 export function whmFrame(time: number): boolean {
   const held = exitOpen.value || paused.value || configOpen.value;
-  sessionMusic("whm", session.completed === 0, held, inPicture.value);
+  sessionMusic("whm", session.completed === 0, held, !held);
   if (session.completed !== 0 || held) {
     lastTime = 0;
     return false;
@@ -197,8 +204,12 @@ function seek(forward: boolean): void {
   paint.value++;
 }
 
-function endHold(): void {
-  if (session.phase === 2) {
+export function whmWaitingForBreath(): boolean {
+  return session.phase === phaseHold && !paused.value && whmCanPicture();
+}
+
+export function endHold(): void {
+  if (whmWaitingForBreath()) {
     breathEndHold(session);
     playBreathIn();
     paint.value = paint.value + 1;
@@ -330,7 +341,9 @@ export function WhmRunner(props: {
   paint.value;
   const compact = inPicture.value;
   const size = compact
-    ? Math.max(1, Math.min(viewport().width, viewport().height) - 8)
+    ? miniPlayer.value && !systemPicture.value
+      ? Math.max(1, miniSize() - (whmWaitingForBreath() ? 36 : 8))
+      : Math.max(1, Math.min(viewport().width, viewport().height) - 8)
     : Math.max(96, Math.min(328, viewport().width - 48, viewport().height - 260));
   const circleText = String(circleValue());
   const face = (

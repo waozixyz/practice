@@ -31,6 +31,8 @@ import { PictureResults, Results } from "./results";
 import {
   enterPicture,
   inPicture,
+  miniHidden,
+  systemPicture,
   pictureAvailable,
   picturePreference,
   syncPicture
@@ -44,6 +46,8 @@ import {
   whmFrame,
   whmStart,
   whmCanPicture,
+  whmWaitingForBreath,
+  endHold,
   whmDismissPicture
 } from "./runners/whm";
 import {
@@ -115,6 +119,8 @@ export const appearance = profileTheme();
 let lastDataPoll = -1;
 let polledScreen = "";
 let polledPicture = false;
+let polledCanMinimize = false;
+let polledWaitingForBreath = false;
 connectPackHost({
   owned: () => taiChiOwned.value,
   context: practiceUnlockContext,
@@ -248,6 +254,17 @@ function runningSessionClose(): (() => void) | undefined {
   }
   if (key === "workout" && workoutCanPicture()) {
     return workoutDismissPicture;
+  }
+  return undefined;
+}
+
+export function pictureAction(locale: number) {
+  if (
+    screen.value === "runner" &&
+    configured.value === "whm" &&
+    whmWaitingForBreath()
+  ) {
+    return { label: t(locale, "breath_button"), run: endHold };
   }
   return undefined;
 }
@@ -424,6 +441,8 @@ export function App(props: {
   locale: () => number;
   externalAchievementAlerts?: boolean;
 }) {
+  // Keep the frame callback mounted when the in-app window is dismissed.
+  const hidden = miniHidden.value && !systemPicture.value;
   return (
     <main
       className={
@@ -436,25 +455,28 @@ export function App(props: {
               ? " practice practice-results-screen"
               : " practice")
       }
-      style={appearance.style()}
+      aria-hidden={hidden}
+      style={
+        hidden
+          ? "position:absolute;width:0;height:0;min-height:0;overflow:hidden"
+          : appearance.style()
+      }
       onKeyDown={(event) => event.key === "Escape" && practiceBack()}
       onFrame={(time) => {
         const compact = inPicture.value && screen.value === "runner";
-        // Keep the session clock and the media pumps at display cadence. A
-        // settled home or runner only needs periodic account and history polls.
+        const breathing = screen.value === "runner" && configured.value === "whm";
+        // Keep the live clock and media at display cadence. Account history can
+        // reconcile on exit, but pending writes must still make progress.
         const poll =
           lastDataPoll < 0 ||
           time < lastDataPoll ||
           compact !== polledPicture ||
-          // A settled Wim Hof player only needs its live session. Reconcile
-          // history on restore or completion, and keep pending writes moving.
-          (time - lastDataPoll >= (compact ? 1000 : 100) &&
-            (!compact ||
-              configured.value !== "whm" ||
-              writeStatus.value === "unavailable")) ||
           screen.value !== polledScreen ||
+          (time - lastDataPoll >= (compact ? 1000 : 100) &&
+            (!breathing || writeStatus.value === "unavailable")) ||
           (screen.value !== "home" && screen.value !== "runner");
-        const themeChanged = (!compact || poll) && appearance.frame(time);
+        const themeChanged =
+          ((!compact && !breathing) || poll) && appearance.frame(time);
         const dataChanged = poll && props.frame();
         const ownershipChanged = poll && unlockFrame();
         if (poll) {
@@ -478,17 +500,26 @@ export function App(props: {
         const runnerTime = backgroundRunnerTime(time);
         const sessionChanged = runnerTime !== undefined && runnerFrame(runnerTime);
         // Media, download and runner callbacks above stay live on every tick.
-        // A stable PiP session already owns its dismissal and playback handlers.
-        if (compact && !poll && !sessionChanged && screen.value === "runner") {
+        // An open settings or exit dialog can change eligibility between cues.
+        const canMinimize = runningSessionClose() !== undefined;
+        const waiting = breathing && whmWaitingForBreath();
+        if (
+          (compact || breathing) &&
+          !poll &&
+          !sessionChanged &&
+          !themeChanged &&
+          waiting === polledWaitingForBreath &&
+          canMinimize === polledCanMinimize &&
+          screen.value === "runner"
+        ) {
           return downloadsChanged || musicChanged || narrationChanged;
         }
+        polledCanMinimize = canMinimize;
+        polledWaitingForBreath = waiting;
         const close = pictureClose();
-        syncPicture(close !== undefined, close);
+        syncPicture(close !== undefined, close, pictureAction(props.locale()));
         if (onAndroid()) {
-          const active =
-            runningSessionClose() !== undefined
-              ? practiceFor(configured.value)
-              : undefined;
+          const active = canMinimize ? practiceFor(configured.value) : undefined;
           syncBackgroundPlayback(
             active?.key,
             active === undefined ? "" : activityName(props.locale(), active.activity)
@@ -513,7 +544,7 @@ export function App(props: {
         );
       }}
     >
-      {inPicture.value ? (
+      {hidden ? undefined : inPicture.value ? (
         screen.value === "runner" ? (
           <Runner locale={props.locale} />
         ) : (

@@ -1,4 +1,4 @@
-import { play, stop } from "ziran/audio/audio";
+import { duration, play, stop } from "ziran/audio/audio";
 import bellSound from "../sounds/bell.opus";
 import breathInSound from "../sounds/breath-in.opus";
 import breathOutSound from "../sounds/breath-out.opus";
@@ -12,6 +12,13 @@ import { numberSetting } from "../settings";
 let bellVoice = 0;
 let inhaleVoice = 0;
 let exhaleVoice = 0;
+
+// Resolve and decode the three clips before starting the animation clock.
+export function prepareBreathCues(): void {
+  duration(breathInSound);
+  duration(breathOutSound);
+  duration(bellSound);
+}
 
 export function playBell(): void {
   stop(bellVoice);

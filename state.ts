@@ -738,7 +738,7 @@ function startPracticeAccounts(): () => boolean {
   if (running !== undefined) {
     return running;
   }
-  const frame = startStandaloneAccounts();
+  const frame = startStandaloneAccounts(documents("entity"), "practice");
   accountFrame = frame;
   return frame;
 }

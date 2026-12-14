@@ -1,5 +1,9 @@
 #include "banner.h"
+#ifdef __ANDROID__
+#include "ui/radial_gauge.h"
+#else
 #include "breath_circle.h"
+#endif
 #include "banner_box.h"
 #include "banner_sky.h"
 
@@ -8,6 +12,7 @@
 #include <string.h>
 
 typedef struct {
+  const char *mime;
   unsigned char *bytes;
   size_t length;
   int id;
@@ -47,7 +52,7 @@ static int image_load(void *data, int id, const unsigned char **bytes, size_t *l
     if (image->id == id && image->bytes) {
       *bytes = image->bytes;
       *length = image->length;
-      *mime = "image/x-ziran-rgba";
+      *mime = image->mime;
       *edge = 0;
       return 1;
     }
@@ -57,6 +62,7 @@ static int image_load(void *data, int id, const unsigned char **bytes, size_t *l
 
 static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int width,
                                    int height) {
+  image->mime = "image/x-ziran-rgba";
   size_t size = 8 + (size_t)width * height * 4;
   if (size != image->length) {
     unsigned char *bytes = realloc(image->bytes, size);
@@ -80,7 +86,7 @@ static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int wid
 
 static ZxValue image_value(ZxRuntime *r, const BannerImage *image) {
   ZxValue keys[] = {zx_utf8(r, "__ziranImage"), zx_utf8(r, "mime")};
-  ZxValue values[] = {zx_number(image->id), zx_utf8(r, "image/x-ziran-rgba")};
+  ZxValue values[] = {zx_number(image->id), zx_utf8(r, image->mime)};
   return zx_object(r, keys, values, 2);
 }
 
@@ -192,9 +198,33 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   }
   int size = (int)edge;
   BannerImage *image = &pool->images[0];
+#ifdef __ANDROID__
+  if (!image->bytes) {
+    image->length = sizeof(RadialGauge);
+    image->bytes = malloc(image->length);
+    if (!image->bytes) {
+      zx_error("cannot allocate radial gauge");
+    }
+    image->mime = RADIAL_GAUGE_MIME;
+  }
+  RadialGauge gauge = {.radius = (150.f - 300.f / size) * (.5f + .5f * (float)amount),
+                       .progress = (float)progress,
+                       .ticks = (int)ticks,
+                       .face = dark ? 0xff80cbc4u : 0xff00796bu,
+                       .ink = dark ? 0xff000000u : 0xffffffffu};
+  memcpy(image->bytes, &gauge, sizeof gauge);
+  pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
+  image->id = pool->base + pool->next;
+  // The provider owns a single live gauge. The scene copies its numeric ID
+  // on publication, so keep the handle rooted on the closure across frames.
+  ZxValue handle = self.heap->items[1];
+  zx_set(r, handle, self.heap->items[2], zx_number(image->id));
+  return handle;
+#else
   breath_circle(resize_image(pool, image, size, size), size, (float)amount, (int)ticks,
                 (float)progress, (int)dark);
   return image_value(r, image);
+#endif
 }
 
 static ZxValue painter_owner(ZxRuntime *r) {
@@ -213,7 +243,13 @@ static ZxValue create_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   (void)args;
   (void)count;
   ZxValue owner = painter_owner(r);
+#ifdef __ANDROID__
+  BannerImage image = {.mime = RADIAL_GAUGE_MIME};
+  ZxValue captures[] = {owner, image_value(r, &image), zx_utf8(r, "__ziranImage")};
+  return zx_native_closure(r, draw_breath, captures, 3);
+#else
   return zx_native_closure(r, draw_breath, &owner, 1);
+#endif
 }
 
 static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
