@@ -560,13 +560,6 @@ button.practice-breath-button.mui-outlined:enabled {
   flex: 1;
   min-width: 0;
 }
-.practice-navigation #practice-preferences {
-  min-width: 44px;
-  width: 44px;
-  height: 44px;
-  padding: 10px;
-  flex-shrink: 0;
-}
 .practice-navigation .mui-tabs {
   align-items: stretch;
 }
@@ -1392,7 +1385,8 @@ button.practice-breath-button.mui-outlined:enabled {
 }
 
 .practice-home-content { position: relative; }
-.practice-home #practice-statistics {
+.practice-home #practice-statistics,
+.practice-home #practice-preferences {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -1404,6 +1398,7 @@ button.practice-breath-button.mui-outlined:enabled {
   background: var(--mui-surface);
   color: var(--mui-text);
 }
+.practice-home #practice-statistics { right: 62px; }
 .practice-stats-editor {
   display: flex;
   flex-direction: column;

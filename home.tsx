@@ -470,26 +470,6 @@ export function Home(props: {
             />
           </button>
         )}
-        <button
-          className="mui-text"
-          id="practice-preferences"
-          aria-label={t(locale(), "practice_configure_button")}
-          title={t(locale(), "practice_configure_button")}
-          aria-expanded={preferencesOpen.value}
-          onClick={() => {
-            preferencesOpen.value = true;
-          }}
-        >
-          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-          <path
-            d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4h4V4zM13 10v4h4v-4zM7 16v4h4v-4z"
-            stroke="currentColor"
-            fill="none"
-            stroke-width={1.8}
-            stroke-linecap="round"
-          />
-        </svg>
-        </button>
       </div>
       {statisticsOpen.value ? <Statistics locale={locale} title={cardTitle(locale(), current)}
         activity={current.entry.activity} routine={current.routine} status={statusText(locale())} /> : undefined}
@@ -558,6 +538,26 @@ export function Home(props: {
           <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
             <path d="M4 3v17h17M8 15v-4m5 4V5m5 10V8" stroke="currentColor" fill="none" stroke-width={2} stroke-linecap="round" stroke-linejoin="round" />
           </svg>
+        </button>
+        <button
+          className="mui-text"
+          id="practice-preferences"
+          aria-label={t(locale(), "practice_configure_button")}
+          title={t(locale(), "practice_configure_button")}
+          aria-expanded={preferencesOpen.value}
+          onClick={() => {
+            preferencesOpen.value = true;
+          }}
+        >
+          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+          <path
+            d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4h4V4zM13 10v4h4v-4zM7 16v4h4v-4z"
+            stroke="currentColor"
+            fill="none"
+            stroke-width={1.8}
+            stroke-linecap="round"
+          />
+        </svg>
         </button>
         {cardActions(current, locale, props.onStart)}
       </div>
