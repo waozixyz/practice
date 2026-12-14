@@ -113,6 +113,7 @@ import "./practice.css";
 export const appearance = profileTheme();
 let lastDataPoll = -1;
 let polledScreen = "";
+let polledPicture = false;
 connectPackHost({
   owned: () => taiChiOwned.value,
   context: practiceUnlockContext,
@@ -437,20 +438,23 @@ export function App(props: {
       style={appearance.style()}
       onKeyDown={(event) => event.key === "Escape" && practiceBack()}
       onFrame={(time) => {
-        const themeChanged = appearance.frame(time);
+        const compact = inPicture.value && screen.value === "runner";
         // Keep the session clock and the media pumps at display cadence. A
         // settled home or runner only needs periodic account and history polls.
         const poll =
           lastDataPoll < 0 ||
           time < lastDataPoll ||
-          time - lastDataPoll >= 100 ||
+          compact !== polledPicture ||
+          time - lastDataPoll >= (compact ? 1000 : 100) ||
           screen.value !== polledScreen ||
           (screen.value !== "home" && screen.value !== "runner");
+        const themeChanged = (!compact || poll) && appearance.frame(time);
         const dataChanged = poll && props.frame();
         const ownershipChanged = poll && unlockFrame();
         if (poll) {
           lastDataPoll = dataChanged || ownershipChanged ? -1 : time;
           polledScreen = screen.value;
+          polledPicture = compact;
           refreshRunnerSettings(polledScreen === "runner");
         }
         const downloadsChanged = packsFrame();
@@ -467,6 +471,11 @@ export function App(props: {
         );
         const runnerTime = backgroundRunnerTime(time);
         const sessionChanged = runnerTime !== undefined && runnerFrame(runnerTime);
+        // Media, download and runner callbacks above stay live on every tick.
+        // A stable PiP session already owns its dismissal and playback handlers.
+        if (compact && !poll && !sessionChanged && screen.value === "runner") {
+          return downloadsChanged || musicChanged || narrationChanged;
+        }
         const close = pictureClose();
         syncPicture(close !== undefined, close);
         if (onAndroid()) {

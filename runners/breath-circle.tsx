@@ -21,15 +21,27 @@ export function BreathCircle(props: {
   // Use an even pixel grid for the symmetric scanlines. Small PiP windows
   // should not allocate and upload a full-size 320px bitmap on every frame.
   const edge = Math.max(96, Math.min(320, 2 * Math.ceil(props.size / 2)));
-  let radius = -1,
-    ticks = -1,
-    progress = -1,
-    night = -1;
-  function render() {
-    radius = Math.max(0, Math.min(1, props.radius()));
-    ticks = props.ticks();
-    progress = Math.max(0, Math.min(1, props.progress()));
-    night = props.dark() ? 1 : 0;
+  let radius = Math.max(0, Math.min(1, props.radius()));
+  let ticks = props.ticks();
+  let progress = Math.max(0, Math.min(1, props.progress()));
+  let night = props.dark() ? 1 : 0;
+  function update(): ImageHandle | false {
+    const nextRadius = Math.max(0, Math.min(1, props.radius()));
+    const nextTicks = props.ticks();
+    const nextProgress = Math.max(0, Math.min(1, props.progress()));
+    const nextNight = props.dark() ? 1 : 0;
+    if (
+      radius === nextRadius &&
+      ticks === nextTicks &&
+      progress === nextProgress &&
+      night === nextNight
+    ) {
+      return false;
+    }
+    radius = nextRadius;
+    ticks = nextTicks;
+    progress = nextProgress;
+    night = nextNight;
     return draw(radius, ticks, progress, night, edge);
   }
   return (
@@ -39,15 +51,8 @@ export function BreathCircle(props: {
       height={props.size}
       alt=""
       aria-hidden={true}
-      src={render()}
-      onFrame={() =>
-        radius === props.radius() &&
-        ticks === props.ticks() &&
-        progress === props.progress() &&
-        night === (props.dark() ? 1 : 0)
-          ? false
-          : render()
-      }
+      src={draw(radius, ticks, progress, night, edge)}
+      onFrame={update}
     />
   );
 }

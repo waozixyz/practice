@@ -129,7 +129,7 @@ export function whmFrame(time: number): boolean {
   lastTime = time;
   const step = clockAdvance(seconds, clockRemainder);
   clockRemainder = step.remainder;
-  const previousText = circleText();
+  const previousText = session.phase === phaseBreathe ? "" : circleText();
   const previousPhase = session.phase;
   const previousDirection = session.dir;
   const previousCount = session.count;
@@ -165,7 +165,9 @@ export function whmFrame(time: number): boolean {
     step.ticks === 0 ||
     (previousPhase === session.phase &&
       previousDirection === session.dir &&
-      previousText === circleText())
+      (session.phase === phaseBreathe
+        ? previousCount === session.count
+        : previousText === circleText()))
   ) {
     return false;
   }
@@ -215,29 +217,38 @@ function circleText(): string {
   return String(session.phase === phaseNext ? 0 : session.count);
 }
 
+// Sample the remainder for display only. Session transitions, saved times and
+// sound cues still use the original integer 60 Hz clock.
 function ringValue(): number {
   if (session.phase === phaseBreathe) {
-    return (session.count * 100 + breathProgress(session)) / session.maxBreaths;
+    return (
+      (session.count * 100 + breathProgress(session, clockRemainder)) /
+      session.maxBreaths
+    );
   }
   if (session.phase === phaseHold) {
-    return ((session.count * 60 + session.sectick) % 3600) / 36;
+    return ((session.count * 60 + session.sectick + clockRemainder) % 3600) / 36;
   }
   if (session.phase === phaseRecover) {
     return session.r < session.rmax
       ? 100
-      : Math.max(0, 100 - (session.count * 60 + session.sectick) / 9);
+      : Math.max(0, 100 - (session.count * 60 + session.sectick + clockRemainder) / 9);
   }
   if (session.phase === phaseStarting) {
     return Math.max(
       0,
-      100 - (session.sectick * 100) / Math.max(1, pauseSecondsFor(session) * 60)
+      100 -
+        ((session.sectick + clockRemainder) * 100) /
+          Math.max(1, pauseSecondsFor(session) * 60)
     );
   }
   return 0;
 }
 
 function breathSize(): number {
-  return (drawRadius(session) - session.rmin) / (session.rmax - session.rmin);
+  return (
+    (drawRadius(session, clockRemainder) - session.rmin) / (session.rmax - session.rmin)
+  );
 }
 
 function cueText(locale: number): string {
