@@ -128,7 +128,8 @@ practice_links_unavailable|Relace Practice nejsou pro vybraný účet k dispozic
 
 sun_salutation_breathe_in|Nadechněte se
 sun_salutation_breathe_out|Vydechněte
-sun_salutation_character_bun_woman|Žena s drdolem
+sun_salutation_character_woman|Žena
+sun_salutation_loading|Načítání 3D modelu…
 sun_salutation_character_label|Postava
 sun_salutation_character_short_hair_man|Muž s krátkými vlasy
 sun_salutation_closing_cue|Paže podél těla, nechte dech zklidnit

@@ -1,7 +1,6 @@
 import { signal } from "ziran";
 import { configured, screen } from "./state";
 import { Switch } from "ziran/mui/switch";
-import { contentPack } from "./images";
 import { languageCodes, languageNames } from "ziran/i18n/languages";
 import type { CatalogPack } from "waozi/grants/grants";
 import {
@@ -32,6 +31,20 @@ function amount(bytes: number): string {
   return bytes < 1048576
     ? String(Math.ceil(bytes / 1024)) + " KB"
     : String(Math.round(bytes / 1048576)) + " MB";
+}
+
+// The 3D Sun Salutation uses the bundled rig. Its old PNG archive is no
+// longer a prerequisite for starting a session, including via shortcuts.
+function contentPack(practice: string): CatalogPack | undefined {
+  if (practice === "sunsalutation") {
+    return undefined;
+  }
+  for (const pack of catalog) {
+    if (pack.practice === practice && pack.language === "") {
+      return pack;
+    }
+  }
+  return undefined;
 }
 
 function ready(pack: CatalogPack | undefined): boolean {
@@ -128,6 +141,9 @@ function voicePack(
   language: string,
   voice: string
 ): CatalogPack | undefined {
+  if (practice === "sunsalutation") {
+    return undefined;
+  }
   for (let i = 0; i < catalog.length; i++) {
     const pack = catalog[i];
     if (
@@ -163,19 +179,20 @@ export function PackSettings(props: { practice: string; locale: () => number }) 
   const voice = textSetting("voice_" + practice, "");
   const language = languageCodes[locale()] ?? "";
   const languages: string[] = [];
-  let male = false;
+  const bundled = practice === "sunsalutation" || practice === "taichi";
+  let male = bundled;
   for (let i = 0; i < catalog.length; i++) {
     const pack = catalog[i];
     if (pack.practice === practice && pack.language !== "") {
       if (pack.voice === "male") {
         male = true;
       }
-      if (pack.voice === voice && practice !== "taichi") {
+      if (pack.voice === voice && !bundled) {
         languages.push(pack.language);
       }
     }
   }
-  if (practice === "taichi") {
+  if (bundled) {
     for (let i = 0; i < previewLanguages.length; i++) {
       languages.push(previewLanguages[i]);
     }

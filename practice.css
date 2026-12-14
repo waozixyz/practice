@@ -176,6 +176,44 @@
   align-items: center;
 }
 
+.practice-runner.salutation-runner {
+  gap: 8px;
+}
+.salutation-runner .practice-pose {
+  font-weight: 600;
+}
+.salutation-breath,
+.salutation-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  gap: 6px;
+  width: 180px;
+  align-self: center;
+  color: var(--mui-primary-ink);
+}
+.practice-runner.salutation-loading {
+  justify-content: center;
+  align-items: stretch;
+  min-height: 320px;
+  width: 260px;
+  gap: 16px;
+}
+.salutation-loading h1,
+.salutation-loading p {
+  margin: 0;
+  color: var(--mui-text);
+}
+.salutation-loading h1 {
+  font-size: var(--mui-font-20);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.salutation-loading button {
+  align-self: center;
+}
+
 .practice-runner .practice-heading {
   align-self: stretch;
 }

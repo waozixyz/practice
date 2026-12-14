@@ -5,6 +5,7 @@
 #include "../content/preview.h"
 #include "../content/banner.h"
 #include "workout.h"
+#include "salutation.h"
 #include "vrm.h"
 #include "zx/runtime.h"
 
@@ -233,8 +234,8 @@ static ZxValue vrm_record(ZxRuntime *r, TaiChiVrmPose pose, TaiChiFraming framin
       zx_object(r, names, rotations, TAI_CHI_VRM_BONES),
       vec3_value(r, pose.position),
       vec3_value(r, taichi_v3(0, TAICHI_PI, 0)),
-      vec3_value(r, taichi_v3(mirrored ? -pose.scale : pose.scale, pose.scale,
-                              pose.scale)),
+      vec3_value(
+          r, taichi_v3(mirrored ? -pose.scale : pose.scale, pose.scale, pose.scale)),
       vec3_value(r, taichi_add_scaled3(target, axes.toward, 5.0)),
       vec3_value(r, target),
       zx_number(height / framing.view_height),
@@ -265,7 +266,8 @@ static ZxValue vrm_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   int length;
   const char *id =
       taichi_course_string(course, course->characters[(int)character].id, &length);
-  TaiChiVrmPose pose = taichi_vrm_pose(&solved, &rig, taichi_character_male(id, length));
+  TaiChiVrmPose pose =
+      taichi_vrm_pose(&solved, &rig, taichi_character_male(id, length));
   TaiChiFraming framing =
       taichi_stage_framing(&taichi->timeline, &rig, (int)view, width / height);
   return vrm_record(r, pose, framing, taichi_view_mirrored((int)view), height);
@@ -304,7 +306,7 @@ static ZxValue load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t coun
   }
   taichi->playing = -1;
   ZxValue state = zx_userdata(r, &taichi_class, taichi, zx_void());
-  static const char *const names[] = {"outline", "play", "cue",
+  static const char *const names[] = {"outline",  "play", "cue",
                                       "nextStep", "free", "vrmFrame"};
   ZxValue values[] = {zx_native_closure(r, outline, &state, 1),
                       zx_native_closure(r, play, &state, 1),
@@ -382,10 +384,35 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return frame;
 }
 
+static ZxValue salutation_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                size_t count) {
+  (void)self;
+  double argsn[9];
+  for (size_t i = 0; i < 9; i++) {
+    argsn[i] = zx_check_number(args, count, i, "practice.salutationFrame");
+  }
+  if (!valid_integer(argsn[0], 0, 2) || !valid_integer(argsn[1], 0, 11) ||
+      !valid_integer(argsn[2], 0, 1) || !valid_integer(argsn[3], 0, 4320) ||
+      !valid_integer(argsn[4], 1, 720) || !valid_integer(argsn[5], 1, 1440) ||
+      !valid_integer(argsn[6], 0, 1) || !(argsn[7] >= 1 && argsn[7] <= 4096) ||
+      !(argsn[8] >= 1 && argsn[8] <= 4096)) {
+    zx_error("invalid Sun Salutation figure frame");
+  }
+  SalutationTime time = {(int)argsn[0], (int)argsn[1], (int)argsn[2],
+                         (int)argsn[3], (int)argsn[4], (int)argsn[5]};
+  TaiChiRig rig;
+  TaiChiSolved solved;
+  TaiChiFraming framing;
+  salutation_scene(time, (int)argsn[6], argsn[7] / argsn[8], &rig, &solved, &framing);
+  return vrm_record(r, taichi_vrm_pose(&solved, &rig, (int)argsn[6]), framing, 0,
+                    argsn[8]);
+}
+
 void zx_practice_register(ZxRuntime *r, void *host) {
   (void)host;
   zx_practice_preview_register(r);
   zx_practice_banner_register(r);
   zx_register_native(r, "practice.taiChiLoad", load);
   zx_register_native(r, "practice.workoutFrame", workout_frame);
+  zx_register_native(r, "practice.salutationFrame", salutation_frame);
 }

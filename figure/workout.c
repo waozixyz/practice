@@ -1,5 +1,5 @@
 #include "workout.h"
-#include "solve.h"
+#include "movement.h"
 
 #include <stdbool.h>
 
@@ -31,8 +31,6 @@ enum {
   WORKOUT_BACK_TAPS
 };
 
-enum { WORKOUT_AT_ARM, WORKOUT_AT_WORLD, WORKOUT_AT_PELVIS, WORKOUT_AT_HEAD };
-
 enum {
   WORKOUT_CUSTOM_ORDINARY,
   WORKOUT_CUSTOM_LEFT,
@@ -40,28 +38,9 @@ enum {
   WORKOUT_CUSTOM_SHALLOW
 };
 
-typedef struct {
-  int mode;
-  TaiChiVec3 at;
-  TaiChiVec3 pole;
-  double flat;
-  double upright;
-} WorkoutHand;
-
-typedef struct {
-  TaiChiVec3 pelvis;
-  double yaw, lean, bend, twist, curl, head;
-  WorkoutHand hands[2];
-  FootPose feet[2];
-  TaiChiVec3 knees[2];
-} WorkoutPose;
-
 static bool workout_gentle_exercise(int exercise) {
   return exercise >= WORKOUT_STEP_JACKS && exercise < WORKOUT_MOVE_COUNT;
 }
-
-static FootPose workout_step_foot(FootPose from, FootPose to, double u,
-                                  const TaiChiRig *rig);
 
 typedef struct {
   WorkoutPose pose;
@@ -71,10 +50,7 @@ typedef struct {
 
 // --- Building poses --------------------------------------------------------------
 
-static void workout_feet(WorkoutPose *pose, double x, double z, double yaw,
-                         double pitch, double lift);
-
-static WorkoutPose workout_standing(void) {
+WorkoutPose workout_standing(void) {
   WorkoutPose pose = {0};
   pose.pelvis = taichi_v3(0.0, 0.893, 0.0);
   for (int side = 0; side < 2; side++) {
@@ -87,9 +63,8 @@ static WorkoutPose workout_standing(void) {
   return pose;
 }
 
-static void workout_body(WorkoutPose *pose, double x, double y, double z, double yaw,
-                         double lean, double bend, double twist, double curl,
-                         double head) {
+void workout_body(WorkoutPose *pose, double x, double y, double z, double yaw,
+                  double lean, double bend, double twist, double curl, double head) {
   pose->pelvis = taichi_v3(x, y, z);
   pose->yaw = yaw;
   pose->lean = lean;
@@ -107,31 +82,30 @@ static void workout_hand_at(WorkoutPose *pose, int side, int mode, double x, dou
 
 // Both hands alike: an arm aim for each, or points mirrored across her
 // middle.
-static void workout_hands_at(WorkoutPose *pose, int mode, double x, double y,
-                             double z) {
+void workout_hands_at(WorkoutPose *pose, int mode, double x, double y, double z) {
   workout_hand_at(pose, 0, mode, x, y, z);
   workout_hand_at(pose, 1, mode, (mode == WORKOUT_AT_ARM ? x : -x), y, z);
 }
 
-static void workout_elbows(WorkoutPose *pose, double x, double y, double z) {
+void workout_elbows(WorkoutPose *pose, double x, double y, double z) {
   pose->hands[0].pole = taichi_v3(x, y, z);
   pose->hands[1].pole = taichi_v3(x, y, z);
 }
 
-static void workout_flat_hands(WorkoutPose *pose, double flat) {
+void workout_flat_hands(WorkoutPose *pose, double flat) {
   pose->hands[0].flat = flat;
   pose->hands[1].flat = flat;
 }
 
-static void workout_foot(WorkoutPose *pose, int side, double x, double z, double yaw,
-                         double pitch, double lift) {
+void workout_foot(WorkoutPose *pose, int side, double x, double z, double yaw,
+                  double pitch, double lift) {
   pose->feet[side] =
       (FootPose){.x = x, .z = z, .yaw = yaw, .pitch = pitch, .lift = lift};
 }
 
 // Both feet mirrored across her middle.
-static void workout_feet(WorkoutPose *pose, double x, double z, double yaw,
-                         double pitch, double lift) {
+void workout_feet(WorkoutPose *pose, double x, double z, double yaw, double pitch,
+                  double lift) {
   workout_foot(pose, 0, x, z, yaw, pitch, lift);
   workout_foot(pose, 1, -x, z, -yaw, pitch, lift);
 }
@@ -142,7 +116,7 @@ static void workout_knees(WorkoutPose *pose, double x, double y, double z) {
 }
 
 // The same pose on her other side.
-static WorkoutPose workout_mirror(WorkoutPose pose) {
+WorkoutPose workout_mirror(WorkoutPose pose) {
   WorkoutPose mirrored = pose;
   mirrored.pelvis.x = -pose.pelvis.x;
   mirrored.yaw = -pose.yaw;
@@ -489,11 +463,11 @@ static WorkoutProp workout_prop_for(int exercise) {
 
 // --- Playing a loop --------------------------------------------------------------
 
-static double workout_lerp_angle(double a, double b, double u) {
+double workout_lerp_angle(double a, double b, double u) {
   return a + (b - a) * u;
 }
 
-static FootPose workout_lerp_foot(FootPose a, FootPose b, double u) {
+FootPose workout_lerp_foot(FootPose a, FootPose b, double u) {
   FootPose foot = {0};
   foot.x = a.x + (b.x - a.x) * u;
   foot.z = a.z + (b.z - a.z) * u;
@@ -503,21 +477,7 @@ static FootPose workout_lerp_foot(FootPose a, FootPose b, double u) {
   return foot;
 }
 
-// The trunk of a pose: its frames and the points the limbs hang from.
-typedef struct {
-  TaiChiQuat pelvis_quat;
-  TaiChiQuat chest_quat;
-  TaiChiQuat head_quat;
-  TaiChiVec3 spine1;
-  TaiChiVec3 chest;
-  TaiChiVec3 neck_base;
-  TaiChiVec3 shoulder_center;
-  TaiChiVec3 shoulders[2];
-  TaiChiVec3 head_center;
-  TaiChiVec3 head_top;
-} WorkoutTrunk;
-
-static WorkoutTrunk workout_trunk_for(WorkoutPose *pose, TaiChiRig *rig) {
+WorkoutTrunk workout_trunk_for(WorkoutPose *pose, TaiChiRig *rig) {
   WorkoutTrunk trunk = {0};
   TaiChiQuat pelvis_quat =
       taichi_body_quat(pose->yaw * TAICHI_DEGREE, pose->lean * TAICHI_DEGREE,
@@ -579,7 +539,7 @@ static TaiChiVec3 workout_arm_direction(int side, double raise, double turn) {
   return taichi_v3(taichi_side_sign(side) * sin(r) * sin(t), -cos(r), sin(r) * cos(t));
 }
 
-static TaiChiQuat workout_conjugate(TaiChiQuat q) {
+TaiChiQuat workout_conjugate(TaiChiQuat q) {
   return (TaiChiQuat){.x = -q.x, .y = -q.y, .z = -q.z, .w = q.w};
 }
 
@@ -622,8 +582,7 @@ static TaiChiVec3 workout_aim_of(WorkoutPose *pose, int side, TaiChiRig *rig) {
   return taichi_v3(raise, turn, reach / rig->arm_length);
 }
 
-static WorkoutPose workout_blend(WorkoutPose *a, WorkoutPose *b, double u,
-                                 TaiChiRig *rig) {
+WorkoutPose workout_blend(WorkoutPose *a, WorkoutPose *b, double u, TaiChiRig *rig) {
   WorkoutPose pose = *a;
   pose.pelvis = taichi_lerp3(a->pelvis, b->pelvis, u);
   pose.yaw = workout_lerp_angle(a->yaw, b->yaw, u);
@@ -916,7 +875,7 @@ static WorkoutPose workout_rest_pose(int exercise, WorkoutPhase phase, int elaps
 
 // --- Solving ---------------------------------------------------------------------
 
-static TaiChiRig workout_rig(void) {
+TaiChiRig workout_rig(void) {
   TaiChiRig rig = {0};
   const double height = WORKOUT_HEIGHT;
   rig.height = height;
@@ -948,7 +907,7 @@ static TaiChiRig workout_rig(void) {
   return rig;
 }
 
-static TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig) {
+TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig) {
   TaiChiSolved solved = {0};
   WorkoutTrunk trunk = workout_trunk_for(pose, rig);
   solved.pelvis = pose->pelvis;
@@ -1631,8 +1590,7 @@ static WorkoutCustomFrame workout_sequence_frame(WorkoutBlock next, WorkoutBlock
 
 /* A foot either keeps its heel or ball planted while turning, or gets
    clear of the floor before travelling to its next point of support. */
-static FootPose workout_step_foot(FootPose from, FootPose to, double u,
-                                  const TaiChiRig *rig) {
+FootPose workout_step_foot(FootPose from, FootPose to, double u, const TaiChiRig *rig) {
   FootPose foot = workout_lerp_foot(from, to, taichi_smoothstep(u));
   double distance = taichi_hypot(to.x - from.x, to.z - from.z);
   bool from_floor = from.lift < 0.0001;

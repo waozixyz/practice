@@ -128,7 +128,8 @@ practice_links_unavailable|Practice-Sitzungen sind für das gewählte Konto nich
 
 sun_salutation_breathe_in|Atme ein
 sun_salutation_breathe_out|Atme aus
-sun_salutation_character_bun_woman|Frau mit Dutt
+sun_salutation_character_woman|Frau
+sun_salutation_loading|3D-Modell wird geladen…
 sun_salutation_character_label|Figur
 sun_salutation_character_short_hair_man|Mann mit kurzen Haaren
 sun_salutation_closing_cue|Arme seitlich, lass den Atem zur Ruhe kommen

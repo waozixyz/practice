@@ -128,7 +128,8 @@ practice_links_unavailable|Сеансы Practice недоступны для в�
 
 sun_salutation_breathe_in|Вдохните
 sun_salutation_breathe_out|Выдохните
-sun_salutation_character_bun_woman|Женщина с пучком
+sun_salutation_character_woman|Женщина
+sun_salutation_loading|Загрузка 3D-модели…
 sun_salutation_character_label|Персонаж
 sun_salutation_character_short_hair_man|Коротковолосый мужчина
 sun_salutation_closing_cue|Руки вдоль тела, дайте дыханию успокоиться

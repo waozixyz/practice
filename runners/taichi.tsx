@@ -31,7 +31,7 @@ import {
 } from "../unlocks";
 import { downloadPack, packBusy, packStatus, markPackUnreadable } from "../packs";
 import type { PackReadOperation } from "../pack-cache";
-import { Canvas } from "ziran/three/fiber";
+import { FigureScene } from "./scene";
 import {
   courseString,
   itemCapacity,
@@ -58,7 +58,7 @@ import {
 import { PlaybackIcon, StepIcon } from "./controls";
 import { LessonCard, LessonItem, Segments, type LessonMark } from "./lessons";
 import { taiChiLessonArt } from "../content/lessons";
-import { figureCamera, figureModel, type FigureFrame } from "./figure";
+import { figureModel, type FigureFrame } from "./figure";
 import "../practice.css";
 
 // The Tai Chi runner: the original course of modules, lessons and their
@@ -514,8 +514,17 @@ function figureFrame(): FigureFrame | undefined {
   const width = figureWidth();
   const height = figureHeight();
   const key =
-    paint.value + ":" + playback.time + ":" + character.value + ":" + view.value + ":" +
-    width + ":" + height;
+    paint.value +
+    ":" +
+    playback.time +
+    ":" +
+    character.value +
+    ":" +
+    view.value +
+    ":" +
+    width +
+    ":" +
+    height;
   if (key !== frameKey) {
     frameKey = key;
     frame = source.vrmFrame(playback.time, character.value, view.value, width, height);
@@ -525,20 +534,18 @@ function figureFrame(): FigureFrame | undefined {
 
 // The figure at the playing moment, from the chosen view.
 function Figure() {
+  const current = figureFrame();
+  if (current === undefined) {
+    return null;
+  }
   return (
-    <Canvas
+    <FigureScene
       id="practice-taichi-figure"
-      orthographic={true}
-      flat={true}
-      camera={() => figureCamera(figureFrame())}
-      style={() => "width: " + figureWidth() + "px; height: " + figureHeight() + "px"}
-    >
-      <ambientLight intensity={1.4} />
-      <directionalLight position={[2, 4, 6]} intensity={1.2} />
-      {figureFrame() === undefined
-        ? null
-        : figureModel(character.value, "taichi", figureFrame)}
-    </Canvas>
+      width={figureWidth()}
+      height={figureHeight()}
+      frame={current}
+      model={figureModel(character.value, "taichi", figureFrame)}
+    />
   );
 }
 

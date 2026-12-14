@@ -151,10 +151,10 @@ the untracked paintings in `design/lessons/` with
 `content/lessons.ts` maps course item ids, Astral practice ids and exercise
 numbers to the images. An entry without artwork shows a plain tile.
 
-Tai Chi and Workout show the 3D practice figures in `assets/figure`: the
-woman by default and the man through the character choice
+Tai Chi, Sun Salutation and Workout use the 3D figures in `assets/figure`.
+The default character is the woman. Choose the man in Settings
 ([models and licence](assets/figure/MODELS.md)). The natives in `figure/`
-retarget the course timeline and the Workout keyframes to the models' VRM
+retarget the course timeline and the exercise keyframes to the models' VRM
 bones and frame them with the same camera views as before. `SkinnedModel`
 from `ziran/three` draws them. Practice opens the files by path with
 `ziran/assets`, and `android/build.sh` packages them into the APK.
@@ -163,9 +163,9 @@ from `ziran/three` draws them. Practice opens the files by path with
 
 All free core archives under 1 MB ship in `content/bundled/`. Wim Hof,
 Meditation, Breathing Patterns, Astral Projection and all three Workout cards
-start offline. The included Tai Chi lessons also start immediately. The larger
-Sun Salutation archive installs from its card. Optional music and narration
-are separate. Settings edits the selected practice before starting a session.
+start offline. Sun Salutation and the included Tai Chi lessons also start
+immediately. Optional music and narration are separate. Settings edits the
+selected practice before starting a session.
 
 `content/catalog.txt` preserves the released 36-pack Practice catalog, including expected
 sizes, SHA-256 hashes, languages, voices and purchase product IDs. Downloads use
@@ -173,8 +173,9 @@ the Grants authenticated pack reader. The device cache writes bounded chunks
 before its completion marker, verifies content on every reopen and removes the
 marker before deleting chunks. A downloaded or reopened pack stays one opened
 archive in native memory; only single files and 32 KiB parts cross into the
-app. The install button shows the percentage received and then saved. The bundled Tai Chi preview contains the full
-lesson list and the free timelines. Paid lessons use the course ZIP from the
+app. The button shows one continuous Downloading percentage until the pack is
+ready offline. The bundled Tai Chi preview contains the full lesson list and
+the free timelines. Paid lessons use the course ZIP from the
 authenticated download and require current ownership throughout playback.
 
 Choose the language in Profile → Language. Narration follows that language,
@@ -188,11 +189,14 @@ Regenerate the resource with
 `python3 content/pack-preview.py ORIGINAL_PREVIEW_DIRECTORY`. The browser native
 bridge maps resources separately for each main or embedded program.
 
-Sun Salutation reads the original transparent animation frames from its content
-pack and preserves their stage geometry, timing, character and alternating leg
-sets. `content/import-salutation.py ORIGINAL_SUN_SALUTATION_DIRECTORY` reproduces
-the geometry and frame inventory from the released source data. Both import
-scripts read original assets without using the legacy compiler or runtime.
+Sun Salutation uses the twelve original 3D poses and transitions in
+`figure/salutation.c`, with alternating lunges, a camera that turns into profile for floor poses, and breath-timed
+holds. The session clock starts after the figure appears. Both character models
+ship with the app. The previous PNG animation pack is no longer needed.
+`content/salutation-voices.bin` includes all 20 original Opus cues for both
+voices in all ten languages. Rebuild the indexed recordings with
+`python3 content/pack-preview.py --salutation ORIGINAL_SUNSALUTATION_DIRECTORY`.
+The `voice` and `voice-male` directories are read without re-encoding.
 
 Background music keeps the released Elijah_K tracks in their original order
 and recording format. The optional 18.7 MB archive downloads in bounded chunks;

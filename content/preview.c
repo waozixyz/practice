@@ -1,5 +1,5 @@
-/* The released free Tai Chi recordings, stored as encoded clips in one
-   indexed resource. Only the requested line is copied and decoded. */
+/* The bundled Tai Chi and Sun Salutation recordings, stored in indexed
+   resources. Only the requested line is copied and decoded. */
 #include "preview.h"
 
 #include <math.h>
@@ -145,13 +145,18 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
   }
   const ZxResource *resource = &runtime->program.resources[(uint32_t)index.number];
   const unsigned char *bytes = resource->bytes;
-  if (resource->length < HEADER_SIZE || memcmp(bytes, "PVP4", 4)) {
+  if (resource->length < HEADER_SIZE) {
+    return zx_void();
+  }
+  int verbatim = !memcmp(bytes, "PVO1", 4);
+  if (!verbatim && memcmp(bytes, "PVP4", 4)) {
     return zx_void();
   }
   uint32_t entries = read32(bytes + 4);
   size_t width = read32(bytes + 8);
+  size_t stride = width + (verbatim ? 8 : 12);
   if (!width || width >= NAME_SIZE ||
-      entries > (resource->length - HEADER_SIZE) / (width + 12)) {
+      entries > (resource->length - HEADER_SIZE) / stride) {
     return zx_void();
   }
   char name[NAME_SIZE] = {0};
@@ -190,7 +195,7 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
   uint32_t first = 0, end = entries;
   while (first < end) {
     uint32_t middle = first + (end - first) / 2;
-    const unsigned char *entry = bytes + HEADER_SIZE + (size_t)middle * (width + 12);
+    const unsigned char *entry = bytes + HEADER_SIZE + (size_t)middle * stride;
     int comparison = memcmp(name, entry, width);
     if (comparison < 0) {
       end = middle;
@@ -198,20 +203,32 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
       first = middle + 1;
     } else {
       size_t size;
-      unsigned char *clip =
-          unpack_clip(bytes, resource->length, entries, width, middle, &size);
-      if (!clip) {
-        return zx_void();
+      unsigned char *owned = NULL;
+      const unsigned char *clip;
+      if (verbatim) {
+        size_t start = read32(entry + width);
+        size = read32(entry + width + 4);
+        if (start < HEADER_SIZE + entries * stride || start > resource->length ||
+            !size || size > CLIP_LIMIT || size > resource->length - start) {
+          return zx_void();
+        }
+        clip = bytes + start;
+      } else {
+        owned = unpack_clip(bytes, resource->length, entries, width, middle, &size);
+        if (!owned) {
+          return zx_void();
+        }
+        clip = owned;
       }
       ZxValue *values = malloc(size * sizeof *values);
       if (!values) {
-        free(clip);
+        free(owned);
         return zx_void();
       }
       for (size_t i = 0; i < size; i++) {
         values[i] = zx_number(clip[i]);
       }
-      free(clip);
+      free(owned);
       ZxValue result = zx_array(runtime, values, size);
       free(values);
       return result;

@@ -3,7 +3,6 @@ import bellSound from "../sounds/bell.opus";
 import breathInSound from "../sounds/breath-in.opus";
 import breathOutSound from "../sounds/breath-out.opus";
 import { stopNarration } from "../narration";
-import { stopPracticeImages } from "../images";
 import { stopMusic } from "../music";
 import { numberSetting } from "../settings";
 
@@ -37,7 +36,6 @@ export function playBreathOut(): void {
 
 export function stopSessionSounds(): void {
   stopMusic();
-  stopPracticeImages();
   stopNarration();
   stop(bellVoice);
   stop(inhaleVoice);

@@ -2,7 +2,7 @@
 
 `woman.vrm` (the default) and `man.vrm` are pixiv's VRoid Studio sample
 models `HairSample_Female` and `HairSample_Male`, dressed for Practice.
-Tai Chi and Workout open them by path with `ziran/assets` and draw them with
+Tai Chi, Sun Salutation and Workout open them by path with `ziran/assets` and draw them with
 `SkinnedModel` from `ziran/three`; the natives in `figure/` pose them from
 the course timeline or the Workout keyframes (`figure/vrm.c`).
 
@@ -18,8 +18,8 @@ the course timeline or the Workout keyframes (`figure/vrm.c`).
   - woman: `adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979`
   - man: `7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f`
 - Files here, SHA-256:
-  - `woman.vrm`: `769a7d17869008830278c4b9339d94e00a7cde847eb12a76933e98ae4fe28496`
-  - `man.vrm`: `bca20c02c97132fac67afe6e94015e12b85602576ac77a05bf59d746745c3086`
+  - `woman.vrm`: `baa0cf0aed15dcc4c7a066c776921687814a4b32646239809585550f00ff52d0`
+  - `man.vrm`: `7a97368120e8d7e049d7af3e49bb1a09cc3378715b2746771ec7ac06c470e645`
 - Format: VRM 0.x (glTF 2.0 binary with the `VRM` extension), PNG
   textures and the VRM humanoid skeleton.
 
@@ -38,4 +38,15 @@ hides the meshes of the other wardrobe (`runners/figure.tsx`).
 | `PracticeTrainingTrousers` | — | Tapered athletic trousers |
 
 Tai Chi shows the wrap; the woman wears her trousers instead of the skirt.
-The Workout hides `Body.baked` and the wrap and shows the training meshes.
+Workout and Sun Salutation hide `Body.baked` and the wrap and show the training meshes.
+
+The default model retains the three authored ponytail meshes. Four new joints
+along the locks let them hang under gravity when the head tilts. The man's training trousers blend the centre seam into both thighs through a fold.
+Reproduce both from the original dressed figures with
+`python3 figure/refine-rig.py ORIGINAL_FIGURE_DIRECTORY assets/figure`.
+The script verifies the SHA-256 of each original before changing the rig.
+
+For Android, `figure/pack-models.py` copies each rig, mesh and sampled texture
+into an application VRM. It excludes the gallery thumbnail, unused wardrobe
+textures and shader maps that `SkinnedModel` never reads. The full authoring
+files remain in `assets/figure`.

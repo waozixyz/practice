@@ -37,6 +37,7 @@ let held = false;
 let observed = -1;
 let allotted = 0;
 let breathKey = "";
+let bundledPractice = "";
 let previewLanguage = "";
 let previewChoice = "";
 export const narrationNotice = signal("");
@@ -78,6 +79,7 @@ export function stopNarration(): void {
   archive = undefined;
   requested = "";
   held = false;
+  bundledPractice = "";
   previewLanguage = "";
   previewChoice = "";
   narrationNotice.value = "";
@@ -138,16 +140,17 @@ export function say(
     narrationNotice.value = "practice_pack_failed";
     return;
   }
-  if (practice === "taichi" && freeTaiChiItem) {
+  if (practice === "sunsalutation" || (practice === "taichi" && freeTaiChiItem)) {
     const language = languageCodes[locale] ?? "";
     const choice = textSetting("voice_" + practice, "");
-    const clip = previewVoice(language, choice, key);
+    const clip = previewVoice(practice, language, choice, key);
     if (clip !== undefined) {
       reading?.cancel();
       reading = undefined;
       selected = undefined;
       archive?.close();
       archive = undefined;
+      bundledPractice = practice;
       previewLanguage = language;
       previewChoice = choice;
       allotted = seconds;
@@ -156,7 +159,12 @@ export function say(
       decoding = load(clip);
       return;
     }
+    if (practice === "sunsalutation") {
+      narrationNotice.value = "practice_voice_missing";
+      return;
+    }
   }
+  bundledPractice = "";
   previewLanguage = "";
   previewChoice = "";
   const pack = narrationPack(practice);
@@ -187,7 +195,7 @@ export function narrationFrame(language: number): boolean {
   if (
     previewLanguage !== "" &&
     (previewLanguage !== (languageCodes[locale] ?? "") ||
-      previewChoice !== textSetting("voice_taichi", "") ||
+      previewChoice !== textSetting("voice_" + bundledPractice, "") ||
       !flagSetting("voice_narration_enabled", true))
   ) {
     stopNarration();
@@ -242,9 +250,13 @@ export function narrationFrame(language: number): boolean {
     } else {
       if (allotted > 0 && breathKey !== "" && duration(result.sound) > allotted) {
         release(result.sound);
-        requested = breathKey;
-        breathKey = "";
-        decode();
+        if (bundledPractice !== "") {
+          say(bundledPractice, breathKey);
+        } else {
+          requested = breathKey;
+          breathKey = "";
+          decode();
+        }
         return true;
       }
       sound = result.sound;

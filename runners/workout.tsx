@@ -1,7 +1,7 @@
-import { native, randomId, signal, viewport, type Element } from "ziran";
+import { native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
-import { Canvas, type Vector3 } from "ziran/three/fiber";
+import { FigureScene, type FigureBox } from "./scene";
 import { durationText } from "ziran/time/duration";
 import { now } from "ziran/time/time";
 import { t } from "../locale";
@@ -14,7 +14,7 @@ import { playBell } from "./cues";
 import { PlaybackIcon, StepIcon } from "./controls";
 import { LessonTile, Segments } from "./lessons";
 import { workoutExerciseArt } from "../content/lessons";
-import { figureCamera, figureModel, type FigureFrame } from "./figure";
+import { figureModel, type FigureFrame } from "./figure";
 import { resetWorkoutEditor, WorkoutEditor } from "./workout_editor";
 import { workoutFormat, workoutText as w } from "./workout_locale";
 import {
@@ -50,13 +50,6 @@ interface FigureMoment {
   custom: number;
   man: number;
   dark: number;
-}
-
-// A box of the wall or bench: corners in metres and a CSS colour.
-interface FigureBox {
-  low: Vector3;
-  high: Vector3;
-  color: string;
 }
 
 interface WorkoutFrame extends FigureFrame {
@@ -589,50 +582,16 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
   });
   shown = frame;
   return (
-    <Canvas
+    <FigureScene
       id="workout-figure"
-      orthographic={true}
-      flat={true}
-      camera={() => figureCamera(frame)}
-      style={() => "width: " + width + "px; height: " + height + "px"}
-    >
-      <ambientLight intensity={1.4} />
-      <directionalLight position={[2, 4, 6]} intensity={1.2} />
-      {equipment(frame)}
-      {figureModel(current.character, "workout", () => shown)}
-    </Canvas>
+      width={width}
+      height={height}
+      frame={frame}
+      model={figureModel(current.character, "workout", () => shown)}
+      boxes={frame.boxes}
+      boxOpacity={frame.boxOpacity}
+    />
   );
-}
-
-// The wall or bench of the exercise, fading in or out with its opacity.
-function equipment(frame: WorkoutFrame): Element[] {
-  const meshes: Element[] = [];
-  for (let index = 0; index < frame.boxes.length; index++) {
-    const box = frame.boxes[index];
-    meshes.push(
-      <mesh
-        position={[
-          (box.low[0] + box.high[0]) / 2,
-          (box.low[1] + box.high[1]) / 2,
-          (box.low[2] + box.high[2]) / 2
-        ]}
-      >
-        <boxGeometry
-          args={[
-            box.high[0] - box.low[0],
-            box.high[1] - box.low[1],
-            box.high[2] - box.low[2]
-          ]}
-        />
-        <meshLambertMaterial
-          color={box.color}
-          transparent={frame.boxOpacity < 1}
-          opacity={frame.boxOpacity}
-        />
-      </mesh>
-    );
-  }
-  return meshes;
 }
 
 export function workoutBack(): void {

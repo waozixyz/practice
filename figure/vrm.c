@@ -2,19 +2,41 @@
 #include "solve.h"
 
 enum Bone {
-  HIPS, SPINE, CHEST, UPPER_CHEST, NECK, HEAD,
-  LEFT_SHOULDER, LEFT_UPPER_ARM, LEFT_LOWER_ARM, LEFT_HAND,
-  RIGHT_SHOULDER, RIGHT_UPPER_ARM, RIGHT_LOWER_ARM, RIGHT_HAND,
-  LEFT_UPPER_LEG, LEFT_LOWER_LEG, LEFT_FOOT, LEFT_TOES,
-  RIGHT_UPPER_LEG, RIGHT_LOWER_LEG, RIGHT_FOOT, RIGHT_TOES,
+  HIPS,
+  SPINE,
+  CHEST,
+  UPPER_CHEST,
+  NECK,
+  HEAD,
+  LEFT_SHOULDER,
+  LEFT_UPPER_ARM,
+  LEFT_LOWER_ARM,
+  LEFT_HAND,
+  RIGHT_SHOULDER,
+  RIGHT_UPPER_ARM,
+  RIGHT_LOWER_ARM,
+  RIGHT_HAND,
+  LEFT_UPPER_LEG,
+  LEFT_LOWER_LEG,
+  LEFT_FOOT,
+  LEFT_TOES,
+  RIGHT_UPPER_LEG,
+  RIGHT_LOWER_LEG,
+  RIGHT_FOOT,
+  RIGHT_TOES,
+  TIE,
+  LOCK_UPPER,
+  LOCK_MIDDLE,
+  LOCK_END,
 };
 
 const char *const taichi_vrm_bone_names[TAI_CHI_VRM_BONES] = {
-    "hips", "spine", "chest", "upperChest", "neck", "head",
-    "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand",
-    "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",
-    "leftUpperLeg", "leftLowerLeg", "leftFoot", "leftToes",
-    "rightUpperLeg", "rightLowerLeg", "rightFoot", "rightToes",
+    "hips",          "spine",         "chest",         "upperChest",    "neck",
+    "head",          "leftShoulder",  "leftUpperArm",  "leftLowerArm",  "leftHand",
+    "rightShoulder", "rightUpperArm", "rightLowerArm", "rightHand",     "leftUpperLeg",
+    "leftLowerLeg",  "leftFoot",      "leftToes",      "rightUpperLeg", "rightLowerLeg",
+    "rightFoot",     "rightToes",     "Ponytail0",     "Ponytail1",     "Ponytail2",
+    "Ponytail3",
 };
 
 /* Bind offsets of the two VRoid practice figures in assets/figure, woman
@@ -76,9 +98,13 @@ static TaiChiQuat inverse(TaiChiQuat q) {
 }
 
 /* The VRM 0.x figures face -Z; the course faces +Z and its left is +X. */
-static TaiChiVec3 model_axes(TaiChiVec3 v) { return taichi_v3(-v.x, v.y, -v.z); }
+static TaiChiVec3 model_axes(TaiChiVec3 v) {
+  return taichi_v3(-v.x, v.y, -v.z);
+}
 
-static TaiChiQuat model_turn(TaiChiQuat q) { return (TaiChiQuat){-q.x, q.y, -q.z, q.w}; }
+static TaiChiQuat model_turn(TaiChiQuat q) {
+  return (TaiChiQuat){-q.x, q.y, -q.z, q.w};
+}
 
 static void rotate_bone(TaiChiVrmPose *pose, int bone, TaiChiQuat parent,
                         TaiChiQuat world) {
@@ -89,28 +115,73 @@ static TaiChiQuat aim(TaiChiVec3 offset, TaiChiVec3 direction, TaiChiQuat parent
   if (taichi_length_squared3(direction) < 1e-10) {
     return parent;
   }
-  TaiChiVec3 forward = taichi_axis(parent, 0, 0, -1);
-  TaiChiVec3 up = taichi_axis(parent, 0, 1, 0);
-  TaiChiQuat rest = taichi_frame_quat(taichi_rotate(offset, parent), forward, up);
-  TaiChiQuat target = taichi_frame_quat(direction, forward, up);
-  return taichi_multiply(taichi_multiply(target, inverse(rest)), parent);
+  // Swing from the parent's rest direction along the shortest arc. Projecting
+  // a fixed forward hint onto the thigh flipped its twist at 90° hip flexion.
+  TaiChiVec3 from = taichi_normalize3(taichi_rotate(offset, parent));
+  TaiChiVec3 to = taichi_normalize3(direction);
+  TaiChiVec3 axis = taichi_cross3(from, to);
+  double w = 1 + taichi_dot3(from, to);
+  if (w < 1e-9) {
+    TaiChiVec3 across = fabs(from.x) < 0.9 ? taichi_v3(1, 0, 0) : taichi_v3(0, 1, 0);
+    axis = taichi_normalize3(taichi_cross3(from, across));
+    w = 0;
+  }
+  TaiChiQuat swing = taichi_normalize_quat((TaiChiQuat){axis.x, axis.y, axis.z, w});
+  return taichi_multiply(swing, parent);
 }
 
-static TaiChiVec3 joint_at(TaiChiVec3 position, TaiChiVec3 offset,
-                           TaiChiQuat turn, double scale) {
+// A quasi-static gravity solve for slow guided movement. Work in head space
+// so seeking, pausing and switching figures all settle to the same shape.
+static void ponytail(TaiChiVrmPose *pose, TaiChiQuat head) {
+  TaiChiVec3 down = taichi_axis(inverse(head), 0, -1, 0);
+  double pitch = atan2(-down.z, -down.y);
+  double bend = taichi_smoothstep(taichi_clamp((pitch - 0.15) / 1.15, 0, 1));
+  // Keep the tie fixed. Guide the upper lock along the back of the head
+  // and over the shoulder before letting the free end point down.
+  TaiChiQuat lateral = taichi_axis_angle(taichi_v3(0, 0, 1), 0.95 * bend);
+  TaiChiVec3 x = taichi_v3(1, 0, 0);
+  double inverted = taichi_smoothstep(taichi_clamp((pitch - 1.1) / 0.9, 0, 1));
+  TaiChiQuat top =
+      taichi_multiply(taichi_axis_angle(x, (0.38 + 0.51 * inverted) * pitch), lateral);
+  TaiChiQuat middle =
+      taichi_multiply(taichi_axis_angle(x, (0.84 + 0.24 * inverted) * pitch), lateral);
+  TaiChiQuat tip = taichi_axis_angle(x, pitch);
+  rotate_bone(pose, TIE, taichi_identity(), top);
+  rotate_bone(pose, LOCK_UPPER, top, middle);
+  rotate_bone(pose, LOCK_MIDDLE, middle, taichi_slerp(middle, tip, 0.75));
+  rotate_bone(pose, LOCK_END, taichi_slerp(middle, tip, 0.75), tip);
+}
+
+static TaiChiVec3 joint_at(TaiChiVec3 position, TaiChiVec3 offset, TaiChiQuat turn,
+                           double scale) {
   return taichi_add_scaled3(position, taichi_rotate(offset, turn), scale);
 }
 
 /* Preserve each VRoid's limb lengths. The solved elbow/knee chooses the
    bend plane while the solved wrist/ankle sets the reach target. */
 static void limb(TaiChiVrmPose *pose, const TaiChiVec3 *rest, int first,
-                       TaiChiVec3 joint, TaiChiVec3 middle, TaiChiVec3 end,
-                       TaiChiQuat parent, TaiChiQuat last) {
+                 TaiChiVec3 joint, TaiChiVec3 middle, TaiChiVec3 end, TaiChiQuat parent,
+                 TaiChiQuat last) {
   TwoBone bend = taichi_solve_two_bone(
       joint, end, taichi_length3(rest[first + 1]) * pose->scale,
       taichi_length3(rest[first + 2]) * pose->scale, taichi_sub3(middle, joint), 0);
-  TaiChiQuat upper = aim(rest[first + 1], taichi_sub3(bend.middle, joint), parent);
-  TaiChiQuat lower = aim(rest[first + 2], taichi_sub3(bend.end, bend.middle), upper);
+  TaiChiQuat upper, lower;
+  if (first == LEFT_UPPER_LEG || first == RIGHT_UPPER_LEG) {
+    // The hip and ankle can pass almost directly above one another in
+    // a lunge. A lateral reference keeps knee flexion in its bend plane
+    // even when the thigh points opposite its rest direction.
+    TaiChiVec3 across = taichi_axis(parent, 1, 0, 0);
+    TaiChiVec3 right = taichi_v3(1, 0, 0), up = taichi_v3(0, 1, 0);
+    upper =
+        taichi_multiply(taichi_frame_quat(taichi_sub3(bend.middle, joint), across, up),
+                        inverse(taichi_frame_quat(rest[first + 1], right, up)));
+    lower = taichi_multiply(
+        taichi_frame_quat(taichi_sub3(bend.end, bend.middle), across, up),
+        inverse(taichi_frame_quat(rest[first + 2], right, up)));
+  } else {
+    upper = aim(rest[first + 1], taichi_sub3(bend.middle, joint), parent);
+    lower = aim(rest[first + 2], taichi_sub3(bend.end, bend.middle), upper);
+  }
   rotate_bone(pose, first, parent, upper);
   rotate_bone(pose, first + 1, upper, lower);
   rotate_bone(pose, first + 2, lower, last);
@@ -131,25 +202,36 @@ TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *solved, const TaiChiRig *rig,
   TaiChiVec3 pelvis = model_axes(solved->pelvis);
   pose.position = model_axes(taichi_add_scaled3(pelvis, rest[HIPS], -pose.scale));
   rotate_bone(&pose, HIPS, taichi_identity(), hips);
-  rotate_bone(&pose, SPINE, hips, chest);
-  rotate_bone(&pose, HEAD, chest, head);
+  TaiChiQuat lower = taichi_slerp(hips, chest, 0.35);
+  TaiChiQuat upper = taichi_slerp(hips, chest, 0.70);
+  TaiChiQuat neck = taichi_slerp(chest, head, 0.5);
+  rotate_bone(&pose, SPINE, hips, lower);
+  rotate_bone(&pose, CHEST, lower, upper);
+  rotate_bone(&pose, UPPER_CHEST, upper, chest);
+  rotate_bone(&pose, NECK, chest, neck);
+  rotate_bone(&pose, HEAD, neck, head);
+  if (!male) {
+    ponytail(&pose, head);
+  }
   TaiChiVec3 spine = joint_at(pelvis, rest[SPINE], hips, pose.scale);
-  TaiChiVec3 upper_chest = joint_at(spine, taichi_add3(rest[CHEST], rest[UPPER_CHEST]),
-                                    chest, pose.scale);
+  TaiChiVec3 rib = joint_at(spine, rest[CHEST], lower, pose.scale);
+  TaiChiVec3 upper_chest = joint_at(rib, rest[UPPER_CHEST], upper, pose.scale);
   for (int side = 0; side < 2; side++) {
     int shoulder = side ? RIGHT_SHOULDER : LEFT_SHOULDER;
     int leg = side ? RIGHT_UPPER_LEG : LEFT_UPPER_LEG;
     TaiChiVec3 collar = joint_at(upper_chest, rest[shoulder], chest, pose.scale);
-    TaiChiQuat collar_turn = aim(rest[shoulder + 1],
-        taichi_sub3(model_axes(solved->shoulders[side]), collar), chest);
+    TaiChiQuat collar_turn =
+        aim(rest[shoulder + 1],
+            taichi_sub3(model_axes(solved->shoulders[side]), collar), chest);
     rotate_bone(&pose, shoulder, chest, collar_turn);
     TaiChiVec3 arm = joint_at(collar, rest[shoulder + 1], collar_turn, pose.scale);
     TaiChiVec3 fingers = model_axes(taichi_axis(solved->hand_quats[side], 0, -1, 0));
     TaiChiVec3 palm_normal = model_axes(taichi_axis(solved->hand_quats[side], 0, 0, 1));
     TaiChiVec3 rest_fingers = taichi_v3(side ? 1 : -1, 0, 0);
-    TaiChiQuat hand = taichi_multiply(
-        taichi_frame_quat(fingers, palm_normal, taichi_v3(0, -1, 0)),
-        inverse(taichi_frame_quat(rest_fingers, taichi_v3(0, -1, 0), taichi_v3(0, 0, -1))));
+    TaiChiQuat hand =
+        taichi_multiply(taichi_frame_quat(fingers, palm_normal, taichi_v3(0, -1, 0)),
+                        inverse(taichi_frame_quat(rest_fingers, taichi_v3(0, -1, 0),
+                                                  taichi_v3(0, 0, -1))));
     limb(&pose, rest, shoulder + 1, arm, model_axes(solved->elbows[side]),
          model_axes(solved->wrists[side]), collar_turn, hand);
     TaiChiVec3 hip = joint_at(pelvis, rest[leg], hips, pose.scale);

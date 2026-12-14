@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Index the original prepared/assets/taichi-preview directory without reencoding."""
+"""Index original Tai Chi or Sun Salutation recordings without reencoding."""
 import argparse
 from pathlib import Path
 import struct
@@ -91,14 +91,40 @@ def pack(clips):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("original", type=Path)
+    parser.add_argument("--salutation", action="store_true")
     args = parser.parse_args()
     clips = []
-    for path in args.original.rglob("*.ogg"):
+    for path in args.original.glob("voice*/*/*.ogg"):
+        if path.parent.parent.name not in ("voice", "voice-male"):
+            continue
         kind, language, filename = path.relative_to(args.original).parts
         voice = {"voice": "default", "voice-male": "male"}[kind]
         name = f"{language}/{voice}/{Path(filename).stem}".encode("ascii")
         clips.append((name, path.read_bytes()))
-    Path(__file__).with_name("taichi-preview.bin").write_bytes(pack(clips))
+    if args.salutation:
+        filenames = {name.split(b"/")[-1] for name, _ in clips}
+        if len(filenames) != 20 or not all(k.startswith(b"sun_salutation_voice_") for k in filenames):
+            raise ValueError("Expected the 20 Sun Salutation cues")
+        # Two different Opus encoders and header lengths. Store these short
+        # recordings verbatim, using a sorted key/offset/length index.
+        languages = "cs de en es fr ja ko pt ru zh".split()
+        expected = {f"{lang}/{voice}/".encode() + key for lang in languages
+                    for voice in ("default", "male") for key in filenames}
+        if len(clips) != len(expected) or {name for name, _ in clips} != expected:
+            raise ValueError("Expected both voices in all ten languages")
+        width = max(map(len, expected))
+        index = bytearray(struct.pack("<4sII", b"PVO1", len(clips), width))
+        audio = bytearray()
+        start = len(index) + len(clips) * (width + 8)
+        for name, clip in sorted(clips):
+            if clip[28:36] != b"OpusHead" or len(clip) > 1048576:
+                raise ValueError(f"Invalid Opus recording {name!r}")
+            index.extend(name.ljust(width, b"\0"))
+            index.extend(struct.pack("<II", start + len(audio), len(clip)))
+            audio.extend(clip)
+        Path(__file__).with_name("salutation-voices.bin").write_bytes(index + audio)
+    else:
+        Path(__file__).with_name("taichi-preview.bin").write_bytes(pack(clips))
 
 
 if __name__ == "__main__":

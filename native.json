@@ -12,6 +12,7 @@
     "figure/stage.c",
     "figure/vrm.c",
     "figure/workout.c",
+    "figure/salutation.c",
     "figure/natives.c"
   ]
 }

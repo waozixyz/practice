@@ -3,7 +3,7 @@
 
 #include "stage.h"
 
-#define TAI_CHI_VRM_BONES 22
+#define TAI_CHI_VRM_BONES 26
 
 typedef struct {
   TaiChiQuat rotation[TAI_CHI_VRM_BONES];

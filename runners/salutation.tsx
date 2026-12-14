@@ -1,7 +1,8 @@
-import { RunnerBar, PlaybackIcon } from "./controls";
-import { signal } from "ziran";
-import { viewport } from "ziran";
-import { PracticeRing } from "./controls";
+import { RunnerBar, PlaybackIcon, StepIcon } from "./controls";
+import { native, signal, viewport } from "ziran";
+import { LinearProgress } from "ziran/mui/linear-progress";
+import { FigureScene } from "./scene";
+import { figureModel, type FigureFrame } from "./figure";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
 import { now } from "ziran/time/time";
@@ -13,20 +14,9 @@ import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration } from "../narration";
 import { sessionMusic } from "../music";
 import { stepper } from "./controls";
-import { practiceImages } from "../images";
 import { PackSettings } from "../downloads";
-import { salutationPicture } from "./salutation_assets";
-import {
-  stageWidth,
-  stageHeight,
-  stepX,
-  stepY,
-  stepW,
-  stepH
-} from "../content/salutation-data";
 import {
   breathIn,
-  breathOut,
   defaultEndSeconds,
   defaultRepetitions,
   defaultStartSeconds,
@@ -68,20 +58,42 @@ import "../practice.css";
 // like the original exit prompt.
 
 const activity = 2;
-const pictures = practiceImages("sunsalutation");
+const poseAt = native("practice.salutationFrame") as (
+  phase: number,
+  step: number,
+  otherSide: number,
+  ticks: number,
+  breathTicks: number,
+  stepTicks: number,
+  character: number,
+  width: number,
+  height: number
+) => FigureFrame;
+let shown: FigureFrame | undefined;
+let preparing = true;
+let loadingPainted = false;
 
-function pictureStyle(pose: number, width: number): string {
-  const scale = width / stageWidth;
+function figure(width: number, height: number): Element {
+  shown = poseAt(
+    guide.phase,
+    state.step,
+    salutationOtherSide(state) ? 1 : 0,
+    guide.phase === phaseRounds ? state.stepTicks : guide.ticks,
+    salutationBreathSeconds(state) * 60,
+    salutationStepSeconds(state) * 60,
+    state.character,
+    width,
+    height
+  );
   return (
-    "position:absolute;left:" +
-    String(stepX[pose] * scale) +
-    "px;top:" +
-    String(stepY[pose] * scale) +
-    "px;width:" +
-    String(stepW[pose] * scale) +
-    "px;height:" +
-    String(stepH[pose] * scale) +
-    "px;"
+    <FigureScene
+      id="practice-salutation-stage"
+      yoga
+      width={width}
+      height={height}
+      frame={shown}
+      model={figureModel(state.character, "salutation", () => shown)}
+    />
   );
 }
 
@@ -175,14 +187,16 @@ export function salutationSettings(): SalutationState {
 export function salutationStart(): void {
   state = salutationSettings();
   guide = { phase: phaseIntro, ticks: 0, tickFraction: 0 };
-  startedAt = now();
+  preparing = true;
+  loadingPainted = false;
+  shown = undefined;
+  startedAt = 0;
   lastTime = 0;
   paused = false;
   finished = false;
   exitOpen.value = false;
   configOpen.value = false;
   spoken = "";
-  narrate();
   paint.value = paint.value + 1;
 }
 
@@ -240,17 +254,30 @@ function advanceSeconds(seconds: number): boolean {
 }
 
 export function salutationCanPicture(): boolean {
-  return !finished && !paused && !exitOpen.value && !configOpen.value;
+  return !preparing && !finished && !paused && !exitOpen.value && !configOpen.value;
 }
 
 export function salutationFrame(time: number): boolean {
+  // Present the loading view before opening the model. The clock and audio
+  // start on the first frame after the posed figure has been rendered.
+  if (preparing) {
+    if (!loadingPainted) {
+      loadingPainted = true;
+      return true;
+    }
+    preparing = false;
+    repaint();
+    return true;
+  }
+  if (startedAt === 0) {
+    if (shown === undefined) {
+      return true;
+    }
+    startedAt = now();
+    narrate();
+  }
   const held = paused || exitOpen.value || configOpen.value;
   sessionMusic("sunsalutation", !finished, held);
-  if (!finished) {
-    const picture = salutationPicture(state, guide);
-    pictures.request(picture.path, picture.pose);
-  }
-  const imageChanged = pictures.frame();
   if (held) {
     pauseNarration();
   } else {
@@ -258,7 +285,7 @@ export function salutationFrame(time: number): boolean {
   }
   if (finished || held) {
     lastTime = 0;
-    return imageChanged;
+    return false;
   }
   if (lastTime === 0) {
     lastTime = time;
@@ -267,7 +294,7 @@ export function salutationFrame(time: number): boolean {
   const seconds = Math.min(300, (time - lastTime) / 1000);
   lastTime = time;
   if (seconds <= 0) {
-    return imageChanged;
+    return false;
   }
   if (advanceSeconds(seconds)) {
     if (!finished) {
@@ -276,7 +303,7 @@ export function salutationFrame(time: number): boolean {
     paint.value = paint.value + 1;
     return true;
   }
-  return imageChanged;
+  return false;
 }
 
 // The breath being taken now: the rounds breathe through the steps and
@@ -286,15 +313,6 @@ function currentBreath() {
     return salutationBreathAt(state);
   }
   return salutationGuideBreathAt(guide, state);
-}
-
-// The ring fills on an inhale and empties on an exhale, like the
-// original breath cue.
-function ringValue(): number {
-  const breath = currentBreath();
-  const progress =
-    breath.direction === breathOut ? 1000 - breath.progress : breath.progress;
-  return progress / 10;
 }
 
 function breathText(locale: () => number): string {
@@ -328,15 +346,6 @@ function cueText(locale: () => number): string {
   }
   const side = salutationSideKey(salutationBackLeg(state));
   return side === "" ? cue : t(locale(), side) + " · " + cue;
-}
-
-// "Step 1" and so on, like the original title bar; the practice's name
-// while settling in and resting.
-function stepText(locale: () => number): string {
-  if (guide.phase === phaseRounds) {
-    return filled(t(locale(), "sun_salutation_step_number"), state.step + 1);
-  }
-  return t(locale(), "exercise_sun_salutation");
 }
 
 function canBack(): boolean {
@@ -421,10 +430,14 @@ function estimatedDuration(locale: () => number): string {
 function characterName(locale: () => number): string {
   return state.character === 1
     ? t(locale(), "sun_salutation_character_short_hair_man")
-    : t(locale(), "sun_salutation_character_bun_woman");
+    : t(locale(), "sun_salutation_character_woman");
 }
 
 export function salutationRunnerBack(): void {
+  if (preparing) {
+    goHome();
+    return;
+  }
   exitOpen.value = true;
 }
 
@@ -436,28 +449,33 @@ export function SalutationRunner(props: {
 }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine advances.
+  const title = t(locale(), "practice_home_title_sun_salutation");
+  if (preparing) {
+    return (
+      <div
+        className="practice-runner salutation-loading"
+        role="status"
+        style={() => "height:" + Math.max(270, viewport().height - 144) + "px"}
+      >
+        <h1>{title}</h1>
+        <p>{t(locale(), "sun_salutation_loading")}</p>
+        <LinearProgress
+          id="salutation-loading-progress"
+          label={() => t(locale(), "sun_salutation_loading")}
+        />
+        <button className="mui-text" onClick={salutationRunnerBack}>
+          {t(locale(), "cancel_button")}
+        </button>
+      </div>
+    );
+  }
   if (inPicture.value) {
     const width = pictureSize();
-    const incoming = pictures.incoming();
-    const picture = incoming ?? pictures.source();
-    const tag = incoming === undefined ? pictures.tag() : pictures.incomingTag();
-    const height = (width * stageHeight) / stageWidth;
     return (
       <PicturePractice
-        title={t(locale(), "exercise_sun_salutation")}
+        title={title}
         status={headingText(locale)}
-        picture={
-          <div
-            style={"position:relative;width:" + width + "px;height:" + height + "px"}
-          >
-            <img
-              when={picture !== undefined}
-              src={picture}
-              alt={headingText(locale)}
-              style={pictureStyle(tag, width)}
-            />
-          </div>
-        }
+        picture={figure(width, width)}
       />
     );
   }
@@ -466,12 +484,20 @@ export function SalutationRunner(props: {
   const end = state.endSeconds;
   const character = state.character;
   const backEnabled = canBack();
-  const artWidth = Math.max(80, Math.min(560, viewport().width - 64));
+  const artWidth = Math.max(1, Math.min(620, viewport().width - 32));
+  const artHeight = Math.max(
+    130,
+    Math.min(560, viewport().height - 362, artWidth * 1.45)
+  );
   return (
-    <div className="practice-runner">
+    <div className="practice-runner salutation-runner">
       <RunnerBar
         id="practice-salutation"
-        title={t(locale(), "practice_home_title_sun_salutation")}
+        title={
+          guide.phase === phaseRounds
+            ? filled(t(locale(), "sun_salutation_step_number"), state.step + 1)
+            : title
+        }
         locale={locale}
         back={salutationRunnerBack}
         minimize={props.minimize}
@@ -479,65 +505,26 @@ export function SalutationRunner(props: {
           configOpen.value = true;
         }}
       />
-      <p className="practice-round-label">{stepText(locale)}</p>
       <h2 className="practice-pose">{headingText(locale)}</h2>
-      <div
-        id="practice-salutation-stage"
-        className="practice-salutation-stage"
-        style={
-          "position:relative;align-self:center;width:" +
-          String(artWidth) +
-          "px;height:" +
-          String((artWidth * stageHeight) / stageWidth) +
-          "px;"
-        }
-      >
-        <img
-          id="practice-salutation-art"
-          when={pictures.source() !== undefined}
-          src={pictures.source()}
-          alt={headingText(locale)}
-          style={pictureStyle(pictures.tag(), artWidth)}
-        />
-        <img
-          id="practice-salutation-art-incoming"
-          when={pictures.incoming() !== undefined}
-          src={pictures.incoming()}
-          alt={headingText(locale)}
-          style={pictureStyle(pictures.incomingTag(), artWidth)}
+      <div className="salutation-breath">
+        <span>{breathText(locale)}</span>
+        <LinearProgress
+          id="practice-salutation-breath"
+          label={() => breathText(locale)}
+          value={() => currentBreath().progress / 10}
         />
       </div>
-      <p
-        role="status"
-        when={pictures.source() === undefined && pictures.incoming() === undefined}
-      >
-        {t(
-          locale(),
-          pictures.status() === "failed"
-            ? "practice_pack_failed"
-            : pictures.status() === "missing"
-              ? "practice_pack_missing"
-              : "practice_pack_pending"
-        )}
-      </p>
-      <div className="practice-circle">
-        <PracticeRing
-          id="practice-salutation-circle"
-          label={() => t(locale(), "exercise_sun_salutation")}
-          value={ringValue}
-          valueText={() => breathText(locale)}
-          cue
-        />
-      </div>
+      {figure(artWidth, artHeight)}
       <p className="practice-hint">{cueText(locale)}</p>
-      <div className="practice-actions">
+      <div className="practice-actions practice-transport">
         <button
           id="practice-salutation-back"
-          className="mui-tonal"
+          className="mui-text"
+          aria-label={t(locale(), "back_button")}
           disabled={!backEnabled}
           onClick={stepBack}
         >
-          {t(locale(), "back_button")}
+          <StepIcon forward={false} />
         </button>
         <button
           aria-label={t(
@@ -545,17 +532,18 @@ export function SalutationRunner(props: {
             paused ? "patterns_resume_button" : "patterns_pause_button"
           )}
           id="practice-salutation-pause"
-          className="mui-tonal practice-playback"
+          className="practice-playback"
           onClick={pauseToggle}
         >
           <PlaybackIcon paused={paused} />
         </button>
         <button
           id="practice-salutation-skip"
-          className="mui-tonal"
+          className="mui-text"
+          aria-label={t(locale(), "skip_button")}
           onClick={stepForward}
         >
-          {t(locale(), "skip_button")}
+          <StepIcon forward={true} />
         </button>
       </div>
       {exitOpen.value ? (

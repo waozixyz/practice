@@ -529,7 +529,7 @@ function Movement(props: {
       ]
     : sun
       ? [
-          t(l, "sun_salutation_character_bun_woman"),
+          t(l, "sun_salutation_character_woman"),
           t(l, "sun_salutation_character_short_hair_man")
         ]
       : [t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")];

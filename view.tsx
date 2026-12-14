@@ -1,3 +1,4 @@
+import type { Element } from "ziran";
 import "ziran/mui/palette.css";
 import "ziran/mui/foundation.css";
 import "ziran/mui/typography.css";
@@ -340,6 +341,29 @@ function sessionNotice(): string {
   return musicNotice.value === "practice_music_missing" ? "" : musicNotice.value;
 }
 
+// Keep the auto-hide clock across animated runner renders.
+let noticeLocale: () => number;
+let notice: Element | undefined;
+
+function practiceNotice(locale: () => number): Element {
+  noticeLocale = locale;
+  if (notice === undefined) {
+    notice = (
+      <Snackbar
+        id="practice-notice"
+        open={() => sessionNotice() !== "" && sessionNotice() !== dismissedNotice.value}
+        message={() => t(noticeLocale(), sessionNotice())}
+        action={() => t(noticeLocale(), "done_button")}
+        autoHideDuration={6000}
+        onClose={() => {
+          dismissedNotice.value = sessionNotice();
+        }}
+      />
+    );
+  }
+  return notice;
+}
+
 function sessionTitle(locale: number): string {
   if (configured.value === "workout") {
     return workoutTitle(locale);
@@ -477,18 +501,7 @@ export function App(props: {
               take={takePracticeAwardAlert}
             />
           )}
-          <Snackbar
-            id="practice-notice"
-            open={() =>
-              sessionNotice() !== "" && sessionNotice() !== dismissedNotice.value
-            }
-            message={() => t(props.locale(), sessionNotice())}
-            action={() => t(props.locale(), "done_button")}
-            autoHideDuration={6000}
-            onClose={() => {
-              dismissedNotice.value = sessionNotice();
-            }}
-          />
+          {practiceNotice(props.locale)}
           {screen.value === "home" ? (
             <Home
               locale={props.locale}

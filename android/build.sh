@@ -12,8 +12,7 @@ case "$cache" in
 esac
 work=$(mktemp -d "$cache/android.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/files/assets/figure"
-cp "$app/assets/figure/woman.vrm" "$app/assets/figure/man.vrm" "$work/files/assets/figure/"
+python3 "$app/figure/pack-models.py" "$app/assets/figure" "$work/files/assets/figure"
 
 ZIRAN_ANDROID_ASSETS="$work/files" \
 ZIRAN_ANDROID_BUILD="$work" \

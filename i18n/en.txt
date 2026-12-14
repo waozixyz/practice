@@ -128,7 +128,8 @@ practice_links_unavailable|Practice sessions are unavailable for the selected ac
 
 sun_salutation_breathe_in|Breathe in
 sun_salutation_breathe_out|Breathe out
-sun_salutation_character_bun_woman|Woman with bun
+sun_salutation_character_woman|Woman
+sun_salutation_loading|Loading the 3D model…
 sun_salutation_character_label|Character
 sun_salutation_character_short_hair_man|Man with short hair
 sun_salutation_closing_cue|Arms by your sides, let your breath settle

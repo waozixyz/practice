@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Build the Android VRMs with the exact texture set sampled by SkinnedModel."""
+import argparse
+import json
+from pathlib import Path
+import struct
+
+
+def compact(source):
+    magic, version, length, size, kind = struct.unpack_from('<4sIII4s', source)
+    if (magic, version, length, kind) != (b'glTF', 2, len(source), b'JSON'):
+        raise ValueError('Expected a GLB 2 model')
+    doc = json.loads(source[20:20 + size])
+    data = memoryview(source)[28 + size:]
+    if len(doc['buffers']) != 1 or doc['buffers'][0]['byteLength'] != len(data):
+        raise ValueError('Expected a single embedded model buffer')
+    vrm = doc['extensions']['VRM']
+    vrm['meta']['texture'] = -1
+    used = {p['material'] for m in doc['meshes'] for p in m['primitives']}
+    # Preserve material indices, vertex attributes, animation and skinning.
+    # The renderer samples only the base colour of drawable primitives.
+    textures = {}
+    for i, material in enumerate(doc['materials']):
+        for key in ('normalTexture', 'emissiveTexture', 'occlusionTexture'):
+            material.pop(key, None)
+        pbr = material.get('pbrMetallicRoughness', {})
+        pbr.pop('metallicRoughnessTexture', None)
+        if i not in used:
+            pbr.pop('baseColorTexture', None)
+        if 'baseColorTexture' in pbr:
+            ref = pbr['baseColorTexture']
+            ref['index'] = textures.setdefault(ref['index'], len(textures))
+    for material in vrm['materialProperties']:
+        material['textureProperties'] = {key: textures[value] for key, value in
+                                         material['textureProperties'].items() if value in textures}
+    doc['textures'] = [doc['textures'][i] for i in textures]
+    images = {}
+    for texture in doc['textures']:
+        texture['source'] = images.setdefault(texture['source'], len(images))
+    doc['images'] = [doc['images'][i] for i in images]
+
+    # Remap every binary reference including sparse morph target accessors.
+    views = {}
+    def remap(obj):
+        if isinstance(obj, dict):
+            for key, value in obj.items():
+                if key == 'bufferView':
+                    obj[key] = views.setdefault(value, len(views))
+                else:
+                    remap(value)
+        elif isinstance(obj, list):
+            for item in obj:
+                remap(item)
+    remap(doc)
+    packed = bytearray()
+    doc['bufferViews'] = [doc['bufferViews'][i] for i in views]
+    for view in doc['bufferViews']:
+        offset = view.get('byteOffset', 0)
+        view['byteOffset'] = len(packed)
+        packed.extend(data[offset:offset + view['byteLength']])
+        packed.extend(bytes(-len(packed) % 4))
+    doc['buffers'][0]['byteLength'] = len(packed)
+    metadata = json.dumps(doc, separators=(',', ':')).encode()
+    metadata += b' ' * (-len(metadata) % 4)
+    return (struct.pack('<4sIII4s', b'glTF', 2, 28 + len(metadata) + len(packed), len(metadata), b'JSON')
+            + metadata + struct.pack('<I4s', len(packed), b'BIN\0') + packed)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    if args.source.resolve() == args.output.resolve():
+        parser.error('Use a separate Android staging directory')
+    args.output.mkdir(parents=True, exist_ok=True)
+    for filename in ('woman.vrm', 'man.vrm'):
+        (args.output / filename).write_bytes(compact((args.source / filename).read_bytes()))
