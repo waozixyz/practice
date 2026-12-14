@@ -745,6 +745,7 @@ button.practice-breath-button.mui-outlined:enabled {
   font-weight: 500;
 }
 .practice-customize .custom-card button[aria-pressed="true"],
+.practice-customize .practice-voice-pair button[aria-pressed="true"],
 .practice-customize #custom-done {
   background: var(--mui-primary-main);
   color: var(--mui-primary-contrast);
@@ -1406,7 +1407,9 @@ button.practice-breath-button.mui-outlined:enabled {
   pointer-events: none;
 }
 
-.practice-home-content { position: relative; }
+.practice-home-content {
+  position: relative;
+}
 .practice-home #practice-statistics,
 .practice-home #practice-preferences {
   position: absolute;
@@ -1420,7 +1423,9 @@ button.practice-breath-button.mui-outlined:enabled {
   background: var(--mui-surface);
   color: var(--mui-text);
 }
-.practice-home #practice-statistics { right: 62px; }
+.practice-home #practice-statistics {
+  right: 62px;
+}
 .practice-empty-axis,
 .practice-empty-grid {
   display: flex;
@@ -1456,12 +1461,38 @@ button.practice-breath-button.mui-outlined:enabled {
   padding: 6px;
   text-transform: none;
 }
-.practice-stats-round { border-top: 1px solid var(--mui-divider); }
-.practice-stats-round p { flex: 1; }
-.practice-stats-date { text-align: center; }
-.practice-stats-date small { color: var(--mui-text-secondary); }
-#practice-older, #practice-newer { font-size: 26px; }
-#practice-hold { width: 78px; min-width: 64px; height: 48px; text-align: center; }
-.practice-stats-editor h3 { font-size: 20px; line-height: 26px; margin: 0; }
-.practice-stats-line .practice-stats-delete { width: 44px; padding: 12px; color: var(--mui-text); }
-.practice-stats-round .mui-tonal { padding: 6px 12px; }
+.practice-stats-round {
+  border-top: 1px solid var(--mui-divider);
+}
+.practice-stats-round p {
+  flex: 1;
+}
+.practice-stats-date {
+  text-align: center;
+}
+.practice-stats-date small {
+  color: var(--mui-text-secondary);
+}
+#practice-older,
+#practice-newer {
+  font-size: 26px;
+}
+#practice-hold {
+  width: 78px;
+  min-width: 64px;
+  height: 48px;
+  text-align: center;
+}
+.practice-stats-editor h3 {
+  font-size: 20px;
+  line-height: 26px;
+  margin: 0;
+}
+.practice-stats-line .practice-stats-delete {
+  width: 44px;
+  padding: 12px;
+  color: var(--mui-text);
+}
+.practice-stats-round .mui-tonal {
+  padding: 6px 12px;
+}
