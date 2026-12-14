@@ -107,6 +107,7 @@ import {
   closeCustomize,
   customizeFrame,
   Sound,
+  VolumeControls,
   closeSound
 } from "./customize";
 import { closeMusicSettings, MusicSettings } from "./music-settings";
@@ -304,7 +305,8 @@ function Runner(props: { locale: () => number }) {
       <WhmRunner
         android={onAndroid()}
         minimize={minimize}
-        sound={sound}
+        volume={() => <VolumeControls practice="whm" locale={props.locale} />}
+        sound={() => <Sound practice="whm" locale={props.locale} live separateVolume />}
         closeSound={closeSound}
         locale={props.locale}
         dark={workoutDark}

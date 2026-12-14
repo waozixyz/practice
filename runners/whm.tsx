@@ -353,6 +353,7 @@ function tickCount() {
 export function WhmRunner(props: {
   android: boolean;
   minimize?: () => void;
+  volume: () => Element;
   sound: () => Element;
   closeSound: () => void;
   locale: () => number;
@@ -571,6 +572,30 @@ export function WhmRunner(props: {
           <h2>{t(locale(), "practice_configure_button")}</h2>
           <DialogBody>
             <div className="practice-customize whm-settings">
+              {props.volume()}
+              <button
+                id="practice-whm-sound"
+                className="mui-text whm-disclosure"
+                aria-expanded={soundOpen.value}
+                onClick={() => {
+                  soundOpen.value = !soundOpen.value;
+                }}
+              >
+                <span className="whm-disclosure-row">
+                  <span>{t(locale(), "practice_sounds")}</span>
+                  <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden={true}>
+                    <path
+                      d={soundOpen.value ? "M5 12L10 7L15 12" : "M5 8L10 13L15 8"}
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width={2}
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+              </button>
+              {soundOpen.value ? props.sound() : undefined}
               <div className="whm-primary">
                 <div className="whm-gauge">
                   {face}
@@ -653,7 +678,7 @@ export function WhmRunner(props: {
                         stroke-width={2}
                       />
                     </svg>
-                    {t(locale(), "breath_animation_linear")}
+                    <span>{t(locale(), "breath_animation_linear")}</span>
                   </button>
                   <button
                     id="practice-whm-in-out"
@@ -669,7 +694,7 @@ export function WhmRunner(props: {
                         stroke-width={2}
                       />
                     </svg>
-                    {t(locale(), "breath_animation_in_out")}
+                    <span>{t(locale(), "breath_animation_in_out")}</span>
                   </button>
                 </div>
               </div>
@@ -681,8 +706,19 @@ export function WhmRunner(props: {
                   detailsOpen.value = !detailsOpen.value;
                 }}
               >
-                {t(locale(), "advanced_session_controls_label")}
-                <span>{detailsOpen.value ? "−" : "+"}</span>
+                <span className="whm-disclosure-row">
+                  <span>{t(locale(), "advanced_session_controls_label")}</span>
+                  <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden={true}>
+                    <path
+                      d={detailsOpen.value ? "M5 12L10 7L15 12" : "M5 8L10 13L15 8"}
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width={2}
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
               </button>
               {detailsOpen.value ? (
                 <div className="whm-values">
@@ -757,18 +793,6 @@ export function WhmRunner(props: {
                   )}
                 </div>
               ) : undefined}
-              <button
-                id="practice-whm-sound"
-                className="mui-text whm-disclosure"
-                aria-expanded={soundOpen.value}
-                onClick={() => {
-                  soundOpen.value = !soundOpen.value;
-                }}
-              >
-                {t(locale(), "practice_sounds")}
-                <span>{soundOpen.value ? "−" : "+"}</span>
-              </button>
-              {soundOpen.value ? props.sound() : undefined}
             </div>
           </DialogBody>
           <div className="practice-dialog-actions">

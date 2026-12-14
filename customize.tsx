@@ -603,7 +603,41 @@ function Movement(props: {
   );
 }
 
+function cueLevel(l: number) {
+  return range(
+    "sound_volume",
+    t(l, "practice_sound_volume"),
+    numberSetting("sound_volume", 100, 0, 100),
+    0,
+    100,
+    "%"
+  );
+}
+
+function musicLevel(l: number) {
+  return range(
+    "music_volume",
+    t(l, "practice_music_volume"),
+    numberSetting("music_volume", 50, 0, 100),
+    0,
+    100,
+    "%"
+  );
+}
+
+export function VolumeControls(props: { locale: () => number; practice: string }) {
+  changed.value;
+  const l = props.locale();
+  return (
+    <div className="practice-audio-section">
+      {cueLevel(l)}
+      {selectedMusic(props.practice) >= 0 ? musicLevel(l) : undefined}
+    </div>
+  );
+}
+
 export function Sound(props: {
+  separateVolume?: boolean;
   practice: string;
   locale: () => number;
   live?: boolean;
@@ -620,15 +654,10 @@ export function Sound(props: {
   return (
     <section className="practice-sound-settings">
       <div className="practice-audio-section">
-        <strong className="practice-audio-title">{t(l, "practice_sounds")}</strong>
-        {range(
-          "sound_volume",
-          t(l, "practice_sound_volume"),
-          numberSetting("sound_volume", 100, 0, 100),
-          0,
-          100,
-          "%"
+        {props.separateVolume ? undefined : (
+          <strong className="practice-audio-title">{t(l, "practice_sounds")}</strong>
         )}
+        {props.separateVolume ? undefined : cueLevel(l)}
         <div className="custom-choices sound-previews">
           <button className="mui-tonal" onClick={playBell}>
             {t(l, "practice_bell")}
@@ -814,14 +843,7 @@ export function Sound(props: {
                 </div>
               </Dialog>
             ) : undefined}
-            {range(
-              "music_volume",
-              t(l, "practice_music_volume"),
-              numberSetting("music_volume", 50, 0, 100),
-              0,
-              100,
-              "%"
-            )}
+            {props.separateVolume ? undefined : musicLevel(l)}
           </div>
         )}
       </div>
