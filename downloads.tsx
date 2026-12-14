@@ -227,7 +227,7 @@ export function PackSettings(props: { practice: string; locale: () => number }) 
               key={choice}
               className={choice === voice ? "mui-tonal" : "mui-text"}
               aria-pressed={choice === voice}
-              disabled={packBusy.value}
+              disabled={packBusy.value && !bundled}
               onClick={() => chooseVoice(practice, language, choice)}
             >
               {t(

@@ -654,7 +654,8 @@ button.practice-breath-button.mui-outlined:enabled {
   flex-wrap: wrap;
   gap: 6px;
 }
-.practice-customize .custom-card .custom-choices button {
+.practice-customize .custom-card .custom-choices button,
+.practice-customize .practice-voice-pair button {
   text-transform: none;
 }
 .custom-options .custom-choices button {
