@@ -126,6 +126,16 @@ export function sessionMusic(
   paused: boolean,
   compact = false
 ): void {
+  syncSessionMusic(practice, active, paused, compact);
+}
+
+// Keep the frame loop on fixed-arity calls so ZX can pass arguments in place.
+export function syncSessionMusic(
+  practice: string,
+  active: boolean,
+  paused: boolean,
+  compact: boolean
+): void {
   if (!active) {
     stopMusic();
     return;

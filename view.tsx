@@ -201,7 +201,7 @@ function runnerFrame(time: number): boolean {
     return false;
   }
   if (configured.value === "whm") {
-    return whmFrame(time);
+    return whmFrame(time, onAndroid());
   }
   if (configured.value === "meditation") {
     return meditationFrame(time);
@@ -302,6 +302,7 @@ function Runner(props: { locale: () => number }) {
   if (configured.value === "whm") {
     return (
       <WhmRunner
+        android={onAndroid()}
         minimize={minimize}
         sound={sound}
         closeSound={closeSound}

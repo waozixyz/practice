@@ -2,6 +2,7 @@ import { signal } from "ziran";
 import { Snackbar } from "ziran/mui/snackbar";
 import { Switch } from "ziran/mui/switch";
 import { practiceAwardMessage } from "./achievements";
+import { practiceAwardsIdle } from "./state";
 import { t } from "./locale";
 
 export function AchievementAlertPreference(props: {
@@ -49,6 +50,9 @@ export function AchievementAlert(props: {
   return (
     <div
       onFrame={(time) => {
+        if (message.value === "" && !practiceAwardsIdle()) {
+          return false;
+        }
         if (
           message.value === "" &&
           lastPoll >= 0 &&

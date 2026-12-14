@@ -122,7 +122,7 @@ export function effectiveHalfTicks(session: BreathSession): number {
 }
 
 // 0..100: the first half fills on the inhale, the second on the exhale.
-export function breathProgress(session: BreathSession, fraction = 0): number {
+export function breathProgress(session: BreathSession, fraction: number): number {
   if (session.phase !== phaseBreathe) {
     return 0;
   }
@@ -172,7 +172,7 @@ function animatedSpan(
 
 // The continuous circle radius the view paints; the machine keeps integer
 // layout units while the eased curve is sampled for drawing.
-export function drawRadius(session: BreathSession, fraction = 0): number {
+export function drawRadius(session: BreathSession, fraction: number): number {
   const span = session.rmax - session.rmin;
   let ticks = session.breathHalfTicks;
   let shrinking = session.phase === phaseNext;
@@ -214,7 +214,7 @@ export interface ClockStep {
 export function clockAdvance(
   seconds: number,
   remainder: number,
-  result: ClockStep = { ticks: 0, remainder: 0 }
+  result: ClockStep
 ): ClockStep {
   let carried = remainder;
   if (!(carried >= 0) || carried >= 1) {
@@ -412,7 +412,7 @@ export function emptyBreathCue(session: BreathSession): BreathCue {
 export function breathStep(
   session: BreathSession,
   reminderInterval: number,
-  result: BreathCue = emptyBreathCue(session)
+  result: BreathCue
 ): BreathCue {
   result.session = session;
   result.cue = 0;

@@ -7,6 +7,7 @@
 #include "banner_box.h"
 #include "banner_sky.h"
 
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -199,6 +200,12 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   int size = (int)edge;
   BannerImage *image = &pool->images[0];
 #ifdef __ANDROID__
+  double value = zx_check_number(args, count, 5, "practice.breath");
+  double text_size = zx_check_number(args, count, 6, "practice.breath");
+  if (!(value >= -1 && value <= INT_MAX && value == floor(value) && text_size >= 0 &&
+        text_size <= 300)) {
+    zx_error("invalid breathing counter");
+  }
   if (!image->bytes) {
     image->length = sizeof(RadialGauge);
     image->bytes = malloc(image->length);
@@ -211,7 +218,10 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
                        .progress = (float)progress,
                        .ticks = (int)ticks,
                        .face = dark ? 0xff80cbc4u : 0xff00796bu,
-                       .ink = dark ? 0xff000000u : 0xffffffffu};
+                       .ink = dark ? 0xff000000u : 0xffffffffu,
+                       .value = (int)value,
+                       .text_size = (float)text_size,
+                       .text_color = dark ? 0xff102e2bu : 0xffffffffu};
   memcpy(image->bytes, &gauge, sizeof gauge);
   pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
   image->id = pool->base + pool->next;

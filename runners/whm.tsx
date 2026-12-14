@@ -1,5 +1,5 @@
 import { RunnerBar, PlaybackIcon, StepIcon } from "./controls";
-import { signal } from "ziran";
+import { native, signal } from "ziran";
 import { BreathCircle } from "./breath-circle";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
@@ -13,7 +13,7 @@ import {
   setNumberSetting
 } from "../settings";
 import { finishSession, goHome, saveSession } from "../state";
-import { sessionMusic } from "../music";
+import { syncSessionMusic } from "../music";
 import { t } from "../locale";
 import { inPicture, miniPlayer, miniSize, systemPicture } from "../picture-in-picture";
 import { emptyDetails } from "../sessions";
@@ -124,9 +124,9 @@ export function whmDismissPicture(): void {
   goHome();
 }
 
-export function whmFrame(time: number): boolean {
+export function whmFrame(time: number, android: boolean): boolean {
   const held = exitOpen.value || paused.value || configOpen.value;
-  sessionMusic("whm", session.completed === 0, held, !held);
+  syncSessionMusic("whm", session.completed === 0, held, !held);
   if (session.completed !== 0 || held) {
     lastTime = 0;
     return false;
@@ -140,6 +140,7 @@ export function whmFrame(time: number): boolean {
   clockAdvance(seconds, clock.remainder, clock);
   const previousValue = circleValue();
   const previousPhase = session.phase;
+  const previousRound = session.round;
   const previousDirection = session.dir;
   const previousCount = session.count;
   let remind = false;
@@ -173,8 +174,19 @@ export function whmFrame(time: number): boolean {
   if (
     clock.ticks === 0 ||
     (previousPhase === session.phase &&
+      previousRound === session.round &&
       previousDirection === session.dir &&
       previousValue === circleValue())
+  ) {
+    return false;
+  }
+  // Android paints the counter with the gauge. Refresh the semantic tree for
+  // assistive services, and always rebuild when controls or the round change.
+  if (
+    android &&
+    previousPhase === session.phase &&
+    previousRound === session.round &&
+    !(native("window.accessibilityEnabled") as () => boolean)()
   ) {
     return false;
   }
@@ -331,6 +343,7 @@ function tickCount() {
 }
 
 export function WhmRunner(props: {
+  android: boolean;
   minimize?: () => void;
   sound: () => Element;
   closeSound: () => void;
@@ -358,29 +371,33 @@ export function WhmRunner(props: {
     >
       <BreathCircle
         size={size}
+        value={props.android ? circleValue : undefined}
+        textSize={Math.min(48 / size, compact ? 0.21 : 0.14) * 300}
         radius={breathSize}
         ticks={tickCount}
         progress={() => ringValue() / 100}
         dark={props.dark}
       />
-      <p
-        className="practice-ring-value"
-        style={
-          "color:" +
-          (props.dark() ? "#102e2b" : "#ffffff") +
-          ";font-size:" +
-          String(
-            Math.min(
-              48,
-              size * (compact ? 0.21 : 0.14),
-              (size * 0.63) / Math.max(1, circleText.length)
-            )
-          ) +
-          "px;"
-        }
-      >
-        {circleText}
-      </p>
+      {props.android ? null : (
+        <p
+          className="practice-ring-value"
+          style={
+            "color:" +
+            (props.dark() ? "#102e2b" : "#ffffff") +
+            ";font-size:" +
+            String(
+              Math.min(
+                48,
+                size * (compact ? 0.21 : 0.14),
+                (size * 0.63) / Math.max(1, circleText.length)
+              )
+            ) +
+            "px;"
+          }
+        >
+          {circleText}
+        </p>
+      )}
     </div>
   );
   if (compact) {
@@ -432,7 +449,7 @@ export function WhmRunner(props: {
       <div className="practice-whm-stage">{face}</div>
       <button
         id="practice-whm-breath"
-        className="mui-filled practice-breath-button"
+        className="mui-outlined practice-breath-button"
         when={session.phase === phaseHold}
         disabled={paused.value}
         onClick={endHold}

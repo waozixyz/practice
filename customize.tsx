@@ -178,7 +178,7 @@ export function customizeFrame(time: number, reduced: boolean) {
   const frame = (time * 0.06) % (2 * half);
   preview.dir = frame >= half ? 1 : 0;
   preview.breathFrame = frame % half;
-  radius = (drawRadius(preview) - preview.rmin) / (preview.rmax - preview.rmin);
+  radius = (drawRadius(preview, 0) - preview.rmin) / (preview.rmax - preview.rmin);
 }
 
 function toggle(key: string, label: string, initial: boolean) {

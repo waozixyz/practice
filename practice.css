@@ -223,8 +223,13 @@
   color: var(--muted);
 }
 
-.practice-breath-button {
+.practice-whm .practice-breath-button {
   min-width: 160px;
+}
+
+button.practice-breath-button.mui-outlined:enabled {
+  color: var(--mui-text);
+  border-color: var(--mui-outline);
 }
 
 .practice-phase {
