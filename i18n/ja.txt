@@ -28,6 +28,9 @@ practice_home_subtitle_tai_chi|24式を一歩ずつ学ぶ
 practice_home_subtitle_astral_projection|音声ガイドでリラックスし、浮遊をイメージします。
 practice_home_subtitle_workout|椅子と壁を使った12の短いエクササイズ。
 practice_home_subtitle_workout_short|立って行う6つのエクササイズ。器具なし。
+practice_home_exercises|%d種目
+practice_home_chair_wall|椅子と壁
+practice_home_no_equipment|器具不要
 practice_home_minutes|%d分
 practice_home_repetitions|%d回
 practice_home_wim_hof_metadata|%d ラウンド / %d 呼吸

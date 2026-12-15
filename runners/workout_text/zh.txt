@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · 休息 %s秒
 workout_custom_blocks|返回训练
 workout_custom_choose|点按模块进行选择，然后点“分组”。
 workout_custom_discard|放弃更改
+workout_custom_drag|点按添加或拖入训练计划。点按训练块即可编辑。
 workout_custom_down|下移
 workout_custom_duplicate|复制动作
 workout_custom_empty|添加模块来组建你的训练。

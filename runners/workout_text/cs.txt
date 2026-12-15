@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · pauza %s s
 workout_custom_blocks|Zpět k sestavě
 workout_custom_choose|Klepnutím vyberte bloky a pak zvolte Seskupit.
 workout_custom_discard|Zahodit změny
+workout_custom_drag|Klepnutím přidejte cvik nebo ho přetáhněte do sestavy. Klepnutím na blok jej upravíte.
 workout_custom_down|Posunout dolů
 workout_custom_duplicate|Duplikovat
 workout_custom_empty|Přidejte bloky a sestavte si sestavu.

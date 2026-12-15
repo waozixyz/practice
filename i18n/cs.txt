@@ -28,6 +28,9 @@ practice_home_subtitle_tai_chi|Naučte se sestavu 24 pohybů krok za krokem
 practice_home_subtitle_astral_projection|Vedená relaxace a představa vznášení.
 practice_home_subtitle_workout|Dvanáct krátkých cviků se židlí a zdí.
 practice_home_subtitle_workout_short|Šest cviků ve stoje. Bez pomůcek.
+practice_home_exercises|%d cviků
+practice_home_chair_wall|Židle a zeď
+practice_home_no_equipment|Bez vybavení
 practice_home_minutes|%d min
 practice_home_repetitions|%d opakování
 practice_home_wim_hof_metadata|%d kol / %d dechů

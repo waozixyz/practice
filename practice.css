@@ -353,7 +353,28 @@ button.practice-breath-button.mui-outlined:enabled {
 }
 
 .practice-home {
+  --practice-surface: var(--mui-surface);
+  --practice-accent: var(--mui-primary-main);
+  position: relative;
+  background: var(--practice-surface);
   gap: 0;
+}
+
+.mui-dark.practice-home-screen,
+.mui-dark .practice-home {
+  --practice-surface: #081832;
+  --practice-accent: #86edff;
+  background: #081832;
+}
+
+.practice-shadow {
+  position: absolute;
+  top: 94%;
+  left: 1%;
+  width: 98%;
+  height: 6%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(3, 14, 31, 0.54), transparent);
 }
 
 .practice-home-content,
@@ -384,8 +405,8 @@ button.practice-breath-button.mui-outlined:enabled {
   position: absolute;
   left: 0;
   width: 100%;
-  height: 120px;
-  background: linear-gradient(to bottom, transparent, var(--mui-surface));
+  height: 100px;
+  background: linear-gradient(to bottom, transparent, var(--practice-surface));
   pointer-events: none;
 }
 
@@ -394,100 +415,145 @@ button.practice-breath-button.mui-outlined:enabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 82px;
+  gap: 10px;
+  min-height: 112px;
   box-sizing: border-box;
-  padding: 6px 18px;
+  padding: 0 12px 16px;
   text-align: center;
 }
-
 .practice-hero-caption h2 {
   margin: 0;
   font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
 }
-
 .practice-hero-caption .practice-subtitle {
   font-size: var(--mui-font-16);
 }
-
-.practice-home .mui-carousel-pager {
-  width: 84%;
-  max-width: 480px;
-  align-self: center;
-  justify-content: space-between;
-  margin: 8px 0 12px;
-}
-
-.practice-offer {
-  width: 100%;
-  max-width: 700px;
-  align-self: center;
-  padding: 0 20px 20px;
-  box-sizing: border-box;
-}
-
-.practice-home .practice-offer-row {
-  flex-direction: column;
-  width: 100%;
-  align-items: stretch;
-  gap: 14px;
-}
-
-.practice-home .practice-offer-row button {
+.practice-facts,
+.practice-fact,
+.practice-dots {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+.practice-facts {
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.practice-fact {
+  gap: 5px;
+  color: var(--practice-accent);
+}
+.practice-fact span {
+  color: var(--mui-text);
+}
+.practice-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--mui-outline);
+}
+.practice-dot,
+.practice-dot-current {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mui-outline);
+}
+.practice-dot-current {
+  width: 26px;
+  background: var(--practice-accent);
+}
+.practice-home .mui-carousel-pager {
+  position: absolute;
+  left: 0;
+  top: var(--practice-arrow-top);
+  width: 100%;
+  padding: 0 12px;
+  box-sizing: border-box;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.practice-home .mui-carousel-count {
+  position: absolute;
+  min-width: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.mui .practice-home .mui-carousel-pager button.mui-carousel-arrow {
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  color: #ffffff;
+  border: 1px solid rgba(196, 230, 255, 0.36);
+  background: rgba(4, 18, 39, 0.72);
+}
+.mui .practice-home .mui-carousel-pager button.mui-carousel-arrow:enabled:hover,
+.practice-home #practice-statistics:hover,
+.practice-home #practice-preferences:hover {
+  background: #224567;
+}
+.practice-offer {
+  width: 100%;
+  max-width: 840px;
+  align-self: center;
+  padding: 0 20px 22px;
+  box-sizing: border-box;
+}
+.practice-home .practice-offer-row {
+  flex-direction: column;
+  width: 100%;
+  align-items: stretch;
+  gap: 10px;
+}
+.practice-home .practice-offer-row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   appearance: none;
   box-shadow: none;
   width: 100%;
-  border-radius: 28px;
+  border-radius: 14px;
   min-height: 48px;
   box-sizing: border-box;
   line-height: 24px;
   text-transform: none;
-  padding: 10px 18px;
+  padding: 10px 16px;
   font-size: var(--mui-font-16);
-  font-weight: 500;
+  font-weight: 700;
   flex: none;
 }
-
 .practice-home .practice-offer-row button.practice-configure {
-  text-transform: none;
   background: var(--mui-surface-container);
+  border: 1px solid var(--mui-outline);
   color: var(--mui-text);
+  font-weight: 500;
 }
-
-.practice-home .practice-configure span {
-  flex-shrink: 0;
-  white-space: nowrap;
+.mui-dark .practice-home .practice-offer-row button.practice-primary:enabled {
+  background: #7ce0fc;
+  color: #071c38;
 }
-
+.mui-dark .practice-home .practice-offer-row button.practice-primary:enabled:hover {
+  background: #acf0ff;
+}
+.mui-dark .practice-home .practice-offer-row button.practice-configure {
+  background: #172b45;
+  border-color: #5e8cb2;
+}
 .practice-home .practice-offer-row button.practice-configure:hover {
   background: var(--mui-hover);
 }
-
-@media (min-width: 680px) {
-  .practice-home .practice-offer-row {
-    flex-direction: row;
-  }
-  .practice-home .practice-offer-row button {
-    width: auto;
-    flex: 1;
-  }
-  .practice-hero-caption h2 {
-    font-size: 32px;
-  }
-}
-
 .practice-home #practice-kinds {
   margin: 0;
   min-height: 56px;
   background: transparent;
 }
-
 .practice-home #practice-kinds button.mui-tab {
   flex: 1;
   min-width: 0;
@@ -497,19 +563,67 @@ button.practice-breath-button.mui-outlined:enabled {
   letter-spacing: 0;
   font-size: var(--mui-font-13);
   background: transparent;
-  color: var(--mui-text-secondary);
+  color: #f5faff;
   border-bottom: 3px solid transparent;
 }
-
 .practice-home #practice-kinds button.mui-tab[aria-selected="true"] {
-  border-bottom: 3px solid var(--mui-primary-main);
-  font-weight: 600;
-  color: var(--mui-primary-main);
+  border-bottom: 3px solid #86edff;
+  font-weight: 700;
+  color: #86edff;
 }
-
-@media (max-width: 359px) {
+@media (max-width: 400px) {
   .practice-home #practice-kinds button.mui-tab {
-    font-size: var(--mui-font-12);
+    font-size: 12px;
+  }
+  .practice-facts {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .practice-fact {
+    gap: 3px;
+  }
+  .practice-fact svg {
+    width: 17px;
+    height: 17px;
+  }
+  .practice-home .mui-carousel-pager {
+    padding: 0 5px;
+  }
+}
+@media (min-width: 680px) {
+  .practice-home .practice-offer-row {
+    flex-direction: row;
+    gap: 18px;
+  }
+  .practice-home .practice-offer-row button {
+    width: auto;
+    flex: 1;
+    min-height: 64px;
+    font-size: 22px;
+  }
+  .practice-home .practice-offer-row button.practice-primary {
+    flex: 1.17;
+  }
+  .practice-hero-caption {
+    min-height: 120px;
+    gap: 13px;
+    padding-bottom: 22px;
+  }
+  .practice-hero-caption h2 {
+    font-size: 44px;
+  }
+  .practice-facts {
+    gap: 24px;
+    font-size: 20px;
+  }
+  .practice-fact {
+    gap: 10px;
+  }
+  .practice-home #practice-kinds button.mui-tab {
+    font-size: 20px;
+  }
+  .practice-home .mui-carousel-pager {
+    padding: 0 24px;
   }
 }
 
@@ -568,6 +682,13 @@ button.practice-breath-button.mui-outlined:enabled {
   gap: 8px;
 }
 .practice-home .practice-navigation {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  box-sizing: border-box;
+  z-index: 2;
+  background: linear-gradient(to bottom, rgba(4, 18, 39, 0.84), rgba(4, 18, 39, 0.36));
   min-height: 56px;
   gap: 4px;
   padding-right: 6px;
@@ -1426,18 +1547,19 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-home #practice-statistics,
 .practice-home #practice-preferences {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 66px;
+  right: 14px;
   width: 44px;
   min-width: 44px;
   height: 44px;
   padding: 10px;
   border-radius: 22px;
-  background: var(--mui-surface);
-  color: var(--mui-text);
+  background: rgba(4, 18, 39, 0.72);
+  border: 1px solid rgba(196, 230, 255, 0.32);
+  color: #ffffff;
 }
 .practice-home #practice-statistics {
-  right: 62px;
+  right: 68px;
 }
 .practice-empty-axis,
 .practice-empty-grid {
@@ -1507,4 +1629,254 @@ button.practice-breath-button.mui-outlined:enabled {
   height: 44px;
   padding: 12px;
   color: var(--mui-text);
+}
+.practice-squat-shadow {
+  left: 17%;
+  width: 54%;
+}
+.workout-builder,
+.workout-picker,
+.workout-sequence,
+.workout-row,
+.workout-row-settings,
+.workout-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+}
+.workout-builder {
+  position: relative;
+  width: 100%;
+  max-width: 940px;
+  align-self: center;
+}
+.workout-name-row,
+.workout-picker-heading,
+.workout-tiles,
+.workout-row-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.workout-name-row input,
+.workout-picker-heading h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.workout-picker-heading h2 {
+  font-size: 18px;
+}
+.workout-builder button {
+  text-transform: none;
+  min-height: 42px;
+  border-radius: 12px;
+}
+.workout-picker-heading button.mui-text {
+  min-width: 42px;
+  padding: 4px;
+  font-size: 24px;
+}
+.workout-picker-heading span,
+.workout-picker p,
+.workout-row-text span {
+  font-size: 14px;
+  color: var(--mui-text-secondary);
+}
+.workout-tiles {
+  align-items: stretch;
+}
+.workout-builder button.workout-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 14px;
+  box-shadow: none;
+  background: var(--mui-surface-container);
+  color: var(--mui-text);
+  border: 1px solid var(--mui-divider);
+  font-size: 14px;
+  line-height: 17px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.workout-builder button.workout-tile:enabled:hover,
+.workout-builder button.workout-tile:enabled:active {
+  border-color: var(--mui-primary-main);
+  background: var(--mui-primary-container);
+  color: var(--mui-primary-on-container);
+}
+.workout-tile strong {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  color: var(--mui-primary-main);
+  font-size: 20px;
+}
+.workout-tile img,
+.workout-row-body img {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 12px;
+  pointer-events: none;
+}
+.workout-tile span,
+.workout-tile strong,
+.workout-grip svg {
+  pointer-events: none;
+}
+.workout-sequence {
+  overflow: auto;
+  gap: 7px;
+  padding: 6px;
+  background: var(--mui-surface);
+  border: 1px solid var(--mui-divider);
+  border-radius: 16px;
+}
+.workout-row,
+.workout-end {
+  flex-shrink: 0;
+  border-radius: 12px;
+  border-top: 3px solid transparent;
+  background: var(--mui-surface-container);
+}
+.workout-row {
+  border-left: 4px solid var(--mui-primary-main);
+  gap: 0;
+}
+.workout-row.workout-repeat {
+  border-left-color: #e7a35b;
+  background: var(--mui-primary-container);
+}
+.workout-row.workout-moving {
+  opacity: 0.48;
+}
+.workout-end {
+  text-align: center;
+  padding: 18px 8px;
+  color: var(--mui-text-secondary);
+  background: transparent;
+}
+.workout-sequence .workout-insert {
+  border-top: 3px solid var(--mui-primary-main);
+}
+.workout-row-heading {
+  gap: 0;
+}
+.workout-row-heading button.mui-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 54px;
+  padding: 5px;
+  box-shadow: none;
+}
+.workout-row-heading button.workout-grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.workout-row-heading button.workout-remove {
+  font-size: 23px;
+  color: var(--mui-text-secondary);
+}
+.workout-row-heading button.workout-row-body {
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  color: var(--mui-text);
+  text-align: left;
+}
+.workout-row-body img {
+  width: 46px;
+  height: 46px;
+}
+.workout-row-text {
+  flex: 1;
+  gap: 3px;
+  align-items: flex-start;
+}
+.workout-row-text strong {
+  font-size: 16px;
+}
+.workout-row-settings {
+  padding: 6px 12px 14px;
+}
+.workout-row-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.workout-row-settings input[type="number"] {
+  width: 86px;
+}
+.workout-row-settings select,
+.workout-row-settings input {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .workout-builder button.workout-tile {
+    font-size: 12px;
+  }
+  .workout-tile img {
+    width: 46px;
+    height: 46px;
+  }
+  .workout-row-body img {
+    width: 36px;
+    height: 36px;
+  }
+  .workout-row-text strong {
+    font-size: 14px;
+  }
+  .workout-row-text span {
+    font-size: 12px;
+  }
+}
+
+.workout-preview {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  box-sizing: border-box;
+  width: 184px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 2px solid var(--mui-primary-main);
+  background: var(--mui-primary-container);
+  color: var(--mui-primary-on-container);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+  font-size: 14px;
+}
+.workout-preview img {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.workout-end select {
+  max-width: 100%;
+  border-radius: 12px;
+}
+.workout-end span {
+  display: block;
+  padding: 24px;
+  border: 2px dashed var(--mui-outline);
+  border-radius: 12px;
 }

@@ -109,7 +109,17 @@ export function PracticeOffer(props: {
           }
         }}
       >
-        {offerLabel(pack, props.locale(), props.label())}
+        {(pack === undefined || ready(pack)) &&
+        props.id !== "workout-custom" &&
+        props.practice !== "astral_projection" ? (
+          <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden={true}>
+            <path
+              d="M6 4Q6 2 8 3L21 11Q23 12 21 13L8 21Q6 22 6 20Z"
+              fill="currentColor"
+            />
+          </svg>
+        ) : undefined}
+        <span>{offerLabel(pack, props.locale(), props.label())}</span>
       </button>
       <button
         className="mui-text practice-configure"

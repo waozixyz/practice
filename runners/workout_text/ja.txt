@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · 休憩 %s秒
 workout_custom_blocks|ルーティンに戻る
 workout_custom_choose|ブロックをタップして選び、グループ化を押します。
 workout_custom_discard|変更を破棄
+workout_custom_drag|タップまたはドラッグで追加。ブロックをタップして編集します。
 workout_custom_down|下へ移動
 workout_custom_duplicate|複製
 workout_custom_empty|ブロックを追加してルーティンを作りましょう。

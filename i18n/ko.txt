@@ -28,6 +28,9 @@ practice_home_subtitle_tai_chi|24식을 한 단계씩 배우기
 practice_home_subtitle_astral_projection|안내에 따라 이완하며 떠오르는 느낌을 상상하세요.
 practice_home_subtitle_workout|의자와 벽을 활용한 12개의 짧은 운동.
 practice_home_subtitle_workout_short|서서 하는 6가지 운동. 도구 없이.
+practice_home_exercises|운동 %d개
+practice_home_chair_wall|의자와 벽
+practice_home_no_equipment|기구 없음
 practice_home_minutes|%d분
 practice_home_repetitions|%d회
 practice_home_wim_hof_metadata|%d 라운드 / %d 호흡

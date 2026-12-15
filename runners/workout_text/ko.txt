@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · 휴식 %s초
 workout_custom_blocks|루틴으로 돌아가기
 workout_custom_choose|블록을 탭해 고른 뒤 묶기를 누르세요.
 workout_custom_discard|변경사항 버리기
+workout_custom_drag|탭하거나 루틴으로 드래그해 추가하세요. 블록을 탭하면 수정할 수 있어요.
 workout_custom_down|아래로 이동
 workout_custom_duplicate|복제
 workout_custom_empty|블록을 추가해 루틴을 만드세요.

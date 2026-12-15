@@ -19,7 +19,7 @@ and the Assets provider reads their files from the installed app revision.
 
 ```sh
 ../../../ziran install
-for name in mui ui icons text audio files zip mesh assets three; do
+for name in mui ui icons text scroll audio files zip mesh assets three; do
   ../../../ziran link "ziran/$name" "$PWD/../../../modules/$name"
 done
 ../../../ziran link waozi/grants "$PWD/../grants"

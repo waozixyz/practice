@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · repos %s s
 workout_custom_blocks|Retour à la séance
 workout_custom_choose|Touchez des blocs pour les choisir, puis Grouper.
 workout_custom_discard|Ignorer les modifications
+workout_custom_drag|Touchez pour ajouter ou faites glisser dans la routine. Touchez un bloc pour le modifier.
 workout_custom_down|Déplacer vers le bas
 workout_custom_duplicate|Dupliquer
 workout_custom_empty|Ajoutez des blocs pour créer votre routine.

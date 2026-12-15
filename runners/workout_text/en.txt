@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · rest %s s
 workout_custom_blocks|Back to routine
 workout_custom_choose|Tap blocks to choose them, then Group.
 workout_custom_discard|Discard changes
+workout_custom_drag|Tap to add or drag into your routine. Tap a block to edit it.
 workout_custom_down|Move down
 workout_custom_duplicate|Duplicate
 workout_custom_empty|Add blocks to build your routine.

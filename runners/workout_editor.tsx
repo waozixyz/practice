@@ -1,4 +1,7 @@
-import { signal, viewport } from "ziran";
+import { bounds, signal, viewport, type PointerEvent, type ClickEvent } from "ziran";
+import { dragGesture, type DragPoint } from "ziran/ui/drag";
+import { scrollBy } from "ziran/scroll/index";
+import { workoutExerciseArt } from "../content/lessons";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { durationText } from "ziran/time/duration";
 import { t } from "../locale";
@@ -19,6 +22,7 @@ import {
   copyWorkout,
   deleteWorkout,
   editWorkout,
+  dropWorkoutNode,
   insertWorkoutNode,
   moveWorkoutNode,
   removeWorkoutNode,
@@ -34,16 +38,255 @@ const revision = signal(0);
 const notice = signal("");
 const confirmation = signal("");
 
+const expanded = signal(-1);
+const firstTile = signal(0);
+const insertion = signal(-1);
+let revealLast = false;
+let dragDraft: WorkoutDraft | undefined;
+
+function destination(value: WorkoutDraft, point: DragPoint) {
+  const list = bounds("workout-sequence");
+  if (
+    !list ||
+    point.x < list.x ||
+    point.x > list.x + list.width ||
+    point.y < list.y ||
+    point.y > list.y + list.height
+  ) {
+    return undefined;
+  }
+  const nodes = value.plan.nodes;
+  for (let i = 0; i < nodes.length; i++) {
+    const row = bounds("workout-block-" + i);
+    if (!row) {
+      continue;
+    }
+    if (point.y < row.y + row.height / 2) {
+      return { gap: i, depth: nodes[i].depth };
+    }
+    if (point.y <= row.y + row.height) {
+      return {
+        gap: i + 1,
+        depth: nodes[i].depth + (nodes[i].kind === "group" ? 1 : 0)
+      };
+    }
+  }
+  return { gap: nodes.length, depth: 0 };
+}
+
+function addExercise(
+  value: WorkoutDraft,
+  exercise: number,
+  gap: number,
+  depth: number
+) {
+  const nodes = value.plan.nodes;
+  const next = insertWorkoutNode(
+    nodes,
+    gap,
+    workoutNodeAtDepth(defaultBlock(exercise), depth)
+  );
+  if (next !== nodes) {
+    nodesChanged(value, next);
+    revealLast = gap === nodes.length;
+  }
+}
+
+function toggleRow(index: number) {
+  expanded.value = expanded.value === index ? -1 : index;
+}
+
+const gesture = dragGesture({
+  handle: true,
+  tap: (id) => {
+    const value = draft.value;
+    if (!value || value.scope !== practiceSettingsScope()) {
+      return;
+    }
+    const index = Number(id.slice(1));
+    if (id.startsWith("+")) {
+      const nodes = value.plan.nodes;
+      const selected = nodes[expanded.value];
+      if (selected?.kind === "group") {
+        const group = expanded.value;
+        addExercise(value, index, subtreeEnd(nodes, group), selected.depth + 1);
+        expanded.value = group;
+      } else {
+        addExercise(value, index, nodes.length, 0);
+      }
+    } else {
+      toggleRow(index);
+    }
+  },
+  move: (_, point) => {
+    insertion.value = dragDraft ? (destination(dragDraft, point)?.gap ?? -1) : -1;
+  },
+  drop: (id, point) => {
+    const value = dragDraft;
+    dragDraft = undefined;
+    insertion.value = -1;
+    if (!value || value !== draft.value || value.scope !== practiceSettingsScope()) {
+      return;
+    }
+    const target = destination(value, point);
+    if (!target) {
+      return;
+    }
+    const index = Number(id.slice(1));
+    if (id.startsWith("+")) {
+      addExercise(value, index, target.gap, target.depth);
+    } else {
+      nodesChanged(
+        value,
+        dropWorkoutNode(value.plan.nodes, index, target.gap, target.depth)
+      );
+    }
+  },
+  edge: () => {
+    const list = bounds("workout-sequence");
+    const height = viewport().height;
+    return {
+      top: Math.max(0, list?.y ?? 0),
+      bottom: list ? Math.min(height, list.y + list.height) : height
+    };
+  },
+  scrollBy: (pixels) => scrollBy(pixels, "workout-sequence")
+});
+
+function editorFrame(time: number): boolean {
+  if (revealLast) {
+    revealLast = false;
+    return scrollBy(100000, "workout-sequence");
+  }
+  return gesture.frame(time);
+}
+
+function dragPreview(value: WorkoutDraft, locale: number) {
+  if (!gesture.moving.value) {
+    return undefined;
+  }
+  const id = gesture.active.value;
+  const index = Number(id.slice(1));
+  const node = id.startsWith("+") ? defaultBlock(index) : value.plan.nodes[index];
+  const box = bounds("workout-builder");
+  if (!node || !box) {
+    return undefined;
+  }
+  const point = gesture.point.value;
+  const x = Math.max(0, Math.min(box.width - 184, point.x - box.x - 92));
+  const y = point.y - box.y - 64;
+  return (
+    <div
+      aria-hidden={true}
+      className="workout-preview"
+      style={"left:" + x + "px;top:" + y + "px"}
+    >
+      {node.kind === "exercise" ? (
+        <img alt="" src={workoutExerciseArt(node.exercise)} />
+      ) : undefined}
+      <strong>
+        {node.kind === "group"
+          ? node.title || w(locale, "workout_custom_group")
+          : w(locale, "workout_name_" + exerciseNames[node.exercise])}
+      </strong>
+    </div>
+  );
+}
+
+function cancelDrag() {
+  gesture.cancel();
+  insertion.value = -1;
+  dragDraft = undefined;
+}
+
+function dragEvents(value: WorkoutDraft, id: string) {
+  return {
+    onPointerDown: (event: PointerEvent) => {
+      dragDraft = value;
+      gesture.start(id, event);
+    },
+    onPointerMove: gesture.move,
+    onPointerUp: gesture.release,
+    onPointerCancel: cancelDrag,
+    onClick: (event: ClickEvent) => gesture.click(id, event)
+  };
+}
+
+function exercisePicker(value: WorkoutDraft, locale: number) {
+  const count = viewport().width >= 760 ? 6 : 3;
+  const start = Math.floor(firstTile.value / count) * count;
+  const full = value.plan.nodes.length >= nodeLimit;
+  return (
+    <div className="workout-picker">
+      <div className="workout-picker-heading">
+        <h2>{w(locale, "workout_custom_exercises")}</h2>
+        <button
+          className="mui-text"
+          aria-label={t(locale, "practice_home_previous")}
+          onClick={() => {
+            firstTile.value =
+              (start + exerciseNames.length - count) % exerciseNames.length;
+          }}
+        >
+          ‹
+        </button>
+        <span>
+          {String(start / count + 1) + " / " + String(exerciseNames.length / count)}
+        </span>
+        <button
+          className="mui-text"
+          aria-label={t(locale, "practice_home_next")}
+          onClick={() => {
+            firstTile.value = (start + count) % exerciseNames.length;
+          }}
+        >
+          ›
+        </button>
+      </div>
+      <div className="workout-tiles">
+        {exerciseNames.slice(start, start + count).map((name, i) => {
+          const exercise = start + i;
+          const id = "+" + exercise;
+          return (
+            <button
+              key={name}
+              id={"workout-tile-" + exercise}
+              className="mui-text workout-tile"
+              disabled={full}
+              {...dragEvents(value, id)}
+            >
+              <img draggable="false" src={workoutExerciseArt(exercise)} alt="" />
+              <span>{w(locale, "workout_name_" + name)}</span>
+              <strong aria-hidden={true}>+</strong>
+            </button>
+          );
+        })}
+      </div>
+      <p className="practice-muted">{w(locale, "workout_custom_drag")}</p>
+    </div>
+  );
+}
+
 interface Editor {
   locale: () => number;
-  onBack: () => void;
   onPlay: (plan: WorkoutPlan, timeline: WorkoutTimeline) => void;
 }
 
 export function resetWorkoutEditor(): void {
+  cancelDrag();
+  revealLast = false;
+  expanded.value = -1;
+  firstTile.value = 0;
   draft.value = undefined;
   notice.value = "";
   confirmation.value = "";
+}
+
+export function openWorkoutLibrary() {
+  resetWorkoutEditor();
+  if (practiceSettingsScope() !== undefined && savedWorkouts().length === 0) {
+    choose(-1);
+  }
 }
 
 function choose(slot: number): void {
@@ -62,6 +305,7 @@ function replaceDraft(value: WorkoutDraft, name: string, nodes: WorkoutNode[]): 
 }
 
 function nodesChanged(value: WorkoutDraft, nodes: WorkoutNode[]): void {
+  expanded.value = -1;
   replaceDraft(value, value.plan.name, nodes);
 }
 
@@ -70,7 +314,7 @@ function replaceNode(value: WorkoutDraft, index: number, node: WorkoutNode): voi
   for (let item = 0; item < value.plan.nodes.length; item++) {
     nodes.push(item === index ? node : value.plan.nodes[item]);
   }
-  nodesChanged(value, nodes);
+  replaceDraft(value, value.plan.name, nodes);
 }
 
 function store(value: WorkoutDraft): void {
@@ -86,6 +330,24 @@ function store(value: WorkoutDraft): void {
           ? "workout_custom_full"
           : "workout_custom_save_failed";
   }
+}
+
+export function backFromWorkoutDraft(): boolean {
+  if (confirmation.value !== "") {
+    confirmation.value = "";
+    return true;
+  }
+  const value = draft.value;
+  if (!value || value.scope !== practiceSettingsScope()) {
+    return false;
+  }
+  if (workoutDraftChanged(value)) {
+    confirmation.value = "discard";
+  } else {
+    closeDraft();
+    return savedWorkouts().length > 0;
+  }
+  return true;
 }
 
 function closeDraft(): void {
@@ -197,175 +459,238 @@ function Block(props: {
   const locale = props.locale;
   const id = "workout-block-" + String(index);
   const nodes = props.value.plan.nodes;
+  const title =
+    node.kind === "group"
+      ? node.title || w(locale, "workout_custom_group")
+      : w(locale, "workout_name_" + exerciseNames[node.exercise]);
+  const summary =
+    node.kind === "group"
+      ? workoutFormat(locale, "workout_custom_group_end", [
+          String(node.repeats),
+          String(node.rest)
+        ])
+      : workoutFormat(locale, "workout_custom_block_rest", [
+          workoutFormat(locale, "workout_custom_seconds_value", [String(node.seconds)]),
+          String(node.rest)
+        ]);
+  const open = expanded.value === index;
+  const source = "#" + index;
+  const moving = gesture.moving.value && gesture.active.value === source;
   return (
     <section
-      className="practice-group"
-      style={"margin-left:" + String(node.depth * 12) + "px"}
+      id={id}
+      className={
+        "workout-row" +
+        (node.kind === "group" ? " workout-repeat" : "") +
+        (moving ? " workout-moving" : "") +
+        (insertion.value === index ? " workout-insert" : "")
+      }
+      style={"margin-left:" + String(node.depth * 14) + "px"}
     >
-      <div className="practice-heading">
-        <h2>
-          {node.kind === "group"
-            ? w(locale, "workout_custom_group")
-            : w(locale, "workout_name_" + exerciseNames[node.exercise])}
-        </h2>
+      <div className="workout-row-heading">
         <button
-          id={id + "-up"}
-          className="mui-text"
-          onClick={() =>
-            nodesChanged(props.value, moveWorkoutNode(nodes, index, false))
-          }
+          className="mui-text workout-grip"
+          id={id + "-drag"}
+          aria-label={title}
+          aria-expanded={open}
+          {...dragEvents(props.value, source)}
         >
-          {w(locale, "workout_custom_up")}
+          <svg width={20} height={24} viewBox="0 0 20 24" aria-hidden={true}>
+            <path
+              d="M7 6h0.2M13 6h0.2M7 12h0.2M13 12h0.2M7 18h0.2M13 18h0.2"
+              stroke="currentColor"
+              stroke-width={3.4}
+              stroke-linecap="round"
+            />
+          </svg>
         </button>
         <button
-          id={id + "-down"}
-          className="mui-text"
-          onClick={() => nodesChanged(props.value, moveWorkoutNode(nodes, index, true))}
+          className="mui-text workout-row-body"
+          id={id + "-edit"}
+          aria-expanded={open}
+          onClick={() => toggleRow(index)}
         >
-          {w(locale, "workout_custom_down")}
+          {node.kind === "exercise" ? (
+            <img draggable="false" src={workoutExerciseArt(node.exercise)} alt="" />
+          ) : (
+            <strong>↻</strong>
+          )}
+          <span className="workout-row-text">
+            <strong>{title}</strong>
+            <span>{summary}</span>
+          </span>
+          <span>{open ? "−" : "+"}</span>
         </button>
         <button
+          className="mui-text workout-remove"
           id={id + "-remove"}
-          className="mui-text"
+          aria-label={w(locale, "workout_custom_remove_block") + " " + title}
           onClick={() =>
             nodesChanged(props.value, removeWorkoutNode(nodes, index, true))
           }
         >
-          {w(locale, "workout_custom_remove_block")}
-        </button>
-        <button
-          id={id + "-ungroup"}
-          className="mui-text"
-          when={node.kind === "group"}
-          onClick={() =>
-            nodesChanged(props.value, removeWorkoutNode(nodes, index, false))
-          }
-        >
-          {w(locale, "workout_custom_ungroup")}
+          ×
         </button>
       </div>
-      {node.kind === "group" ? (
-        <div className="practice-actions">
-          <input
-            id={id + "-title"}
-            value={node.title}
-            maxlength={40}
-            aria-label={w(locale, "workout_custom_group_name")}
-            onInput={(title) =>
-              replaceNode(props.value, index, {
-                kind: "group",
-                depth: node.depth,
-                title,
-                repeats: node.repeats,
-                rest: node.rest
-              })
-            }
-          />
-          <NumberField
-            id={id + "-rounds"}
-            label={w(locale, "workout_custom_rounds")}
-            value={node.repeats}
-            min={1}
-            max={10}
-            change={(repeats) =>
-              replaceNode(props.value, index, {
-                kind: "group",
-                depth: node.depth,
-                title: node.title,
-                repeats,
-                rest: node.rest
-              })
-            }
-          />
-          <NumberField
-            id={id + "-rest"}
-            label={w(locale, "workout_custom_round_rest")}
-            value={node.rest}
-            min={0}
-            max={120}
-            change={(rest) =>
-              replaceNode(props.value, index, {
-                kind: "group",
-                depth: node.depth,
-                title: node.title,
-                repeats: node.repeats,
-                rest
-              })
-            }
-          />
-          <AddBlock
-            id={id + "-add"}
-            value={props.value}
-            index={subtreeEnd(nodes, index)}
-            depth={node.depth + 1}
-            locale={locale}
-          />
-        </div>
-      ) : (
-        <div className="practice-actions">
-          <NumberField
-            id={id + "-seconds"}
-            label={w(locale, "workout_custom_length")}
-            value={node.seconds}
-            min={5}
-            max={300}
-            change={(seconds) =>
-              replaceNode(props.value, index, {
-                kind: "exercise",
-                depth: node.depth,
-                exercise: node.exercise,
-                seconds,
-                variant: node.variant,
-                rest: node.rest
-              })
-            }
-          />
-          <NumberField
-            id={id + "-rest"}
-            label={w(locale, "workout_custom_rest")}
-            value={node.rest}
-            min={0}
-            max={120}
-            change={(rest) =>
-              replaceNode(props.value, index, {
-                kind: "exercise",
-                depth: node.depth,
-                exercise: node.exercise,
-                seconds: node.seconds,
-                variant: node.variant,
-                rest
-              })
-            }
-          />
-          <select
-            id={id + "-variant"}
-            aria-label={w(locale, "workout_custom_standard")}
-            value={String(node.variant)}
-            onChange={(text) => {
-              const variant = numberValue(text, 0, variants.length - 1);
-              if (variant !== undefined && supportsVariant(node.exercise, variant)) {
-                replaceNode(props.value, index, {
-                  kind: "exercise",
-                  depth: node.depth,
-                  exercise: node.exercise,
-                  seconds: node.seconds,
-                  variant,
-                  rest: node.rest
-                });
+      {open ? (
+        <div className="workout-row-settings">
+          <div className="practice-heading">
+            <button
+              id={id + "-up"}
+              className="mui-text"
+              onClick={() =>
+                nodesChanged(props.value, moveWorkoutNode(nodes, index, false))
               }
-            }}
-          >
-            {variants.map((key, variant) => (
-              <option
-                value={String(variant)}
-                when={supportsVariant(node.exercise, variant)}
+            >
+              {w(locale, "workout_custom_up")}
+            </button>
+            <button
+              id={id + "-down"}
+              className="mui-text"
+              onClick={() =>
+                nodesChanged(props.value, moveWorkoutNode(nodes, index, true))
+              }
+            >
+              {w(locale, "workout_custom_down")}
+            </button>
+            <button
+              id={id + "-ungroup"}
+              className="mui-text"
+              when={node.kind === "group"}
+              onClick={() =>
+                nodesChanged(props.value, removeWorkoutNode(nodes, index, false))
+              }
+            >
+              {w(locale, "workout_custom_ungroup")}
+            </button>
+          </div>
+          {node.kind === "group" ? (
+            <div className="practice-actions">
+              <input
+                id={id + "-title"}
+                value={node.title}
+                maxlength={40}
+                aria-label={w(locale, "workout_custom_group_name")}
+                onInput={(title) =>
+                  replaceNode(props.value, index, {
+                    kind: "group",
+                    depth: node.depth,
+                    title,
+                    repeats: node.repeats,
+                    rest: node.rest
+                  })
+                }
+              />
+              <NumberField
+                id={id + "-rounds"}
+                label={w(locale, "workout_custom_rounds")}
+                value={node.repeats}
+                min={1}
+                max={10}
+                change={(repeats) =>
+                  replaceNode(props.value, index, {
+                    kind: "group",
+                    depth: node.depth,
+                    title: node.title,
+                    repeats,
+                    rest: node.rest
+                  })
+                }
+              />
+              <NumberField
+                id={id + "-rest"}
+                label={w(locale, "workout_custom_round_rest")}
+                value={node.rest}
+                min={0}
+                max={120}
+                change={(rest) =>
+                  replaceNode(props.value, index, {
+                    kind: "group",
+                    depth: node.depth,
+                    title: node.title,
+                    repeats: node.repeats,
+                    rest
+                  })
+                }
+              />
+              <AddBlock
+                id={id + "-add"}
+                value={props.value}
+                index={subtreeEnd(nodes, index)}
+                depth={node.depth + 1}
+                locale={locale}
+              />
+            </div>
+          ) : (
+            <div className="practice-actions">
+              <NumberField
+                id={id + "-seconds"}
+                label={w(locale, "workout_custom_length")}
+                value={node.seconds}
+                min={5}
+                max={300}
+                change={(seconds) =>
+                  replaceNode(props.value, index, {
+                    kind: "exercise",
+                    depth: node.depth,
+                    exercise: node.exercise,
+                    seconds,
+                    variant: node.variant,
+                    rest: node.rest
+                  })
+                }
+              />
+              <NumberField
+                id={id + "-rest"}
+                label={w(locale, "workout_custom_rest")}
+                value={node.rest}
+                min={0}
+                max={120}
+                change={(rest) =>
+                  replaceNode(props.value, index, {
+                    kind: "exercise",
+                    depth: node.depth,
+                    exercise: node.exercise,
+                    seconds: node.seconds,
+                    variant: node.variant,
+                    rest
+                  })
+                }
+              />
+              <select
+                id={id + "-variant"}
+                aria-label={w(locale, "workout_custom_standard")}
+                value={String(node.variant)}
+                onChange={(text) => {
+                  const variant = numberValue(text, 0, variants.length - 1);
+                  if (
+                    variant !== undefined &&
+                    supportsVariant(node.exercise, variant)
+                  ) {
+                    replaceNode(props.value, index, {
+                      kind: "exercise",
+                      depth: node.depth,
+                      exercise: node.exercise,
+                      seconds: node.seconds,
+                      variant,
+                      rest: node.rest
+                    });
+                  }
+                }}
               >
-                {w(locale, key)}
-              </option>
-            ))}
-          </select>
+                {variants.map((key, variant) => (
+                  <option
+                    value={String(variant)}
+                    when={supportsVariant(node.exercise, variant)}
+                  >
+                    {w(locale, key)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
-      )}
+      ) : undefined}
     </section>
   );
 }
@@ -390,9 +715,6 @@ export function WorkoutEditor(props: Editor) {
     return (
       <section className="practice-runner">
         <div className="practice-heading">
-          <button id="workout-library-back" className="mui-text" onClick={props.onBack}>
-            {t(locale, "back_button")}
-          </button>
           <h1>{w(locale, "workout_custom_library")}</h1>
           <button
             id="workout-new"
@@ -452,55 +774,16 @@ export function WorkoutEditor(props: Editor) {
   }
   const timeline = customTimeline(current.plan.nodes);
   return (
-    <section className="practice-runner">
-      <div className="practice-heading">
-        <button
-          id="workout-draft-back"
-          className="mui-text"
-          onClick={() => {
-            if (workoutDraftChanged(current)) {
-              confirmation.value = "discard";
-            } else {
-              closeDraft();
-            }
-          }}
-        >
-          {t(locale, "back_button")}
-        </button>
-        <h1>{w(locale, "workout_custom_entry")}</h1>
-      </div>
-      <input
-        id="workout-routine-name"
-        aria-label={w(locale, "workout_custom_name")}
-        placeholder={w(locale, "workout_custom_name")}
-        maxlength={120}
-        value={current.plan.name}
-        onInput={(name) => replaceDraft(current, name, current.plan.nodes)}
-      />
-      {current.plan.nodes.map((node, index) => (
-        <Block node={node} index={index} value={current} locale={locale} />
-      ))}
-      <AddBlock
-        id="workout-add"
-        value={current}
-        index={current.plan.nodes.length}
-        depth={0}
-        locale={locale}
-      />
-      <p className="practice-muted" role="status">
-        {timeline === undefined
-          ? w(
-              locale,
-              current.plan.nodes.length === 0
-                ? "workout_custom_empty"
-                : "workout_custom_too_long"
-            )
-          : description(locale, timeline)}
-      </p>
-      <p className="practice-alert" role="alert" when={notice.value !== ""}>
-        {w(locale, notice.value)}
-      </p>
-      <div className="practice-actions">
+    <section id="workout-builder" className="workout-builder" onFrame={editorFrame}>
+      <div className="workout-name-row">
+        <input
+          id="workout-routine-name"
+          aria-label={w(locale, "workout_custom_name")}
+          placeholder={w(locale, "workout_custom_name")}
+          maxlength={120}
+          value={current.plan.name}
+          onInput={(name) => replaceDraft(current, name, current.plan.nodes)}
+        />
         <button
           id="workout-save"
           className="mui-filled"
@@ -509,6 +792,75 @@ export function WorkoutEditor(props: Editor) {
         >
           {t(locale, "save_button")}
         </button>
+      </div>
+      {exercisePicker(current, locale)}
+      <div className="workout-picker-heading">
+        <h2>{w(locale, "workout_custom_entry")}</h2>
+        <button
+          className="mui-tonal"
+          id="workout-add-group"
+          disabled={current.plan.nodes.length >= nodeLimit}
+          onClick={() => {
+            const index = current.plan.nodes.length;
+            nodesChanged(
+              current,
+              insertWorkoutNode(current.plan.nodes, index, {
+                kind: "group",
+                depth: 0,
+                repeats: 2,
+                rest: 0,
+                title: ""
+              })
+            );
+            expanded.value = index;
+            revealLast = true;
+          }}
+        >
+          {"+ " + w(locale, "workout_custom_group")}
+        </button>
+      </div>
+      <div
+        id="workout-sequence"
+        className="workout-sequence"
+        style={"height:" + Math.max(175, viewport().height - 470) + "px;"}
+      >
+        {current.plan.nodes.map((node, index) => (
+          <Block node={node} index={index} value={current} locale={locale} />
+        ))}
+        <div
+          className={
+            insertion.value === current.plan.nodes.length
+              ? "workout-end workout-insert"
+              : "workout-end"
+          }
+        >
+          {current.plan.nodes.length === 0 ? (
+            <span>{w(locale, "workout_custom_empty")}</span>
+          ) : (
+            <AddBlock
+              value={current}
+              locale={locale}
+              id="workout-append"
+              index={current.plan.nodes.length}
+              depth={0}
+            />
+          )}
+        </div>
+      </div>
+      <p className="practice-muted" role="status" when={current.plan.nodes.length > 0}>
+        {timeline === undefined
+          ? w(
+              locale,
+              current.plan.nodes.some((node) => node.kind === "exercise")
+                ? "workout_custom_too_long"
+                : "workout_custom_empty"
+            )
+          : description(locale, timeline)}
+      </p>
+      <p className="practice-alert" role="alert" when={notice.value !== ""}>
+        {w(locale, notice.value)}
+      </p>
+      <div className="practice-actions">
         <button
           id="workout-copy"
           className="mui-text"
@@ -530,6 +882,7 @@ export function WorkoutEditor(props: Editor) {
           {t(locale, "delete_button")}
         </button>
       </div>
+      {dragPreview(current, locale)}
       <Dialog
         id="workout-edit-confirm"
         open={() => confirmation.value !== ""}

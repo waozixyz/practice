@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · Pause %s s
 workout_custom_blocks|Zurück zum Workout
 workout_custom_choose|Tippe Blöcke an, um sie auszuwählen, dann Gruppieren.
 workout_custom_discard|Änderungen verwerfen
+workout_custom_drag|Zum Hinzufügen antippen oder ins Training ziehen. Zum Bearbeiten auf einen Block tippen.
 workout_custom_down|Nach unten verschieben
 workout_custom_duplicate|Verdoppeln
 workout_custom_empty|Füge Blöcke hinzu, um deine Routine zu bauen.

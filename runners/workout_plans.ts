@@ -214,3 +214,31 @@ export function moveWorkoutNode(
   appendNodes(next, nodes, end, nodes.length);
   return next;
 }
+
+// The destination is a gap in the original list. A repeat group travels
+// with its entire subtree, including nested repeats and individual rests.
+export function dropWorkoutNode(
+  nodes: WorkoutNode[],
+  source: number,
+  gap: number,
+  depth: number
+): WorkoutNode[] {
+  if (source < 0 || source >= nodes.length || gap < 0 || gap > nodes.length) {
+    return nodes;
+  }
+  const end = subtreeEnd(nodes, source);
+  if (gap > source && gap < end) {
+    return nodes;
+  }
+  const remaining = removeWorkoutNode(nodes, source, true);
+  const destination = gap >= end ? gap - (end - source) : gap;
+  const next: WorkoutNode[] = [];
+  appendNodes(next, remaining, 0, destination);
+  for (let i = source; i < end; i++) {
+    next.push(
+      workoutNodeAtDepth(nodes[i], depth + nodes[i].depth - nodes[source].depth)
+    );
+  }
+  appendNodes(next, remaining, destination, remaining.length);
+  return wellFormed(next) ? next : nodes;
+}

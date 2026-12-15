@@ -657,6 +657,10 @@ export function App(props: {
           {screen.value === "home" ? (
             <Home
               android={onAndroid}
+              browser={
+                appearance.result.value.state === "ready" &&
+                appearance.result.value.theme.source === "browser"
+              }
               locale={props.locale}
               onStart={openRunner}
               dark={workoutDark}

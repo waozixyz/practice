@@ -10,12 +10,12 @@ xyz.waozi.habits.links = 1
 xyz.waozi.practice.sessions = 1
 
 [dependencies]
-"waozi/entity" = "8c171c34a3a7691f51c78a3ef006b67c01a7bf8c"
+"waozi/entity" = "e2659eff4919325da5fd7b357bb6f5f8d3f0c105"
 "waozi/grants" = "a08bd30a5566252cc03bb7a17c51511155474729"
 "ziran/http" = "8420233e7ee2cbb5001ac741300b20becef1b784"
 "ziran/mldsa44" = "cdc3d5b4170915f59565aca9f265085409401e05"
 "ziran/assets" = "1af4e1cf9039bebd613b22421e950e245253cf59"
-"ziran/audio" = "8a509b0c834bfffc4073244eaa82a5ad81ce54f4"
+"ziran/audio" = "f608ed6d94313b594af4192c63a55db4a3f1665f"
 "ziran/zip" = "b8220c639266f6d0df485aa1b5f9f14aeb06c5b3"
 "ziran/crypto" = "e62db9c6b3e4da41f348b5f020dd669979973a39"
 "ziran/graphics" = "26835acdf469544c92ab2a57949c3c410a01ddaa"
@@ -51,6 +51,7 @@ xyz.waozi.practice.sessions = 1
 "ziran/sqlite" = "aea51619538cab7a6e72298e5a0d6042d6c18078"
 
 [sources]
+"ziran/audio" = "../../../modules/audio"
 "ziran/gltf" = "../../../modules/gltf"
 "waozi/entity" = "../entity"
 "ziran/mesh" = "../../../modules/mesh"

@@ -28,6 +28,9 @@ practice_home_subtitle_tai_chi|Apprenez la forme en 24 mouvements pas à pas
 practice_home_subtitle_astral_projection|Relaxation guidée et visualisation de flottement.
 practice_home_subtitle_workout|Douze exercices courts avec une chaise et un mur.
 practice_home_subtitle_workout_short|Six exercices debout. Sans matériel.
+practice_home_exercises|%d exercices
+practice_home_chair_wall|Chaise et mur
+practice_home_no_equipment|Sans matériel
 practice_home_minutes|%d min
 practice_home_repetitions|%d rép.
 practice_home_wim_hof_metadata|%d cycles / %d respirations

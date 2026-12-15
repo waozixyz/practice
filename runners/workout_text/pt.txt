@@ -6,6 +6,7 @@ workout_custom_block_rest|%s · descanso %s s
 workout_custom_blocks|Voltar à rotina
 workout_custom_choose|Toque nos blocos para escolhê-los e depois em Agrupar.
 workout_custom_discard|Descartar alterações
+workout_custom_drag|Toque para adicionar ou arraste para a rotina. Toque num bloco para editar.
 workout_custom_down|Mover para baixo
 workout_custom_duplicate|Duplicar exercício
 workout_custom_empty|Adicione blocos para montar sua rotina.

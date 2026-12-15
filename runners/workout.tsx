@@ -16,7 +16,12 @@ import { PlaybackControls } from "./controls";
 import { LessonTile, Segments } from "./lessons";
 import { workoutExerciseArt } from "../content/lessons";
 import { figureModel, type FigureFrame } from "./figure";
-import { resetWorkoutEditor, WorkoutEditor } from "./workout_editor";
+import {
+  backFromWorkoutDraft,
+  openWorkoutLibrary,
+  resetWorkoutEditor,
+  WorkoutEditor
+} from "./workout_editor";
 import { workoutFormat, workoutText as w } from "./workout_locale";
 import {
   changeWorkoutCheckpoint,
@@ -103,7 +108,11 @@ export function workoutStart(routine: number = 0): void {
   model.value = numberSetting("workout_character", 0, 0, 1);
   exit.value = false;
   paused.value = false;
-  resetWorkoutEditor();
+  if (library.value) {
+    openWorkoutLibrary();
+  } else {
+    resetWorkoutEditor();
+  }
 }
 
 function sayPosition(value: Run, position: WorkoutPosition): void {
@@ -521,6 +530,7 @@ function Setup(props: { locale: number }) {
             id="workout-library"
             className="mui-text"
             onClick={() => {
+              openWorkoutLibrary();
               library.value = true;
             }}
           >
@@ -606,8 +616,14 @@ export function workoutBack(): void {
   if (run !== undefined) {
     requestExit();
   } else if (library.value) {
+    if (backFromWorkoutDraft()) {
+      return;
+    }
     resetWorkoutEditor();
     library.value = false;
+    if (homeRoutine.value === 2) {
+      goHome();
+    }
   } else {
     goHome();
   }
@@ -619,9 +635,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
   const locale = props.locale();
   if (current === undefined) {
     if (library.value) {
-      return (
-        <WorkoutEditor locale={props.locale} onPlay={playCustom} onBack={workoutBack} />
-      );
+      return <WorkoutEditor locale={props.locale} onPlay={playCustom} />;
     }
     return <Setup locale={locale} />;
   }

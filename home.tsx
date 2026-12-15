@@ -10,6 +10,9 @@ import {
 } from "ziran/storage/documents";
 import { Carousel, carouselState } from "ziran/mui/carousel";
 import { Tabs } from "ziran/mui/tabs";
+import { filled } from "ziran/text/format";
+import { savedWorkouts } from "./runners/workout_plans";
+import { presetTimeline } from "./runners/workout_rules";
 import { workoutText } from "./runners/workout_locale";
 import {
   createAchievements,
@@ -37,7 +40,13 @@ import type { PracticeEntry } from "./registry";
 import { t } from "./locale";
 import { numberSetting, textSetting, practiceSettingsScope } from "./settings";
 import { PracticeOffer } from "./downloads";
-import { Banner, appendBannerImages, hoverBanner, leaveBanner } from "./banner";
+import {
+  Banner,
+  bannerHeight,
+  appendBannerImages,
+  hoverBanner,
+  leaveBanner
+} from "./banner";
 
 // The registry uses short keys while the catalogs follow the original
 // activity names, so the card text maps a few keys onto their suffixes.
@@ -294,7 +303,7 @@ function bannerPreloads(dark: boolean, currentKind: number): Resource[] {
   for (let kind = 1; kind <= categoryCards.length; kind++) {
     if (kind !== currentKind && categoryCards[kind - 1].length > 0) {
       const card = landingCard(kind);
-      appendBannerImages(images, dark, card.entry.key, card.routine === 1);
+      appendBannerImages(images, dark, card.entry.key, card.id);
     }
   }
   return images;
@@ -322,12 +331,59 @@ function cardTitle(locale: number, card: HomeCard): string {
   return t(locale, titleKey(card.entry));
 }
 
-function cardSubtitle(locale: number, card: HomeCard): string {
-  return card.routine === 2
-    ? ""
-    : card.routine === 1
-      ? t(locale, "practice_home_subtitle_workout_short")
-      : t(locale, subtitleKey(card.entry));
+const workoutCounts = [
+  presetTimeline(false).steps.length,
+  presetTimeline(true).steps.length
+];
+
+function detail(icon: string, label: string) {
+  return (
+    <span className="practice-fact">
+      <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden={true}>
+        <path
+          d={icon}
+          stroke="currentColor"
+          fill="none"
+          stroke-width={1.7}
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span>{label}</span>
+    </span>
+  );
+}
+
+function cardDetails(locale: number, card: HomeCard) {
+  if (card.entry.key !== "workout") {
+    return <p className="practice-subtitle">{t(locale, subtitleKey(card.entry))}</p>;
+  }
+  if (card.routine === 2) {
+    return (
+      <p className="practice-subtitle">{workoutText(locale, "workout_custom_empty")}</p>
+    );
+  }
+  const short = card.routine === 1;
+  return (
+    <div className="practice-facts">
+      {detail(
+        "M9 2h6M12 2v3M18 7l2-2M12 9v5M20 13a8 8 0 1 1-16 0a8 8 0 1 1 16 0Z",
+        filled(t(locale, "practice_home_minutes"), short ? 4 : 7)
+      )}
+      <span className="practice-divider" />
+      {detail(
+        "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+        filled(t(locale, "practice_home_exercises"), workoutCounts[card.routine])
+      )}
+      <span className="practice-divider" />
+      {detail(
+        short
+          ? "M5 12l5 5L20 6"
+          : "M6 12V5Q6 3 8 3H16Q18 3 18 5V12M4 21V14Q4 12 6 12H18Q20 12 20 14V21M4 16H20",
+        t(locale, short ? "practice_home_no_equipment" : "practice_home_chair_wall")
+      )}
+    </div>
+  );
 }
 
 const achievements = createAchievements((locale) => t(locale, "achievements_title"));
@@ -357,6 +413,7 @@ function Slide(props: {
 }) {
   const card = props.card;
   const locale = props.locale;
+  const cards = categoryCards[card.entry.kind - 1];
   return (
     <section
       className="practice-hero"
@@ -371,10 +428,20 @@ function Slide(props: {
         id={card.id}
       />
       <div className="practice-hero-caption">
+        {cards.length > 1 ? (
+          <div className="practice-dots" aria-hidden={true}>
+            {cards.map((item) => (
+              <span
+                key={item.id}
+                className={
+                  item.id === card.id ? "practice-dot-current" : "practice-dot"
+                }
+              />
+            ))}
+          </div>
+        ) : undefined}
         <h2 id={"practice-title-" + card.id}>{cardTitle(locale(), card)}</h2>
-        <p className="practice-subtitle" when={cardSubtitle(locale(), card) !== ""}>
-          {cardSubtitle(locale(), card)}
-        </p>
+        {cardDetails(locale(), card)}
       </div>
     </section>
   );
@@ -395,7 +462,10 @@ function cardActions(
         locale={locale}
         label={() =>
           card.routine === 2
-            ? workoutText(locale(), "workout_custom_manage")
+            ? workoutText(
+                locale(),
+                savedWorkouts().length ? "workout_custom_library" : "workout_custom_new"
+              )
             : t(
                 locale(),
                 card.entry.key === "astral_projection"
@@ -424,6 +494,7 @@ export function closePracticePreferences(): boolean {
 
 export function Home(props: {
   android: () => boolean;
+  browser: boolean;
   locale: () => number;
   onStart: (key: string) => void;
   dark: () => boolean;
@@ -514,6 +585,7 @@ export function Home(props: {
       ) : undefined}
       <div
         className="practice-home-content"
+        style={"--practice-arrow-top:" + Math.round(bannerHeight() / 2 - 24) + "px;"}
         onPointerMove={hoverBanner}
         onPointerLeave={leaveBanner}
         id={"practice-kinds-panel-" + String(kind)}
@@ -523,7 +595,7 @@ export function Home(props: {
         <Carousel
           id="practice-home-carousel"
           state={carousel}
-          disableMouseDrag={true}
+          disableMouseDrag={!props.browser}
           label={() => t(locale(), "tab_practice")}
           previousLabel={() => t(locale(), "practice_home_previous")}
           nextLabel={() => t(locale(), "practice_home_next")}

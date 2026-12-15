@@ -28,6 +28,9 @@ practice_home_subtitle_tai_chi|Aprenda a forma de 24 movimentos passo a passo
 practice_home_subtitle_astral_projection|Relaxamento guiado e visualização de flutuação.
 practice_home_subtitle_workout|Doze exercícios curtos com uma cadeira e uma parede.
 practice_home_subtitle_workout_short|Seis exercícios em pé. Sem equipamento.
+practice_home_exercises|%d exercícios
+practice_home_chair_wall|Cadeira e parede
+practice_home_no_equipment|Sem equipamento
 practice_home_minutes|%d min
 practice_home_repetitions|%d rep.
 practice_home_wim_hof_metadata|%d rodadas / %d respirações

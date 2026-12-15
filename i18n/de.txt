@@ -28,6 +28,9 @@ practice_home_subtitle_tai_chi|Lerne die 24er-Form Schritt für Schritt
 practice_home_subtitle_astral_projection|Geführte Entspannung und eine Schwebevisualisierung.
 practice_home_subtitle_workout|Zwölf kurze Übungen mit Stuhl und Wand.
 practice_home_subtitle_workout_short|Sechs Übungen im Stehen. Ohne Geräte.
+practice_home_exercises|%d Übungen
+practice_home_chair_wall|Stuhl & Wand
+practice_home_no_equipment|Ohne Geräte
 practice_home_minutes|%d Min.
 practice_home_repetitions|%d Wdh.
 practice_home_wim_hof_metadata|%d Runden / %d Atemzüge

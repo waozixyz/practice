@@ -28,6 +28,9 @@ practice_home_subtitle_tai_chi|一步步学习二十四式
 practice_home_subtitle_astral_projection|跟随引导放松，想象轻盈漂浮。
 practice_home_subtitle_workout|十二个使用椅子和墙壁的短时练习。
 practice_home_subtitle_workout_short|六个站立练习，无需器械。
+practice_home_exercises|%d 个动作
+practice_home_chair_wall|椅子和墙
+practice_home_no_equipment|无需器械
 practice_home_minutes|%d 分钟
 practice_home_repetitions|%d 次
 practice_home_wim_hof_metadata|%d 轮 / %d 次呼吸

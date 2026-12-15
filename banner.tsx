@@ -6,6 +6,11 @@ import { practices } from "./registry";
 import type { PracticeKey } from "./registry";
 import { bannerBase } from "./banners";
 import { bannerLayers } from "./banner-layers";
+import lakeDay from "./content/banners/workout-lake-day.webp";
+import lakeNight from "./content/banners/workout-lake-night.webp";
+import coast from "./content/banners/workout-coast.webp";
+import squat from "./content/banners/workout-squat.webp";
+import lunge from "./content/banners/workout-lunge.webp";
 
 interface BannerFrame {
   sky: ImageHandle;
@@ -34,10 +39,9 @@ const motion = signal(true);
 let lastTime = -1;
 // Keep the phase of each sky with its native canvas. Remounting a tab or
 // changing the selected card can then reuse both paused neighbours.
-// The custom workout reuses the running illustration with its own twilight sky.
-const customWorkout = bannerLayers.length;
+
 const phases: number[] = [];
-for (let index = 0; index <= customWorkout; index++) {
+for (let index = 0; index < bannerLayers.length; index++) {
   phases.push(0);
 }
 let activeBanner = -1;
@@ -117,13 +121,19 @@ export function appendBannerImages(
   images: Resource[],
   dark: boolean,
   key: PracticeKey,
-  short: boolean
+  id: string
 ): void {
+  if (id === "workout" || id === "workout-custom") {
+    images.push(id === "workout-custom" ? coast : dark ? lakeNight : lakeDay);
+    images.push(id === "workout-custom" ? squat : lunge);
+    return;
+  }
   const base = bannerBase(key, dark);
   if (base !== undefined) {
     images.push(base);
   }
-  const layers = bannerLayers[illustrationFor(key, short)][dark ? 1 : 0];
+  const layers =
+    bannerLayers[illustrationFor(key, id === "workout-short")][dark ? 1 : 0];
   images.push(layers[0]);
   images.push(layers[1]);
 }
@@ -142,10 +152,10 @@ function frameFor(index: number, dark: boolean, width: number): BannerFrame {
   );
 }
 
-function bannerHeight() {
+export function bannerHeight() {
   const screen = viewport();
-  const controls = screen.width >= 680 ? 276 : 338;
-  return Math.max(150, screen.height - controls - (practiceIsHosted() ? 80 : 0));
+  const controls = screen.width >= 680 ? 210 : 218;
+  return Math.max(242, screen.height - controls - (practiceIsHosted() ? 80 : 0));
 }
 
 // Carousel slides deliberately ignore pointer input. Observe the bubbling event
@@ -160,7 +170,7 @@ export function hoverBanner(event: PointerEvent): boolean {
     return false;
   }
   const height = bannerHeight(),
-    y = event.clientY - 56;
+    y = event.clientY;
   if (y < 0 || y > height) {
     return leaveBanner();
   }
@@ -178,7 +188,7 @@ export function Banner(props: {
   // Each neighbour captures the same layered sky as the active card once.
   // Only the active card advances its painter on subsequent frames.
   const illustration = illustrationFor(props.practice, props.short());
-  const index = props.id === "workout-custom" ? customWorkout : illustration;
+  const index = illustration;
   if (props.active) {
     activeBanner = index;
   }
@@ -209,6 +219,68 @@ export function Banner(props: {
     }
     return { offsetX: motion.value ? shiftX * depth * travel : 0, offsetY: 0, source };
   };
+  if (id === "workout" || id === "workout-custom") {
+    const custom = id === "workout-custom";
+    // All three paintings put the ground just below 70%. Scale the
+    // athlete independently so her feet stay on it even on portrait displays.
+    const sceneWidth = Math.max(screen.width + 2 * margin, artHeight * 1.3);
+    const size = Math.min(artHeight * 0.655, screen.width * 0.81, artHeight - 100);
+    const left = (screen.width - size) / 2;
+    const top = artHeight * 0.865 - size;
+    return (
+      <div
+        className="practice-home-art"
+        aria-hidden="true"
+        style={"height:" + artHeight + "px;"}
+      >
+        <img
+          draggable="false"
+          className="practice-banner-layer"
+          id={"practice-banner-scene-" + id}
+          style={
+            "width:" +
+            sceneWidth +
+            "px;height:100%;left:" +
+            (screen.width - sceneWidth) / 2 +
+            "px;"
+          }
+          src={custom ? coast : dark ? lakeNight : lakeDay}
+          onFrame={() => offset(ridge)}
+          alt=""
+        />
+        <div
+          className="practice-banner-layer"
+          style={
+            "width:" +
+            size +
+            "px;height:" +
+            size +
+            "px;left:" +
+            left +
+            "px;top:" +
+            top +
+            "px;"
+          }
+          onFrame={() => offset(foreground)}
+        >
+          <div
+            className={
+              custom ? "practice-shadow practice-squat-shadow" : "practice-shadow"
+            }
+          />
+          <img
+            draggable="false"
+            className="practice-banner-layer"
+            id={"practice-banner-person-" + id}
+            style="width:100%;height:100%;"
+            src={custom ? squat : lunge}
+            alt=""
+          />
+        </div>
+        <div className="practice-art-fade" style={"top:" + (artHeight - 100) + "px;"} />
+      </div>
+    );
+  }
   // The painted scenery is a single transparent texture. Sample it through
   // adjoining windows at its original scale, with boundaries in water or
   // on the paths behind the figure. Share the same rounded edges on all hosts.
@@ -397,7 +469,7 @@ export function Banner(props: {
       </div>
       <div
         className="practice-art-fade"
-        style={"top:" + String(artHeight - 120) + "px;"}
+        style={"top:" + String(artHeight - 100) + "px;"}
       />
     </div>
   );
