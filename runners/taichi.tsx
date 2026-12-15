@@ -56,7 +56,7 @@ import {
   subtitleAt,
   type Playback
 } from "./taichi_rules";
-import { PlaybackIcon, StepIcon } from "./controls";
+import { PlaybackControls } from "./controls";
 import { LessonCard, LessonItem, Segments, type LessonMark } from "./lessons";
 import { taiChiLessonArt } from "../content/lessons";
 import { figureModel, type FigureFrame } from "./figure";
@@ -337,22 +337,18 @@ export function taiChiFrame(time: number): boolean {
   return true;
 }
 
-function stepBack(): void {
-  if (natives !== undefined && playing >= 0 && playback.time > 0) {
-    seek(playback, natives.nextStep(playback.time, false));
-    spoken = -1;
-    narrate();
-    repaint();
+function seekStep(forward: boolean): void {
+  if (natives === undefined || playing < 0 || (!forward && playback.time <= 0)) {
+    return;
   }
-}
-
-function stepForward(): void {
-  if (natives !== undefined && playing >= 0) {
-    seek(playback, natives.nextStep(playback.time, true));
-    spoken = -1;
+  seek(playback, natives.nextStep(playback.time, forward));
+  lastTime = 0;
+  spoken = -1;
+  stopNarration();
+  if (!paused) {
     narrate();
-    repaint();
   }
+  repaint();
 }
 
 function chooseView(value: number): void {
@@ -367,6 +363,7 @@ function pauseToggle(): void {
     pauseNarration();
   } else {
     resumeNarration();
+    narrate();
   }
   lastTime = 0;
   repaint();
@@ -773,37 +770,19 @@ export function TaiChiRunner(props: { locale: () => number }) {
         />
         <p className="practice-meta">{clockText()}</p>
       </div>
-      <div className="practice-actions practice-transport" when={item !== undefined}>
-        <button
-          id="practice-taichi-back"
-          className="mui-text"
-          aria-label={t(locale(), "back_button")}
-          disabled={playback.time <= 0}
-          onClick={stepBack}
-        >
-          <StepIcon forward={false} />
-        </button>
-        <button
-          id="practice-taichi-pause"
-          className="practice-playback"
-          aria-label={
-            paused
-              ? t(locale(), "patterns_resume_button")
-              : t(locale(), "patterns_pause_button")
-          }
-          onClick={pauseToggle}
-        >
-          <PlaybackIcon paused={paused} />
-        </button>
-        <button
-          id="practice-taichi-skip"
-          className="mui-text"
-          aria-label={t(locale(), "skip_button")}
-          onClick={stepForward}
-        >
-          <StepIcon forward={true} />
-        </button>
-      </div>
+      {item !== undefined ? (
+        <PlaybackControls
+          locale={locale()}
+          previousId="practice-taichi-back"
+          pauseId="practice-taichi-pause"
+          nextId="practice-taichi-skip"
+          paused={paused}
+          previous={() => seekStep(false)}
+          toggle={pauseToggle}
+          next={() => seekStep(true)}
+          disablePrevious={playback.time <= 0}
+        />
+      ) : undefined}
       {unlockOpen.value ? (
         <Dialog
           id="practice-taichi-unlock-dialog"

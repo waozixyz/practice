@@ -43,6 +43,8 @@ whm_hold_reminder_label|息止め中の合図
 whm_hold_reminder_off|オフ
 whm_hold_reminder_30s|30秒ごと
 whm_hold_reminder_60s|1分ごと
+end_session_question|このセッションを終了しますか？
+end_session_button|セッションを終了
 exit_session_title|セッションを終了しますか？
 exit_button|終了
 results_title|結果
@@ -921,6 +923,10 @@ duration_15m|15分
 duration_30m|30分
 duration_1h|1時間
 duration_2h|2時間
+show_playback_controls_label|再生コントロールを表示
+previous_step_button|前のステップ
+seek_back_15|15秒戻る
+seek_forward_15|15秒進む
 advanced_session_controls_label|詳細なセッション設定
 reset_to_defaults_label|デフォルトに戻す
 meditation_music_test_button|音楽をテスト

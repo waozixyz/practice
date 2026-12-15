@@ -31,6 +31,7 @@ import { routeLinked } from "./state";
 interface Binding {
   provider: PracticeProvider;
   links: LinkProvider;
+  settle: () => boolean;
   frame: () => void;
   stop: () => void;
   sync: () => void;
@@ -219,11 +220,14 @@ export function createPracticeDataRuntime(
       provider,
       links,
       sync: wake,
-      frame: () => {
+      settle: () => {
         const settled = practice.settle();
         if (settled !== undefined && settled !== "held" && settled.status === "ok") {
           wake();
         }
+        return settled !== "held";
+      },
+      frame: () => {
         const at = now();
         if (at >= nextAwards) {
           nextAwards = at + 2;
@@ -301,8 +305,13 @@ export function createPracticeDataRuntime(
       refreshAccount();
     }
     const changed = select();
+    // Session writes and award reconciliation share one durable writer. Drain
+    // the client first, after any prior write settles. An unsent request stays
+    // in the client queue while the writer is busy, without replaying receipts.
+    const ready = binding === undefined ? selected() === undefined : binding.settle();
+    const updated = ready && clientFrame(now() * 1000);
     binding?.frame();
-    return clientFrame(now() * 1000) || accountsChanged || changed;
+    return updated || accountsChanged || changed;
   }
   host.frame = () => frame();
   const links = practiceLinkProvider(

@@ -21,7 +21,7 @@ import {
   type AstralPlayback,
   type AstralPractice
 } from "./astral_rules";
-import { PlaybackIcon } from "./controls";
+import { PlaybackControls } from "./controls";
 import { LessonCard } from "./lessons";
 import { astralLessonArt } from "../content/lessons";
 import "../practice.css";
@@ -197,8 +197,21 @@ function seek(second: number): void {
     stopNarration();
     seekPlayback(playback, second, course.duration);
     spoken = -1;
-    narrate();
+    lastTime = 0;
+    if (!paused) {
+      narrate();
+    }
     repaint();
+  }
+}
+
+function seekCue(direction: number): void {
+  if (course === undefined) {
+    return;
+  }
+  const index = Math.max(0, cueAt(course, elapsed()) + direction);
+  if (index < course.cues.length) {
+    seek(course.cues[index].second);
   }
 }
 
@@ -208,6 +221,7 @@ function pauseToggle(): void {
     pauseNarration();
   } else {
     resumeNarration();
+    narrate();
   }
   lastTime = 0;
   repaint();
@@ -326,20 +340,20 @@ export function AstralRunner(props: { locale: () => number }) {
         />
         <p className="practice-meta">{timeText()}</p>
       </div>
-      <div className="practice-actions practice-transport" when={course !== undefined}>
-        <button
-          id="practice-astral-pause"
-          className="practice-playback"
-          aria-label={
-            paused
-              ? t(locale(), "patterns_resume_button")
-              : t(locale(), "patterns_pause_button")
-          }
-          onClick={pauseToggle}
-        >
-          <PlaybackIcon paused={paused} />
-        </button>
-      </div>
+      {course !== undefined ? (
+        <PlaybackControls
+          locale={locale()}
+          previousId="practice-astral-back"
+          pauseId="practice-astral-pause"
+          nextId="practice-astral-skip"
+          paused={paused}
+          previous={() => seekCue(-1)}
+          toggle={pauseToggle}
+          next={() => seekCue(1)}
+          disablePrevious={elapsed() === 0}
+          disableNext={cueAt(course, elapsed()) + 1 >= course.cues.length}
+        />
+      ) : undefined}
       {choosing.value ? (
         <Dialog
           id="practice-astral-choice-dialog"

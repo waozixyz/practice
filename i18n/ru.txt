@@ -43,6 +43,8 @@ whm_hold_reminder_label|Сигнал при задержке дыхания
 whm_hold_reminder_off|Выключен
 whm_hold_reminder_30s|Каждые 30 секунд
 whm_hold_reminder_60s|Каждую минуту
+end_session_question|Завершить эту сессию?
+end_session_button|Завершить сессию
 exit_session_title|Выйти из сессии?
 exit_button|Выйти
 results_title|ИТОГИ
@@ -921,6 +923,10 @@ duration_15m|15 мин
 duration_30m|30 мин
 duration_1h|1 ч
 duration_2h|2 ч
+show_playback_controls_label|Показывать кнопки управления
+previous_step_button|Предыдущий шаг
+seek_back_15|Назад на 15 секунд
+seek_forward_15|Вперёд на 15 секунд
 advanced_session_controls_label|Расширенное управление сессией
 reset_to_defaults_label|Сбросить настройки
 meditation_music_test_button|Проверить музыку

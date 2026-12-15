@@ -1,4 +1,4 @@
-import { RunnerBar, PlaybackIcon } from "./controls";
+import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { PracticeRing } from "./controls";
@@ -22,7 +22,7 @@ import {
   PicturePractice,
   PictureRing
 } from "../picture-in-picture";
-import { playBell, stopSessionSounds } from "./cues";
+import { playBell, stopCues, stopSessionSounds } from "./cues";
 import "../practice.css";
 
 // The meditation runner: the original quiet timer with its interval bell,
@@ -211,27 +211,49 @@ export function meditationFrame(time: number): boolean {
     paint.value = paint.value + 1;
     return true;
   }
+  return completeTimer(delta);
+}
+
+function completeTimer(delta: number): boolean {
   if (!state.overtime && !state.extendControls) {
     meditationFinish();
-    playBell();
+    if (!state.paused) {
+      playBell();
+    }
     return true;
   }
   state.remaining = 0;
   state.completeWaiting = true;
   consumeIntervalBell();
-  playBell();
-  if (delta > 0) {
-    state.overtimeSeconds += delta;
-    if (consumeIntervalBell()) {
-      playBell();
-    }
+  if (!state.paused) {
+    playBell();
   }
+  state.overtimeSeconds += delta;
   paint.value = paint.value + 1;
   return true;
 }
 
+// Moving the timer never changes the duration credited to the user.
+function seekTimer(seconds: number): void {
+  lastTime = 0;
+  remainderMs = 0;
+  stopCues();
+  const position = state.duration - state.remaining + state.overtimeSeconds;
+  const target = Math.max(0, position + seconds);
+  if (target >= state.duration && !state.completeWaiting) {
+    completeTimer(0);
+    return;
+  }
+  state.remaining = Math.max(0, state.duration - target);
+  state.overtimeSeconds = Math.max(0, target - state.duration);
+  state.completeWaiting = state.remaining === 0;
+  paint.value++;
+}
+
 function extend(minutes: number): void {
+  state.duration += minutes * 60;
   state.remaining += minutes * 60;
+  state.overtimeSeconds = 0;
   state.completeWaiting = false;
   paint.value = paint.value + 1;
 }
@@ -359,24 +381,29 @@ export function MeditationRunner(props: {
       <p className="practice-hint" when={state.completeWaiting && state.overtime}>
         {t(locale(), "meditation_overtime_label")}
       </p>
-      <div className="practice-actions">
-        <button
-          aria-label={t(
-            locale(),
-            state.paused ? "patterns_resume_button" : "patterns_pause_button"
-          )}
-          id="practice-meditation-pause"
-          className="mui-tonal practice-playback"
-          onClick={() => {
+      {!state.completeWaiting || state.overtime ? (
+        <PlaybackControls
+          locale={locale()}
+          previousId="practice-meditation-back"
+          pauseId="practice-meditation-pause"
+          nextId="practice-meditation-skip"
+          paused={state.paused}
+          previous={() => seekTimer(-15)}
+          toggle={() => {
             state.paused = !state.paused;
-            if (!state.paused) {
-              lastTime = 0;
+            lastTime = 0;
+            if (state.paused) {
+              stopCues();
             }
-            paint.value = paint.value + 1;
+            paint.value++;
           }}
-        >
-          <PlaybackIcon paused={state.paused} />
-        </button>
+          next={() => seekTimer(15)}
+          timed={true}
+          disablePrevious={state.remaining >= state.duration}
+          disableNext={state.completeWaiting}
+        />
+      ) : undefined}
+      <div className="practice-actions">
         <button
           id="practice-meditation-extend-1"
           className="mui-text"
@@ -473,6 +500,7 @@ export function MeditationRunner(props: {
           <DialogBody>
             <div className="practice-customize">
               {props.sound()}
+              <PlaybackPreference id="practice-meditation-controls" locale={locale} />
               {cycleButton(
                 "practice-meditation-duration",
                 t(locale(), "meditation_duration_setting"),

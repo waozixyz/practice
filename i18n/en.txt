@@ -43,6 +43,8 @@ whm_hold_reminder_label|Breath-hold reminder
 whm_hold_reminder_off|Off
 whm_hold_reminder_30s|Every 30 seconds
 whm_hold_reminder_60s|Every minute
+end_session_question|End this session?
+end_session_button|End session
 exit_session_title|Exit Session?
 exit_button|Exit
 results_title|RESULTS
@@ -921,6 +923,10 @@ duration_15m|15m
 duration_30m|30m
 duration_1h|1h
 duration_2h|2h
+show_playback_controls_label|Show playback controls
+previous_step_button|Previous step
+seek_back_15|Back 15 seconds
+seek_forward_15|Forward 15 seconds
 advanced_session_controls_label|Advanced session controls
 reset_to_defaults_label|Reset to defaults
 meditation_music_test_button|Test music

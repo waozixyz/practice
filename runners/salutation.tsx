@@ -1,5 +1,5 @@
 import { CharacterCards } from "./character-cards";
-import { RunnerBar, PlaybackIcon, StepIcon } from "./controls";
+import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
 import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene } from "./scene";
@@ -12,7 +12,7 @@ import { numberSetting, setNumberSetting } from "../settings";
 import { finishSession, goHome } from "../state";
 import { t } from "../locale";
 import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
-import { say, pauseNarration, resumeNarration } from "../narration";
+import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
 import { sessionMusic } from "../music";
 import { stepper } from "./controls";
 import { PackSettings } from "../downloads";
@@ -356,6 +356,17 @@ function canBack(): boolean {
   );
 }
 
+function afterSeek(): void {
+  lastTime = 0;
+  spoken = "";
+  if (paused) {
+    stopNarration();
+  } else {
+    narrate();
+  }
+  paint.value++;
+}
+
 function stepBack(): void {
   if (guide.phase === phaseClosing) {
     guide = { phase: phaseRounds, ticks: 0, tickFraction: 0 };
@@ -363,7 +374,7 @@ function stepBack(): void {
   } else {
     state = salutationBack(state);
   }
-  paint.value = paint.value + 1;
+  afterSeek();
 }
 
 function stepForward(): void {
@@ -379,7 +390,7 @@ function stepForward(): void {
       beginClosing();
     }
   }
-  paint.value = paint.value + 1;
+  afterSeek();
 }
 
 function pauseToggle(): void {
@@ -388,6 +399,7 @@ function pauseToggle(): void {
     pauseNarration();
   } else {
     resumeNarration();
+    narrate();
   }
   lastTime = 0;
   paint.value = paint.value + 1;
@@ -512,36 +524,17 @@ export function SalutationRunner(props: {
       </div>
       {figure(artWidth, artHeight)}
       <p className="practice-hint">{cueText(locale)}</p>
-      <div className="practice-actions practice-transport">
-        <button
-          id="practice-salutation-back"
-          className="mui-text"
-          aria-label={t(locale(), "back_button")}
-          disabled={!backEnabled}
-          onClick={stepBack}
-        >
-          <StepIcon forward={false} />
-        </button>
-        <button
-          aria-label={t(
-            locale(),
-            paused ? "patterns_resume_button" : "patterns_pause_button"
-          )}
-          id="practice-salutation-pause"
-          className="practice-playback"
-          onClick={pauseToggle}
-        >
-          <PlaybackIcon paused={paused} />
-        </button>
-        <button
-          id="practice-salutation-skip"
-          className="mui-text"
-          aria-label={t(locale(), "skip_button")}
-          onClick={stepForward}
-        >
-          <StepIcon forward={true} />
-        </button>
-      </div>
+      <PlaybackControls
+        locale={locale()}
+        previousId="practice-salutation-back"
+        pauseId="practice-salutation-pause"
+        nextId="practice-salutation-skip"
+        paused={paused}
+        previous={stepBack}
+        toggle={pauseToggle}
+        next={stepForward}
+        disablePrevious={!backEnabled}
+      />
       {exitOpen.value ? (
         <Dialog
           id="practice-salutation-exit-dialog"
@@ -593,6 +586,7 @@ export function SalutationRunner(props: {
           <DialogBody>
             <div className="practice-customize">
               {props.sound()}
+              <PlaybackPreference id="practice-salutation-controls" locale={locale} />
               {stepper(
                 "practice-salutation-rounds",
                 t(locale(), "sun_salutation_repetitions_label"),

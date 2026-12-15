@@ -229,6 +229,11 @@
   color: var(--muted);
 }
 
+.practice-whm-action {
+  display: flex;
+  justify-content: center;
+  min-height: 46px;
+}
 .practice-whm .practice-breath-button {
   min-width: 160px;
 }
@@ -255,6 +260,11 @@ button.practice-breath-button.mui-outlined:enabled {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
+}
+
+#practice-mini-exit-confirm {
+  text-transform: none;
+  white-space: nowrap;
 }
 
 .practice-dialog-actions .mui-text {
@@ -963,7 +973,7 @@ button.practice-breath-button.mui-outlined:enabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 72vh;
+  min-height: 0;
   align-self: stretch;
 }
 .practice-breath-face {

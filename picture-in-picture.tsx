@@ -10,6 +10,7 @@ export const inPicture = signal(false);
 export const systemPicture = signal(false);
 export const miniPlayer = signal(false);
 export const miniHidden = signal(false);
+export const miniExitOpen = signal(false);
 let minimize: (() => void) | undefined;
 
 export function setMiniPlayerHost(show: () => void): void {
@@ -17,6 +18,7 @@ export function setMiniPlayerHost(show: () => void): void {
 }
 
 export function expandMiniPlayer(): void {
+  miniExitOpen.value = false;
   miniHidden.value = false;
   miniPlayer.value = false;
   inPicture.value = systemPicture.value;
@@ -49,6 +51,7 @@ function onPictureEvent(event: string): void {
   if (event === "action" && systemPicture.value) {
     primary?.run();
   } else if (event === "picture") {
+    miniExitOpen.value = false;
     systemPicture.value = true;
     inPicture.value = true;
   } else if (event === "restore") {
@@ -87,6 +90,7 @@ export function syncPicture(
 }
 
 export function minimizePractice(): void {
+  miniExitOpen.value = false;
   miniHidden.value = !picturePreference();
   miniPlayer.value = true;
   inPicture.value = true;

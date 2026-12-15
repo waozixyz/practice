@@ -43,6 +43,8 @@ whm_hold_reminder_label|Lembrete ao prender a respiração
 whm_hold_reminder_off|Desativado
 whm_hold_reminder_30s|A cada 30 segundos
 whm_hold_reminder_60s|A cada minuto
+end_session_question|Encerrar esta sessão?
+end_session_button|Encerrar sessão
 exit_session_title|Sair da sessão?
 exit_button|Sair
 results_title|RESULTADOS
@@ -921,6 +923,10 @@ duration_15m|15 min
 duration_30m|30 min
 duration_1h|1 h
 duration_2h|2 h
+show_playback_controls_label|Mostrar controles de reprodução
+previous_step_button|Etapa anterior
+seek_back_15|Voltar 15 segundos
+seek_forward_15|Avançar 15 segundos
 advanced_session_controls_label|Controles avançados da sessão
 reset_to_defaults_label|Restaurar padrões
 meditation_music_test_button|Testar música

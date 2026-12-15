@@ -1,4 +1,6 @@
-import { viewport } from "ziran";
+import { signal, viewport } from "ziran";
+import { Switch } from "ziran/mui/switch";
+import { flagSetting, practiceSettingsScope, setFlagSetting } from "../settings";
 import { t } from "../locale";
 import { CircularProgress } from "ziran/mui/circular-progress";
 import "../practice.css";
@@ -155,7 +157,7 @@ export function RunnerBar(props: {
   );
 }
 
-export function PlaybackIcon(props: { paused: boolean }) {
+function PlaybackIcon(props: { paused: boolean }) {
   return (
     <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden={true}>
       <path
@@ -166,7 +168,7 @@ export function PlaybackIcon(props: { paused: boolean }) {
   );
 }
 
-export function StepIcon(props: { forward: boolean }) {
+function StepIcon(props: { forward: boolean }) {
   return (
     <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
       <path
@@ -178,5 +180,85 @@ export function StepIcon(props: { forward: boolean }) {
         stroke-linejoin="round"
       />
     </svg>
+  );
+}
+
+const controlsRevision = signal(0);
+
+function controlsVisible(): boolean {
+  controlsRevision.value;
+  return flagSetting("show_playback_controls", true);
+}
+
+export function PlaybackPreference(props: { id: string; locale: () => number }) {
+  const label = () => t(props.locale(), "show_playback_controls_label");
+  return (
+    <div className="mui-form-label" when={practiceSettingsScope() !== undefined}>
+      <Switch
+        id={props.id}
+        label={label}
+        checked={controlsVisible}
+        onChange={(value) => {
+          setFlagSetting("show_playback_controls", value);
+          controlsRevision.value++;
+        }}
+      />
+      <label htmlFor={props.id}>{label()}</label>
+    </div>
+  );
+}
+
+export function PlaybackControls(props: {
+  locale: number;
+  previousId: string;
+  pauseId: string;
+  nextId: string;
+  paused: boolean;
+  previous: () => void;
+  toggle: () => void;
+  next: () => void;
+  disablePrevious?: boolean;
+  disableNext?: boolean;
+  timed?: boolean;
+}) {
+  const show = controlsVisible();
+  // Keep Resume reachable if the user hides controls while already paused.
+  return (
+    <div className="practice-actions practice-transport" when={show || props.paused}>
+      <button
+        id={props.previousId}
+        when={show}
+        className="mui-text"
+        aria-label={t(
+          props.locale,
+          props.timed ? "seek_back_15" : "previous_step_button"
+        )}
+        disabled={props.disablePrevious === true}
+        onClick={props.previous}
+      >
+        <StepIcon forward={false} />
+      </button>
+      <button
+        id={props.pauseId}
+        className="practice-playback"
+        aria-label={t(
+          props.locale,
+          props.paused ? "patterns_resume_button" : "patterns_pause_button"
+        )}
+        onClick={props.toggle}
+      >
+        <PlaybackIcon paused={props.paused} />
+      </button>
+      <button
+        id={props.nextId}
+        when={show}
+        className="mui-text"
+        aria-label={t(props.locale, props.timed ? "seek_forward_15" : "skip_button")}
+        disabled={props.disableNext === true}
+        onClick={props.next}
+      >
+        <StepIcon forward={true} />
+      </button>
+    </div>
   );
 }

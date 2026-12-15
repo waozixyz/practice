@@ -1,3 +1,4 @@
+import { PlaybackPreference } from "./runners/controls";
 import { CharacterCards } from "./runners/character-cards";
 import { signal, viewport } from "ziran";
 import { BreathCircle } from "./runners/breath-circle";
@@ -276,7 +277,6 @@ function resetBreathing() {
   setNumberSetting("whm_breaths", defaultMaxBreaths, 1, 999);
   setNumberSetting("whm_pause", defaultPauseSeconds, 0, 60);
   setFlagSetting("whm_in_out", false);
-  setFlagSetting("advanced_session_controls", false);
   setFlagSetting("whm_double_tap", false);
   setFlagSetting("whm_progressive", true);
   setNumberSetting("whm_reminder", 0, 0, 60);
@@ -363,11 +363,6 @@ function Breathing(props: { locale: () => number; dark: () => boolean }) {
       </section>
       <section className="custom-card" when={!startEditor.value}>
         {toggle("whm_double_tap", t(l, "double_tap_to_breathe_label"), false)}
-        {toggle(
-          "advanced_session_controls",
-          t(l, "advanced_session_controls_label"),
-          false
-        )}
         {options(
           "reminder",
           t(l, "whm_hold_reminder_label"),
@@ -897,6 +892,9 @@ export function Customize(props: {
         <Patterns locale={locale} />
       ) : practice === "astral_projection" ? undefined : (
         <Movement practice={practice} locale={locale} onStart={props.onStart} />
+      )}
+      {startEditor.value ? undefined : (
+        <PlaybackPreference id="custom-playback-controls" locale={locale} />
       )}
       {startEditor.value ? undefined : (
         <PackSettings practice={practice} locale={locale} />

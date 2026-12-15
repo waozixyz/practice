@@ -1,5 +1,5 @@
 import { BreathCircle } from "./breath-circle";
-import { RunnerBar, PlaybackIcon } from "./controls";
+import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 
@@ -18,7 +18,13 @@ import { finishSession, goHome, saveSession } from "../state";
 import { sessionMusic } from "../music";
 import { t } from "../locale";
 import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
-import { playBell, playBreathIn, playBreathOut, stopSessionSounds } from "./cues";
+import {
+  playBell,
+  playBreathIn,
+  playBreathOut,
+  stopCues,
+  stopSessionSounds
+} from "./cues";
 import "../practice.css";
 
 // The breathing patterns runner: the original four-phase circle with its
@@ -133,8 +139,45 @@ export function patternSeconds(preset: number, custom: number[], part: number): 
   return value;
 }
 
-// One second of the session, in the original order: the phase advances
-// once per elapsed second and skips an empty next phase.
+// Automatic and manual transitions skip every zero-length phase, including
+// consecutive gaps in a custom pattern. Only the clock earns practice time.
+function movePhase(direction: number): number {
+  for (let distance = 1; distance <= 4; distance++) {
+    const index = state.phase + distance * direction;
+    const phase = (index + 4) % 4;
+    if (ratioPart(state, phase) <= 0) {
+      continue;
+    }
+    if (index < 0 && state.cycle === 0) {
+      break;
+    }
+    if (index < 0) {
+      state.cycle--;
+    }
+    if (index >= 4) {
+      state.cycle++;
+    }
+    state.phase = phase;
+    break;
+  }
+  state.phaseSecond = 0;
+  return state.phase === phaseInhale ? 1 : state.phase === phaseExhale ? 2 : 0;
+}
+
+function seekPhase(direction: number): void {
+  stopCues();
+  state.accumulator = 0;
+  lastTime = 0;
+  const cue = movePhase(direction);
+  if (!state.paused && cue === 1) {
+    playBreathIn();
+  }
+  if (!state.paused && cue === 2) {
+    playBreathOut();
+  }
+  paint.value++;
+}
+
 function advanceSecond(): { cue: number; completed: boolean } {
   let total = 0;
   for (let i = 0; i < 4; i++) {
@@ -151,22 +194,7 @@ function advanceSecond(): { cue: number; completed: boolean } {
   state.phaseSecond += 1;
   let cue = 0;
   if (state.phaseSecond >= ratioPart(state, state.phase)) {
-    state.phaseSecond = 0;
-    state.phase = (state.phase + 1) % 4;
-    if (state.phase === phaseInhale) {
-      state.cycle += 1;
-    }
-    if (ratioPart(state, state.phase) === 0) {
-      state.phase = (state.phase + 1) % 4;
-      if (state.phase === phaseInhale) {
-        state.cycle += 1;
-      }
-    }
-    if (state.phase === phaseExhale) {
-      cue = 2;
-    } else if (state.phase === phaseInhale) {
-      cue = 1;
-    }
+    cue = movePhase(1);
   }
   const completed =
     state.durationMinutes > 0 && state.elapsedSeconds >= state.durationMinutes * 60;
@@ -538,25 +566,26 @@ export function PatternsRunner(props: {
       >
         {face}
       </div>
-      <div className="practice-actions">
-        <button
-          aria-label={t(
-            locale(),
-            state.paused ? "patterns_resume_button" : "patterns_pause_button"
-          )}
-          id="practice-patterns-pause"
-          className="mui-filled practice-playback"
-          onClick={() => {
-            state.paused = !state.paused;
-            if (!state.paused) {
-              lastTime = 0;
-            }
-            paint.value = paint.value + 1;
-          }}
-        >
-          <PlaybackIcon paused={state.paused} />
-        </button>
-      </div>
+      <PlaybackControls
+        locale={locale()}
+        previousId="practice-patterns-back"
+        pauseId="practice-patterns-pause"
+        nextId="practice-patterns-skip"
+        paused={state.paused}
+        previous={() => seekPhase(-1)}
+        toggle={() => {
+          state.paused = !state.paused;
+          lastTime = 0;
+          if (state.paused) {
+            stopCues();
+          }
+          paint.value++;
+        }}
+        next={() => seekPhase(1)}
+        disablePrevious={
+          state.cycle === 0 && state.phase === phaseInhale && state.phaseSecond === 0
+        }
+      />
       {exitOpen.value ? (
         <Dialog
           id="practice-patterns-exit-dialog"
@@ -620,6 +649,7 @@ export function PatternsRunner(props: {
           <DialogBody>
             <div className="practice-customize">
               {props.sound()}
+              <PlaybackPreference id="practice-patterns-controls" locale={locale} />
               {settingRow(
                 "practice-patterns-preset",
                 t(locale(), "patterns_preset_label"),

@@ -1,4 +1,4 @@
-import { RunnerBar, PlaybackIcon, StepIcon } from "./controls";
+import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
 import { native, signal } from "ziran";
 import { BreathCircle } from "./breath-circle";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
@@ -23,6 +23,7 @@ import {
   playBell,
   playBreathIn,
   playBreathOut,
+  stopCues,
   stopSessionSounds
 } from "./cues";
 import {
@@ -60,7 +61,6 @@ const clock = { ticks: 0, remainder: 0 };
 const cue = emptyBreathCue(session);
 let reminderInterval = 0;
 let doubleTap = false;
-let advanced = false;
 const paused = signal(false);
 
 const paint = signal(0);
@@ -104,7 +104,6 @@ function configure(): void {
     reminderInterval = 0;
   }
   doubleTap = flagSetting("whm_double_tap", false);
-  advanced = flagSetting("advanced_session_controls", false);
   paused.value = false;
 }
 
@@ -214,7 +213,7 @@ function whmFinish(): void {
 }
 
 function seek(forward: boolean): void {
-  stopSessionSounds();
+  stopCues();
   clock.remainder = 0;
   lastTime = 0;
   breathSeek(session, forward);
@@ -434,21 +433,7 @@ export function WhmRunner(props: {
   const reminder = reminderInterval;
   const doubleTapSetting = doubleTap;
   return (
-    <div
-      className="practice-runner practice-whm"
-      onClick={(event) => {
-        if (
-          doubleTapSetting &&
-          event.detail === 2 &&
-          session.phase === phaseHold &&
-          !paused.value
-        ) {
-          endHold();
-          return true;
-        }
-        return false;
-      }}
-    >
+    <div className="practice-runner practice-whm">
       <RunnerBar
         id="practice-whm"
         title={filled(t(locale(), "session_round_label"), session.round + 1)}
@@ -461,51 +446,51 @@ export function WhmRunner(props: {
           configOpen.value = true;
         }}
       />
-      <div className="practice-whm-stage">{configOpen.value ? undefined : face}</div>
-      <button
-        id="practice-whm-breath"
-        className="mui-outlined practice-breath-button"
-        when={session.phase === phaseHold}
-        disabled={paused.value}
-        onClick={endHold}
+      <div
+        onClick={(event) => {
+          if (
+            doubleTapSetting &&
+            event.detail === 2 &&
+            session.phase === phaseHold &&
+            !paused.value
+          ) {
+            endHold();
+            return true;
+          }
+          return false;
+        }}
+        className="practice-whm-stage"
+        style={"height:" + Math.max(size, viewport().height - 250) + "px"}
       >
-        {t(locale(), "breath_button")}
-      </button>
-      <div className="practice-actions" when={advanced}>
+        {configOpen.value ? undefined : face}
+      </div>
+      <div className="practice-whm-action">
         <button
-          className="mui-text"
-          aria-label={t(locale(), "back_button")}
-          id="practice-whm-back"
-          onClick={() => seek(false)}
+          id="practice-whm-breath"
+          className="mui-outlined practice-breath-button"
+          when={session.phase === phaseHold}
+          disabled={paused.value}
+          onClick={endHold}
         >
-          <StepIcon forward={false} />
-        </button>
-        <button
-          aria-label={t(
-            locale(),
-            paused.value ? "patterns_resume_button" : "patterns_pause_button"
-          )}
-          className="mui-filled practice-playback"
-          id="practice-whm-pause-session"
-          onClick={() => {
-            paused.value = !paused.value;
-            lastTime = 0;
-            if (paused.value) {
-              stopSessionSounds();
-            }
-          }}
-        >
-          <PlaybackIcon paused={paused.value} />
-        </button>
-        <button
-          className="mui-text"
-          aria-label={t(locale(), "skip_button")}
-          id="practice-whm-next"
-          onClick={() => seek(true)}
-        >
-          <StepIcon forward={true} />
+          {t(locale(), "breath_button")}
         </button>
       </div>
+      <PlaybackControls
+        locale={locale()}
+        previousId="practice-whm-back"
+        pauseId="practice-whm-pause-session"
+        nextId="practice-whm-next"
+        paused={paused.value}
+        previous={() => seek(false)}
+        toggle={() => {
+          paused.value = !paused.value;
+          lastTime = 0;
+          if (paused.value) {
+            stopCues();
+          }
+        }}
+        next={() => seek(true)}
+      />
       {exitOpen.value ? (
         <Dialog
           id="practice-whm-exit-dialog"
@@ -698,6 +683,7 @@ export function WhmRunner(props: {
                   </button>
                 </div>
               </div>
+              <PlaybackPreference id="practice-whm-controls" locale={locale} />
               <button
                 id="practice-whm-advanced"
                 className="mui-text whm-disclosure"

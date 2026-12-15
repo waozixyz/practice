@@ -12,7 +12,7 @@ import { pauseNarration, resumeNarration, say, stopNarration } from "../narratio
 import { numberSetting, practiceSettingsScope, setNumberSetting } from "../settings";
 import { activeAccount, finishSession, goHome, saveSession } from "../state";
 import { playBell } from "./cues";
-import { PlaybackIcon, StepIcon } from "./controls";
+import { PlaybackControls } from "./controls";
 import { LessonTile, Segments } from "./lessons";
 import { workoutExerciseArt } from "../content/lessons";
 import { figureModel, type FigureFrame } from "./figure";
@@ -688,40 +688,21 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         label={() => current.title}
         value={() => current.elapsed / current.timeline.duration}
       />
-      <div className="practice-actions practice-transport">
-        <button
-          id="workout-previous"
-          className="mui-text"
-          aria-label={t(locale, "back_button")}
-          disabled={position.phase === "prepare" || position.index === 0}
-          onClick={() => seek(current, position, -1)}
-        >
-          <StepIcon forward={false} />
-        </button>
-        <button
-          id="workout-pause"
-          className="practice-playback"
-          aria-label={t(
-            locale,
-            paused.value ? "patterns_resume_button" : "pause_button"
-          )}
-          onClick={() => setPause(!paused.value)}
-        >
-          <PlaybackIcon paused={paused.value} />
-        </button>
-        <button
-          id="workout-skip"
-          className="mui-text"
-          aria-label={t(locale, "skip_button")}
-          disabled={
-            position.phase === "prepare" ||
-            position.index + 1 === current.timeline.steps.length
-          }
-          onClick={() => seek(current, position, 1)}
-        >
-          <StepIcon forward={true} />
-        </button>
-      </div>
+      <PlaybackControls
+        locale={locale}
+        previousId="workout-previous"
+        pauseId="workout-pause"
+        nextId="workout-skip"
+        paused={paused.value}
+        previous={() => seek(current, position, -1)}
+        toggle={() => setPause(!paused.value)}
+        next={() => seek(current, position, 1)}
+        disablePrevious={position.phase === "prepare" || position.index === 0}
+        disableNext={
+          position.phase === "prepare" ||
+          position.index + 1 === current.timeline.steps.length
+        }
+      />
       {exit.value ? (
         <Dialog
           id="workout-exit-confirm"

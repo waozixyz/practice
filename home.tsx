@@ -1,3 +1,4 @@
+import { PlaybackPreference } from "./runners/controls";
 import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import { parseJson, signal, viewport, type Resource } from "ziran";
@@ -344,7 +345,6 @@ export function PracticeProfile(props: { locale: () => number }) {
       achievements={achievements}
       onBack={goHome}
       locale={locale}
-
     />
   );
 }
@@ -412,7 +412,9 @@ function cardActions(
 const preferencesOpen = signal(false);
 
 export function closePracticePreferences(): boolean {
-  if (closeStatistics()) return true;
+  if (closeStatistics()) {
+    return true;
+  }
   if (!preferencesOpen.value) {
     return false;
   }
@@ -471,8 +473,15 @@ export function Home(props: {
           </button>
         )}
       </div>
-      {statisticsOpen.value ? <Statistics locale={locale} title={cardTitle(locale(), current)}
-        activity={current.entry.activity} routine={current.routine} status={statusText(locale())} /> : undefined}
+      {statisticsOpen.value ? (
+        <Statistics
+          locale={locale}
+          title={cardTitle(locale(), current)}
+          activity={current.entry.activity}
+          routine={current.routine}
+          status={statusText(locale())}
+        />
+      ) : undefined}
       {preferencesOpen.value ? (
         <Dialog
           id="practice-preferences-dialog"
@@ -486,8 +495,13 @@ export function Home(props: {
           <h2>{t(locale(), "practice_configure_button")}</h2>
           <DialogBody>
             <div className="practice-voice-settings">
-              {pictureAvailable(props.android()) ? <PicturePreference locale={locale} /> : undefined}
-              {props.android() ? <BackgroundPlaybackPreference locale={locale} /> : undefined}
+              <PlaybackPreference id="practice-playback-controls" locale={locale} />
+              {pictureAvailable(props.android()) ? (
+                <PicturePreference locale={locale} />
+              ) : undefined}
+              {props.android() ? (
+                <BackgroundPlaybackPreference locale={locale} />
+              ) : undefined}
               <AchievementAlertPreference
                 locale={locale}
                 enabled={achievementAlertPreference}
@@ -531,12 +545,25 @@ export function Home(props: {
             />
           )}
         />
-        <button id="practice-statistics" className="mui-text"
+        <button
+          id="practice-statistics"
+          className="mui-text"
           aria-label={t(locale(), "stats_title") + " · " + cardTitle(locale(), current)}
-          title={t(locale(), "stats_title")} aria-expanded={statisticsOpen.value}
-          onClick={() => { statisticsOpen.value = true; }}>
+          title={t(locale(), "stats_title")}
+          aria-expanded={statisticsOpen.value}
+          onClick={() => {
+            statisticsOpen.value = true;
+          }}
+        >
           <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-            <path d="M4 3v17h17M8 15v-4m5 4V5m5 10V8" stroke="currentColor" fill="none" stroke-width={2} stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="M4 3v17h17M8 15v-4m5 4V5m5 10V8"
+              stroke="currentColor"
+              fill="none"
+              stroke-width={2}
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
         </button>
         <button
@@ -550,14 +577,14 @@ export function Home(props: {
           }}
         >
           <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-          <path
-            d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4h4V4zM13 10v4h4v-4zM7 16v4h4v-4z"
-            stroke="currentColor"
-            fill="none"
-            stroke-width={1.8}
-            stroke-linecap="round"
-          />
-        </svg>
+            <path
+              d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4v4h4V4zM13 10v4h4v-4zM7 16v4h4v-4z"
+              stroke="currentColor"
+              fill="none"
+              stroke-width={1.8}
+              stroke-linecap="round"
+            />
+          </svg>
         </button>
         {cardActions(current, locale, props.onStart)}
       </div>

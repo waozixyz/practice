@@ -28,6 +28,7 @@ import type { LinkProvider } from "waozi/habits/links";
 export {
   miniPlayer,
   miniHidden,
+  miniExitOpen,
   miniSize,
   minimizePractice,
   setMiniPlayerHost,
@@ -35,6 +36,7 @@ export {
 } from "./picture-in-picture";
 export {
   pictureAction,
+  miniExitLabel,
   practiceBack,
   practiceName,
   runningPractice,

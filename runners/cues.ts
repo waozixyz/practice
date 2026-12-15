@@ -44,6 +44,10 @@ export function playBreathOut(): void {
 export function stopSessionSounds(): void {
   stopMusic();
   stopNarration();
+  stopCues();
+}
+
+export function stopCues(): void {
   stop(bellVoice);
   stop(inhaleVoice);
   stop(exhaleVoice);

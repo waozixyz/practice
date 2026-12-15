@@ -43,6 +43,8 @@ whm_hold_reminder_label|Erinnerung beim Atemanhalten
 whm_hold_reminder_off|Aus
 whm_hold_reminder_30s|Alle 30 Sekunden
 whm_hold_reminder_60s|Jede Minute
+end_session_question|Diese Sitzung beenden?
+end_session_button|Sitzung beenden
 exit_session_title|Sitzung beenden?
 exit_button|Beenden
 results_title|ERGEBNISSE
@@ -921,6 +923,10 @@ duration_15m|15 Min.
 duration_30m|30 Min.
 duration_1h|1 Std.
 duration_2h|2 Std.
+show_playback_controls_label|Wiedergabesteuerung anzeigen
+previous_step_button|Vorheriger Schritt
+seek_back_15|15 Sekunden zurück
+seek_forward_15|15 Sekunden vor
 advanced_session_controls_label|Erweiterte Sitzungssteuerung
 reset_to_defaults_label|Auf Standard zurücksetzen
 meditation_music_test_button|Musik testen

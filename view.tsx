@@ -10,7 +10,8 @@ import "ziran/mui/layout.css";
 import "ziran/mui/progress.css";
 import "ziran/mui/accordion.css";
 import "ziran/mui/platform.css";
-import { signal } from "ziran";
+import { signal, viewport } from "ziran";
+import { Dialog } from "ziran/ui/dialog";
 import { Snackbar } from "ziran/mui/snackbar";
 import { cancelAccount } from "waozi/entity/profile";
 import { profileTheme } from "waozi/entity/profile";
@@ -32,12 +33,19 @@ import {
   enterPicture,
   inPicture,
   miniHidden,
+  miniPlayer,
+  expandMiniPlayer,
+  miniExitOpen,
   systemPicture,
   pictureAvailable,
   picturePreference,
   syncPicture
 } from "./picture-in-picture";
-import { backgroundRunnerTime, syncBackgroundPlayback } from "./background-playback";
+import {
+  backgroundRunnerTime,
+  hideBackgroundPlayback,
+  syncBackgroundPlayback
+} from "./background-playback";
 import { practiceFor } from "./registry";
 import { t } from "./locale";
 import {
@@ -230,33 +238,97 @@ function onAndroid(): boolean {
   return system.state === "ready" && system.theme.source === "android";
 }
 
+// Tab navigation can minimize a paused session too. Ending it must not depend
+// on whether the operating system currently permits picture-in-picture.
+function sessionClose(key: string): () => void {
+  if (key === "whm") {
+    return whmDismissPicture;
+  }
+  if (key === "meditation") {
+    return meditationDismissPicture;
+  }
+  if (key === "patterns") {
+    return patternsDismissPicture;
+  }
+  if (key === "astral_projection") {
+    return astralDismissPicture;
+  }
+  if (key === "workout") {
+    return workoutDismissPicture;
+  }
+  return goHome;
+}
+
 function runningSessionClose(): (() => void) | undefined {
   if (screen.value !== "runner") {
     return undefined;
   }
   const key = configured.value;
-  if (key === "whm" && whmCanPicture()) {
-    return whmDismissPicture;
-  }
-  if (key === "meditation" && meditationCanPicture()) {
-    return meditationDismissPicture;
-  }
-  if (key === "patterns" && patternsCanPicture()) {
-    return patternsDismissPicture;
-  }
-  if (
+  const eligible =
+    (key === "whm" && whmCanPicture()) ||
+    (key === "meditation" && meditationCanPicture()) ||
+    (key === "patterns" && patternsCanPicture()) ||
     (key === "sunsalutation" && salutationCanPicture()) ||
-    (key === "taichi" && taiChiCanPicture())
+    (key === "taichi" && taiChiCanPicture()) ||
+    (key === "astral_projection" && astralCanPicture()) ||
+    (key === "workout" && workoutCanPicture());
+  return eligible ? sessionClose(key) : undefined;
+}
+
+export function miniExitLabel(locale: number): string {
+  return t(locale, "end_session_button");
+}
+
+function cancelMiniExit(): void {
+  miniExitOpen.value = false;
+}
+
+function endMiniSession(): void {
+  if (
+    !miniExitOpen.value ||
+    !miniPlayer.value ||
+    systemPicture.value ||
+    screen.value !== "runner"
   ) {
-    return goHome;
+    return;
   }
-  if (key === "astral_projection" && astralCanPicture()) {
-    return astralDismissPicture;
-  }
-  if (key === "workout" && workoutCanPicture()) {
-    return workoutDismissPicture;
-  }
-  return undefined;
+  const close = sessionClose(configured.value);
+  expandMiniPlayer();
+  syncPicture(false);
+  hideBackgroundPlayback();
+  close();
+}
+
+function MiniExitDialog(props: { locale: () => number }) {
+  const title = () => t(props.locale(), "end_session_question");
+  return (
+    <Dialog
+      id="practice-mini-exit-dialog"
+      open={() => miniExitOpen.value}
+      width={() => Math.min(360, viewport().width - 32)}
+      label={title}
+      onCancel={cancelMiniExit}
+    >
+      <h2>{title()}</h2>
+      <p>{runningPractice(props.locale())}</p>
+      <div className="practice-dialog-actions">
+        <button
+          id="practice-mini-exit-cancel"
+          className="mui-text"
+          onClick={cancelMiniExit}
+        >
+          {t(props.locale(), "cancel_button")}
+        </button>
+        <button
+          id="practice-mini-exit-confirm"
+          className="mui-filled"
+          onClick={endMiniSession}
+        >
+          {miniExitLabel(props.locale())}
+        </button>
+      </div>
+    </Dialog>
+  );
 }
 
 export function pictureAction(locale: number) {
@@ -447,7 +519,7 @@ export function App(props: {
   locale: () => number;
   externalAchievementAlerts?: boolean;
 }) {
-  // Keep the frame callback mounted when the in-app window is dismissed.
+  // A disabled picture preference still allows playback on another tab.
   const hidden = miniHidden.value && !systemPicture.value;
   return (
     <main
@@ -553,6 +625,12 @@ export function App(props: {
         );
       }}
     >
+      {miniExitOpen.value &&
+      miniPlayer.value &&
+      !systemPicture.value &&
+      screen.value === "runner" ? (
+        <MiniExitDialog locale={props.locale} />
+      ) : undefined}
       {hidden ? undefined : inPicture.value ? (
         screen.value === "runner" ? (
           <Runner locale={props.locale} />

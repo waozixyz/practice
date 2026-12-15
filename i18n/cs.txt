@@ -43,6 +43,8 @@ whm_hold_reminder_label|Připomenutí při zadržení dechu
 whm_hold_reminder_off|Vypnuto
 whm_hold_reminder_30s|Každých 30 sekund
 whm_hold_reminder_60s|Každou minutu
+end_session_question|Ukončit toto sezení?
+end_session_button|Ukončit sezení
 exit_session_title|Ukončit sezení?
 exit_button|Ukončit
 results_title|VÝSLEDKY
@@ -921,6 +923,10 @@ duration_15m|15 min
 duration_30m|30 min
 duration_1h|1 h
 duration_2h|2 h
+show_playback_controls_label|Zobrazit ovládání přehrávání
+previous_step_button|Předchozí krok
+seek_back_15|O 15 sekund zpět
+seek_forward_15|O 15 sekund vpřed
 advanced_session_controls_label|Pokročilé ovládání sezení
 reset_to_defaults_label|Obnovit výchozí
 meditation_music_test_button|Vyzkoušet hudbu

@@ -43,6 +43,8 @@ whm_hold_reminder_label|숨 참기 알림
 whm_hold_reminder_off|끄기
 whm_hold_reminder_30s|30초마다
 whm_hold_reminder_60s|1분마다
+end_session_question|이 세션을 종료할까요?
+end_session_button|세션 종료
 exit_session_title|세션을 종료하시겠습니까?
 exit_button|종료
 results_title|결과
@@ -921,6 +923,10 @@ duration_15m|15분
 duration_30m|30분
 duration_1h|1시간
 duration_2h|2시간
+show_playback_controls_label|재생 컨트롤 표시
+previous_step_button|이전 단계
+seek_back_15|15초 뒤로
+seek_forward_15|15초 앞으로
 advanced_session_controls_label|고급 세션 제어
 reset_to_defaults_label|기본값으로 재설정
 meditation_music_test_button|음악 테스트

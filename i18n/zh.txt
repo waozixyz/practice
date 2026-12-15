@@ -43,6 +43,8 @@ whm_hold_reminder_label|屏息提醒
 whm_hold_reminder_off|关闭
 whm_hold_reminder_30s|每30秒
 whm_hold_reminder_60s|每分钟
+end_session_question|结束本次练习？
+end_session_button|结束练习
 exit_session_title|退出本次练习？
 exit_button|退出
 results_title|结果
@@ -921,6 +923,10 @@ duration_15m|15分钟
 duration_30m|30分钟
 duration_1h|1小时
 duration_2h|2小时
+show_playback_controls_label|显示播放控件
+previous_step_button|上一步
+seek_back_15|后退 15 秒
+seek_forward_15|前进 15 秒
 advanced_session_controls_label|高级练习控制
 reset_to_defaults_label|恢复默认
 meditation_music_test_button|测试音乐
