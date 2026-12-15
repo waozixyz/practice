@@ -1499,11 +1499,10 @@ button.practice-breath-button.mui-outlined:enabled {
   line-height: 26px;
   margin: 0;
 }
+.practice-stats-line .practice-stats-edit,
 .practice-stats-line .practice-stats-delete {
   width: 44px;
+  height: 44px;
   padding: 12px;
   color: var(--mui-text);
-}
-.practice-stats-round .mui-tonal {
-  padding: 6px 12px;
 }

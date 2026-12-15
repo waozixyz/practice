@@ -296,12 +296,26 @@ function History(props: {
             <div className="practice-stats-line practice-stats-round" key={i}>
               <p>{filled(t(locale, "round_result_label"), i + 1, seconds)}</p>
               <button
-                className="mui-tonal"
+                className="mui-text practice-stats-edit"
                 id={"practice-edit-" + i}
+                aria-label={
+                  t(locale, "practice_edit_button") +
+                  " · " +
+                  filled(t(locale, "session_round_label"), i + 1)
+                }
                 disabled={writeStatus.value === "unavailable"}
                 onClick={() => begin(i, false)}
               >
-                {t(locale, "practice_edit_button")}
+                <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden={true}>
+                  <path
+                    d="M4 16.5V20h3.5L20 7.5 16.5 4 4 16.5ZM14 6.5l3.5 3.5"
+                    stroke="currentColor"
+                    fill="none"
+                    stroke-width={1.8}
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
               </button>
               <button
                 className="mui-text practice-stats-delete"
