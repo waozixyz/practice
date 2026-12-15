@@ -134,6 +134,7 @@ function preparePracticeTab(
     ),
     notice: (locale) => (
       <AchievementAlert
+        inline
         locale={locale}
         enabled={host.alertPreference}
         scope={() => host.unlockContext()?.key ?? ""}

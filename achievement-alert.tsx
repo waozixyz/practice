@@ -40,10 +40,12 @@ export function AchievementAlert(props: {
   enabled: () => boolean | undefined;
   scope: () => string;
   take: () => string[] | undefined;
+  inline?: boolean;
 }) {
   const message = signal("");
   let scope = "";
   let lastPoll = -1;
+  let shownAt = 0;
   function close(): void {
     message.value = "";
   }
@@ -63,7 +65,10 @@ export function AchievementAlert(props: {
         }
         lastPoll = time;
         const selected = props.scope();
-        const clear = selected !== scope || props.enabled() !== true;
+        const clear =
+          selected !== scope ||
+          props.enabled() !== true ||
+          (props.inline && (time - shownAt >= 10000 || !practiceAwardsIdle()));
         scope = selected;
         let changed = false;
         if (clear && message.value !== "") {
@@ -73,6 +78,7 @@ export function AchievementAlert(props: {
         if (scope !== "" && message.value === "") {
           const ids = props.take();
           if (ids !== undefined && props.enabled() === true) {
+            shownAt = time;
             message.value = practiceAwardMessage(ids, props.locale());
             changed = message.value !== "" || changed;
           }
@@ -80,13 +86,25 @@ export function AchievementAlert(props: {
         return changed;
       }}
     >
-      <Snackbar
-        id="practice-achievement-alert"
-        open={() => message.value !== ""}
-        message={() => message.value}
-        onClose={close}
-        autoHideDuration={10000}
-      />
+      {props.inline ? (
+        <div
+          id="practice-achievement-alert"
+          className="mui-snackbar"
+          role="status"
+          aria-live="polite"
+          when={message.value !== ""}
+        >
+          <p className="mui-snackbar-message">{message.value}</p>
+        </div>
+      ) : (
+        <Snackbar
+          id="practice-achievement-alert"
+          open={() => message.value !== ""}
+          message={() => message.value}
+          onClose={close}
+          autoHideDuration={10000}
+        />
+      )}
     </div>
   );
 }
