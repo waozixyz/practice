@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/../../../.."
-app=apps/waozi/practice
+cd "$(dirname "$0")/../../../ziran"
+app=../waozi/practice
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran/waozi/practice
 mkdir -p "$cache" "$app/build"
 cache=$(cd "$cache" && pwd -P)

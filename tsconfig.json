@@ -12,7 +12,7 @@
     ],
     "types": [],
     "paths": {
-      "ziran/*": ["../../../modules/*"],
+      "ziran/*": ["../../ziran/modules/*"],
       "waozi/entity/inbe-*": ["../entity/profile/inbe-*.ts"],
       "waozi/entity/profile": ["../entity/profile/api.ts"],
       "waozi/grants/grants": ["../grants/grants.ts"],
@@ -23,7 +23,7 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "../../../types/ziran-core.d.ts"
+    "../../ziran/types/ziran-core.d.ts"
   ],
   "exclude": [
     "modules",

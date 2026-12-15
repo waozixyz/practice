@@ -12,20 +12,20 @@ and `src/apps/habits_service_host.zi` in the [Breeze repository](https://git.wao
 
 ## Development build
 
-From `apps/waozi/practice` in the Ziran checkout, install the pinned packages
+From `Projects/waozi/practice`, install the pinned packages
 and link the development modules. The glTF reader comes from the revision of
 `modules/gltf` in the manifest. The local Three renderer poses the VRM figures
 and the Assets provider reads their files from the installed app revision.
 
 ```sh
-../../../ziran install
+../../ziran/ziran install
 for name in mui ui icons text scroll audio files zip mesh assets three; do
-  ../../../ziran link "ziran/$name" "$PWD/../../../modules/$name"
+  ../../ziran/ziran link "ziran/$name" "$PWD/../../ziran/modules/$name"
 done
-../../../ziran link waozi/grants "$PWD/../grants"
-../../../ziran link waozi/entity "$PWD/../entity"
-../../../ziran check app.tsx
-../../../ziran run app.tsx
+../../ziran/ziran link waozi/grants "$PWD/../grants"
+../../ziran/ziran link waozi/entity "$PWD/../entity"
+../../ziran/ziran check app.tsx
+../../ziran/ziran run app.tsx
 ```
 
 ## Independent app
