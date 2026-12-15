@@ -4,7 +4,7 @@ import type { DocumentStorage } from "ziran/storage/documents";
 import type { AccountScope } from "ziran/storage/accounts";
 import type { LinkReceipt } from "waozi/habits/links";
 import type { RemoteWrite } from "ziran/sync/inbox";
-import { practiceAccount } from "./account";
+import { practiceAccount, validRow } from "./account";
 import {
   achievementAlertsKey,
   isPracticeAwardKey,
@@ -116,7 +116,10 @@ export function createLegacyService(
         ) {
           continue;
         }
-        rows.push(row as RemoteWrite);
+        if (!validRow(row)) {
+          return '{"status":"invalid"}';
+        }
+        rows.push(row);
       }
       const imported = account.importRows(rows);
       receipt = imported;

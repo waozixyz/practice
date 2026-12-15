@@ -86,7 +86,7 @@ function integer(value: unknown): value is number {
   );
 }
 
-function validRow(value: unknown): value is RemoteWrite {
+export function validRow(value: unknown): value is RemoteWrite {
   return (
     isObject(value) &&
     typeof value.collection === "string" &&
