@@ -45,16 +45,11 @@ let skyRate = 15;
 let targetX = 0;
 let filteredX = 0;
 let shiftX = 0;
-let lastSample = -1;
 
-function moveLayers(time: number, delta: number, android: boolean) {
-  if (delta <= 0) return;
-  if (android && (lastSample < 0 || time - lastSample >= 30)) {
-    const sample = native("window.tilt") as () => { x: number; y: number };
-    const x = Math.max(-1, Math.min(1, sample().x));
-    // Sensor noise around a resting orientation must not rock the scene.
-    if (Math.abs(x - targetX) > 0.035) targetX = x;
-    lastSample = time;
+// Follow pointer input only. The banner never needs device motion sensors.
+function moveLayers(delta: number) {
+  if (delta <= 0) {
+    return;
   }
   // Two low-pass stages ease into reversals. Duplicate ticks and suspended
   // tabs must never jump to centre or fast-forward across the whole scene.
@@ -62,8 +57,9 @@ function moveLayers(time: number, delta: number, android: boolean) {
   const weight = elapsed / (105 + elapsed);
   filteredX += (targetX - filteredX) * weight;
   shiftX += (filteredX - shiftX) * weight;
-  if (Math.abs(shiftX - targetX) < 0.0001 && Math.abs(filteredX - targetX) < 0.0001)
+  if (Math.abs(shiftX - targetX) < 0.0001 && Math.abs(filteredX - targetX) < 0.0001) {
     shiftX = filteredX = targetX;
+  }
 }
 
 export function homeBannerFrame(
@@ -79,12 +75,11 @@ export function homeBannerFrame(
   lastTime = time;
   if (!enabled) {
     targetX = filteredX = shiftX = 0;
-    lastSample = -1;
     return changed;
   }
   // Keep the foreground on the display clock. Repainting the much slower
   // sky is independent of the steam and the box breathing marker.
-  moveLayers(time, delta, android);
+  moveLayers(delta);
   skyRate = android ? 10 : 15;
   if (activeBanner < 0 || delta <= 0 || delta > 500) {
     return changed;
@@ -161,10 +156,14 @@ export function leaveBanner(): boolean {
 }
 
 export function hoverBanner(event: PointerEvent): boolean {
-  if (event.pointerType !== "mouse" || !motion.value) return false;
+  if (event.pointerType !== "mouse" || !motion.value) {
+    return false;
+  }
   const height = bannerHeight(),
     y = event.clientY - 56;
-  if (y < 0 || y > height) return leaveBanner();
+  if (y < 0 || y > height) {
+    return leaveBanner();
+  }
   targetX = Math.max(-1, Math.min(1, (2 * event.clientX) / viewport().width - 1));
   return false;
 }
@@ -205,7 +204,9 @@ export function Banner(props: {
   const trees = 0.63;
   const sky = 0.08;
   const offset = (depth: number, source?: ImageHandle) => {
-    if (!props.active) return false;
+    if (!props.active) {
+      return false;
+    }
     return { offsetX: motion.value ? shiftX * depth * travel : 0, offsetY: 0, source };
   };
   // The painted scenery is a single transparent texture. Sample it through
@@ -323,7 +324,9 @@ export function Banner(props: {
           }
           src={frame().disc}
           onFrame={() => {
-            if (!props.active || !motion.value) return false;
+            if (!props.active || !motion.value) {
+              return false;
+            }
             const next = frame();
             return {
               offsetX: shiftX * sky * travel + (next.discLeft * artWidth - lightLeft),
