@@ -230,6 +230,7 @@ export function Banner(props: {
         style={"left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;"}
       >
         <img
+          draggable="false"
           className="practice-banner-layer"
           id={"practice-banner-" + name + "-" + id}
           style={
@@ -289,6 +290,7 @@ export function Banner(props: {
         }
       >
         <img
+          draggable="false"
           className="practice-banner"
           when={base !== undefined}
           id={"practice-banner-" + id}
@@ -298,6 +300,7 @@ export function Banner(props: {
           alt=""
         />
         <img
+          draggable="false"
           className="practice-banner-layer"
           id={"practice-banner-sky-" + id}
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
@@ -308,6 +311,7 @@ export function Banner(props: {
           alt=""
         />
         <img
+          draggable="false"
           className="practice-banner-layer"
           when={frame().disc !== undefined}
           id={"practice-banner-disc-" + id}
@@ -348,6 +352,7 @@ export function Banner(props: {
         {plane("shore", trees, horizon, ground, 0, 1)}
         {plane("ground", foreground, ground, 1, 0, 1)}
         <img
+          draggable="false"
           className="practice-banner-layer"
           id={"practice-banner-outline-" + id}
           when={frame().outline !== undefined}
@@ -357,6 +362,7 @@ export function Banner(props: {
           alt=""
         />
         <img
+          draggable="false"
           className="practice-banner-layer"
           style="width:100%;height:100%;"
           id={"practice-banner-person-" + id}
@@ -365,6 +371,7 @@ export function Banner(props: {
           alt=""
         />
         <img
+          draggable="false"
           className="practice-banner-layer"
           id={"practice-banner-marker-" + id}
           when={frame().marker !== undefined}
@@ -376,6 +383,7 @@ export function Banner(props: {
           alt=""
         />
         <img
+          draggable="false"
           className="practice-banner-layer"
           id={"practice-banner-steam-" + id}
           style="left:23.8%;top:10.5%;width:52.4%;height:68%;"

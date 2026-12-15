@@ -523,6 +523,7 @@ export function Home(props: {
         <Carousel
           id="practice-home-carousel"
           state={carousel}
+          disableMouseDrag={true}
           label={() => t(locale(), "tab_practice")}
           previousLabel={() => t(locale(), "practice_home_previous")}
           nextLabel={() => t(locale(), "practice_home_next")}

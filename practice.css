@@ -365,6 +365,8 @@ button.practice-breath-button.mui-outlined:enabled {
 }
 
 .practice-home-art {
+  pointer-events: none;
+  user-select: none;
   position: relative;
   overflow: hidden;
   width: 100%;
