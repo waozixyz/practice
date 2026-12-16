@@ -16,7 +16,7 @@ practice_customize_button|Personalizar
 practice_configure_button|Ajustes
 practice_home_title_wim_hof|Respiración Wim Hof
 practice_home_title_meditation|Meditación
-practice_home_title_patterns|Respiración cuadrada constante
+practice_home_title_patterns|Patrones de respiración
 practice_home_title_sun_salutation|Saludo al sol
 practice_home_title_tai_chi|Taichí
 practice_home_title_workout|Entrenamiento

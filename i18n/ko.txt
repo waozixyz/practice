@@ -16,7 +16,7 @@ practice_customize_button|맞춤 설정
 practice_configure_button|설정
 practice_home_title_wim_hof|빔 호프 호흡
 practice_home_title_meditation|명상
-practice_home_title_patterns|안정된 박스 호흡
+practice_home_title_patterns|호흡 패턴
 practice_home_title_sun_salutation|태양 경배
 practice_home_title_tai_chi|태극권
 practice_home_title_workout|운동

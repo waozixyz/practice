@@ -16,7 +16,7 @@ practice_customize_button|Customize
 practice_configure_button|Settings
 practice_home_title_wim_hof|Wim Hof Breathing
 practice_home_title_meditation|Meditation
-practice_home_title_patterns|Steady Box Breath
+practice_home_title_patterns|Breathing Patterns
 practice_home_title_sun_salutation|Sun Salutation
 practice_home_title_tai_chi|Tai Chi
 practice_home_title_workout|Workout

@@ -16,7 +16,7 @@ practice_customize_button|Настроить
 practice_configure_button|Настройки
 practice_home_title_wim_hof|Дыхание Вима Хофа
 practice_home_title_meditation|Медитация
-practice_home_title_patterns|Ровное дыхание по квадрату
+practice_home_title_patterns|Дыхательные паттерны
 practice_home_title_sun_salutation|Приветствие солнцу
 practice_home_title_tai_chi|Тайцзи
 practice_home_title_workout|Тренировка

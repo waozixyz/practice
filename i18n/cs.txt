@@ -16,7 +16,7 @@ practice_customize_button|Přizpůsobit
 practice_configure_button|Nastavení
 practice_home_title_wim_hof|Wim Hofovo dýchání
 practice_home_title_meditation|Meditace
-practice_home_title_patterns|Klidné čtvercové dýchání
+practice_home_title_patterns|Dechové vzorce
 practice_home_title_sun_salutation|Pozdrav slunci
 practice_home_title_tai_chi|Tchaj-ťi
 practice_home_title_workout|Trénink
