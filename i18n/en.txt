@@ -114,6 +114,7 @@ patterns_preset_coherent|Coherent
 patterns_preset_extended_exhale|Extended exhale
 patterns_preset_custom|Custom
 patterns_custom_label|Custom pattern (seconds)
+patterns_saved_hint|Changes save automatically
 patterns_duration_label|Duration (minutes)
 patterns_duration_open|Open
 patterns_phase_inhale|Inhale

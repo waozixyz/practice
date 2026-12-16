@@ -114,6 +114,7 @@ patterns_preset_coherent|相干
 patterns_preset_extended_exhale|延长呼气
 patterns_preset_custom|自定义
 patterns_custom_label|自定义模式（秒）
+patterns_saved_hint|更改会自动保存
 patterns_duration_label|时长（分钟）
 patterns_duration_open|不限时
 patterns_phase_inhale|吸气

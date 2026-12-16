@@ -114,6 +114,7 @@ patterns_preset_coherent|Koherentní
 patterns_preset_extended_exhale|Prodloužený výdech
 patterns_preset_custom|Vlastní
 patterns_custom_label|Vlastní vzorec (sekundy)
+patterns_saved_hint|Změny se ukládají automaticky
 patterns_duration_label|Trvání (minuty)
 patterns_duration_open|Bez limitu
 patterns_phase_inhale|Nádech

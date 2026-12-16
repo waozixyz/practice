@@ -114,6 +114,7 @@ patterns_preset_coherent|Kohärent
 patterns_preset_extended_exhale|Verlängertes Ausatmen
 patterns_preset_custom|Benutzerdefiniert
 patterns_custom_label|Eigenes Muster (Sekunden)
+patterns_saved_hint|Änderungen werden automatisch gespeichert
 patterns_duration_label|Dauer (Minuten)
 patterns_duration_open|Offen
 patterns_phase_inhale|Einatmen

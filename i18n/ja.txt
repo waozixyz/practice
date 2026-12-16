@@ -114,6 +114,7 @@ patterns_preset_coherent|コヒーレント
 patterns_preset_extended_exhale|長い吐き
 patterns_preset_custom|カスタム
 patterns_custom_label|カスタムパターン（秒）
+patterns_saved_hint|変更は自動的に保存されます
 patterns_duration_label|所要時間（分）
 patterns_duration_open|制限なし
 patterns_phase_inhale|吸う

@@ -46,6 +46,16 @@ const phaseExhale = 2;
 const phaseHoldOut = 3;
 const maxSeconds = 60;
 
+// A breath needs an inhale and an exhale; holds may stay empty. Imported
+// legacy values can still carry a zero there, so every reader clamps first.
+export function patternPartMinimum(part: number): number {
+  return part === phaseInhale || part === phaseExhale ? 1 : 0;
+}
+
+function clampPatternPart(part: number, value: number): number {
+  return Math.min(maxSeconds, Math.max(patternPartMinimum(part), value));
+}
+
 interface PatternsState {
   preset: number;
   custom: number[];
@@ -82,14 +92,21 @@ const configOpen = signal(false);
 const presetKeys = ["box", "478", "coherent", "extended", "custom"];
 
 export function patternsStart(): void {
+  const savedCustom = [
+    numberSetting("patterns_custom_0", 4, 0, maxSeconds),
+    numberSetting("patterns_custom_1", 4, 0, maxSeconds),
+    numberSetting("patterns_custom_2", 4, 0, maxSeconds),
+    numberSetting("patterns_custom_3", 4, 0, maxSeconds)
+  ];
+  const custom = savedCustom.map((value, part) => clampPatternPart(part, value));
+  for (let part = 0; part < 4; part++) {
+    if (custom[part] !== savedCustom[part]) {
+      setNumberSetting("patterns_custom_" + String(part), custom[part], 0, maxSeconds);
+    }
+  }
   state = {
     preset: numberSetting("patterns_preset", presetBox, 0, presetCount - 1),
-    custom: [
-      numberSetting("patterns_custom_0", 4, 0, maxSeconds),
-      numberSetting("patterns_custom_1", 4, 0, maxSeconds),
-      numberSetting("patterns_custom_2", 4, 0, maxSeconds),
-      numberSetting("patterns_custom_3", 4, 0, maxSeconds)
-    ],
+    custom,
     durationMinutes: numberSetting("patterns_minutes", 5, 0, 120),
     active: true,
     paused: false,
@@ -343,9 +360,10 @@ function exitMessage(locale: () => number): string {
     : t(locale(), "patterns_under_minute_exit_message");
 }
 
-function setCustomPart(part: number, value: number): void {
-  state.custom[part] = value;
-  setNumberSetting("patterns_custom_" + String(part), value, 0, maxSeconds);
+export function setCustomPart(part: number, value: number): void {
+  const clamped = clampPatternPart(part, value);
+  state.custom[part] = clamped;
+  setNumberSetting("patterns_custom_" + String(part), clamped, 0, maxSeconds);
   paint.value = paint.value + 1;
 }
 
@@ -373,14 +391,15 @@ function settingRow(id: string, label: string, control: JSX.Element) {
 }
 
 function partStepper(id: string, part: number, value: number, locale: () => number) {
+  const min = patternPartMinimum(part);
   return (
     <div className="practice-stepper" key={id}>
       <button
         id={id + "-minus"}
         className="mui-tonal"
-        disabled={value <= 0}
+        disabled={value <= min}
         onClick={() => {
-          setCustomPart(part, Math.max(0, value - 1));
+          setCustomPart(part, Math.max(min, value - 1));
         }}
       >
         −
@@ -674,6 +693,9 @@ export function PatternsRunner(props: {
                 {partStepper("practice-patterns-custom-1", 1, state.custom[1], locale)}
                 {partStepper("practice-patterns-custom-2", 2, state.custom[2], locale)}
                 {partStepper("practice-patterns-custom-3", 3, state.custom[3], locale)}
+                <p className="practice-hint">
+                  {t(locale(), "patterns_saved_hint")}
+                </p>
               </div>
               {settingRow(
                 "practice-patterns-duration",

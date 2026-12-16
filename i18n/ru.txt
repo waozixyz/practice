@@ -114,6 +114,7 @@ patterns_preset_coherent|Когерентное
 patterns_preset_extended_exhale|Удлинённый выдох
 patterns_preset_custom|Особый
 patterns_custom_label|Свой паттерн (секунды)
+patterns_saved_hint|Изменения сохраняются автоматически
 patterns_duration_label|Длительность (минуты)
 patterns_duration_open|Без ограничения
 patterns_phase_inhale|Вдох

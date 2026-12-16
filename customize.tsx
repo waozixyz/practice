@@ -55,7 +55,7 @@ import {
   halfTicksForSpeed
 } from "./runners/breath";
 import { bellPresets, durationPresets } from "./runners/meditation";
-import { patternSeconds, presetName } from "./runners/patterns";
+import { patternPartMinimum, patternSeconds, presetName } from "./runners/patterns";
 import { salutationSettings } from "./runners/salutation";
 import {
   secondsMin,
@@ -452,8 +452,13 @@ function Patterns(props: { locale: () => number }) {
   changed.value;
   const l = props.locale();
   const preset = numberSetting("patterns_preset", 0, 0, 4);
+  // Imported legacy values can still carry a zero inhale or exhale; the
+  // runner clamps the same way, so show the pattern it will actually run.
   const parts = [0, 1, 2, 3].map((i) =>
-    numberSetting("patterns_custom_" + String(i), 4, 0, 60)
+    Math.max(
+      patternPartMinimum(i),
+      numberSetting("patterns_custom_" + String(i), 4, 0, 60)
+    )
   );
   const lengths = [0, 3, 5, 10, 20];
   return (
@@ -487,13 +492,14 @@ function Patterns(props: { locale: () => number }) {
             "custom-" + key,
             t(l, "patterns_phase_" + key),
             parts[i],
-            i === 0 || i === 2 ? 1 : 0,
+            patternPartMinimum(i),
             60,
             1,
             (v) => setNumberSetting("patterns_custom_" + String(i), v, 0, 60),
             refresh
           )
         )}
+        <p className="practice-hint">{t(l, "patterns_saved_hint")}</p>
       </div>
       {options(
         "length",
