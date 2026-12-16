@@ -119,8 +119,8 @@ patterns_duration_label|Duración (minutos)
 patterns_duration_open|Libre
 patterns_phase_inhale|Inhala
 patterns_phase_exhale|Exhala
-patterns_phase_hold_in|Mantén
-patterns_phase_hold_out|Mantén
+patterns_phase_hold_in|Retén tras inhalar
+patterns_phase_hold_out|Retén tras exhalar
 patterns_cycle_label|Ciclo
 patterns_pause_button|Pausa
 patterns_resume_button|Reanudar

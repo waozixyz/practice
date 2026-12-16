@@ -119,8 +119,8 @@ patterns_duration_label|Trvání (minuty)
 patterns_duration_open|Bez limitu
 patterns_phase_inhale|Nádech
 patterns_phase_exhale|Výdech
-patterns_phase_hold_in|Zádrž
-patterns_phase_hold_out|Zádrž
+patterns_phase_hold_in|Zádrž (nádech)
+patterns_phase_hold_out|Zádrž (výdech)
 patterns_cycle_label|Cyklus
 patterns_pause_button|Pozastavit
 patterns_resume_button|Pokračovat

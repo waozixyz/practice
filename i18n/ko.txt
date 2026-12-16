@@ -119,8 +119,8 @@ patterns_duration_label|시간(분)
 patterns_duration_open|제한 없음
 patterns_phase_inhale|들이마시기
 patterns_phase_exhale|내쉬기
-patterns_phase_hold_in|참기
-patterns_phase_hold_out|참기
+patterns_phase_hold_in|들이마신 후 참기
+patterns_phase_hold_out|내쉰 후 참기
 patterns_cycle_label|주기
 patterns_pause_button|일시정지
 patterns_resume_button|계속

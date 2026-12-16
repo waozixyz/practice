@@ -119,8 +119,8 @@ patterns_duration_label|时长（分钟）
 patterns_duration_open|不限时
 patterns_phase_inhale|吸气
 patterns_phase_exhale|呼气
-patterns_phase_hold_in|屏息
-patterns_phase_hold_out|屏息
+patterns_phase_hold_in|吸气后屏息
+patterns_phase_hold_out|呼气后屏息
 patterns_cycle_label|循环
 patterns_pause_button|暂停
 patterns_resume_button|继续

@@ -119,8 +119,8 @@ patterns_duration_label|Duração (minutos)
 patterns_duration_open|Livre
 patterns_phase_inhale|Inspire
 patterns_phase_exhale|Expire
-patterns_phase_hold_in|Segure
-patterns_phase_hold_out|Segure
+patterns_phase_hold_in|Segure (inspire)
+patterns_phase_hold_out|Segure (expire)
 patterns_cycle_label|Ciclo
 patterns_pause_button|Pausar
 patterns_resume_button|Retomar

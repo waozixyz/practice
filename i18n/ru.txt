@@ -119,8 +119,8 @@ patterns_duration_label|Длительность (минуты)
 patterns_duration_open|Без ограничения
 patterns_phase_inhale|Вдох
 patterns_phase_exhale|Выдох
-patterns_phase_hold_in|Задержка
-patterns_phase_hold_out|Задержка
+patterns_phase_hold_in|Задержка (вдох)
+patterns_phase_hold_out|Задержка (выдох)
 patterns_cycle_label|Цикл
 patterns_pause_button|Пауза
 patterns_resume_button|Продолжить

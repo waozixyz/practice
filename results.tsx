@@ -3,6 +3,7 @@ import { filled } from "ziran/text/format";
 import { displayWidth } from "ziran/text/utf8";
 import { durationText } from "ziran/time/duration";
 import { t } from "./locale";
+import { presetItemName } from "./runners/patterns";
 import { PictureFinished } from "./picture-in-picture";
 import type { HabitReceipt } from "./host";
 import type { ResultSummary } from "./state";
@@ -178,8 +179,15 @@ function summaryLines(locale: () => number, summary: ResultSummary): string[] {
   }
   const lines = [durationLine(locale, summary.details.duration_seconds)];
   if (summary.activity === 3) {
-    if (summary.title !== "") {
-      lines.push(textLine(t(locale(), "results_pattern"), summary.title));
+    // Name the preset that ran, with its ratio, before falling back to the
+    // stored numbers alone from older sessions.
+    const name = presetItemName(locale, summary.details.item);
+    let pattern = summary.title;
+    if (name !== "" && name !== pattern) {
+      pattern = pattern === "" ? name : name + " · " + pattern;
+    }
+    if (pattern !== "") {
+      lines.push(textLine(t(locale(), "results_pattern"), pattern));
     }
     if (summary.details.cycles > 0) {
       lines.push(filled(t(locale(), "results_cycles"), summary.details.cycles));

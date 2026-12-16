@@ -381,6 +381,13 @@ export function presetName(locale: () => number, preset: number): string {
   return t(locale(), key);
 }
 
+// Saved sessions keep the stable preset key in their item. Results render it
+// with the current catalog, so every run labels its pattern by name.
+export function presetItemName(locale: () => number, item: string): string {
+  const index = presetKeys.indexOf(item);
+  return index >= 0 ? presetName(locale, index) : "";
+}
+
 function settingRow(id: string, label: string, control: JSX.Element) {
   return (
     <div className="practice-setting" key={id}>
