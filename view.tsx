@@ -25,7 +25,7 @@ import {
   takePracticeAwardAlert
 } from "./state";
 import { AchievementAlert } from "./achievement-alert";
-import { linkedRunner } from "./habits";
+import { linkedRunner } from "./links";
 import { closePracticePreferences, Home, PracticeProfile } from "./home";
 import { homeBannerFrame } from "./banner";
 import { PictureResults, Results } from "./results";

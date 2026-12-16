@@ -2,7 +2,7 @@ import { parseJson } from "ziran";
 import { isObject } from "ziran/json/json";
 import type { DocumentStorage } from "ziran/storage/documents";
 import type { AccountScope } from "ziran/storage/accounts";
-import type { LinkReceipt } from "waozi/habits/links";
+import type { LinkReceipt } from "ziran/app/links";
 import type { RemoteWrite } from "ziran/sync/inbox";
 import { practiceAccount, validRow } from "./account";
 import {

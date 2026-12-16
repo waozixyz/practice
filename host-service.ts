@@ -3,7 +3,7 @@ import { isObject } from "ziran/json/json";
 import { validId } from "waozi/entity/inbe-cursor";
 import { localDate } from "ziran/time/time";
 import { languageCodes } from "ziran/i18n/languages";
-import type { LinkEdit, LinkRead, LinkReceipt } from "waozi/habits/links";
+import type { LinkEdit, LinkRead, LinkReceipt } from "ziran/app/links";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
 import { createSessionDocument } from "./sessions";
 import type { Details } from "./sessions";

@@ -16,17 +16,17 @@ import { nodeOrigin } from "ziran/mesh/origin";
 import type { AccountSync } from "waozi/entity/inbe-sync";
 import type { AccountSyncStore } from "waozi/entity/inbe-sync";
 import type { Status } from "ziran/rpc/reply";
-import { createLinkService } from "waozi/habits/links";
+import { createLinkService } from "ziran/app/links";
 import type {
   LinkEdit,
   LinkRead,
   LinkOpen,
   LinkReceipt,
   LinkServiceSession
-} from "waozi/habits/links";
+} from "ziran/app/links";
 import { acceptsPractice, practiceAccount } from "./account";
 import type { Details } from "./sessions";
-import { openLinkedPractice, practiceLinkProvider } from "./habits";
+import { openLinkedPractice, practiceLinkProvider } from "./links";
 import { accountSigner } from "ziran/mesh/keys";
 import { generate, publicKey, sign, verify } from "ziran/mldsa44/keys";
 import { start, poll, cancel } from "ziran/http/text";

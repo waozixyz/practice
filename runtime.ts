@@ -13,12 +13,12 @@ import {
   accountStatus,
   refreshAccount
 } from "waozi/entity/profile";
-import { createLinkService } from "waozi/habits/links";
-import type { LinkProvider, LinkReceipt } from "waozi/habits/links";
+import { createLinkService } from "ziran/app/links";
+import type { LinkProvider, LinkReceipt } from "ziran/app/links";
 import { practiceGrants } from "waozi/grants/grants";
 import { startUnlock } from "waozi/grants/node";
 import { acceptsPractice, practiceAccount } from "./account";
-import { practiceLinkProvider, openLinkedPractice } from "./habits";
+import { practiceLinkProvider, openLinkedPractice } from "./links";
 import { createPracticeClient } from "./installed";
 import type { PracticeScope } from "./installed";
 import { createPracticeService } from "./host-service";

@@ -3,8 +3,8 @@ import { invokeInstalledContract, listInstalledApps } from "ziran/app/installed"
 import type { InstalledInvocation } from "ziran/app/installed";
 import { isObject } from "ziran/json/json";
 import type { Status } from "ziran/rpc/reply";
-import { decodeLinkRead } from "waozi/habits/links";
-import type { LinkRead } from "waozi/habits/links";
+import { decodeLinkRead } from "ziran/app/links";
+import type { LinkRead } from "ziran/app/links";
 import { parsePrices } from "waozi/grants/grants";
 import type { UnlockAction, UnlockOutcome } from "waozi/grants/node";
 import { practiceContract, practiceEndpoints } from "./host";

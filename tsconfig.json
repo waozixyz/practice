@@ -16,8 +16,7 @@
       "waozi/entity/inbe-*": ["../entity/profile/inbe-*.ts"],
       "waozi/entity/profile": ["../entity/profile/api.ts"],
       "waozi/grants/grants": ["../grants/grants.ts"],
-      "waozi/grants/node": ["../grants/node.ts"],
-      "waozi/habits/links": ["../habits/links/service.ts"]
+      "waozi/grants/node": ["../grants/node.ts"]
     }
   },
   "include": [

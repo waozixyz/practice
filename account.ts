@@ -45,7 +45,7 @@ import type {
   LinkRead,
   LinkReceipt,
   LinkTarget
-} from "waozi/habits/links";
+} from "ziran/app/links";
 
 export const practiceSource = 1;
 const document = "practice-sessions-v1.json";
@@ -170,7 +170,14 @@ function targets(): LinkTarget[] {
       mask,
       name: "",
       name_key: activity.key,
-      icon: activity.icon
+      icon: activity.icon,
+      view:
+        activity.activity === 0
+          ? "rounds"
+          : activity.activity === 2
+            ? "repetitions"
+            : "duration",
+      editable: true
     });
   }
   return result;

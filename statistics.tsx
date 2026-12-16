@@ -5,8 +5,8 @@ import type { ChartPoint } from "ziran/charts/geometry";
 import { filled } from "ziran/text/format";
 import { clockText, dateText, localMinute } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
-import { canEditSession, roundSeconds, sessionChange } from "waozi/habits/links";
-import type { LinkDay, Links } from "waozi/habits/links";
+import { canEditSession, roundSeconds, sessionChange } from "ziran/app/links";
+import type { LinkDay, Links } from "ziran/app/links";
 import { snapshot, editSession, writeStatus } from "./state";
 import { t } from "./locale";
 

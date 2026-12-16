@@ -6,7 +6,7 @@ import type {
   LinkReceipt,
   LinkTarget,
   LinkView
-} from "waozi/habits/links";
+} from "ziran/app/links";
 import type { Status } from "ziran/rpc/reply";
 import { practiceSource } from "./account";
 

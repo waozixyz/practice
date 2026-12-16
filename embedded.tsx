@@ -23,7 +23,7 @@ import { createInstalledPractice } from "./installed";
 import type { PracticeScope } from "./installed";
 import type { PracticeHost } from "./host";
 import { createPracticeDataRuntime } from "./runtime";
-import type { LinkProvider } from "waozi/habits/links";
+import type { LinkProvider } from "ziran/app/links";
 
 export {
   miniPlayer,

@@ -1,7 +1,7 @@
 import type { AwardLedger } from "waozi/entity/profile";
 import type { AccountScope } from "ziran/storage/accounts";
 import type { Status } from "ziran/rpc/reply";
-import type { LinkEdit, LinkRead, LinkTarget } from "waozi/habits/links";
+import type { LinkEdit, LinkRead, LinkTarget } from "ziran/app/links";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
 import type { AchievementRead } from "./achievements";
 import type { Details } from "./sessions";

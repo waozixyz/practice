@@ -30,6 +30,11 @@ done
 
 ## Independent app
 
+Practice implements the neutral `ziran/app/links` protocol directly; it does
+not depend on the Habits package. Each target advertises its own view and edit
+capabilities. Habits is one consumer of that protocol. The existing contract
+and endpoint names below remain stable for installed clients.
+
 Practice runs as its own installed application (`ziran.toml`: id `practice`,
 api 1, `ui = true`, capabilities `xyz.waozi.habits.links` 1 and
 `xyz.waozi.practice.sessions` 1). `app.tsx` opens the
