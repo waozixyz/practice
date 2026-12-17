@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Align audio and shared UI package pins with the current embedded app graph.
+
 - Refresh normal runner clock, breath and progress bindings on their existing
   hosts between state changes, preserving figure motion and accessible output.
 
