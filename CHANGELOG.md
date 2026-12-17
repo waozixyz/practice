@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Avoid full home-view rebuilds for stationary Workout artwork and repeated
+  account-identity serialization during Workout frames.
+
 - Remove the explanatory achievement-alert settings paragraph.
 
 - Keep Start and Customize side by side on phones and use the shared theme throughout Practice, including home and results.

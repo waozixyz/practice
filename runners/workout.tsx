@@ -86,14 +86,23 @@ const homeRoutine = signal(0);
 const model = signal(0);
 const paused = signal(false);
 const exit = signal(false);
+let identityScope: string | undefined;
+let identityOwner = "";
+let identityNode = "";
+let identityText = "";
 
 function identity(): string {
   const account = activeAccount.value;
-  return JSON.stringify([
-    practiceSettingsScope() ?? "",
-    account?.owner ?? "",
-    account?.node ?? ""
-  ]);
+  const scope = practiceSettingsScope() ?? "";
+  const owner = account?.owner ?? "";
+  const node = account?.node ?? "";
+  if (scope !== identityScope || owner !== identityOwner || node !== identityNode) {
+    identityScope = scope;
+    identityOwner = owner;
+    identityNode = node;
+    identityText = JSON.stringify([scope, owner, node]);
+  }
+  return identityText;
 }
 
 export function workoutStart(routine: number = 0): void {
@@ -148,11 +157,11 @@ function sayPosition(value: Run, position: WorkoutPosition): void {
 }
 
 function checkpoint(current: Run, force: boolean): void {
-  if (current.identity !== identity() || practiceSettingsScope() === undefined) {
-    return;
-  }
   const time = Math.floor(now());
   if (!force && current.savedAt === time) {
+    return;
+  }
+  if (current.identity !== identity() || practiceSettingsScope() === undefined) {
     return;
   }
   current.savedAt = time;

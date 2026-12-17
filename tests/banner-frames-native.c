@@ -1,0 +1,113 @@
+#include "zx/ui/internal.h"
+#include "zx/runner.h"
+#include "ui/tree.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+void zx_host_prepare(ZxRuntime *);
+void zx_view_prepare(ZxRuntime *);
+
+static uint64_t hash_bytes(uint64_t hash, const void *data, size_t length) {
+  const unsigned char *bytes = data;
+  for (size_t i = 0; i < length; ++i) {
+    hash = (hash ^ bytes[i]) * UINT64_C(1099511628211);
+  }
+  return hash;
+}
+
+static uint64_t image_hash(void) {
+  uint64_t hash = UINT64_C(14695981039346656037);
+  App *scene = &zx_ui.bundle->scene;
+  for (int i = 0; i < scene->nimage; ++i) {
+    AppImage image = scene->image[i];
+    assert(app_load_image(&image));
+    int bounds[] = {image.x, image.y, image.w, image.h};
+    hash = hash_bytes(hash, bounds, sizeof bounds);
+    hash = hash_bytes(hash, image.bytes, image.length);
+  }
+  return hash;
+}
+
+static double cpu_ms(void) {
+  struct timespec t;
+  assert(!clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t));
+  return t.tv_sec * 1000.0 + t.tv_nsec / 1000000.0;
+}
+
+static void click(const char *id) {
+  int index = ui_node_find(zx_ui.bundle, id);
+  assert(index >= 0);
+  assert(zx_ui_activate(index));
+  zx_ui_update();
+}
+
+int main(int argc, char **argv) {
+  assert(argc == 3);
+  int baseline = atoi(argv[2]);
+  ZxRuntime runtime = {0};
+  RunProviders providers = zx_run_image_load(&runtime, 2, argv);
+  zx_host_prepare(&runtime);
+  zx_view_prepare(&runtime);
+  zx_run_providers_prepare(&runtime, providers);
+  zx_start(&runtime);
+  zx_ui_open(&runtime);
+  zx_ui_resize(390, 780);
+  assert(zx_ui.bundle->scene.nimage > 0);
+  assert(zx_ui.frames.count > 1);
+  double time = 1000;
+  for (int card = 0; card < 2; ++card) {
+    for (int night = 0; night < 2; ++night) {
+      zx_ui_frame(time);
+      unsigned long before = zx_ui_update_count();
+      double started = cpu_ms();
+      int changed = 0;
+      for (int i = 1; i <= 120; ++i) {
+        changed += zx_ui_frame(time + i * (1000.0 / 60)) != ZX_UI_UNCHANGED;
+      }
+      double elapsed = cpu_ms() - started;
+      unsigned long updates = zx_ui_update_count() - before;
+      printf("{\"custom\":%d,\"dark\":%d,\"frames\":120,\"updates\":%lu,\"changed\":%d,"
+             "\"cpu_ms\":%.3f}\n",
+             card, night, updates, changed, elapsed);
+      printf("image_hash %llu\n", (unsigned long long)image_hash());
+      fflush(stdout);
+      assert(updates == (baseline ? 120 : 0));
+      assert(changed == (baseline ? 120 : 0));
+      time += 2500;
+      click("dark");
+    }
+    click("custom");
+  }
+  // Mouse parallax must keep the existing pixels and geometry while using
+  // retained image frames rather than rebuilding the surrounding view.
+  uint64_t rest_hash = image_hash();
+  zx_ui_pointer_move(380, 200);
+  unsigned long pointer_before = zx_ui_update_count();
+  for (int i = 1; i <= 120; ++i) {
+    zx_ui_frame(time + i * (1000.0 / 60));
+  }
+  assert(image_hash() != rest_hash);
+  printf("pointer_hash %llu\n", (unsigned long long)image_hash());
+  assert(zx_ui_update_count() - pointer_before == (baseline ? 120 : 0));
+  time += 2500;
+  zx_ui_pointer_leave();
+  for (int i = 1; i <= 120; ++i) {
+    zx_ui_frame(time + i * (1000.0 / 60));
+  }
+  assert(image_hash() == rest_hash);
+  printf("return_hash %llu\n", (unsigned long long)image_hash());
+  time += 2500;
+  click("reduced");
+  zx_ui_frame(time);
+  unsigned long before = zx_ui_update_count();
+  for (int i = 1; i <= 60; ++i) {
+    zx_ui_frame(time + i * (1000.0 / 60));
+  }
+  assert(zx_ui_update_count() - before == (baseline ? 60 : 0));
+  zx_ui_close();
+  zx_dispose(&runtime);
+  zx_run_providers_dispose(providers);
+  return 0;
+}

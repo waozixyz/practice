@@ -261,7 +261,6 @@ export function Banner(props: {
             top +
             "px;"
           }
-          onFrame={() => offset(foreground)}
         >
           <div
             className={

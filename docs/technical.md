@@ -30,6 +30,33 @@ done
 ../../ziran/ziran run app.tsx
 ```
 
+## Frame checks
+
+The Workout home illustration groups its figure and CSS shadow in one layout
+layer. It keeps their existing layout and leaves parallax to the image layers'
+paint-only frame callbacks. The container does not return image offsets: those
+request a complete view rebuild without moving the container, even at zero.
+
+Workout caches its account identity until scope, owner or node changes. The
+once-per-second checkpoint guard precedes repeated identity checks; every actual
+write, including forced pause and seek checkpoints, still checks ownership.
+
+Run the native regression from the canonical Practice checkout through
+`desktop_run`, under the coordinator's shared benchmark lock:
+
+```sh
+python3 tests/banner-frames.py
+```
+
+The test uses the actual Banner, native providers and UI frame dispatcher on a
+private Xvfb display. It checks 120 idle frames for each Workout card and theme,
+plus mouse parallax, return to rest and reduced motion. Optional
+`--before-banner FILE` and `--before-workout FILE`
+arguments compare saved original sources through the compiler overlay and
+deterministic checkpoint write traces. The banner comparison also checks image
+bytes and geometry. Artifacts stay outside Git; `--output DIRECTORY` selects
+their location. CPU timings are local diagnostics, not phone performance results.
+
 ## Independent app
 
 Practice implements the neutral `ziran/app/links` protocol directly; it does
