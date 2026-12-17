@@ -917,7 +917,6 @@ achievement_back|返回
 achievement_save_error|无法加载成就或保存此设置。请重试。
 achievement_unlocked|成就已解锁
 achievement_alerts_label|成就提醒
-achievement_alerts_help|获得成就时显示轻柔提醒。关闭提醒后，进度和已获得的成就仍会保留。
 picture_in_picture_label|画中画
 session_minimize_button|最小化
 session_window_finished|已完成

@@ -917,7 +917,6 @@ achievement_back|Zpět
 achievement_save_error|Úspěchy se nepodařilo načíst nebo nastavení uložit. Zkuste to znovu.
 achievement_unlocked|Úspěch odemčen
 achievement_alerts_label|Upozornění na úspěchy
-achievement_alerts_help|Při získání úspěchu zobrazit nenápadné upozornění. Vypnutí upozornění zachová pokrok i získané úspěchy.
 picture_in_picture_label|Obraz v obraze
 session_minimize_button|Minimalizovat
 session_window_finished|Dokončeno

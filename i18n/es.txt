@@ -917,7 +917,6 @@ achievement_back|Volver
 achievement_save_error|No se pudieron cargar los logros o guardar este ajuste. Vuelve a intentarlo.
 achievement_unlocked|Logro desbloqueado
 achievement_alerts_label|Avisos de logros
-achievement_alerts_help|Mostrar un aviso discreto al conseguir un logro. Desactivar los avisos conserva el progreso y los logros obtenidos.
 picture_in_picture_label|Imagen en imagen
 session_minimize_button|Minimizar
 session_window_finished|Terminado

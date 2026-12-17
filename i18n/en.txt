@@ -917,7 +917,6 @@ achievement_back|Back
 achievement_save_error|Could not load achievements or save this setting. Please try again.
 achievement_unlocked|Achievement unlocked
 achievement_alerts_label|Achievement alerts
-achievement_alerts_help|Show a quiet alert when you earn an achievement. Turning alerts off keeps your progress and earned achievements.
 picture_in_picture_label|Picture-in-picture
 session_minimize_button|Minimize
 session_window_finished|Finished

@@ -28,9 +28,6 @@ export function AchievementAlertPreference(props: {
           {t(props.locale(), "achievement_alerts_label")}
         </label>
       </div>
-      <p id="practice-achievement-alerts-help" className="mui-body2">
-        {t(props.locale(), "achievement_alerts_help")}
-      </p>
     </div>
   );
 }

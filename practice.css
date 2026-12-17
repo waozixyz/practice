@@ -196,7 +196,7 @@
   gap: 6px;
   width: 180px;
   align-self: center;
-  color: var(--mui-primary-ink);
+  color: var(--practice-accent);
 }
 .practice-runner.salutation-loading {
   justify-content: center;
@@ -360,13 +360,6 @@ button.practice-breath-button.mui-outlined:enabled {
   gap: 0;
 }
 
-.mui-dark.practice-home-screen,
-.mui-dark .practice-home {
-  --practice-surface: #081832;
-  --practice-accent: #86edff;
-  background: #081832;
-}
-
 .practice-shadow {
   position: absolute;
   top: 94%;
@@ -489,14 +482,14 @@ button.practice-breath-button.mui-outlined:enabled {
   width: 48px;
   height: 48px;
   padding: 10px;
-  color: #ffffff;
-  border: 1px solid rgba(196, 230, 255, 0.36);
-  background: rgba(4, 18, 39, 0.72);
+  color: var(--mui-text);
+  border: 1px solid var(--mui-outline);
+  background: var(--mui-surface-container);
 }
 .mui .practice-home .mui-carousel-pager button.mui-carousel-arrow:enabled:hover,
 .practice-home #practice-statistics:hover,
 .practice-home #practice-preferences:hover {
-  background: #224567;
+  background: var(--mui-hover);
 }
 .practice-offer {
   width: 100%;
@@ -506,7 +499,7 @@ button.practice-breath-button.mui-outlined:enabled {
   box-sizing: border-box;
 }
 .practice-home .practice-offer-row {
-  flex-direction: column;
+  flex-direction: row;
   width: 100%;
   align-items: stretch;
   gap: 10px;
@@ -515,36 +508,33 @@ button.practice-breath-button.mui-outlined:enabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 6px;
   appearance: none;
   box-shadow: none;
-  width: 100%;
-  border-radius: 14px;
+  width: 0;
+  min-width: 0;
+  border-radius: var(--mui-radius-button);
   min-height: 48px;
   box-sizing: border-box;
   line-height: 24px;
   text-transform: none;
-  padding: 10px 16px;
+  padding: 10px 8px;
   font-size: var(--mui-font-16);
   font-weight: 700;
-  flex: none;
+  flex: 1;
+}
+.practice-home .practice-offer-row button svg {
+  flex-shrink: 0;
+}
+.practice-home .practice-offer-row button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .practice-home .practice-offer-row button.practice-configure {
   background: var(--mui-surface-container);
   border: 1px solid var(--mui-outline);
   color: var(--mui-text);
   font-weight: 500;
-}
-.mui-dark .practice-home .practice-offer-row button.practice-primary:enabled {
-  background: #7ce0fc;
-  color: #071c38;
-}
-.mui-dark .practice-home .practice-offer-row button.practice-primary:enabled:hover {
-  background: #acf0ff;
-}
-.mui-dark .practice-home .practice-offer-row button.practice-configure {
-  background: #172b45;
-  border-color: #5e8cb2;
 }
 .practice-home .practice-offer-row button.practice-configure:hover {
   background: var(--mui-hover);
@@ -563,13 +553,13 @@ button.practice-breath-button.mui-outlined:enabled {
   letter-spacing: 0;
   font-size: var(--mui-font-13);
   background: transparent;
-  color: #f5faff;
+  color: var(--mui-text-secondary);
   border-bottom: 3px solid transparent;
 }
 .practice-home #practice-kinds button.mui-tab[aria-selected="true"] {
-  border-bottom: 3px solid #86edff;
+  border-bottom: 3px solid var(--mui-primary-main);
   font-weight: 700;
-  color: #86edff;
+  color: var(--mui-primary-ink);
 }
 @media (max-width: 400px) {
   .practice-home #practice-kinds button.mui-tab {
@@ -600,9 +590,6 @@ button.practice-breath-button.mui-outlined:enabled {
     flex: 1;
     min-height: 64px;
     font-size: 22px;
-  }
-  .practice-home .practice-offer-row button.practice-primary {
-    flex: 1.17;
   }
   .practice-hero-caption {
     min-height: 120px;
@@ -688,7 +675,7 @@ button.practice-breath-button.mui-outlined:enabled {
   width: 100%;
   box-sizing: border-box;
   z-index: 2;
-  background: linear-gradient(to bottom, rgba(4, 18, 39, 0.84), rgba(4, 18, 39, 0.36));
+  background: var(--mui-surface);
   min-height: 56px;
   gap: 4px;
   padding-right: 6px;
@@ -1554,9 +1541,9 @@ button.practice-breath-button.mui-outlined:enabled {
   height: 44px;
   padding: 10px;
   border-radius: 22px;
-  background: rgba(4, 18, 39, 0.72);
-  border: 1px solid rgba(196, 230, 255, 0.32);
-  color: #ffffff;
+  background: var(--mui-surface-container);
+  border: 1px solid var(--mui-outline);
+  color: var(--mui-text);
 }
 .practice-home #practice-statistics {
   right: 68px;
@@ -1755,7 +1742,7 @@ button.practice-breath-button.mui-outlined:enabled {
   gap: 0;
 }
 .workout-row.workout-repeat {
-  border-left-color: #e7a35b;
+  border-left-color: var(--mui-secondary-main);
   background: var(--mui-primary-container);
 }
 .workout-row.workout-moving {

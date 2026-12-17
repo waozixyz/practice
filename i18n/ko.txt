@@ -917,7 +917,6 @@ achievement_back|뒤로
 achievement_save_error|업적을 불러오거나 설정을 저장하지 못했습니다. 다시 시도해 주세요.
 achievement_unlocked|업적 달성
 achievement_alerts_label|업적 알림
-achievement_alerts_help|업적을 달성하면 조용한 알림을 표시합니다. 알림을 꺼도 진행 상황과 달성한 업적은 유지됩니다.
 picture_in_picture_label|PIP 모드
 session_minimize_button|최소화
 session_window_finished|완료

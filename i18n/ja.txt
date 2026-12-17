@@ -917,7 +917,6 @@ achievement_back|戻る
 achievement_save_error|実績の読み込み、または設定の保存ができませんでした。もう一度お試しください。
 achievement_unlocked|実績を解除しました
 achievement_alerts_label|実績の通知
-achievement_alerts_help|実績を獲得したときに控えめな通知を表示します。通知をオフにしても進捗と獲得済みの実績は保存されます。
 picture_in_picture_label|ピクチャー・イン・ピクチャー
 session_minimize_button|最小化
 session_window_finished|完了

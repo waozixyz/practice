@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove the explanatory achievement-alert settings paragraph.
+
+- Keep Start and Customize side by side on phones and use the shared theme throughout Practice, including home and results.
+
 - Present the app in a concise product-first README and preserve technical details in linked documentation.
 
 - Use Ziran's shared app-link protocol for discovery, provider operations and

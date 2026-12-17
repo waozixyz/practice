@@ -2,12 +2,8 @@
   padding: 0;
   height: 100%;
   min-height: 0;
-  --result-accent: #5277c1;
-  --result-glow: rgba(82, 119, 193, 0.17);
-}
-.practice-results-screen.mui-dark {
-  --result-accent: #bea3fa;
-  --result-glow: rgba(190, 163, 250, 0.17);
+  --result-accent: var(--mui-primary-main);
+  --result-glow: var(--mui-primary-container);
 }
 .practice-results-screen > .practice-full,
 .practice-results,

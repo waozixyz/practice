@@ -917,7 +917,6 @@ achievement_back|Retour
 achievement_save_error|Impossible de charger les réussites ou d’enregistrer ce réglage. Veuillez réessayer.
 achievement_unlocked|Réussite débloquée
 achievement_alerts_label|Alertes de réussite
-achievement_alerts_help|Afficher une alerte discrète lors d’une réussite. Désactiver les alertes conserve votre progression et vos réussites.
 picture_in_picture_label|Image dans l'image
 session_minimize_button|Réduire
 session_window_finished|Terminé
