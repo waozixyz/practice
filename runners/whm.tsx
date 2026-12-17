@@ -459,6 +459,7 @@ export function WhmRunner(props: {
           }
           return false;
         }}
+        id="practice-whm-stage"
         className="practice-whm-stage"
         style={"height:" + Math.max(size, viewport().height - 250) + "px"}
       >

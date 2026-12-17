@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep the screen on during a practice session, restore double tap to breathe
+  across the Wim Hof stage and bring back the translucent tab bar and banner
+  buttons over the Home banner.
+
 - Align audio and shared UI package pins with the current embedded app graph.
 
 - Refresh normal runner clock, breath and progress bindings on their existing
