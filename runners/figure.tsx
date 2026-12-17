@@ -35,6 +35,7 @@ const restPose: HumanoidPose = {};
 let built: Element | undefined;
 let builtCharacter = -1;
 let builtWardrobe = "";
+let builtFrame: () => FigureFrame | undefined;
 
 /** The posed figure for a character, following `frame` as it changes. */
 export function figureModel(
@@ -42,6 +43,7 @@ export function figureModel(
   wardrobe: Wardrobe,
   frame: () => FigureFrame | undefined
 ): Element {
+  builtFrame = frame;
   if (
     built !== undefined &&
     builtCharacter === character &&
@@ -49,7 +51,7 @@ export function figureModel(
   ) {
     return built;
   }
-  built = loadFigure(character, wardrobe, frame);
+  built = loadFigure(character, wardrobe, () => builtFrame());
   builtCharacter = character;
   builtWardrobe = wardrobe;
   return built;

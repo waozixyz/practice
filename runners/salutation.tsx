@@ -71,10 +71,24 @@ const poseAt = native("practice.salutationFrame") as (
   height: number
 ) => FigureFrame;
 let shown: FigureFrame | undefined;
+let shownPaint = -1;
+let shownWidth = 0;
+let shownHeight = 0;
 let preparing = true;
 let loadingPainted = false;
 
-function figure(width: number, height: number): Element {
+function figureFrame(width: number, height: number): FigureFrame {
+  if (
+    shown !== undefined &&
+    shownPaint === paint.value &&
+    shownWidth === width &&
+    shownHeight === height
+  ) {
+    return shown;
+  }
+  shownPaint = paint.value;
+  shownWidth = width;
+  shownHeight = height;
   shown = poseAt(
     guide.phase,
     state.step,
@@ -86,14 +100,19 @@ function figure(width: number, height: number): Element {
     width,
     height
   );
+  return shown;
+}
+
+function figure(width: number, height: number): Element {
+  const frame = () => figureFrame(width, height);
   return (
     <FigureScene
       id="practice-salutation-stage"
       yoga
       width={width}
       height={height}
-      frame={shown}
-      model={figureModel(state.character, "salutation", () => shown)}
+      frame={frame}
+      model={figureModel(state.character, "salutation", frame)}
     />
   );
 }
@@ -297,12 +316,15 @@ export function salutationFrame(time: number): boolean {
   if (seconds <= 0) {
     return false;
   }
+  const phase = guide.phase;
+  const step = state.step;
   if (advanceSeconds(seconds)) {
     if (!finished) {
       narrate();
     }
     paint.value = paint.value + 1;
-    return true;
+    // The compact view shows only the heading beside the live figure.
+    return !inPicture.value || finished || guide.phase !== phase || state.step !== step;
   }
   return false;
 }

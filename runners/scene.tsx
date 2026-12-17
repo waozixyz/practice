@@ -64,25 +64,49 @@ export function FigureScene(props: {
   id: string;
   width: number;
   height: number;
-  frame: FigureTransform;
+  frame: () => FigureTransform;
+  active?: () => boolean;
   model: ReturnType<typeof Canvas>;
-  boxes?: FigureBox[];
-  boxOpacity?: number;
+  boxes?: () => FigureBox[];
+  boxOpacity?: () => number;
   yoga?: boolean;
 }) {
-  const frame = props.frame;
-  const target = frame.target;
-  const camera = frame.camera;
-  const opacity = props.boxOpacity ?? 1;
-  // Fiber creates its default camera when the Canvas mounts. Express the
-  // changing view as an inverse camera transform on the whole scene so a
-  // change of angle or zoom also works on an already mounted canvas.
-  const x = camera[0] - target[0];
-  const y = camera[1] - target[1];
-  const z = camera[2] - target[2];
-  const yaw = Math.atan2(x, z);
-  const tilt = Math.atan2(y, Math.sqrt(x * x + z * z));
-  const scale = frame.zoom / 100;
+  let displayed = props.frame();
+  let viewFrame: FigureTransform | undefined;
+  let transform: { rotation: Point; scale: Point; target: Point };
+  // The camera is represented by the inverse transform of the whole scene.
+  // Cache the derived vectors once per solved frame, while keeping every
+  // binding live for retained Canvas frames.
+  function view() {
+    const frame = props.frame();
+    if (frame !== viewFrame) {
+      viewFrame = frame;
+      const x = frame.camera[0] - frame.target[0];
+      const y = frame.camera[1] - frame.target[1];
+      const z = frame.camera[2] - frame.target[2];
+      const zoom = frame.zoom / 100;
+      transform = {
+        rotation: [Math.atan2(y, Math.sqrt(x * x + z * z)), -Math.atan2(x, z), 0],
+        scale: [zoom, zoom, zoom],
+        target: [-frame.target[0], -frame.target[1], -frame.target[2]]
+      };
+    }
+    return transform;
+  }
+  function opacity() {
+    return props.boxOpacity === undefined ? 1 : props.boxOpacity();
+  }
+  function frame() {
+    if (props.active !== undefined && !props.active()) {
+      return false;
+    }
+    const next = props.frame();
+    if (next === displayed) {
+      return false;
+    }
+    displayed = next;
+    return { scene: true as const };
+  }
   return (
     <Canvas
       id={props.id}
@@ -90,13 +114,14 @@ export function FigureScene(props: {
       flat
       camera={{ position: [0, 0, 20], zoom: 100 }}
       style={{ width: props.width, height: props.height }}
+      onFrame={frame}
     >
-      <group rotation={[tilt, -yaw, 0]} scale={[scale, scale, scale]}>
+      <group rotation={view().rotation} scale={view().scale}>
         <ambientLight intensity={1.4} />
         <directionalLight position={[2, 4, 6]} intensity={1.2} />
-        <group position={[-target[0], -target[1], -target[2]]}>
+        <group position={view().target}>
           {props.yoga ? <YogaMat /> : null}
-          {(props.boxes ?? []).map((box, index) => (
+          {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
             <mesh
               key={index}
               position={[
@@ -114,15 +139,15 @@ export function FigureScene(props: {
               />
               <meshLambertMaterial
                 color={box.color}
-                transparent={opacity < 1}
-                opacity={opacity}
+                transparent={opacity() < 1}
+                opacity={opacity()}
               />
             </mesh>
           ))}
           <group
-            position={frame.position}
-            rotation={frame.rotation}
-            scale={frame.scale}
+            position={props.frame().position}
+            rotation={props.frame().rotation}
+            scale={props.frame().scale}
           >
             {props.model}
           </group>

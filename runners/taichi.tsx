@@ -328,13 +328,14 @@ export function taiChiFrame(time: number): boolean {
   if (seconds <= 0) {
     return false;
   }
+  const clock = Math.floor(playback.time);
   if (advance(playback, seconds)) {
     taiChiFinish();
   } else {
     narrate();
   }
   repaint();
-  return true;
+  return !inPicture.value || finished || Math.floor(playback.time) !== clock;
 }
 
 function seekStep(forward: boolean): void {
@@ -541,7 +542,8 @@ function Figure() {
       id="practice-taichi-figure"
       width={figureWidth()}
       height={figureHeight()}
-      frame={current}
+      active={() => playing >= 0 && natives !== undefined}
+      frame={() => figureFrame()!}
       model={figureModel(character.value, "taichi", figureFrame)}
     />
   );

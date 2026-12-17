@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Animate retained Salutation, Tai Chi and Workout figures between compact
+  heading and clock updates; preserve live poses, camera motion and wall fades.
+
 - Keep the Wim Hof breathing animation running without rebuilding the screen
   when background voice packs are checked or downloaded.
 

@@ -69,6 +69,11 @@ const figureAt = native("practice.workoutFrame") as (
 
 // The frame the figure model follows; the latest the runner computed.
 let shown: WorkoutFrame | undefined;
+let shownRun: Run | undefined;
+let shownPaint = -1;
+let shownWidth = 0;
+let shownHeight = 0;
+let shownDark = false;
 
 interface Run extends WorkoutCheckpoint {
   timeline: WorkoutTimeline;
@@ -372,7 +377,13 @@ export function workoutFrame(time: number): boolean {
     );
   }
   repaint.value++;
-  return true;
+  // Compact playback has a whole-second countdown and the live scene.
+  return (
+    !inPicture.value ||
+    position.phase === "done" ||
+    Math.ceil((position.duration - position.elapsed) / 1000) !==
+      Math.ceil((before.duration - before.elapsed) / 1000)
+  );
 }
 
 function seek(current: Run, position: WorkoutPosition, move: number): void {
@@ -577,21 +588,32 @@ function Setup(props: { locale: number }) {
   );
 }
 
-function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
-  const current = props.run;
-  const position = props.position;
+function figureFrame(
+  current: Run,
+  width: number,
+  height: number,
+  dark: boolean
+): WorkoutFrame {
+  if (
+    shown !== undefined &&
+    shownRun === current &&
+    shownPaint === repaint.value &&
+    shownWidth === width &&
+    shownHeight === height &&
+    shownDark === dark
+  ) {
+    return shown;
+  }
+  shownRun = current;
+  shownPaint = repaint.value;
+  shownWidth = width;
+  shownHeight = height;
+  shownDark = dark;
+  const position = positionAt(current.timeline, current.elapsed);
   const step = current.timeline.steps[position.index];
   const previous =
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
-  const view = viewport();
-  // Leave room for the toolbar, cue, countdown and playback controls.
-  const height = inPicture.value
-    ? Math.max(1, Math.floor(pictureSize() * 0.72))
-    : Math.min(4096, Math.max(150, view.height - (view.width < 520 ? 388 : 344)));
-  const width = inPicture.value
-    ? pictureSize()
-    : Math.max(1, Math.min(4096, view.width - 32, Math.ceil(height * 1.43)));
-  const frame = figureAt({
+  shown = figureAt({
     exercise: step.exercise,
     variant: step.variant,
     seconds: step.work / 1000,
@@ -605,18 +627,31 @@ function Figure(props: { run: Run; position: WorkoutPosition; dark: boolean }) {
     height,
     custom: current.mode === 2 ? 1 : 0,
     man: current.character,
-    dark: props.dark ? 1 : 0
+    dark: dark ? 1 : 0
   });
-  shown = frame;
+  return shown;
+}
+
+function Figure(props: { run: Run; dark: boolean }) {
+  const current = props.run;
+  const view = viewport();
+  // Leave room for the toolbar, cue, countdown and playback controls.
+  const height = inPicture.value
+    ? Math.max(1, Math.floor(pictureSize() * 0.72))
+    : Math.min(4096, Math.max(150, view.height - (view.width < 520 ? 388 : 344)));
+  const width = inPicture.value
+    ? pictureSize()
+    : Math.max(1, Math.min(4096, view.width - 32, Math.ceil(height * 1.43)));
+  const frame = () => figureFrame(current, width, height, props.dark);
   return (
     <FigureScene
       id="workout-figure"
       width={width}
       height={height}
       frame={frame}
-      model={figureModel(current.character, "workout", () => shown)}
-      boxes={frame.boxes}
-      boxOpacity={frame.boxOpacity}
+      model={figureModel(current.character, "workout", frame)}
+      boxes={() => frame().boxes}
+      boxOpacity={() => frame().boxOpacity}
     />
   );
 }
@@ -660,7 +695,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
       <PicturePractice
         title={current.title}
         status={durationText(left)}
-        picture={<Figure run={current} position={position} dark={props.dark()} />}
+        picture={<Figure run={current} dark={props.dark()} />}
       />
     );
   }
@@ -701,7 +736,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         ])}
       </p>
       <h2 className="practice-pose">{w(locale, heading)}</h2>
-      <Figure run={current} position={position} dark={props.dark()} />
+      <Figure run={current} dark={props.dark()} />
       <p className="practice-hint">{w(locale, instruction)}</p>
       <p id="workout-time" className="practice-time">
         {durationText(left)}

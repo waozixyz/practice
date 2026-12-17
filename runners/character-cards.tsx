@@ -45,7 +45,7 @@ function portrait(index: number, wardrobe: Wardrobe, id: string) {
       id={id + "-model-" + String(index)}
       width={width}
       height={height}
-      frame={frame}
+      frame={() => frame}
       model={previews[index]}
     />
   );

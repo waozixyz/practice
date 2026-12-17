@@ -57,6 +57,31 @@ deterministic checkpoint write traces. The banner comparison also checks image
 bytes and geometry. Artifacts stay outside Git; `--output DIRECTORY` selects
 their location. CPU timings are local diagnostics, not phone performance results.
 
+FigureScene reads pose, camera, boxes and opacity through live producers. The
+runners solve a pose once for a given playback revision and canvas size, and
+both scene transforms and model skinning read that same frame. Reusing a loaded
+character updates its pose producer when the view mounts again.
+
+Compact Salutation refreshes its heading when the phase or step changes; compact
+Tai Chi and Workout refresh their displayed whole-second clocks when those
+values change. The scene keeps animating between these UI updates. Full runner
+views retain their original progress values and accessibility updates each tick.
+Paused scenes stop requesting redraws.
+
+`python3 tests/figure-frames.py --before DIRECTORY` compares the real runner
+components, native pose solvers, released Tai Chi preview and VRM assets with
+saved original sources. The directory contains `scene.before.tsx`,
+`figure.before.tsx`, `salutation.before.tsx`, `taichi.before.tsx` and
+`workout.before.tsx`, plus `character-cards.before.tsx` for the static previews.
+It uses compiler overlays rather than modifying the
+checkout. Normal and compact traces include scene matrices, skinned geometry,
+materials, visible text, layout and semantic attributes, then exercise pause,
+resume, resize and remount. Workout also crosses into its real Wall Sit
+transition, checking intermediate wall opacity and the added geometry. Root
+builds are counted at the actual refresh entry; frame CPU diagnostics use the
+thread clock. This fixture runs the portable image with real native providers;
+production AOT and phone profiling and installation are separate.
+
 ## Independent app
 
 Practice implements the neutral `ziran/app/links` protocol directly; it does
