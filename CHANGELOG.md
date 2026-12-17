@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep the Wim Hof breathing animation running without rebuilding the screen
+  when background voice packs are checked or downloaded.
+
 - Avoid full home-view rebuilds for stationary Workout artwork and repeated
   account-identity serialization during Workout frames.
 

@@ -566,6 +566,9 @@ export function App(props: {
         }
         const downloadsChanged = packsFrame();
         const voiceStarted = prepareNarration(props.locale(), time);
+        // WHM has no pack controls. Keep scanning and fetching voices without
+        // rebuilding the breathing screen for each background status change.
+        const packControlsChanged = !breathing && (downloadsChanged || voiceStarted);
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
         if (screen.value !== "runner") {
@@ -592,7 +595,7 @@ export function App(props: {
           canMinimize === polledCanMinimize &&
           screen.value === "runner"
         ) {
-          return voiceStarted || downloadsChanged || musicChanged || narrationChanged;
+          return packControlsChanged || musicChanged || narrationChanged;
         }
         polledCanMinimize = canMinimize;
         polledWaitingForBreath = waiting;
@@ -616,8 +619,7 @@ export function App(props: {
           themeChanged ||
           dataChanged ||
           ownershipChanged ||
-          voiceStarted ||
-          downloadsChanged ||
+          packControlsChanged ||
           musicChanged ||
           narrationChanged ||
           sessionChanged ||
