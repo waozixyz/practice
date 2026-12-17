@@ -566,9 +566,10 @@ export function App(props: {
         }
         const downloadsChanged = packsFrame();
         const voiceStarted = prepareNarration(props.locale(), time);
-        // WHM has no pack controls. Keep scanning and fetching voices without
-        // rebuilding the breathing screen for each background status change.
-        const packControlsChanged = !breathing && (downloadsChanged || voiceStarted);
+        // Keep transfers running on every screen. Home watches its own offer,
+        // and the WHM runner has no pack controls.
+        const packControlsChanged =
+          !breathing && screen.value !== "home" && (downloadsChanged || voiceStarted);
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
         if (screen.value !== "runner") {

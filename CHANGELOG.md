@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep the Home banner animating while background packs are checked. Refresh
+  the active card when its download status, progress or availability changes.
+
 - Animate retained Salutation, Tai Chi and Workout figures between compact
   heading and clock updates; preserve live poses, camera motion and wall fades.
 

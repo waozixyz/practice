@@ -9,6 +9,7 @@ import {
   packStatus,
   packAllowed,
   packBusy,
+  packsChanged,
   packProgress
 } from "./packs";
 import { stopNarration } from "./narration";
@@ -80,6 +81,29 @@ function offerLabel(
     : t(locale, "practice_pack_" + status) + " " + String(percent) + "%";
 }
 
+// Scanning a voice or another card's archive leaves this button unchanged.
+// Compare with the state that produced the mounted offer, including the
+// shared transfer lock while the button still needs a download.
+function watchOffer(pack: CatalogPack | undefined) {
+  if (pack === undefined || pack.practice === "taichi") {
+    return undefined;
+  }
+  const status = packStatus(pack);
+  const progress = packProgress(pack);
+  const busy = packBusy.value;
+  let revision = packsChanged.value;
+  return () => {
+    if (status !== "installed" && busy !== packBusy.value) {
+      return true;
+    }
+    if (revision === packsChanged.value) {
+      return false;
+    }
+    revision = packsChanged.value;
+    return status !== packStatus(pack) || progress !== packProgress(pack);
+  };
+}
+
 /** The primary card action follows the installed content. The free Tai Chi
  * lessons ship with the app and stay playable before a course purchase. */
 export function PracticeOffer(props: {
@@ -92,7 +116,7 @@ export function PracticeOffer(props: {
   const pack = contentPack(props.practice);
   const customize = t(props.locale(), "practice_customize_button");
   return (
-    <div className="practice-offer-row">
+    <div className="practice-offer-row" onFrame={watchOffer(pack)}>
       <button
         id={"practice-start-" + props.id}
         className="mui-filled practice-primary"
