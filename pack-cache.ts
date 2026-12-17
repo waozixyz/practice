@@ -1,7 +1,7 @@
 import { bundledPack } from "./content/bundled";
 import { documents } from "ziran/storage/documents";
-import type { DocumentWrite, DocumentStorage } from "ziran/storage/documents";
-import { decodeHex, encodeHex, isHex } from "ziran/bytes/hex";
+import type { ByteDocuments, DocumentWrite } from "ziran/storage/documents";
+import { isHex } from "ziran/bytes/hex";
 import { openPack, packBuffer } from "waozi/grants/grants";
 import type { CatalogPack, PackArchive, PackBuffer } from "waozi/grants/grants";
 
@@ -9,9 +9,9 @@ import type { CatalogPack, PackArchive, PackBuffer } from "waozi/grants/grants";
 // Partial downloads never replace an installed pack. All bytes are checked
 // against the bundled catalog again when read from device storage.
 const chunkBytes = 32768;
-let storage: DocumentStorage | undefined;
+let storage: ByteDocuments | undefined;
 
-function cache(): DocumentStorage {
+function cache(): ByteDocuments {
   const current = storage;
   if (current !== undefined) {
     return current;
@@ -103,17 +103,16 @@ export function readCachedPack(pack: CatalogPack): PackReadOperation {
       if (!store.ready()) {
         return result;
       }
-      const row = store.read(name(pack, index));
-      if (!row.ok) {
-        return result;
-      }
-      if (row.missing) {
-        buffer?.close();
-        result = { state: index === -1 ? "missing" : "failed" };
-        return result;
-      }
       if (index === -1) {
-        if (row.text !== String(pack.size)) {
+        const marker = store.read(name(pack, index));
+        if (!marker.ok) {
+          return result;
+        }
+        if (marker.missing) {
+          result = { state: "missing" };
+          return result;
+        }
+        if (marker.text !== String(pack.size)) {
           result = { state: "failed" };
         } else {
           buffer = packBuffer(pack.size, pack.sha256);
@@ -125,7 +124,16 @@ export function readCachedPack(pack: CatalogPack): PackReadOperation {
         }
         return result;
       }
-      const chunk = decodeHex(row.text);
+      const row = store.readBytes(name(pack, index));
+      if (!row.ok) {
+        return result;
+      }
+      if (row.missing) {
+        buffer?.close();
+        result = { state: "failed" };
+        return result;
+      }
+      const chunk = row.bytes;
       const expected = Math.min(chunkBytes, pack.size - length);
       if (
         chunk === undefined ||
@@ -230,7 +238,7 @@ export function writeCachedPack(
           state = "failed";
           return state;
         }
-        write = store.write(name(pack, index), encodeHex(chunk));
+        write = store.writeBytes(name(pack, index), chunk);
       }
       if (write === undefined) {
         archive?.close();

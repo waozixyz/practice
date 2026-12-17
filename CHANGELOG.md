@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Store downloaded pack chunks as bytes through native storage instead of
+  converting hex text in the app, keeping cached packs valid and the UI
+  responsive while packs load.
+
 - Keep the screen on during a practice session, restore double tap to breathe
   across the Wim Hof stage and bring back the translucent tab bar and banner
   buttons over the Home banner.
