@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refresh normal runner clock, breath and progress bindings on their existing
+  hosts between state changes, preserving figure motion and accessible output.
+
 - Keep the Home banner animating while background packs are checked. Refresh
   the active card when its download status, progress or availability changes.
 

@@ -12,7 +12,7 @@ import { pauseNarration, resumeNarration, say, stopNarration } from "../narratio
 import { numberSetting, practiceSettingsScope, setNumberSetting } from "../settings";
 import { activeAccount, finishSession, goHome, saveSession } from "../state";
 import { playBell } from "./cues";
-import { PlaybackControls } from "./controls";
+import { PlaybackControls, bindingFrames } from "./controls";
 import { LessonTile, Segments } from "./lessons";
 import { workoutExerciseArt } from "../content/lessons";
 import { figureModel, type FigureFrame } from "./figure";
@@ -357,6 +357,8 @@ export function workoutFrame(time: number): boolean {
     return false;
   }
   const before = positionAt(current.timeline, current.elapsed);
+  const couldSave = current.coverage.played >= 60000;
+  const beforeInstruction = workoutInstruction(current, before);
   const next = Math.min(current.timeline.duration, current.elapsed + delta);
   credit(current.timeline, current.coverage, current.elapsed, next);
   current.elapsed = next;
@@ -377,10 +379,14 @@ export function workoutFrame(time: number): boolean {
     );
   }
   repaint.value++;
-  // Compact playback has a whole-second countdown and the live scene.
+  // The progress region and figure keep their exact values between UI changes.
   return (
-    !inPicture.value ||
     position.phase === "done" ||
+    (!inPicture.value &&
+      (position.phase !== before.phase ||
+        position.index !== before.index ||
+        workoutInstruction(current, position) !== beforeInstruction ||
+        current.coverage.played >= 60000 !== couldSave)) ||
     Math.ceil((position.duration - position.elapsed) / 1000) !==
       Math.ceil((before.duration - before.elapsed) / 1000)
   );
@@ -673,6 +679,33 @@ export function workoutBack(): void {
   }
 }
 
+function workoutInstruction(current: Run, position: WorkoutPosition): string {
+  const step = current.timeline.steps[position.index];
+  const exercise = exerciseNames[step.exercise];
+  let instruction = "workout_name_" + exercise;
+  if (position.phase === "work") {
+    instruction = "workout_tip_" + exercise;
+    if (
+      current.mode === 0 &&
+      step.exercise === 11 &&
+      position.elapsed >= 15000 &&
+      position.elapsed < 18000
+    ) {
+      instruction = "workout_switch_sides";
+    } else if (current.mode === 2 && step.variant > 0) {
+      instruction = [
+        "workout_custom_standard",
+        "workout_custom_left",
+        "workout_custom_right",
+        "workout_custom_shallow"
+      ][step.variant];
+    }
+  } else if (current.mode === 2 && position.phase === "rest") {
+    instruction = "workout_custom_transition";
+  }
+  return instruction;
+}
+
 export function WorkoutRunner(props: { locale: () => number; dark: () => boolean }) {
   repaint.value;
   const current = run;
@@ -705,27 +738,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
       : position.phase === "rest"
         ? "workout_rest_before_next"
         : "workout_name_" + exercise;
-  let instruction = "workout_name_" + exercise;
-  if (position.phase === "work") {
-    instruction = "workout_tip_" + exercise;
-    if (
-      current.mode === 0 &&
-      step.exercise === 11 &&
-      position.elapsed >= 15000 &&
-      position.elapsed < 18000
-    ) {
-      instruction = "workout_switch_sides";
-    } else if (current.mode === 2 && step.variant > 0) {
-      instruction = [
-        "workout_custom_standard",
-        "workout_custom_left",
-        "workout_custom_right",
-        "workout_custom_shallow"
-      ][step.variant];
-    }
-  } else if (current.mode === 2 && position.phase === "rest") {
-    instruction = "workout_custom_transition";
-  }
+  const instruction = workoutInstruction(current, position);
   const canSave = current.coverage.played >= 60000;
   return (
     <section className="practice-runner">
@@ -745,6 +758,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         id="workout-progress"
         label={() => current.title}
         value={() => current.elapsed / current.timeline.duration}
+        onFrame={bindingFrames(() => repaint.value)}
       />
       <PlaybackControls
         locale={locale}

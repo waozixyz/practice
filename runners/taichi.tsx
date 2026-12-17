@@ -56,7 +56,7 @@ import {
   subtitleAt,
   type Playback
 } from "./taichi_rules";
-import { PlaybackControls } from "./controls";
+import { PlaybackControls, bindingFrames } from "./controls";
 import { LessonCard, LessonItem, Segments, type LessonMark } from "./lessons";
 import { taiChiLessonArt } from "../content/lessons";
 import { figureModel, type FigureFrame } from "./figure";
@@ -329,13 +329,23 @@ export function taiChiFrame(time: number): boolean {
     return false;
   }
   const clock = Math.floor(playback.time);
+  const cue = cueKey();
+  const subtitle = subtitleKey();
+  const previousDisabled = playback.time <= 0;
   if (advance(playback, seconds)) {
     taiChiFinish();
   } else {
     narrate();
   }
   repaint();
-  return !inPicture.value || finished || Math.floor(playback.time) !== clock;
+  return (
+    finished ||
+    (inPicture.value
+      ? Math.floor(playback.time) !== clock
+      : cueKey() !== cue ||
+        subtitleKey() !== subtitle ||
+        playback.time <= 0 !== previousDisabled)
+  );
 }
 
 function seekStep(forward: boolean): void {
@@ -402,24 +412,31 @@ function lessonMeta(locale: () => number, subtitle: number, first: CourseItem): 
 // The words on screen: the current step's in an item taught step by step,
 // else the movement's name, since steps at the form's tempo pass too
 // quickly to read.
-function cueText(locale: () => number): string {
+function cueKey(): number {
   const item = playingItem();
-  if (course === undefined || natives === undefined || item === undefined) {
-    return "";
-  }
-  const cue = item.stepWords
+  if (course === undefined || natives === undefined || item === undefined) return -1;
+  return item.stepWords
     ? natives.cue(playback.time)
     : movementTitle(course, item, playback.time);
-  return cue < 0 ? "" : t(locale(), courseString(course, cue));
+}
+
+function cueText(locale: () => number): string {
+  const cue = cueKey();
+  return cue < 0 || course === undefined ? "" : t(locale(), courseString(course, cue));
+}
+
+function subtitleKey(): number {
+  const item = playingItem();
+  return course === undefined || item === undefined
+    ? -1
+    : subtitleAt(course, item, playback.time);
 }
 
 function subtitleText(locale: () => number): string {
-  const item = playingItem();
-  if (course === undefined || item === undefined) {
-    return "";
-  }
-  const subtitle = subtitleAt(course, item, playback.time);
-  return subtitle < 0 ? "" : t(locale(), courseString(course, subtitle));
+  const subtitle = subtitleKey();
+  return subtitle < 0 || course === undefined
+    ? ""
+    : t(locale(), courseString(course, subtitle));
 }
 
 function unlockPriceText(locale: number): string {
@@ -764,13 +781,17 @@ export function TaiChiRunner(props: { locale: () => number }) {
         />
       ) : undefined}
       <p className="practice-hint">{cueText(locale)}</p>
-      <div className="practice-progress" when={item !== undefined}>
+      <div
+        className="practice-progress"
+        when={item !== undefined}
+        onFrame={bindingFrames(() => paint.value)}
+      >
         <LinearProgress
           id="practice-taichi-progress"
           label={() => t(locale(), "exercise_tai_chi")}
           value={progressValue}
         />
-        <p className="practice-meta">{clockText()}</p>
+        <p className="practice-meta">{clockText}</p>
       </div>
       {item !== undefined ? (
         <PlaybackControls

@@ -35,7 +35,7 @@ sdk_source_hashes = {str(path.relative_to(sdk)): hashlib.sha256(path.read_bytes(
                      for path in sdk_paths}
 sdk_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=sdk, text=True).strip()
 source_paths = [practice / ('runners/' + name + '.tsx') for name in
-                ('scene', 'figure', 'salutation', 'taichi', 'workout', 'character-cards')]
+                ('scene', 'figure', 'salutation', 'taichi', 'workout', 'character-cards', 'controls')]
 source_hashes = {str(path.relative_to(practice)): hashlib.sha256(path.read_bytes()).hexdigest()
                  for path in source_paths}
 (output / 'start-source-hashes.json').write_text(json.dumps(source_hashes, indent=2) + '\n')
@@ -64,7 +64,7 @@ def run(name, command, cwd=sdk, timeout=900, stdin=None, case=None):
     return result.stdout
 
 
-run('app-check', [sdk / 'ziran', 'check', 'app.tsx'], cwd=practice)
+run('app-check', [sdk / 'build/ziran-compile', 'check', 'app.tsx'], cwd=practice)
 run('build-harness', ['sh', 'tools/native-env', 'make', '-s', '-j1', '-f',
                      practice / 'tests/figure-frames.mk',
                      'PRACTICE_FIGURE_TEST=' + str(output / 'native'), output / 'native'])

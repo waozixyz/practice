@@ -5,6 +5,17 @@ import { t } from "../locale";
 import { CircularProgress } from "ziran/mui/circular-progress";
 import "../practice.css";
 
+// Refresh a mounted progress region only after its runner advances.
+export function bindingFrames(revision: () => number) {
+  let displayed = revision();
+  return () => {
+    const next = revision();
+    if (next === displayed) return false;
+    displayed = next;
+    return { bindings: true as const };
+  };
+}
+
 // The labeled stepper shared by the runner setting dialogs.
 
 export function stepper(

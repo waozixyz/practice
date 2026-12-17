@@ -1,5 +1,10 @@
 import { CharacterCards } from "./character-cards";
-import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
+import {
+  RunnerBar,
+  PlaybackControls,
+  PlaybackPreference,
+  bindingFrames
+} from "./controls";
 import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene } from "./scene";
@@ -318,13 +323,20 @@ export function salutationFrame(time: number): boolean {
   }
   const phase = guide.phase;
   const step = state.step;
+  const side = salutationBackLeg(state);
+  const back = canBack();
   if (advanceSeconds(seconds)) {
     if (!finished) {
       narrate();
     }
     paint.value = paint.value + 1;
-    // The compact view shows only the heading beside the live figure.
-    return !inPicture.value || finished || guide.phase !== phase || state.step !== step;
+    // The breath region and figure refresh their own live values.
+    return (
+      finished ||
+      guide.phase !== phase ||
+      state.step !== step ||
+      (!inPicture.value && (salutationBackLeg(state) !== side || canBack() !== back))
+    );
   }
   return false;
 }
@@ -536,8 +548,8 @@ export function SalutationRunner(props: {
         }}
       />
       <h2 className="practice-pose">{headingText(locale)}</h2>
-      <div className="salutation-breath">
-        <span>{breathText(locale)}</span>
+      <div className="salutation-breath" onFrame={bindingFrames(() => paint.value)}>
+        <span>{() => breathText(locale)}</span>
         <LinearProgress
           id="practice-salutation-breath"
           label={() => breathText(locale)}
