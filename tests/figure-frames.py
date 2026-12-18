@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -12,16 +13,17 @@ import time
 
 parser = argparse.ArgumentParser(description='Check native live Practice figures against saved original runner sources.')
 parser.add_argument('--output', type=Path)
-parser.add_argument('--before', type=Path, required=True)
 options = parser.parse_args()
 practice = Path(__file__).resolve().parents[1]
 sdk = practice.parents[1] / 'ziran'
 output = options.output.resolve() if options.output else Path(tempfile.mkdtemp(prefix='practice-figures-'))
 output.mkdir(parents=True, exist_ok=True)
 (output / 'namespace').mkdir(exist_ok=True)
+(output / 'shots').mkdir(exist_ok=True)
 print('Artifacts:', output, flush=True)
 env = dict(os.environ, MAKEFLAGS='-j1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
            XMODIFIERS='@im=none', HARMONY_DESKTOP_RECOVERY='0', LC_ALL='C.UTF-8',
+           PRACTICE_FIGURE_SHOTS=str(output / 'shots'),
            ZIRAN_RUN_CONFIG=str(output / 'providers.json'), ZX_NAMESPACE_ROOT=str(output / 'namespace'),
            XDG_DATA_HOME=str(output / 'data'), XDG_CONFIG_HOME=str(output / 'config'))
 for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS', 'ZIRAN_RUN_CONFIG_FD'):
@@ -41,10 +43,12 @@ source_hashes = {str(path.relative_to(practice)): hashlib.sha256(path.read_bytes
 (output / 'start-source-hashes.json').write_text(json.dumps(source_hashes, indent=2) + '\n')
 
 
-def run(name, command, cwd=sdk, timeout=900, stdin=None, case=None):
+def run(name, command, cwd=sdk, timeout=900, stdin=None, case=None, providers=None):
     command = list(map(str, command))
     started = time.monotonic()
     run_env = env.copy()
+    if providers:
+        run_env['ZIRAN_RUN_CONFIG'] = str(providers)
     if case:
         storage = output / 'cases' / case
         (storage / 'namespace').mkdir(parents=True, exist_ok=True)
@@ -68,25 +72,70 @@ run('app-check', [sdk / 'build/ziran-compile', 'check', 'app.tsx'], cwd=practice
 run('build-harness', ['sh', 'tools/native-env', 'make', '-s', '-j1', '-f',
                      practice / 'tests/figure-frames.mk',
                      'PRACTICE_FIGURE_TEST=' + str(output / 'native'), output / 'native'])
-run('fixture-package', ['sh', sdk / 'tools/native-env', sdk / 'build/ziran-compile',
-                        'package', practice / 'figure-frames.test.tsx', '-o', output / 'fixture-package'], cwd=practice)
-config = json.loads((output / 'fixture-package/launch.json').read_text())
-config.pop('aot', None)
-config['root'] = str(practice)
-for library in config['libraries']:
-    if 'path' in library:
-        library['path'] = str(output / 'fixture-package' / library['path'])
-(output / 'providers.json').write_text(json.dumps(config, indent=2) + '\n')
+migrate_paths = ['figure/natives.c', 'figure/salutation.h', 'figure/taichi.h',
+                 'figure/timeline.c', 'figure/vrm.h', 'figure/workout.h',
+                 'native.json', 'runners/scene.tsx', 'runners/taichi.tsx',
+                 'runners/salutation.tsx', 'runners/workout.tsx',
+                 'runners/character-cards.tsx', 'runners/taichi_course.ts',
+                 'runners/framing.ts']
+# Both trees start from HEAD so the comparison carries only this task's
+# paths: the before tree is HEAD with the pixel harness, the after tree
+# adds the camera migration, and every other lane's files stay at their
+# committed state in both. The lock resolves local links relative to the
+# project root, and the native module resolves from a project directory
+# literally named "practice", so each era mirrors the real layout under
+# its own era directory.
+trees = {}
+providers = {}
 for name in ('before', 'after'):
-    command = [sdk / 'build/ziran-compile', 'build', practice / 'figure-frames.test.tsx',
-               '-o', output / (name + '.zx')]
-    overlay = None
-    if name == 'before':
-        command.append('--overlay-stdin')
-        overlay = json.dumps({str(practice / ('runners/' + item + '.tsx')):
-            (options.before / (item + '.before.tsx')).read_text()
-            for item in ('scene', 'figure', 'salutation', 'taichi', 'workout', 'character-cards')})
-    run(name + '-compile', command, cwd=practice, stdin=overlay)
+    era = output / name
+    era.mkdir(parents=True, exist_ok=True)
+    link = era / 'ziran'
+    if not link.exists():
+        link.symlink_to('/mnt/storage/Projects/ziran')
+    for leaf in ('entity', 'grants'):
+        link = era / 'waozi' / leaf
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if not link.exists():
+            link.symlink_to('/mnt/storage/Projects/waozi/' + leaf)
+    tree = era / 'waozi' / 'practice'
+    tree.mkdir(exist_ok=True)
+    archive = subprocess.run(['git', 'archive', 'HEAD'], cwd=practice,
+                             stdout=subprocess.PIPE, check=True).stdout
+    subprocess.run(['tar', '-x', '-C', str(tree)], input=archive, check=True)
+    # The installed module packages and local links are not tracked; both
+    # trees need the same install state to compile. The per-project
+    # package cache is keyed by the project path and its verifications
+    # require real directories, so each tree gets a copy of the pool.
+    shutil.copytree(practice / 'modules', tree / 'modules', dirs_exist_ok=True)
+    shutil.copy(practice / 'ziran.local.toml', tree / 'ziran.local.toml')
+    projects = Path.home() / '.cache/ziran/projects'
+    tree_cache = projects / hashlib.sha256(str(tree).encode()).hexdigest()
+    tree_cache.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(projects / hashlib.sha256(str(practice).encode()).hexdigest() / 'packages',
+                    tree_cache / 'packages', dirs_exist_ok=True)
+    copied = ['tests/figure-frames-native.c']
+    if name == 'after':
+        copied = migrate_paths + copied
+    for item in copied:
+        target = tree / item
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(practice / item, target)
+    run(name + '-compile', [sdk / 'build/ziran-compile', 'build',
+                            'figure-frames.test.tsx', '-o', output / (name + '.zx')],
+        cwd=tree)
+    run(name + '-package', ['sh', sdk / 'tools/native-env', sdk / 'build/ziran-compile',
+                            'package', 'figure-frames.test.tsx',
+                            '-o', output / ('fixture-' + name)], cwd=tree)
+    config = json.loads((output / ('fixture-' + name) / 'launch.json').read_text())
+    config.pop('aot', None)
+    config['root'] = str(tree)
+    for library in config['libraries']:
+        if 'path' in library:
+            library['path'] = str(output / ('fixture-' + name) / library['path'])
+    providers[name] = output / ('providers-' + name + '.json')
+    providers[name].write_text(json.dumps(config, indent=2) + '\n')
+    trees[name] = tree
 assert sdk_source_hashes == {str(path.relative_to(sdk)): hashlib.sha256(path.read_bytes()).hexdigest()
                              for path in sdk_paths}, 'SDK changed during compile phases'
 print('All compilation complete; SDK source hold can be released.', flush=True)
@@ -96,23 +145,36 @@ for name in ('before', 'after'):
             run(name + '-' + runner + '-' + str(compact),
                 ['xvfb-run', '-a', output / 'native', output / (name + '.zx'), runner,
                  int(name == 'before'), compact], cwd=practice, timeout=180,
-                case=name + '-' + runner + '-' + str(compact))
+                case=name + '-' + runner + '-' + str(compact),
+                providers=providers[name])
 for runner in ('salutation', 'taichi', 'workout'):
     for compact in (0, 1):
         samples = [[json.loads(line) for line in
                     (output / (name + '-' + runner + '-' + str(compact) + '.stdout')).read_text().splitlines()
                     if line.startswith('{')] for name in ('before', 'after')]
-        assert len(samples[0]) == (216 if runner == 'workout' else 125) and samples[0] == samples[1], (runner, compact,
-            [(left, right) for left, right in zip(*samples) if left != right][:2])
-        print('Exact scene/skin/UI/ARIA match:', runner, compact, len(samples[0]), flush=True)
+        assert len(samples[0]) == (216 if runner == 'workout' else 125), (runner, compact, len(samples[0]))
+        mismatched = [(left, right) for left, right in zip(*samples)
+                      if left['step'] != right['step'] or left['pixels'] != right['pixels'] or
+                      left['geometry'] != right['geometry'] or left['ui'] != right['ui'] or
+                      left['draws'] != right['draws']]
+        assert not mismatched, (runner, compact, mismatched[:2])
+        assert len({item['pixels'] for item in samples[1]}) > 1, (runner, compact, 'pixel capture stuck')
+        print('Exact rendered-frame/UI/ARIA match:', runner, compact, len(samples[0]), flush=True)
+
+shots = output / 'shots'
+shots.mkdir(exist_ok=True)
+converted = []
+for ppm in sorted(output.glob('*.ppm')):
+    png = shots / (ppm.stem + '.png')
+    subprocess.run(['convert', str(ppm), str(png)], check=True)
+    converted.append(png.name)
+print('Screenshots converted:', len(converted), flush=True)
 assert source_hashes == {str(path.relative_to(practice)): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths}
 report = dict(
     practice_head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=practice, text=True).strip(),
     sdk_head=sdk_head,
     jobs=jobs, phone_verified=False, installed=False,
-    source_hashes=source_hashes,
-    reference_source_hashes={path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                             for path in options.before.glob('*.before.tsx')})
+    source_hashes=source_hashes)
 report['cases'] = {}
 for runner in ('salutation', 'taichi', 'workout'):
     for compact in (0, 1):
@@ -140,11 +202,14 @@ for runner in ('salutation', 'taichi', 'workout'):
                                                          translucent=int(wall[2]))
 report['compared_samples'] = sum(item['after']['samples'] for item in report['cases'].values())
 report['practice_dirty_paths'] = subprocess.check_output(['git', 'diff', '--name-only'], cwd=practice, text=True).splitlines()
+era_libraries = [Path(library['path'])
+                 for name in ('before', 'after')
+                 for library in json.loads((output / ('fixture-' + name) / 'launch.json').read_text())['libraries']
+                 if 'path' in library]
 report['artifacts'] = {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
                        for path in [output / 'native', sdk / 'build/ziran-compile',
                                     output / 'after.zx'] +
-                       [output / 'before.zx'] +
-                       [Path(library['path']) for library in config['libraries'] if 'path' in library]}
+                       [output / 'before.zx'] + era_libraries}
 report['sdk_dirty_paths'] = subprocess.check_output(['git', 'diff', '--name-only'], cwd=sdk, text=True).splitlines()
 report['sdk_source_hashes'] = sdk_source_hashes
 (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')

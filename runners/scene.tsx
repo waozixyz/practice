@@ -1,8 +1,9 @@
 import { Canvas } from "ziran/three/fiber";
+import { type FigureCamera, type Point } from "./framing";
 
 // Shared with React Three Fiber. The host supplies the loaded, posed model.
-// Coordinates are in metres and the orthographic zoom is pixels per metre.
-type Point = [number, number, number];
+// Coordinates are in metres and the camera zoom is pixels per metre.
+export type { Point } from "./framing";
 
 export interface FigureBox {
   low: Point;
@@ -14,12 +15,11 @@ export interface FigureTransform {
   position: Point;
   rotation: Point;
   scale: Point;
-  camera: Point;
-  target: Point;
-  zoom: number;
+  camera: FigureCamera;
 }
 
-// The top of the mat is the same y=0 contact plane the solver uses.
+// The top of the mat, the boxes and the figure live at the world's ground
+// plane; the camera frames them.
 function YogaMat() {
   return (
     <group position={[0, 0, -0.09]}>
@@ -73,25 +73,30 @@ export function FigureScene(props: {
 }) {
   let displayed = props.frame();
   let viewFrame: FigureTransform | undefined;
-  let transform: { rotation: Point; scale: Point; target: Point };
-  // The camera is represented by the inverse transform of the whole scene.
-  // Cache the derived vectors once per solved frame, while keeping every
-  // binding live for retained Canvas frames.
-  function view() {
+  let rig: { rotation: Point; scale: number } = { rotation: [0, 0, 0], scale: 1 };
+  // The lights ride the studio rig's turn to the view line, exactly as the
+  // old inverse-camera group did: rotated to the view line and scaled with
+  // the scene zoom (zoom/100), so the lights sit at the same world distance
+  // the old scaled studio kept, and the directional light's normalized
+  // direction is unchanged by the uniform scale. The scene itself sits in
+  // world space under the standard camera.
+  function viewRig() {
     const frame = props.frame();
     if (frame !== viewFrame) {
       viewFrame = frame;
-      const x = frame.camera[0] - frame.target[0];
-      const y = frame.camera[1] - frame.target[1];
-      const z = frame.camera[2] - frame.target[2];
-      const zoom = frame.zoom / 100;
-      transform = {
-        rotation: [Math.atan2(y, Math.sqrt(x * x + z * z)), -Math.atan2(x, z), 0],
-        scale: [zoom, zoom, zoom],
-        target: [-frame.target[0], -frame.target[1], -frame.target[2]]
+      const x = frame.camera.position[0] - frame.camera.lookAt[0];
+      const y = frame.camera.position[1] - frame.camera.lookAt[1];
+      const z = frame.camera.position[2] - frame.camera.lookAt[2];
+      rig = {
+        rotation: [
+          Math.atan2(y, Math.sqrt(x * x + z * z)),
+          -Math.atan2(x, z),
+          0
+        ],
+        scale: frame.camera.zoom / 100
       };
     }
-    return transform;
+    return rig;
   }
   function opacity() {
     return props.boxOpacity === undefined ? 1 : props.boxOpacity();
@@ -112,46 +117,44 @@ export function FigureScene(props: {
       id={props.id}
       orthographic
       flat
-      camera={{ position: [0, 0, 20], zoom: 100 }}
+      camera={() => props.frame().camera}
       style={{ width: props.width, height: props.height }}
       onFrame={frame}
     >
-      <group rotation={view().rotation} scale={view().scale}>
+      <group rotation={viewRig().rotation} scale={viewRig().scale}>
         <ambientLight intensity={1.4} />
         <directionalLight position={[2, 4, 6]} intensity={1.2} />
-        <group position={view().target}>
-          {props.yoga ? <YogaMat /> : null}
-          {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
-            <mesh
-              key={index}
-              position={[
-                (box.low[0] + box.high[0]) / 2,
-                (box.low[1] + box.high[1]) / 2,
-                (box.low[2] + box.high[2]) / 2
-              ]}
-            >
-              <boxGeometry
-                args={[
-                  box.high[0] - box.low[0],
-                  box.high[1] - box.low[1],
-                  box.high[2] - box.low[2]
-                ]}
-              />
-              <meshLambertMaterial
-                color={box.color}
-                transparent={opacity() < 1}
-                opacity={opacity()}
-              />
-            </mesh>
-          ))}
-          <group
-            position={props.frame().position}
-            rotation={props.frame().rotation}
-            scale={props.frame().scale}
-          >
-            {props.model}
-          </group>
-        </group>
+      </group>
+      {props.yoga ? <YogaMat /> : null}
+      {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
+        <mesh
+          key={index}
+          position={[
+            (box.low[0] + box.high[0]) / 2,
+            (box.low[1] + box.high[1]) / 2,
+            (box.low[2] + box.high[2]) / 2
+          ]}
+        >
+          <boxGeometry
+            args={[
+              box.high[0] - box.low[0],
+              box.high[1] - box.low[1],
+              box.high[2] - box.low[2]
+            ]}
+          />
+          <meshLambertMaterial
+            color={box.color}
+            transparent={opacity() < 1}
+            opacity={opacity()}
+          />
+        </mesh>
+      ))}
+      <group
+        position={props.frame().position}
+        rotation={props.frame().rotation}
+        scale={props.frame().scale}
+      >
+        {props.model}
       </group>
     </Canvas>
   );

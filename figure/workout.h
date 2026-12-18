@@ -1,7 +1,7 @@
 #ifndef PRACTICE_WORKOUT_H
 #define PRACTICE_WORKOUT_H
 
-#include "stage.h"
+#include "taichi.h"
 
 #define WORKOUT_MOVE_COUNT 18
 #define WORKOUT_BOX_CAPACITY 5

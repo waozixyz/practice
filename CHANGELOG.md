@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Frame Practice figures with the shared three.js module's standard camera
+  (position, look-at and zoom) instead of the app's own camera matrices,
+  stage views and mirror reflection: delete the C stage camera (figure/
+  stage.c) and compute the studio views, fitting and front-view mirror in
+  runners/framing.ts. Poses, lessons, timing and rendering are unchanged;
+  the figure natives now return the studio view and framed foot extents as
+  data.
+
 - Store downloaded pack chunks as bytes through native storage instead of
   converting hex text in the app, keeping cached packs valid and the UI
   responsive while packs load.

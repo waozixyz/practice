@@ -9,7 +9,6 @@
     "figure/course.c",
     "figure/timeline.c",
     "figure/solve.c",
-    "figure/stage.c",
     "figure/vrm.c",
     "figure/workout.c",
     "figure/salutation.c",
