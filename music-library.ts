@@ -5,7 +5,8 @@ import { encodeHex, decodeHex } from "ziran/bytes/hex";
 import { startBytes, pollBytes, readBytes, cancel } from "ziran/http/text";
 import { beginBytes } from "ziran/zip/zip";
 import type { Archive, ByteBuffer } from "ziran/zip/zip";
-import { packMatches } from "waozi/grants/grants";
+import { workspace } from "ziran/files/workspace";
+import type { FileReader } from "ziran/files/workspace";
 
 // Original released files, in their persisted selection order. Keep their
 // attribution, bytes and paths intact; the archive never supplies this list.
@@ -133,22 +134,21 @@ export function removeMusic(): void {
   musicLibraryStatus.value = "removing";
 }
 
-function bytesFor(track: number): number[] | undefined {
+function verifyTrack(track: number): boolean {
   const item = musicTracks[track];
   if (archive === undefined || item === undefined) {
-    return undefined;
+    return false;
   }
   try {
-    const bytes = archive.readBytes(item.file, item.size);
-    return packMatches(bytes, item.size, item.sha256) ? bytes : undefined;
+    return archive.checkEntry(item.file, item.size, item.sha256);
   } catch {
-    return undefined;
+    return false;
   }
 }
 
 /** The caller polls across frames. Only the original authenticated track is
     exposed; a missing/corrupt file never substitutes another recording. */
-export function musicTrackBytes(track: number): number[] | undefined {
+export function musicTrackReader(track: number): FileReader | undefined {
   if (musicLibraryStatus.value !== "installed" || phase !== "idle") {
     return undefined;
   }
@@ -156,11 +156,30 @@ export function musicTrackBytes(track: number): number[] | undefined {
   if (archive === undefined) {
     return undefined;
   }
-  const bytes = bytesFor(track);
-  if (bytes === undefined) {
+  const item = musicTracks[track];
+  if (item === undefined) {
+    return undefined;
+  }
+  let reader: FileReader | undefined;
+  try {
+    const files = workspace("practice-music");
+    try {
+      if (
+        archive.extractChecked(item.file, item.size, item.sha256, files.root(), "track")
+      ) {
+        reader = files.open("track", item.size);
+      }
+    } finally {
+      files.close();
+    }
+  } catch {
+    reader?.close();
+    reader = undefined;
+  }
+  if (reader === undefined) {
     failed();
   }
-  return bytes;
+  return reader;
 }
 
 function startDownload(): void {
@@ -310,7 +329,7 @@ export function musicLibraryFrame(): boolean {
     return true;
   }
   if (phase === "validate") {
-    if (bytesFor(validating) === undefined) {
+    if (!verifyTrack(validating)) {
       failed();
       return true;
     }

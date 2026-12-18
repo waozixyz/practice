@@ -1,20 +1,20 @@
 import { signal } from "ziran";
 import {
-  load,
   loadStream,
   play,
   pause,
   resume,
   stop,
   release,
-  setVolume
+  setVolume,
+  isPlaying
 } from "ziran/audio/audio";
-import type { LoadedSound, LoadResult } from "ziran/audio/audio";
+import type { LoadedSound, SoundLoad } from "ziran/audio/audio";
 import { numberSetting, setNumberSetting, practiceSettingsScope } from "./settings";
 import {
   closeMusicArchive,
   musicLibraryStatus,
-  musicTrackBytes
+  musicTrackReader
 } from "./music-library";
 
 import {
@@ -39,7 +39,7 @@ export const musicPreferenceChanged = signal(0);
 let selected = -1;
 let target = "";
 let scope: string | undefined;
-let decoding: { poll: () => LoadResult; cancel: () => void } | undefined;
+let decoding: SoundLoad | undefined;
 let sound: LoadedSound | undefined;
 let voice = 0;
 let held = false;
@@ -178,24 +178,18 @@ export function syncSessionMusic(
     setVolume(voice, volume);
   }
   if (sound === undefined && decoding === undefined && !attempted) {
-    if (personal) {
-      const reader = personalReader(selected);
-      if (reader === undefined) {
+    const reader = personal ? personalReader(selected) : musicTrackReader(selected);
+    if (reader === undefined) {
+      if (personal) {
         musicNotice.value = "practice_music_failed";
         attempted = true;
-        return;
       }
-      try {
-        decoding = loadStream(reader);
-      } finally {
-        reader.close();
-      }
-    } else {
-      const bytes = musicTrackBytes(selected);
-      if (bytes === undefined) {
-        return;
-      }
-      decoding = load(bytes);
+      return;
+    }
+    try {
+      decoding = loadStream(reader);
+    } finally {
+      reader.close();
     }
     attempted = true;
     closeMusicArchive();
@@ -214,6 +208,17 @@ export function syncSessionMusic(
   }
   if (sound !== undefined && voice === 0 && !held) {
     voice = play(sound, { loop: true, volume: nextVolume });
-    musicNotice.value = voice === 0 ? "practice_music_failed" : "";
+    if (voice === 0) {
+      release(sound);
+      sound = undefined;
+      musicNotice.value = "practice_music_failed";
+    } else {
+      musicNotice.value = "";
+    }
+  } else if (sound !== undefined && voice > 0 && !held && !isPlaying(voice)) {
+    release(sound);
+    sound = undefined;
+    voice = 0;
+    musicNotice.value = "practice_music_failed";
   }
 }

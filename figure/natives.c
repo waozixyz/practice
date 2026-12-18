@@ -35,6 +35,12 @@ static ZxValue text(ZxRuntime *r, const TaiChiCourse *course, int index) {
   return zx_utf8_bytes(r, bytes, (size_t)length);
 }
 
+/* Whether the course character with this id is a man. */
+static int character_male(const char *id, int length) {
+  return ((size_t)length == strlen("indigoMan") && !memcmp(id, "indigoMan", length)) ||
+         ((size_t)length == strlen("monk") && !memcmp(id, "monk", length));
+}
+
 static ZxValue record(ZxRuntime *r, const char *const *names, const ZxValue *values,
                       size_t count) {
   ZxValue keys[16];
@@ -108,7 +114,7 @@ static ZxValue outline(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t c
     int length;
     const char *id = taichi_course_string(course, character->id, &length);
     ZxValue fields[] = {text(r, course, character->id), zx_number(character->name),
-                        zx_boolean(taichi_character_male(id, length))};
+                        zx_boolean(character_male(id, length))};
     values[index] = record(r, character_names, fields, 3);
   }
   ZxValue characters = zx_array(r, values, (size_t)course->character_count);
@@ -208,18 +214,10 @@ static ZxValue vec3_value(ZxRuntime *r, TaiChiVec3 vector) {
   return zx_array(r, values, 3);
 }
 
-/* The VRM figure's bone rotations and placement, and the orthographic
-   camera that frames it in a picture `height` pixels tall. The VRoid
-   models face -Z, so the model turns half round to face the course's +Z.
-   A mirrored view shows the figure as in a mirror. */
-static ZxValue vrm_record(ZxRuntime *r, TaiChiVrmPose pose, TaiChiFraming framing,
-                          int mirrored, double height) {
-  TaiChiAxes axes = taichi_camera_axes(framing.camera);
-  TaiChiVec3 target =
-      taichi_add_scaled3(framing.camera.center, axes.up, framing.view_center);
-  if (mirrored) {
-    pose.position.x = 2 * target.x - pose.position.x;
-  }
+/* The VRM figure's bone rotations and placement. The VRoid models face -Z,
+   so the model turns half round to face the course's +Z. The runner reads
+   the pose with its own stage camera views (runners/framing.ts). */
+static ZxValue pose_record(ZxRuntime *r, TaiChiVrmPose pose) {
   ZxValue names[TAI_CHI_VRM_BONES];
   ZxValue rotations[TAI_CHI_VRM_BONES];
   for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
@@ -228,18 +226,24 @@ static ZxValue vrm_record(ZxRuntime *r, TaiChiVrmPose pose, TaiChiFraming framin
     names[bone] = zx_utf8(r, taichi_vrm_bone_names[bone]);
     rotations[bone] = zx_array(r, parts, 4);
   }
-  static const char *const fields[] = {"pose",   "position", "rotation", "scale",
-                                       "camera", "target",   "zoom"};
+  static const char *const fields[] = {"pose", "position", "rotation", "scale"};
   ZxValue values[] = {
       zx_object(r, names, rotations, TAI_CHI_VRM_BONES),
       vec3_value(r, pose.position),
       vec3_value(r, taichi_v3(0, TAICHI_PI, 0)),
-      vec3_value(
-          r, taichi_v3(mirrored ? -pose.scale : pose.scale, pose.scale, pose.scale)),
-      vec3_value(r, taichi_add_scaled3(target, axes.toward, 5.0)),
-      vec3_value(r, target),
-      zx_number(height / framing.view_height),
+      vec3_value(r, taichi_v3(pose.scale, pose.scale, pose.scale)),
   };
+  return record(r, fields, values, sizeof values / sizeof *values);
+}
+
+/* The studio framing a runner's camera shows, as a view record. */
+static ZxValue view_value(ZxRuntime *r, const TaiChiFraming *framing) {
+  static const char *const fields[] = {"yaw",     "tilt",       "center",
+                                       "viewHeight", "viewCenter"};
+  ZxValue values[] = {zx_number(framing->camera.yaw), zx_number(framing->camera.tilt),
+                      vec3_value(r, framing->camera.center),
+                      zx_number(framing->view_height),
+                      zx_number(framing->view_center)};
   return record(r, fields, values, sizeof values / sizeof *values);
 }
 
@@ -266,11 +270,16 @@ static ZxValue vrm_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   int length;
   const char *id =
       taichi_course_string(course, course->characters[(int)character].id, &length);
-  TaiChiVrmPose pose =
-      taichi_vrm_pose(&solved, &rig, taichi_character_male(id, length));
-  TaiChiFraming framing =
-      taichi_stage_framing(&taichi->timeline, &rig, (int)view, width / height);
-  return vrm_record(r, pose, framing, taichi_view_mirrored((int)view), height);
+  TaiChiVrmPose pose = taichi_vrm_pose(&solved, &rig, character_male(id, length));
+  /* The framed foot extents and first facing the runner's stage views read. */
+  TaiChiBounds bounds;
+  taichi_timeline_bounds(&taichi->timeline, rig.scale, &bounds);
+  ZxValue frame = pose_record(r, pose);
+  ZxValue corners[] = {zx_number(bounds.low_x), zx_number(bounds.high_x),
+                       zx_number(bounds.low_z), zx_number(bounds.high_z)};
+  zx_set(r, frame, zx_utf8(r, "bounds"), zx_array(r, corners, 4));
+  zx_set(r, frame, zx_utf8(r, "facing"), zx_number(bounds.facing));
+  return frame;
 }
 
 /* Reads course.tch from its bytes; undefined when they are not a whole
@@ -368,7 +377,8 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   workout_scene(&scene, next, previous, (WorkoutPhase)phase, (int)elapsed, (int)length,
                 (int)total, (int)custom, (int)dark, width / height);
   TaiChiVrmPose pose = taichi_vrm_pose(&scene.solved, &scene.rig, (int)man);
-  ZxValue frame = vrm_record(r, pose, scene.framing, 0, height);
+  ZxValue frame = pose_record(r, pose);
+  zx_set(r, frame, zx_utf8(r, "view"), view_value(r, &scene.framing));
   ZxValue boxes[WORKOUT_BOX_CAPACITY];
   static const char *const box_fields[] = {"low", "high", "color"};
   for (int index = 0; index < scene.box_count; index++) {
@@ -404,8 +414,9 @@ static ZxValue salutation_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   TaiChiSolved solved;
   TaiChiFraming framing;
   salutation_scene(time, (int)argsn[6], argsn[7] / argsn[8], &rig, &solved, &framing);
-  return vrm_record(r, taichi_vrm_pose(&solved, &rig, (int)argsn[6]), framing, 0,
-                    argsn[8]);
+  ZxValue frame = pose_record(r, taichi_vrm_pose(&solved, &rig, (int)argsn[6]));
+  zx_set(r, frame, zx_utf8(r, "view"), view_value(r, &framing));
+  return frame;
 }
 
 void zx_practice_register(ZxRuntime *r, void *host) {

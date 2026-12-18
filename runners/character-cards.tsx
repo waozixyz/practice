@@ -1,6 +1,7 @@
 import { native, viewport, type Element } from "ziran";
 import { loadFigure, type FigureFrame, type Wardrobe } from "./figure";
 import { FigureScene } from "./scene";
+import { viewFrame, type NativeViewFrame } from "./framing";
 import { phaseIntro } from "./salutation_rules";
 
 // A still pose from the same rig and wardrobe as the practice. Keep these
@@ -15,7 +16,7 @@ const standing = native("practice.salutationFrame") as (
   character: number,
   width: number,
   height: number
-) => FigureFrame;
+) => NativeViewFrame;
 let previews: Element[] = [];
 let poses: FigureFrame[] = [];
 let previewWidth = 0;
@@ -34,7 +35,10 @@ function portrait(index: number, wardrobe: Wardrobe, id: string) {
     previewWidth = width;
   }
   if (poses[index] === undefined) {
-    poses[index] = standing(phaseIntro, 0, 0, 0, 240, 480, index, width, height);
+    poses[index] = viewFrame(
+      standing(phaseIntro, 0, 0, 0, 240, 480, index, width, height),
+      height
+    );
   }
   const frame = poses[index];
   if (previews[index] === undefined) {

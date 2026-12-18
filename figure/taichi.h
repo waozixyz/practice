@@ -259,6 +259,31 @@ TaiChiPose taichi_timeline_sample(const TaiChiTimeline *timeline, double time);
 /* The cue index for the step being played at `time`, or -1. */
 int taichi_timeline_cue(const TaiChiTimeline *timeline, double time);
 
+/* The timeline's framed foot extents in metres at `scale`, and the first
+   key's facing, as the runner's stage camera views read them. */
+typedef struct {
+  double low_x, high_x, low_z, high_z;
+  double facing;
+} TaiChiBounds;
+
+void taichi_timeline_bounds(const TaiChiTimeline *timeline, double scale,
+                            TaiChiBounds *bounds);
+
+/* A camera looking along a view yaw with a slight downward tilt. */
+typedef struct {
+  double yaw;
+  double tilt;
+  TaiChiVec3 center;
+} TaiChiCamera;
+
+/* The studio framing a runner's camera shows: the camera line, the metres
+   of the picture's height and the height its middle shows. */
+typedef struct {
+  TaiChiCamera camera;
+  double view_height;
+  double view_center;
+} TaiChiFraming;
+
 /* --- Solver -------------------------------------------------------------- */
 
 /* Body proportions in metres, as exported per character. */

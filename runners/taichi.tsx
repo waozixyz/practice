@@ -33,6 +33,7 @@ import {
 import { downloadPack, packBusy, packStatus, markPackUnreadable } from "../packs";
 import type { PackReadOperation } from "../pack-cache";
 import { FigureScene } from "./scene";
+import { frameCamera, mirrorAbout, stageView } from "./framing";
 import {
   courseString,
   itemCapacity,
@@ -543,7 +544,34 @@ function figureFrame(): FigureFrame | undefined {
     height;
   if (key !== frameKey) {
     frameKey = key;
-    frame = source.vrmFrame(playback.time, character.value, view.value, width, height);
+    const record = source.vrmFrame(
+      playback.time,
+      character.value,
+      view.value,
+      width,
+      height
+    );
+    if (record === undefined) {
+      frame = undefined;
+    } else {
+      const camera = frameCamera(
+        stageView(view.value, record.bounds, record.facing, width / height),
+        height
+      );
+      const next: FigureFrame = {
+        pose: record.pose,
+        position: record.position,
+        rotation: record.rotation,
+        scale: record.scale,
+        camera
+      };
+      if (view.value === 0) {
+        // Seen from the front the figure is mirrored, so her left is on
+        // your left, as in a mirror.
+        mirrorAbout(next, (record.bounds[0] + record.bounds[1]) / 2);
+      }
+      frame = next;
+    }
   }
   return frame;
 }
