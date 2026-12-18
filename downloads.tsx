@@ -15,6 +15,14 @@ import {
 import { stopNarration } from "./narration";
 import { flagSetting, setFlagSetting, setTextSetting, textSetting } from "./settings";
 import { previewLanguages } from "./content/preview";
+import {
+  bundledPreview,
+  previewBusy,
+  previewPack,
+  previewProgress,
+  previewStatus,
+  startPreviewDownload
+} from "./content/preview-pack";
 import { t } from "./locale";
 
 const preferenceChanged = signal(0);
@@ -197,6 +205,19 @@ function chooseVoice(practice: string, language: string, voice: string): void {
   stopNarration();
   setTextSetting("voice_" + practice, voice);
   preferenceChanged.value++;
+  const bundled = practice === "sunsalutation" || practice === "taichi";
+  const slice = bundled ? previewPack(practice, language, voice) : undefined;
+  if (
+    slice !== undefined &&
+    !bundledPreview(slice) &&
+    (previewStatus(slice) === "missing" || previewStatus(slice) === "failed")
+  ) {
+    startPreviewDownload(slice);
+    return;
+  }
+  if (bundled) {
+    return;
+  }
   const pack = voicePack(practice, language, voice);
   if (
     pack !== undefined &&
@@ -235,6 +256,8 @@ export function PackSettings(props: { practice: string; locale: () => number }) 
   if (!languages.length) {
     return null;
   }
+  const slice = bundled ? previewPack(practice, language, voice) : undefined;
+  const sliceStatus = slice === undefined ? "installed" : previewStatus(slice);
   const selected = voicePack(practice, language, voice);
   return (
     <div className="practice-voice-settings">
@@ -281,7 +304,24 @@ export function PackSettings(props: { practice: string; locale: () => number }) 
         {languages.includes(language) ? undefined : (
           <p className="practice-muted">{t(locale(), "practice_voice_missing")}</p>
         )}
-        {selected !== undefined &&
+        {slice !== undefined && !bundledPreview(slice) &&
+        (sliceStatus === "missing" || sliceStatus === "failed" || sliceStatus === "downloading") ? (
+          <button
+            className="mui-tonal"
+            disabled={previewBusy.value}
+            onClick={() => chooseVoice(practice, language, voice)}
+          >
+            {sliceStatus === "missing"
+              ? t(locale(), "practice_voice_select") + " · " + amount(slice.size)
+              : sliceStatus === "downloading" && previewProgress(slice) !== undefined
+                ? t(locale(), "practice_pack_downloading") +
+                  " " +
+                  String(previewProgress(slice)) +
+                  "%"
+                : t(locale(), "practice_pack_" + sliceStatus)}
+          </button>
+        ) : undefined}
+        {!bundled && selected !== undefined &&
         packAllowed(selected) &&
         packStatus(selected) !== "installed" ? (
           <button

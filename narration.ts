@@ -30,7 +30,14 @@ import {
   numberSetting,
   textSetting
 } from "./settings";
-import { previewVoice } from "./content/preview";
+import { previewClip, previewVoice } from "./content/preview";
+import {
+  previewPack,
+  previewStatus,
+  readPreview,
+  startPreviewDownload
+} from "./content/preview-pack";
+import type { PreviewHandle, PreviewReadOperation } from "./content/preview-pack";
 
 let locale = 0;
 let selected: CatalogPack | undefined;
@@ -47,6 +54,11 @@ let breathKey = "";
 let bundledPractice = "";
 let previewLanguage = "";
 let previewChoice = "";
+let sliceHandle: PreviewHandle | undefined;
+let sliceFor: CatalogPack | undefined;
+let sliceReading: PreviewReadOperation | undefined;
+let sliceWaiting: CatalogPack | undefined;
+let sliceKey = "";
 export const narrationNotice = signal("");
 
 export function narrationPack(practice: string): CatalogPack | undefined {
@@ -134,6 +146,13 @@ export function stopNarration(): void {
   bundledPractice = "";
   previewLanguage = "";
   previewChoice = "";
+  sliceReading?.cancel();
+  sliceReading = undefined;
+  sliceWaiting = undefined;
+  sliceHandle?.close();
+  sliceHandle = undefined;
+  sliceFor = undefined;
+  sliceKey = "";
   narrationNotice.value = "";
 }
 
@@ -168,6 +187,20 @@ function decode(): void {
   decoding = load(bytes);
 }
 
+/** One cue from an assembled downloaded slice, in C. */
+function decodeSlice(): void {
+  if (sliceHandle === undefined || sliceKey === "") {
+    return;
+  }
+  const clip = previewClip(sliceHandle, previewLanguage, previewChoice, sliceKey);
+  sliceKey = "";
+  if (clip === undefined) {
+    narrationNotice.value = "practice_voice_missing";
+    return;
+  }
+  decoding = load(clip);
+}
+
 /** Replaces the previous guide line, as the released voice player does. */
 export function say(
   practice: string,
@@ -195,21 +228,56 @@ export function say(
   if (practice === "sunsalutation" || (practice === "taichi" && freeTaiChiItem)) {
     const language = languageCodes[locale] ?? "";
     const choice = textSetting("voice_" + practice, "");
-    const clip = previewVoice(practice, language, choice, key);
-    if (clip !== undefined) {
-      reading?.cancel();
-      reading = undefined;
-      selected = undefined;
-      archive?.close();
-      archive = undefined;
-      bundledPractice = practice;
-      previewLanguage = language;
-      previewChoice = choice;
-      allotted = seconds;
-      breathKey = shortBreath;
-      narrationNotice.value = "";
-      decoding = load(clip);
-      return;
+    const bundled = language === "en" && choice === "";
+    if (bundled) {
+      const clip = previewVoice(practice, language, choice, key);
+      if (clip !== undefined) {
+        reading?.cancel();
+        reading = undefined;
+        selected = undefined;
+        archive?.close();
+        archive = undefined;
+        bundledPractice = practice;
+        previewLanguage = language;
+        previewChoice = choice;
+        allotted = seconds;
+        breathKey = shortBreath;
+        narrationNotice.value = "";
+        decoding = load(clip);
+        return;
+      }
+    } else {
+      const pack = previewPack(practice, language, choice);
+      if (pack !== undefined) {
+        bundledPractice = practice;
+        previewLanguage = language;
+        previewChoice = choice;
+        allotted = seconds;
+        breathKey = shortBreath;
+        sliceKey = key;
+        if (sliceHandle !== undefined && sliceFor?.sha256 === pack.sha256) {
+          narrationNotice.value = "";
+          decodeSlice();
+          return;
+        }
+        const status = previewStatus(pack);
+        if (status === "installed") {
+          sliceReading?.cancel();
+          sliceReading = readPreview(pack);
+          narrationNotice.value = "";
+          return;
+        }
+        if (status === "missing" || status === "failed") {
+          startPreviewDownload(pack);
+          narrationNotice.value = "practice_pack_downloading";
+        } else if (status === "pending") {
+          narrationNotice.value = "practice_pack_pending";
+        } else {
+          narrationNotice.value = "practice_pack_downloading";
+        }
+        sliceWaiting = pack;
+        return;
+      }
     }
     if (practice === "sunsalutation") {
       narrationNotice.value = "practice_voice_missing";
@@ -245,6 +313,9 @@ export function narrationFrame(language: number): boolean {
     decoding === undefined &&
     reading === undefined &&
     selected === undefined &&
+    sliceReading === undefined &&
+    sliceHandle === undefined &&
+    sliceWaiting === undefined &&
     previewLanguage === ""
   ) {
     return false;
@@ -261,6 +332,35 @@ export function narrationFrame(language: number): boolean {
   ) {
     stopNarration();
     return true;
+  }
+  // A slice finished downloading: start reading it into C.
+  if (sliceWaiting !== undefined && previewStatus(sliceWaiting) === "installed") {
+    const pack = sliceWaiting;
+    sliceWaiting = undefined;
+    sliceReading?.cancel();
+    sliceReading = readPreview(pack);
+    narrationNotice.value = "";
+  }
+  if (sliceReading !== undefined) {
+    const result = sliceReading.poll();
+    if (result.state === "pending") {
+      return false;
+    }
+    sliceReading = undefined;
+    if (result.state === "ready") {
+      sliceHandle?.close();
+      sliceHandle = result.handle;
+      sliceFor = previewPack(
+        bundledPractice,
+        previewLanguage,
+        previewChoice
+      );
+      decodeSlice();
+    } else {
+      stopNarration();
+      narrationNotice.value = "practice_pack_failed";
+      return true;
+    }
   }
   if (
     selected !== undefined &&

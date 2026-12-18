@@ -108,6 +108,7 @@ import {
 import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { practiceReady } from "./downloads";
 import { packsFrame, connectPackHost } from "./packs";
+import { previewPacksFrame } from "./content/preview-pack";
 import { practiceUnlockContext } from "./state";
 import { narrationFrame, narrationNotice, prepareNarration } from "./narration";
 import {
@@ -564,7 +565,7 @@ export function App(props: {
           polledPicture = compact;
           refreshRunnerSettings(polledScreen === "runner");
         }
-        const downloadsChanged = packsFrame();
+        const downloadsChanged = packsFrame() || previewPacksFrame();
         const voiceStarted = prepareNarration(props.locale(), time);
         // Keep transfers running on every screen. Home watches its own offer,
         // and the WHM runner has no pack controls.

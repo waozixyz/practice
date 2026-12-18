@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include "zx/sha256.h"
 
 enum {
   HEADER_SIZE = 12,
@@ -14,12 +15,172 @@ enum {
   STREAM_FIELDS = 14,
   PAGE_FIELDS = 8,
   PAGE_HEADER = 27,
-  CLIP_LIMIT = 1048576
+  CLIP_LIMIT = 1048576,
+  PACK_LIMIT = 33554448,
+  CHUNK_LIMIT = 1048576
 };
 
 static uint32_t read32(const unsigned char *bytes) {
   return (uint32_t)bytes[0] | (uint32_t)bytes[1] << 8 | (uint32_t)bytes[2] << 16 |
          (uint32_t)bytes[3] << 24;
+}
+
+/* A downloaded preview pack assembling in C, one HTTP chunk at a time, so a
+   slice never crosses the host boundary one byte per value until it is whole
+   and matches the SHA-256 the bundled slice table expects. */
+typedef struct {
+  unsigned char *bytes;
+  size_t size, used;
+  char sha256[65];
+  int whole;
+} PreviewPack;
+
+static void clear_preview_pack(PreviewPack *pack) {
+  free(pack->bytes);
+  pack->bytes = NULL;
+  pack->whole = 0;
+}
+
+static void finalize_preview_pack(void *data) {
+  clear_preview_pack(data);
+  free(data);
+}
+
+static const ZxClass preview_pack_class = {.name = "Practice preview pack",
+                                           .finalize = finalize_preview_pack};
+
+static int sha_hex(const char *text) {
+  size_t length = strlen(text);
+  if (length != 64) {
+    return 0;
+  }
+  for (size_t i = 0; i < length; i++) {
+    char c = text[i];
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static ZxValue preview_append(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue preview_finish(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue preview_part(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue preview_close(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static ZxValue preview_begin(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
+                             size_t count) {
+  (void)self;
+  if (count < 2 || args[0].type != ZX_NUMBER || args[0].number <= 0 ||
+      args[0].number > PACK_LIMIT || args[0].number != floor(args[0].number)) {
+    return zx_void();
+  }
+  size_t sha_length;
+  char *sha256 =
+      zx_check_string(runtime, args, count, 1, &sha_length, "practice.previewBegin");
+  PreviewPack *pack =
+      sha256 && sha_length == 64 && sha_hex(sha256) ? calloc(1, sizeof *pack) : NULL;
+  if (pack) {
+    pack->size = (size_t)args[0].number;
+    memcpy(pack->sha256, sha256, 65);
+    pack->bytes = malloc(pack->size);
+    if (!pack->bytes) {
+      free(pack);
+      pack = NULL;
+    }
+  }
+  free(sha256);
+  if (!pack) {
+    return zx_void();
+  }
+  ZxValue state = zx_userdata(runtime, &preview_pack_class, pack, zx_void());
+  static const char *const names[] = {"append", "finish", "part", "close",
+                                      "previewState"};
+  ZxValue keys[5], values[5];
+  for (size_t i = 0; i < 5; i++) {
+    keys[i] = zx_utf8(runtime, names[i]);
+  }
+  values[0] = zx_native_closure(runtime, preview_append, &state, 1);
+  values[1] = zx_native_closure(runtime, preview_finish, &state, 1);
+  values[2] = zx_native_closure(runtime, preview_part, &state, 1);
+  values[3] = zx_native_closure(runtime, preview_close, &state, 1);
+  values[4] = state;
+  return zx_object(runtime, keys, values, 5);
+}
+
+static ZxValue preview_append(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
+                              size_t count) {
+  (void)runtime;
+  PreviewPack *pack = zx_userdata_data(self.heap->items[0], &preview_pack_class);
+  int valid = pack->bytes && count && args[0].type == ZX_ARRAY;
+  const ZxHeap *chunk = valid ? args[0].heap : NULL;
+  valid =
+      valid && chunk->length <= CHUNK_LIMIT && chunk->length <= pack->size - pack->used;
+  for (size_t i = 0; valid && i < chunk->length; i++) {
+    ZxValue byte = chunk->items[i];
+    valid = byte.type == ZX_NUMBER && byte.number >= 0 && byte.number <= 255 &&
+            byte.number == floor(byte.number);
+    if (valid) {
+      pack->bytes[pack->used++] = (unsigned char)byte.number;
+    }
+  }
+  if (!valid) {
+    clear_preview_pack(pack);
+  }
+  return zx_boolean(valid);
+}
+
+static ZxValue preview_finish(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
+                              size_t count) {
+  (void)runtime;
+  (void)args;
+  (void)count;
+  PreviewPack *pack = zx_userdata_data(self.heap->items[0], &preview_pack_class);
+  char digest[65];
+  int whole = pack->bytes && pack->used == pack->size;
+  if (whole) {
+    zx_sha256_hex((const char *)pack->bytes, pack->used, digest);
+    whole = memcmp(digest, pack->sha256, 64) == 0;
+  }
+  if (!whole) {
+    clear_preview_pack(pack);
+  }
+  pack->whole = whole;
+  return zx_boolean(whole);
+}
+
+static ZxValue preview_part(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
+                            size_t count) {
+  PreviewPack *pack = zx_userdata_data(self.heap->items[0], &preview_pack_class);
+  if (!pack->bytes || !pack->whole || count < 2 || args[0].type != ZX_NUMBER ||
+      args[1].type != ZX_NUMBER || args[0].number < 0 || args[1].number <= 0 ||
+      args[0].number != floor(args[0].number) || args[1].number != floor(args[1].number)) {
+    return zx_void();
+  }
+  size_t offset = (size_t)args[0].number;
+  size_t length = (size_t)args[1].number;
+  if (offset > pack->used || length > pack->used - offset) {
+    return zx_void();
+  }
+  ZxValue *values = malloc(length * sizeof *values);
+  if (!values) {
+    return zx_void();
+  }
+  for (size_t i = 0; i < length; i++) {
+    values[i] = zx_number(pack->bytes[offset + i]);
+  }
+  ZxValue result = zx_array(runtime, values, length);
+  free(values);
+  return result;
+}
+
+static ZxValue preview_close(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
+                             size_t count) {
+  (void)runtime;
+  (void)args;
+  (void)count;
+  clear_preview_pack(zx_userdata_data(self.heap->items[0], &preview_pack_class));
+  return zx_void();
 }
 
 /* PVP4 shares the Opus identification and comment pages. Restore the serial,
@@ -134,18 +295,31 @@ static int append_name(ZxRuntime *runtime, ZxValue value, char *name, size_t *le
 static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
                              size_t count) {
   (void)self;
-  if (count < 4 || args[0].type != ZX_OBJECT) {
+  if (count < 4 || (args[0].type != ZX_OBJECT && args[0].type != ZX_USERDATA)) {
     return zx_void();
   }
-  ZxValue index = zx_get(runtime, args[0], zx_utf8(runtime, "__ziranResource"));
-  if (index.type != ZX_NUMBER || index.number < 0 ||
-      index.number >= runtime->program.resource_count ||
-      index.number != floor(index.number)) {
-    return zx_void();
+  ZxValue index = args[0].type == ZX_OBJECT
+                      ? zx_get(runtime, args[0], zx_utf8(runtime, "__ziranResource"))
+                      : zx_void();
+  const unsigned char *bytes;
+  size_t total;
+  if (index.type == ZX_NUMBER && index.number >= 0 &&
+      index.number < runtime->program.resource_count &&
+      index.number == floor(index.number)) {
+    const ZxResource *resource = &runtime->program.resources[(uint32_t)index.number];
+    bytes = resource->bytes;
+    total = resource->length;
+  } else {
+    ZxValue state = zx_get(runtime, args[0], zx_utf8(runtime, "previewState"));
+    PreviewPack *pack = state.type == ZX_USERDATA
+                            ? zx_userdata_data(state, &preview_pack_class) : NULL;
+    if (pack == NULL || !pack->whole) {
+      return zx_void();
+    }
+    bytes = pack->bytes;
+    total = pack->used;
   }
-  const ZxResource *resource = &runtime->program.resources[(uint32_t)index.number];
-  const unsigned char *bytes = resource->bytes;
-  if (resource->length < HEADER_SIZE) {
+  if (total < HEADER_SIZE) {
     return zx_void();
   }
   int verbatim = !memcmp(bytes, "PVO1", 4);
@@ -155,8 +329,7 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
   uint32_t entries = read32(bytes + 4);
   size_t width = read32(bytes + 8);
   size_t stride = width + (verbatim ? 8 : 12);
-  if (!width || width >= NAME_SIZE ||
-      entries > (resource->length - HEADER_SIZE) / stride) {
+  if (!width || width >= NAME_SIZE || entries > (total - HEADER_SIZE) / stride) {
     return zx_void();
   }
   char name[NAME_SIZE] = {0};
@@ -208,13 +381,13 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
       if (verbatim) {
         size_t start = read32(entry + width);
         size = read32(entry + width + 4);
-        if (start < HEADER_SIZE + entries * stride || start > resource->length ||
-            !size || size > CLIP_LIMIT || size > resource->length - start) {
+        if (start < HEADER_SIZE + entries * stride || start > total ||
+            !size || size > CLIP_LIMIT || size > total - start) {
           return zx_void();
         }
         clip = bytes + start;
       } else {
-        owned = unpack_clip(bytes, resource->length, entries, width, middle, &size);
+        owned = unpack_clip(bytes, total, entries, width, middle, &size);
         if (!owned) {
           return zx_void();
         }
@@ -239,4 +412,5 @@ static ZxValue preview_voice(ZxRuntime *runtime, ZxValue self, const ZxValue *ar
 
 void zx_practice_preview_register(ZxRuntime *runtime) {
   zx_register_native(runtime, "practice.previewVoice", preview_voice);
+  zx_register_native(runtime, "practice.previewBegin", preview_begin);
 }
