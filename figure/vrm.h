@@ -1,7 +1,7 @@
 #ifndef PRACTICE_TAICHI_VRM_H
 #define PRACTICE_TAICHI_VRM_H
 
-#include "stage.h"
+#include "taichi.h"
 
 #define TAI_CHI_VRM_BONES 26
 

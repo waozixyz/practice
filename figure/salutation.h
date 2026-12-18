@@ -1,6 +1,6 @@
 #ifndef PRACTICE_SALUTATION_H
 #define PRACTICE_SALUTATION_H
-#include "stage.h"
+#include "taichi.h"
 
 /* Ticks are 1/60 s. Intro and closing have their own clocks. */
 typedef struct {

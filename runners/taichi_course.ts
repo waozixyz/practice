@@ -1,5 +1,5 @@
 import { native } from "ziran";
-import type { FigureFrame } from "./figure";
+import type { NativeStageFrame } from "./framing";
 import { decodeBase64Url } from "ziran/bytes/base64url";
 import { beginBytes } from "ziran/zip/zip";
 import type { CatalogPack, PackArchive } from "waozi/grants/grants";
@@ -75,16 +75,16 @@ export interface TaiChiCourse {
   cue: (time: number) => number;
   /** The start of the cued step after or before a time, for the skips. */
   nextStep: (time: number, forward: boolean) => number;
-  /** The playing item's figure pose and camera at a time, for an
-      orthographic canvas of this width and height; undefined when nothing
-      plays. */
+  /** The playing item's posed figure with the framed foot extents and
+      first facing its stage views read, at a time, for a picture of this
+      width and height; undefined when nothing plays. */
   vrmFrame: (
     time: number,
     character: number,
     view: number,
     width: number,
     height: number
-  ) => FigureFrame | undefined;
+  ) => NativeStageFrame | undefined;
 }
 
 const load = native("practice.taiChiLoad") as (

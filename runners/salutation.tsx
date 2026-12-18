@@ -8,6 +8,7 @@ import {
 import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene } from "./scene";
+import { viewFrame, type NativeViewFrame } from "./framing";
 import { figureModel, type FigureFrame } from "./figure";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
@@ -74,7 +75,7 @@ const poseAt = native("practice.salutationFrame") as (
   character: number,
   width: number,
   height: number
-) => FigureFrame;
+) => NativeViewFrame;
 let shown: FigureFrame | undefined;
 let shownPaint = -1;
 let shownWidth = 0;
@@ -94,7 +95,7 @@ function figureFrame(width: number, height: number): FigureFrame {
   shownPaint = paint.value;
   shownWidth = width;
   shownHeight = height;
-  shown = poseAt(
+  const record = poseAt(
     guide.phase,
     state.step,
     salutationOtherSide(state) ? 1 : 0,
@@ -105,6 +106,7 @@ function figureFrame(width: number, height: number): FigureFrame {
     width,
     height
   );
+  shown = viewFrame(record, height);
   return shown;
 }
 

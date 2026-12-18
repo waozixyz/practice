@@ -3,6 +3,7 @@ import { native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene, type FigureBox } from "./scene";
+import { viewFrame, type NativeViewFrame } from "./framing";
 import { durationText } from "ziran/time/duration";
 import { now } from "ziran/time/time";
 import { t } from "../locale";
@@ -65,7 +66,7 @@ interface WorkoutFrame extends FigureFrame {
 
 const figureAt = native("practice.workoutFrame") as (
   moment: FigureMoment
-) => WorkoutFrame;
+) => NativeViewFrame & { boxes: FigureBox[]; boxOpacity: number };
 
 // The frame the figure model follows; the latest the runner computed.
 let shown: WorkoutFrame | undefined;
@@ -619,7 +620,7 @@ function figureFrame(
   const step = current.timeline.steps[position.index];
   const previous =
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
-  shown = figureAt({
+  const record = figureAt({
     exercise: step.exercise,
     variant: step.variant,
     seconds: step.work / 1000,
@@ -635,6 +636,11 @@ function figureFrame(
     man: current.character,
     dark: dark ? 1 : 0
   });
+  shown = {
+    ...viewFrame(record, height),
+    boxes: record.boxes,
+    boxOpacity: record.boxOpacity
+  };
   return shown;
 }
 

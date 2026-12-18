@@ -449,3 +449,22 @@ int taichi_timeline_cue(const TaiChiTimeline *timeline, double time) {
   }
   return -1;
 }
+
+void taichi_timeline_bounds(const TaiChiTimeline *timeline, double scale,
+                            TaiChiBounds *bounds) {
+  bounds->low_x = bounds->low_z = 1000.0;
+  bounds->high_x = bounds->high_z = -1000.0;
+  for (int index = 0; index < timeline->count; index++) {
+    for (int side = 0; side < 2; side++) {
+      int base = foot_base(side);
+      double x = timeline->keys[index].channels[base + TAICHI_FOOT_X] * scale;
+      double z = timeline->keys[index].channels[base + TAICHI_FOOT_Z] * scale;
+      bounds->low_x = taichi_min(bounds->low_x, x);
+      bounds->high_x = taichi_max(bounds->high_x, x);
+      bounds->low_z = taichi_min(bounds->low_z, z);
+      bounds->high_z = taichi_max(bounds->high_z, z);
+    }
+  }
+  /* The travelling views follow the figure's first facing. */
+  bounds->facing = timeline->keys[0].channels[TAICHI_FACING];
+}
