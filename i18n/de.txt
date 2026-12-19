@@ -920,6 +920,7 @@ achievement_alerts_label|Erfolgsmeldungen
 picture_in_picture_label|Bild-im-Bild
 session_minimize_button|Minimieren
 session_window_finished|Fertig
+screen_on_hint|Während einer aktiven Sitzung bleibt das Display an. Falls es sich sperrt, prüfe den Energiesparmodus und die Sperrrichtlinien des Geräts.
 play_in_background_label|Im Hintergrund abspielen
 duration_5m|5 Min.
 duration_15m|15 Min.

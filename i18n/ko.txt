@@ -920,6 +920,7 @@ achievement_alerts_label|업적 알림
 picture_in_picture_label|PIP 모드
 session_minimize_button|최소화
 session_window_finished|완료
+screen_on_hint|세션이 진행되는 동안 화면이 켜져 있습니다. 화면이 잠기면 절전 모드와 기기 잠금 정책을 확인하세요.
 play_in_background_label|백그라운드 재생
 duration_5m|5분
 duration_15m|15분

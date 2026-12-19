@@ -920,6 +920,7 @@ achievement_alerts_label|Alertas de conquistas
 picture_in_picture_label|Imagem em imagem
 session_minimize_button|Minimizar
 session_window_finished|Concluído
+screen_on_hint|A tela fica ligada durante sessões ativas. Se ela bloquear, verifique a economia de bateria e as políticas de bloqueio do dispositivo.
 play_in_background_label|Executar em segundo plano
 duration_5m|5 min
 duration_15m|15 min

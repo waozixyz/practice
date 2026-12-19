@@ -920,6 +920,7 @@ achievement_alerts_label|成就提醒
 picture_in_picture_label|画中画
 session_minimize_button|最小化
 session_window_finished|已完成
+screen_on_hint|练习进行时屏幕会保持常亮。如果屏幕锁定，请检查省电模式和设备锁屏策略。
 play_in_background_label|后台播放
 duration_5m|5分钟
 duration_15m|15分钟

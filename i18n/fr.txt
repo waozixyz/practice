@@ -920,6 +920,7 @@ achievement_alerts_label|Alertes de réussite
 picture_in_picture_label|Image dans l'image
 session_minimize_button|Réduire
 session_window_finished|Terminé
+screen_on_hint|L’écran reste allumé pendant les séances actives. S’il se verrouille, vérifiez l’économiseur de batterie et les règles de verrouillage de l’appareil.
 play_in_background_label|Lecture en arrière-plan
 duration_5m|5 min
 duration_15m|15 min

@@ -920,6 +920,7 @@ achievement_alerts_label|Achievement alerts
 picture_in_picture_label|Picture-in-picture
 session_minimize_button|Minimize
 session_window_finished|Finished
+screen_on_hint|The screen stays on during active sessions. If it locks, check battery saver and device lock policies.
 play_in_background_label|Play in background
 duration_5m|5m
 duration_15m|15m

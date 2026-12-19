@@ -920,6 +920,7 @@ achievement_alerts_label|Upozornění na úspěchy
 picture_in_picture_label|Obraz v obraze
 session_minimize_button|Minimalizovat
 session_window_finished|Dokončeno
+screen_on_hint|Během aktivního cvičení zůstává obrazovka zapnutá. Pokud se zamkne, zkontrolujte úsporný režim a zásady zamykání zařízení.
 play_in_background_label|Přehrávat na pozadí
 duration_5m|5 min
 duration_15m|15 min

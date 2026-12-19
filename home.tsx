@@ -571,7 +571,10 @@ export function Home(props: {
                 <PicturePreference locale={locale} />
               ) : undefined}
               {props.android() ? (
-                <BackgroundPlaybackPreference locale={locale} />
+                <div>
+                  <BackgroundPlaybackPreference locale={locale} />
+                  <p className="mui-body2">{t(locale(), "screen_on_hint")}</p>
+                </div>
               ) : undefined}
               <AchievementAlertPreference
                 locale={locale}

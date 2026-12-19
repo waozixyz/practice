@@ -920,6 +920,7 @@ achievement_alerts_label|実績の通知
 picture_in_picture_label|ピクチャー・イン・ピクチャー
 session_minimize_button|最小化
 session_window_finished|完了
+screen_on_hint|セッション中は画面が点灯したままになります。ロックされる場合は、省電力モードと端末のロックポリシーを確認してください。
 play_in_background_label|バックグラウンド再生
 duration_5m|5分
 duration_15m|15分

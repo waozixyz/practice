@@ -920,6 +920,7 @@ achievement_alerts_label|Уведомления о достижениях
 picture_in_picture_label|Картинка в картинке
 session_minimize_button|Свернуть
 session_window_finished|Завершено
+screen_on_hint|Во время занятия экран остаётся включённым. Если он блокируется, проверьте режим энергосбережения и правила блокировки устройства.
 play_in_background_label|Воспроизводить в фоне
 duration_5m|5 мин
 duration_15m|15 мин

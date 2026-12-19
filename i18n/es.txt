@@ -920,6 +920,7 @@ achievement_alerts_label|Avisos de logros
 picture_in_picture_label|Imagen en imagen
 session_minimize_button|Minimizar
 session_window_finished|Terminado
+screen_on_hint|La pantalla se mantiene encendida durante la sesión activa. Si se bloquea, revisa el ahorro de batería y las políticas de bloqueo del dispositivo.
 play_in_background_label|Reproducir en segundo plano
 duration_5m|5 min
 duration_15m|15 min

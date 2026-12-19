@@ -1,3 +1,4 @@
+import { holdTap, resetHoldTaps } from "./hold-taps";
 import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
 import { native, signal } from "ziran";
 import { BreathCircle } from "./breath-circle";
@@ -108,6 +109,7 @@ function configure(): void {
 }
 
 export function whmStart(): void {
+  resetHoldTaps();
   session = breathSessionInit();
   configure();
   prepareBreathCues();
@@ -120,7 +122,7 @@ export function whmStart(): void {
 }
 
 export function whmCanPicture(): boolean {
-  return session.completed === 0 && !exitOpen.value;
+  return session.completed === 0 && !exitOpen.value && !paused.value;
 }
 
 export function whmDismissPicture(): void {
@@ -213,6 +215,7 @@ function whmFinish(): void {
 }
 
 function seek(forward: boolean): void {
+  resetHoldTaps();
   stopCues();
   clock.remainder = 0;
   lastTime = 0;
@@ -224,10 +227,11 @@ function seek(forward: boolean): void {
 }
 
 export function whmWaitingForBreath(): boolean {
-  return session.phase === phaseHold && !paused.value && whmCanPicture();
+  return session.phase === phaseHold && whmCanPicture();
 }
 
 export function endHold(): void {
+  resetHoldTaps();
   if (whmWaitingForBreath()) {
     breathEndHold(session);
     playBreathIn();
@@ -333,6 +337,7 @@ function toggle(
 }
 
 export function whmBack(): void {
+  resetHoldTaps();
   exitOpen.value = true;
 }
 
@@ -413,6 +418,7 @@ export function WhmRunner(props: {
     </div>
   );
   if (compact) {
+    resetHoldTaps();
     return (
       <section
         id="practice-picture"
@@ -441,19 +447,15 @@ export function WhmRunner(props: {
         back={whmBack}
         minimize={props.minimize}
         settings={() => {
+          resetHoldTaps();
           detailsOpen.value = false;
           soundOpen.value = false;
           configOpen.value = true;
         }}
       />
       <div
-        onClick={(event) => {
-          if (
-            doubleTapSetting &&
-            event.detail === 2 &&
-            session.phase === phaseHold &&
-            !paused.value
-          ) {
+        onClick={() => {
+          if (holdTap(Date.now(), doubleTap, !configOpen.value && whmWaitingForBreath())) {
             endHold();
             return true;
           }
@@ -484,6 +486,7 @@ export function WhmRunner(props: {
         paused={paused.value}
         previous={() => seek(false)}
         toggle={() => {
+          resetHoldTaps();
           paused.value = !paused.value;
           lastTime = 0;
           if (paused.value) {

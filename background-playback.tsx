@@ -1,3 +1,4 @@
+import { resetHoldTaps } from "./runners/hold-taps";
 import { native, signal } from "ziran";
 import { Switch } from "ziran/mui/switch";
 import { t } from "./locale";
@@ -13,6 +14,7 @@ type BackgroundConfiguration = (
 
 const preferenceRevision = signal(0);
 let configuredStatus: string | undefined;
+let visibleWindow = true;
 let screenOn = false;
 let runner: string | undefined;
 let hiddenSince: number | undefined;
@@ -23,7 +25,20 @@ function preference(): boolean {
   return flagSetting("play_in_background", true);
 }
 
+function syncScreen(): void {
+  const requested = visibleWindow && runner !== undefined;
+  if (screenOn !== requested) {
+    (native("window.keepScreenOn") as (enabled: boolean) => boolean)(requested);
+    screenOn = requested;
+  }
+}
+
 function visibility(visible: boolean, time: number): void {
+  if (!visible) {
+    resetHoldTaps();
+  }
+  visibleWindow = visible;
+  syncScreen();
   const active = runner;
   if (visible) {
     if (hiddenSince !== undefined) {
@@ -48,10 +63,7 @@ export function backgroundRunnerTime(time: number): number | undefined {
 
 export function syncBackgroundPlayback(active?: string, title = ""): void {
   runner = active;
-  if (screenOn !== (active !== undefined)) {
-    screenOn = active !== undefined;
-    (native("window.keepScreenOn") as (enabled: boolean) => boolean)(screenOn);
-  }
+  syncScreen();
   const next = active !== undefined && preference() ? title : "";
   if (configuredStatus !== next) {
     configuredStatus = next;

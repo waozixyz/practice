@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Pair taps anywhere on the Wim Hof stage during a hold. Release the Android
+  screen-on request while paused or hidden and restore it on resume.
+
 - Store downloaded pack chunks as bytes through native storage instead of
   converting hex text in the app, keeping cached packs valid and the UI
   responsive while packs load.
