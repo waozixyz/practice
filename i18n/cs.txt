@@ -140,7 +140,6 @@ practice_links_unavailable|Relace Practice nejsou pro vybraný účet k dispozic
 sun_salutation_breathe_in|Nadechněte se
 sun_salutation_breathe_out|Vydechněte
 sun_salutation_character_woman|Žena
-sun_salutation_loading|Načítání 3D modelu…
 sun_salutation_character_label|Postava
 sun_salutation_character_man|Muž
 sun_salutation_closing_cue|Paže podél těla, nechte dech zklidnit
@@ -769,7 +768,6 @@ practice_narration|Hlasový průvodce
 practice_voice_on|Zapnuto
 practice_voice_off|Vypnuto
 practice_voice_select|Použít tento hlas
-practice_pack_pending|Kontrola stažených souborů…
 practice_pack_missing|Nestaženo
 practice_pack_installed|Staženo
 practice_pack_failed|Balíček nelze přečíst nebo uložit. Zkuste jej stáhnout znovu.

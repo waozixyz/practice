@@ -47,7 +47,6 @@ workout_custom_up|Nach oben verschieben
 workout_exercise_number|Übung %s von %s
 workout_get_into_position|Geh in Position
 workout_go|Los!
-workout_loading_scene|Training wird geladen…
 workout_name_back_taps|Rückwärtiges Tippen
 workout_name_crunches|Crunches
 workout_name_easy_march|Locker auf der Stelle gehen

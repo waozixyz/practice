@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Open Sun Salutation directly and keep automatic download checks and voice
+  preparation quiet. Explicit downloads still show progress and errors.
+
 - Pair taps anywhere on the Wim Hof stage during a hold. Release the Android
   screen-on request while paused or hidden and restore it on resume.
 

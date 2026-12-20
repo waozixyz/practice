@@ -140,7 +140,6 @@ practice_links_unavailable|Practice-Sitzungen sind für das gewählte Konto nich
 sun_salutation_breathe_in|Atme ein
 sun_salutation_breathe_out|Atme aus
 sun_salutation_character_woman|Frau
-sun_salutation_loading|3D-Modell wird geladen…
 sun_salutation_character_label|Figur
 sun_salutation_character_man|Mann
 sun_salutation_closing_cue|Arme seitlich, lass den Atem zur Ruhe kommen
@@ -769,7 +768,6 @@ practice_narration|Sprachanleitung
 practice_voice_on|An
 practice_voice_off|Aus
 practice_voice_select|Diese Stimme verwenden
-practice_pack_pending|Downloads werden geprüft…
 practice_pack_missing|Nicht heruntergeladen
 practice_pack_installed|Heruntergeladen
 practice_pack_failed|Das Paket konnte nicht gelesen oder gespeichert werden. Lade es erneut herunter.

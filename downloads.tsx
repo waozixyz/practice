@@ -76,6 +76,9 @@ function offerLabel(
     return start;
   }
   const status = packStatus(pack);
+  if (status === "pending") {
+    return start;
+  }
   if (status === "missing" || status === "failed") {
     return (
       t(locale, status === "missing" ? "practice_install" : "retry_button") +

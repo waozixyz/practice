@@ -47,7 +47,6 @@ workout_custom_up|위로 이동
 workout_exercise_number|운동 %s / %s
 workout_get_into_position|자세를 잡으세요
 workout_go|시작!
-workout_loading_scene|운동을 불러오는 중…
 workout_name_back_taps|뒤로 발끝 닿기
 workout_name_crunches|크런치
 workout_name_easy_march|가볍게 제자리 걷기

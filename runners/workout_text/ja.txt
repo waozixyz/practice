@@ -47,7 +47,6 @@ workout_custom_up|上へ移動
 workout_exercise_number|%s / %s 種目
 workout_get_into_position|姿勢をとって
 workout_go|スタート！
-workout_loading_scene|ワークアウトを読み込み中…
 workout_name_back_taps|後ろつま先タッチ
 workout_name_crunches|クランチ
 workout_name_easy_march|軽い足踏み

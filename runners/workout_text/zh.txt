@@ -47,7 +47,6 @@ workout_custom_up|上移
 workout_exercise_number|第 %s 个，共 %s 个
 workout_get_into_position|进入姿势
 workout_go|开始！
-workout_loading_scene|正在加载锻炼…
 workout_name_back_taps|后撤点地
 workout_name_crunches|卷腹
 workout_name_easy_march|轻松原地踏步

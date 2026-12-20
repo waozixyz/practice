@@ -140,7 +140,6 @@ practice_links_unavailable|Las sesiones de Practice no están disponibles para l
 sun_salutation_breathe_in|Inhala
 sun_salutation_breathe_out|Exhala
 sun_salutation_character_woman|Mujer
-sun_salutation_loading|Cargando el modelo 3D…
 sun_salutation_character_label|Personaje
 sun_salutation_character_man|Hombre
 sun_salutation_closing_cue|Brazos a los lados, deja que la respiración se calme
@@ -769,7 +768,6 @@ practice_narration|Narración
 practice_voice_on|Activada
 practice_voice_off|Desactivada
 practice_voice_select|Usar esta voz
-practice_pack_pending|Comprobando descargas…
 practice_pack_missing|Sin descargar
 practice_pack_installed|Descargado
 practice_pack_failed|No se pudo leer o guardar el paquete. Intenta descargarlo de nuevo.

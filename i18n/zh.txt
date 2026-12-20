@@ -140,7 +140,6 @@ practice_links_unavailable|所选账户的 Practice 会话不可用。
 sun_salutation_breathe_in|吸气
 sun_salutation_breathe_out|呼气
 sun_salutation_character_woman|女性
-sun_salutation_loading|正在加载 3D 模型…
 sun_salutation_character_label|角色
 sun_salutation_character_man|男性
 sun_salutation_closing_cue|双臂垂放体侧，让呼吸平静下来
@@ -769,7 +768,6 @@ practice_narration|语音引导
 practice_voice_on|开启
 practice_voice_off|关闭
 practice_voice_select|使用此语音
-practice_pack_pending|正在检查下载…
 practice_pack_missing|未下载
 practice_pack_installed|已下载
 practice_pack_failed|无法读取或保存内容包。请尝试重新下载。

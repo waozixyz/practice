@@ -47,7 +47,6 @@ workout_custom_up|Move up
 workout_exercise_number|Exercise %s of %s
 workout_get_into_position|Get into position
 workout_go|Go!
-workout_loading_scene|Loading workout…
 workout_name_back_taps|Back taps
 workout_name_crunches|Crunches
 workout_name_easy_march|Easy march

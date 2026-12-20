@@ -140,7 +140,6 @@ practice_links_unavailable|선택한 계정의 Practice 세션을 사용할 수 
 sun_salutation_breathe_in|숨을 들이쉬세요
 sun_salutation_breathe_out|숨을 내쉬세요
 sun_salutation_character_woman|여성
-sun_salutation_loading|3D 모델 불러오는 중…
 sun_salutation_character_label|캐릭터
 sun_salutation_character_man|남성
 sun_salutation_closing_cue|팔을 옆에 두고 호흡을 가라앉히세요
@@ -769,7 +768,6 @@ practice_narration|음성 안내
 practice_voice_on|켜짐
 practice_voice_off|꺼짐
 practice_voice_select|이 음성 사용
-practice_pack_pending|다운로드 확인 중…
 practice_pack_missing|다운로드되지 않음
 practice_pack_installed|다운로드됨
 practice_pack_failed|팩을 읽거나 저장할 수 없습니다. 다시 다운로드해 주세요.

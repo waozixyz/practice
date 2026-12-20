@@ -140,7 +140,6 @@ practice_links_unavailable|Practice sessions are unavailable for the selected ac
 sun_salutation_breathe_in|Breathe in
 sun_salutation_breathe_out|Breathe out
 sun_salutation_character_woman|Woman
-sun_salutation_loading|Loading the 3D model…
 sun_salutation_character_label|Character
 sun_salutation_character_man|Man
 sun_salutation_closing_cue|Arms by your sides, let your breath settle
@@ -769,7 +768,6 @@ practice_narration|Narration
 practice_voice_on|On
 practice_voice_off|Off
 practice_voice_select|Use this voice
-practice_pack_pending|Checking downloads…
 practice_pack_missing|Not downloaded
 practice_pack_installed|Downloaded
 practice_pack_failed|Could not read or save the pack. Try downloading it again.

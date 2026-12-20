@@ -140,7 +140,6 @@ practice_links_unavailable|Сеансы Practice недоступны для в�
 sun_salutation_breathe_in|Вдохните
 sun_salutation_breathe_out|Выдохните
 sun_salutation_character_woman|Женщина
-sun_salutation_loading|Загрузка 3D-модели…
 sun_salutation_character_label|Персонаж
 sun_salutation_character_man|Мужчина
 sun_salutation_closing_cue|Руки вдоль тела, дайте дыханию успокоиться
@@ -769,7 +768,6 @@ practice_narration|Озвучивание
 practice_voice_on|Включено
 practice_voice_off|Выключено
 practice_voice_select|Выбрать этот голос
-practice_pack_pending|Проверка загрузок…
 practice_pack_missing|Не загружено
 practice_pack_installed|Загружено
 practice_pack_failed|Не удалось прочитать или сохранить пакет. Попробуйте загрузить его снова.

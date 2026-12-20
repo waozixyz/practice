@@ -269,12 +269,8 @@ export function say(
         }
         if (status === "missing" || status === "failed") {
           startPreviewDownload(pack);
-          narrationNotice.value = "practice_pack_downloading";
-        } else if (status === "pending") {
-          narrationNotice.value = "practice_pack_pending";
-        } else {
-          narrationNotice.value = "practice_pack_downloading";
         }
+        narrationNotice.value = "";
         sliceWaiting = pack;
         return;
       }

@@ -47,7 +47,6 @@ workout_custom_up|Переместить вверх
 workout_exercise_number|Упражнение %s из %s
 workout_get_into_position|Займи позицию
 workout_go|Начали!
-workout_loading_scene|Загрузка тренировки…
 workout_name_back_taps|Касания носком назад
 workout_name_crunches|Скручивания
 workout_name_easy_march|Лёгкий марш

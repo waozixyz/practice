@@ -80,8 +80,6 @@ let shown: FigureFrame | undefined;
 let shownPaint = -1;
 let shownWidth = 0;
 let shownHeight = 0;
-let preparing = true;
-let loadingPainted = false;
 
 function figureFrame(width: number, height: number): FigureFrame {
   if (
@@ -214,8 +212,6 @@ export function salutationSettings(): SalutationState {
 export function salutationStart(): void {
   state = salutationSettings();
   guide = { phase: phaseIntro, ticks: 0, tickFraction: 0 };
-  preparing = true;
-  loadingPainted = false;
   shown = undefined;
   startedAt = 0;
   lastTime = 0;
@@ -281,21 +277,11 @@ function advanceSeconds(seconds: number): boolean {
 }
 
 export function salutationCanPicture(): boolean {
-  return !preparing && !finished && !paused && !exitOpen.value;
+  return shown !== undefined && !finished && !paused && !exitOpen.value;
 }
 
 export function salutationFrame(time: number): boolean {
-  // Present the loading view before opening the model. The clock and audio
-  // start on the first frame after the posed figure has been rendered.
-  if (preparing) {
-    if (!loadingPainted) {
-      loadingPainted = true;
-      return true;
-    }
-    preparing = false;
-    repaint();
-    return true;
-  }
+  // Start the clock and audio only after the first pose is rendered.
   if (startedAt === 0) {
     if (shown === undefined) {
       return true;
@@ -478,7 +464,7 @@ function estimatedDuration(locale: () => number): string {
 }
 
 export function salutationRunnerBack(): void {
-  if (preparing) {
+  if (shown === undefined) {
     goHome();
     return;
   }
@@ -494,25 +480,6 @@ export function SalutationRunner(props: {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine advances.
   const title = t(locale(), "practice_home_title_sun_salutation");
-  if (preparing) {
-    return (
-      <div
-        className="practice-runner salutation-loading"
-        role="status"
-        style={"height:" + Math.max(270, viewport().height - 144) + "px"}
-      >
-        <h1>{title}</h1>
-        <p>{t(locale(), "sun_salutation_loading")}</p>
-        <LinearProgress
-          id="salutation-loading-progress"
-          label={() => t(locale(), "sun_salutation_loading")}
-        />
-        <button className="mui-text" onClick={salutationRunnerBack}>
-          {t(locale(), "cancel_button")}
-        </button>
-      </div>
-    );
-  }
   if (inPicture.value) {
     const width = pictureSize();
     return (

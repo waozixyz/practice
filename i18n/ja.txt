@@ -140,7 +140,6 @@ practice_links_unavailable|選択したアカウントのPracticeセッション
 sun_salutation_breathe_in|息を吸って
 sun_salutation_breathe_out|息を吐いて
 sun_salutation_character_woman|女性
-sun_salutation_loading|3Dモデルを読み込んでいます…
 sun_salutation_character_label|キャラクター
 sun_salutation_character_man|男性
 sun_salutation_closing_cue|腕を体の横に下ろし、呼吸を落ち着けて
@@ -769,7 +768,6 @@ practice_narration|音声ガイド
 practice_voice_on|オン
 practice_voice_off|オフ
 practice_voice_select|この声を使う
-practice_pack_pending|ダウンロードを確認中…
 practice_pack_missing|未ダウンロード
 practice_pack_installed|ダウンロード済み
 practice_pack_failed|パックを読み込むか保存することができませんでした。もう一度ダウンロードしてください。

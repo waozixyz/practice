@@ -47,7 +47,6 @@ workout_custom_up|Posunout nahoru
 workout_exercise_number|Cvik %s z %s
 workout_get_into_position|Zaujmi pozici
 workout_go|Start!
-workout_loading_scene|Načítání tréninku…
 workout_name_back_taps|Dotyky špičkou vzad
 workout_name_crunches|Zkracovačky
 workout_name_easy_march|Lehký pochod

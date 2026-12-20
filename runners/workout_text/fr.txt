@@ -47,7 +47,6 @@ workout_custom_up|Déplacer vers le haut
 workout_exercise_number|Exercice %s sur %s
 workout_get_into_position|Mets-toi en position
 workout_go|Vas-y !
-workout_loading_scene|Chargement de l’entraînement…
 workout_name_back_taps|Pas pointés en arrière
 workout_name_crunches|Crunchs
 workout_name_easy_march|Marche douce

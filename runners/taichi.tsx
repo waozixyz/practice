@@ -466,7 +466,9 @@ function coursePackStatus(): string {
 function unlockMessage(locale: number): string {
   if (taiChiOwned.value) {
     const status = coursePackStatus();
-    return t(locale, "practice_pack_" + (status === "installed" ? "pending" : status));
+    return status === "pending" || status === "installed"
+      ? ""
+      : t(locale, "practice_pack_" + status);
   }
   if (unlockBusy.value) {
     return t(locale, "practice_unlock_busy");
