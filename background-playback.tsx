@@ -39,8 +39,12 @@ function visibility(visible: boolean, time: number): void {
   }
   visibleWindow = visible;
   syncScreen();
+  syncHiddenPause(time);
+}
+
+function syncHiddenPause(time: number): void {
   const active = runner;
-  if (visible) {
+  if (visibleWindow || preference()) {
     if (hiddenSince !== undefined) {
       pausedTime += Math.max(0, time - hiddenSince);
       hiddenSince = undefined;
@@ -49,7 +53,7 @@ function visibility(visible: boolean, time: number): void {
         sessionMusic(active, true, false);
       }
     }
-  } else if (active !== undefined && !preference() && hiddenSince === undefined) {
+  } else if (active !== undefined && hiddenSince === undefined) {
     hiddenSince = time;
     pauseNarration();
     sessionMusic(active, true, true);
@@ -58,6 +62,8 @@ function visibility(visible: boolean, time: number): void {
 
 // Removing the hidden time preserves the runner and any explicit pause.
 export function backgroundRunnerTime(time: number): number | undefined {
+  // Account settings can change without another OS visibility event.
+  syncHiddenPause(time);
   return hiddenSince === undefined ? time - pausedTime : undefined;
 }
 

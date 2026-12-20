@@ -9,6 +9,7 @@ const noop = () => {};
 const nodes = new Map();
 const flags = new Map();
 const wake = [];
+const media = [];
 let visibility,
   time = 1000,
   breaths = 0;
@@ -41,8 +42,11 @@ const services = {
     stopCues: noop,
     playBreathIn: () => breaths++,
   },
-  "./music": { sessionMusic: noop },
-  "./narration": { pauseNarration: noop, resumeNarration: noop },
+  "./music": { sessionMusic: (...args) => media.push(args) },
+  "./narration": {
+    pauseNarration: () => media.push("pause"),
+    resumeNarration: () => media.push("resume"),
+  },
 };
 function load(path) {
   const text = readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -150,3 +154,22 @@ assert.deepEqual(wake.slice(8), [true, false, true, false]);
 console.log(
   "PASS hold timing, toggle, manual action, 100 retries, pause, visibility and exit",
 );
+
+// Hidden preferences take effect without another OS visibility callback.
+flags.set("play_in_background", true);
+frame();
+visibility(false, 100);
+assert.equal(playback.backgroundRunnerTime(110), 80);
+media.length = 0;
+flags.set("play_in_background", false);
+assert.equal(playback.backgroundRunnerTime(120), undefined);
+assert.equal(playback.backgroundRunnerTime(130), undefined);
+assert.deepEqual(media, ["pause", ["whm", true, true]]);
+flags.set("play_in_background", true);
+assert.equal(playback.backgroundRunnerTime(150), 90);
+assert.equal(playback.backgroundRunnerTime(160), 100);
+assert.deepEqual(media, ["pause", ["whm", true, true], "resume", ["whm", true, false]]);
+visibility(true, 170);
+assert.equal(playback.backgroundRunnerTime(180), 120);
+playback.hideBackgroundPlayback();
+console.log("PASS hidden preference changes reconcile clock and media exactly once");

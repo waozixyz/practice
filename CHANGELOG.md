@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Apply background playback preference changes while hidden without waiting
+  for another visibility event, preserving the session clock and media pause.
+
 - Restore the pinned ZX01 packages on a clean checkout. Keep checking for
   account changes during Wim Hof. New accounts can read and save their own
   sessions offline before the first sync.
