@@ -81,7 +81,7 @@ function MoodFace(props: { index: number; picked: number }) {
 }
 
 function fitLabel(text: string, width: number, min: number, max: number): string {
-  const cells = Math.max(1, displayWidth(text));
+  const cells = Math.max(1, displayWidth(text, false));
   return (
     "font-size:" +
     Math.max(min, Math.min(max, Math.floor((width * 1.72) / cells))) +
