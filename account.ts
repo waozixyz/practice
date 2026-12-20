@@ -293,7 +293,9 @@ export function practiceAccount(
     }
     expected = saved.missing ? { missing: true } : { text: saved.text };
     if (saved.missing) {
-      return { server: 0, revision: local ? 1 : 0, rows: {}, outbox: emptyOutbox() };
+      // A new account can read and save locally before its first download.
+      // The server cursor stays at zero and signed writes still enter the outbox.
+      return { server: 0, revision: 1, rows: {}, outbox: emptyOutbox() };
     }
     const parsed = parseJson(saved.text);
     return parsed.ok && validSnapshot(parsed.value) ? parsed.value : undefined;

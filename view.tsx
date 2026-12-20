@@ -545,15 +545,15 @@ export function App(props: {
       onFrame={(time) => {
         const compact = inPicture.value && screen.value === "runner";
         const breathing = screen.value === "runner" && configured.value === "whm";
-        // Keep the live clock and media at display cadence. Account history can
-        // reconcile on exit, but pending writes must still make progress.
+        // Keep checking for account switches during breathing without running
+        // the storage pump at animation cadence. Pending writes need faster polls.
+        const slowPoll = compact || (breathing && writeStatus.value !== "unavailable");
         const poll =
           lastDataPoll < 0 ||
           time < lastDataPoll ||
           compact !== polledPicture ||
           screen.value !== polledScreen ||
-          (time - lastDataPoll >= (compact ? 1000 : 100) &&
-            (!breathing || writeStatus.value === "unavailable")) ||
+          time - lastDataPoll >= (slowPoll ? 1000 : 100) ||
           (screen.value !== "home" && screen.value !== "runner");
         const themeChanged =
           ((!compact && !breathing) || poll) && appearance.frame(time);

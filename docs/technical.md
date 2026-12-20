@@ -14,21 +14,21 @@ and `src/apps/habits_service_host.zi` in the [Breeze repository](https://git.wao
 
 ## Development build
 
-From `Projects/waozi/practice`, install the pinned packages
-and link the development modules. The glTF reader comes from the revision of
-`modules/gltf` in the manifest. The local Three renderer poses the VRM figures
-and the Assets provider reads their files from the installed app revision.
+From `Projects/waozi/practice`, restore the locked packages from the sibling
+Entity, Grants and Ziran module repositories. A clean restore needs no
+`ziran.local.toml` or development links.
 
 ```sh
 ../../ziran/ziran install
-for name in mui ui icons text scroll audio files zip mesh assets three; do
-  ../../ziran/ziran link "ziran/$name" "$PWD/../../ziran/modules/$name"
-done
-../../ziran/ziran link waozi/grants "$PWD/../grants"
-../../ziran/ziran link waozi/entity "$PWD/../entity"
 ../../ziran/ziran check app.tsx
+python3 tests/navigation.py
 ../../ziran/ziran run app.tsx
 ```
+
+The Linux navigation regression uses private Xvfb, temporary storage and an
+isolated network namespace. It writes a guest round, creates a local Entity
+account during Wim Hof, opens Meditation through the links service, checks
+Back and signs out to verify the original guest history.
 
 ## Frame checks
 

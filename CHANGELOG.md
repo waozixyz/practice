@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Restore the pinned ZX01 packages on a clean checkout. Keep checking for
+  account changes during Wim Hof. New accounts can read and save their own
+  sessions offline before the first sync.
+
 - Open Sun Salutation directly and keep automatic download checks and voice
   preparation quiet. Explicit downloads still show progress and errors.
 
