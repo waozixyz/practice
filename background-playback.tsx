@@ -14,8 +14,9 @@ type BackgroundConfiguration = (
 
 const preferenceRevision = signal(0);
 let configuredStatus: string | undefined;
+let configurationRequested = false;
 let visibleWindow = true;
-let screenOn = false;
+let screenOn: boolean | undefined = false;
 let runner: string | undefined;
 let hiddenSince: number | undefined;
 let pausedTime = 0;
@@ -28,8 +29,12 @@ function preference(): boolean {
 function syncScreen(): void {
   const requested = visibleWindow && runner !== undefined;
   if (screenOn !== requested) {
-    (native("window.keepScreenOn") as (enabled: boolean) => boolean)(requested);
-    screenOn = requested;
+    const accepted = (native("window.keepScreenOn") as (enabled: boolean) => boolean)(
+      requested
+    );
+    if (accepted) {
+      screenOn = requested;
+    }
   }
 }
 
@@ -38,6 +43,12 @@ function visibility(visible: boolean, time: number): void {
     resetHoldTaps();
   }
   visibleWindow = visible;
+  // A newly attached host can report the same visibility as its predecessor.
+  // Its window flags belong to that host, so acknowledge them again.
+  if (visible && runner !== undefined) {
+    screenOn = undefined;
+    configuredStatus = undefined;
+  }
   syncScreen();
   syncHiddenPause(time);
 }
@@ -72,14 +83,17 @@ export function syncBackgroundPlayback(active?: string, title = ""): void {
   syncScreen();
   const next = active !== undefined && preference() ? title : "";
   if (configuredStatus !== next) {
-    configuredStatus = next;
+    configurationRequested = true;
     const configure = native("window.backgroundPlayback") as BackgroundConfiguration;
-    configure(next !== "", next, visibility);
+    if (configure(next !== "", next, visibility)) {
+      configuredStatus = next;
+    }
   }
 }
 
 export function hideBackgroundPlayback(): void {
-  if (configuredStatus !== undefined || screenOn) {
+  resetHoldTaps();
+  if (configurationRequested || screenOn !== false) {
     syncBackgroundPlayback();
   }
 }

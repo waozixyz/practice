@@ -1,4 +1,9 @@
-import { holdTap, resetHoldTaps } from "./hold-taps";
+import {
+  holdPointerStart,
+  holdPointerMove,
+  holdPointerEnd,
+  resetHoldTaps
+} from "./hold-taps";
 import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
 import { native, signal } from "ziran";
 import { BreathCircle } from "./breath-circle";
@@ -454,8 +459,42 @@ export function WhmRunner(props: {
         }}
       />
       <div
-        onClick={() => {
-          if (holdTap(Date.now(), doubleTap, !configOpen.value && whmWaitingForBreath())) {
+        onPointerDown={(event) => {
+          if (event.button !== 0) {
+            resetHoldTaps();
+          } else {
+            holdPointerStart(
+              Date.now(),
+              event.clientX,
+              event.clientY,
+              doubleTap,
+              !configOpen.value && whmWaitingForBreath()
+            );
+          }
+          return false;
+        }}
+        onPointerMove={(event) => {
+          holdPointerMove(event.clientX, event.clientY);
+          return false;
+        }}
+        onPointerCancel={() => {
+          resetHoldTaps();
+          return false;
+        }}
+        onPinch={() => {
+          resetHoldTaps();
+          return false;
+        }}
+        onPointerUp={(event) => {
+          if (
+            holdPointerEnd(
+              Date.now(),
+              event.clientX,
+              event.clientY,
+              doubleTap,
+              !configOpen.value && whmWaitingForBreath()
+            )
+          ) {
             endHold();
             return true;
           }
