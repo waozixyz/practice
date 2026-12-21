@@ -303,12 +303,11 @@ function endMiniSession(): void {
 function MiniExitDialog(props: { locale: () => number }) {
   const title = () => t(props.locale(), "end_session_question");
   return (
-    <Dialog
+    <section
       id="practice-mini-exit-dialog"
-      open={() => miniExitOpen.value}
-      width={() => Math.min(360, viewport().width - 32)}
-      label={title}
-      onCancel={cancelMiniExit}
+      className="practice-mini-exit"
+      role="alertdialog"
+      aria-label={title()}
     >
       <h2>{title()}</h2>
       <p>{runningPractice(props.locale())}</p>
@@ -328,7 +327,7 @@ function MiniExitDialog(props: { locale: () => number }) {
           {miniExitLabel(props.locale())}
         </button>
       </div>
-    </Dialog>
+    </section>
   );
 }
 
@@ -629,15 +628,13 @@ export function App(props: {
         );
       }}
     >
-      {miniExitOpen.value &&
-      miniPlayer.value &&
-      !systemPicture.value &&
-      screen.value === "runner" ? (
-        <MiniExitDialog locale={props.locale} />
-      ) : undefined}
       {hidden ? undefined : inPicture.value ? (
         screen.value === "runner" ? (
-          <Runner locale={props.locale} />
+          miniExitOpen.value && miniPlayer.value && !systemPicture.value ? (
+            <MiniExitDialog locale={props.locale} />
+          ) : (
+            <Runner locale={props.locale} />
+          )
         ) : (
           <PictureResults
             locale={props.locale}
