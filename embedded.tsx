@@ -146,23 +146,17 @@ function preparePracticeTab(
 }
 
 export function App(props: { session: PracticeTabSession; locale: () => number }) {
-  let frame: (() => boolean) | undefined;
+  // Banner geometry and profile controls consult the host during layout.
+  // Connect it before building the view, rather than after its first paint.
+  connectPracticeHost(props.session);
+  const frame = startPractice();
   return (
     <PracticeView
       locale={props.locale}
       externalAchievementAlerts={
         props.session.preferences?.externalAchievementAlerts === true
       }
-      frame={() => {
-        const current = frame;
-        if (current === undefined) {
-          connectPracticeHost(props.session);
-          const started = startPractice();
-          frame = started;
-          return started();
-        }
-        return current();
-      }}
+      frame={frame}
     />
   );
 }

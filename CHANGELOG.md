@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use the embedded host's banner dimensions from the first Practice layout.
+
 - Apply background playback preference changes while hidden without waiting
   for another visibility event, preserving the session clock and media pause.
 
