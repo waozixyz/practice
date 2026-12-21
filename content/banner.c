@@ -204,6 +204,57 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   return zx_object(r, keys, values, sizeof(keys) / sizeof(keys[0]));
 }
 
+#ifdef __ANDROID__
+// The provider owns a single live gauge. The scene copies its numeric ID on
+// publication, so keep the handle rooted on the closure across frames.
+static ZxValue publish_gauge(ZxRuntime *r, ZxValue self, BannerPool *pool,
+                             const RadialGauge *gauge) {
+  BannerImage *image = &pool->images[0];
+  if (!image->bytes) {
+    image->length = sizeof *gauge;
+    image->bytes = malloc(image->length);
+    if (!image->bytes) {
+      zx_error("cannot allocate radial gauge");
+    }
+    image->mime = RADIAL_GAUGE_MIME;
+  }
+  memcpy(image->bytes, gauge, sizeof *gauge);
+  pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
+  image->id = pool->base + pool->next;
+  ZxValue handle = self.heap->items[1];
+  zx_set(r, handle, self.heap->items[2], zx_number(image->id));
+  return handle;
+}
+#endif
+
+// The breathing patterns pacer: one plain accent disc, half size at empty
+// lungs and full size at full lungs.
+static ZxValue draw_pace(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                         size_t count) {
+  BannerPool *pool = zx_userdata_data(self.heap->items[0], &banner_class);
+  double amount = zx_check_number(args, count, 0, "practice.pace");
+  double dark = zx_check_number(args, count, 1, "practice.pace");
+  double edge = zx_check_number(args, count, 2, "practice.pace");
+  if (!(edge >= 96 && edge <= 320 && fmod(edge, 2) == 0 && amount >= 0 && amount <= 1 &&
+        (dark == 0 || dark == 1))) {
+    zx_error("invalid breathing pacer");
+  }
+#ifdef __ANDROID__
+  // Ink in the face colour leaves the gauge's bands and rims invisible.
+  unsigned int face = dark ? 0xff80cbc4u : 0xff00796bu;
+  RadialGauge gauge = {.radius = (150.f - 300.f / (float)edge) * (.5f + .5f * (float)amount),
+                       .face = face,
+                       .ink = face,
+                       .value = -1};
+  return publish_gauge(r, self, pool, &gauge);
+#else
+  int size = (int)edge;
+  BannerImage *image = &pool->images[0];
+  pace_disc(resize_image(pool, image, size, size), size, (float)amount, (int)dark);
+  return image_value(r, image);
+#endif
+}
+
 static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
                            size_t count) {
   BannerPool *pool = zx_userdata_data(self.heap->items[0], &banner_class);
@@ -218,21 +269,12 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
     zx_error("invalid breathing circle");
   }
   int size = (int)edge;
-  BannerImage *image = &pool->images[0];
 #ifdef __ANDROID__
   double value = zx_check_number(args, count, 5, "practice.breath");
   double text_size = zx_check_number(args, count, 6, "practice.breath");
   if (!(value >= -1 && value <= INT_MAX && value == floor(value) && text_size >= 0 &&
         text_size <= 300)) {
     zx_error("invalid breathing counter");
-  }
-  if (!image->bytes) {
-    image->length = sizeof(RadialGauge);
-    image->bytes = malloc(image->length);
-    if (!image->bytes) {
-      zx_error("cannot allocate radial gauge");
-    }
-    image->mime = RADIAL_GAUGE_MIME;
   }
   RadialGauge gauge = {.radius = (150.f - 300.f / size) * (.5f + .5f * (float)amount),
                        .progress = (float)progress,
@@ -242,15 +284,9 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
                        .value = (int)value,
                        .text_size = (float)text_size,
                        .text_color = dark ? 0xff102e2bu : 0xffffffffu};
-  memcpy(image->bytes, &gauge, sizeof gauge);
-  pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
-  image->id = pool->base + pool->next;
-  // The provider owns a single live gauge. The scene copies its numeric ID
-  // on publication, so keep the handle rooted on the closure across frames.
-  ZxValue handle = self.heap->items[1];
-  zx_set(r, handle, self.heap->items[2], zx_number(image->id));
-  return handle;
+  return publish_gauge(r, self, pool, &gauge);
 #else
+  BannerImage *image = &pool->images[0];
   breath_circle(resize_image(pool, image, size, size), size, (float)amount, (int)ticks,
                 (float)progress, (int)dark);
   return image_value(r, image);
@@ -267,19 +303,31 @@ static ZxValue painter_owner(ZxRuntime *r) {
   return zx_userdata(r, &banner_class, pool, zx_void());
 }
 
+static ZxValue gauge_painter(ZxRuntime *r, ZxNativeFunction draw) {
+  ZxValue owner = painter_owner(r);
+#ifdef __ANDROID__
+  BannerImage image = {.mime = RADIAL_GAUGE_MIME};
+  ZxValue captures[] = {owner, image_value(r, &image), zx_utf8(r, "__ziranImage")};
+  return zx_native_closure(r, draw, captures, 3);
+#else
+  return zx_native_closure(r, draw, &owner, 1);
+#endif
+}
+
 static ZxValue create_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
                              size_t count) {
   (void)self;
   (void)args;
   (void)count;
-  ZxValue owner = painter_owner(r);
-#ifdef __ANDROID__
-  BannerImage image = {.mime = RADIAL_GAUGE_MIME};
-  ZxValue captures[] = {owner, image_value(r, &image), zx_utf8(r, "__ziranImage")};
-  return zx_native_closure(r, draw_breath, captures, 3);
-#else
-  return zx_native_closure(r, draw_breath, &owner, 1);
-#endif
+  return gauge_painter(r, draw_breath);
+}
+
+static ZxValue create_pace(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                           size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  return gauge_painter(r, draw_pace);
 }
 
 static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -293,4 +341,5 @@ static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
 void zx_practice_banner_register(ZxRuntime *r) {
   zx_register_native(r, "practice.banner", create);
   zx_register_native(r, "practice.breath", create_breath);
+  zx_register_native(r, "practice.pace", create_pace);
 }

@@ -117,6 +117,7 @@ patterns_custom_label|Custom pattern (seconds)
 patterns_saved_hint|Changes save automatically
 patterns_duration_label|Duration (minutes)
 patterns_duration_open|Open
+patterns_show_timer_label|Show timer
 patterns_phase_inhale|Inhale
 patterns_phase_exhale|Exhale
 patterns_phase_hold_in|Hold in

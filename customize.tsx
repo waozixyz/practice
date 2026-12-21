@@ -55,7 +55,14 @@ import {
   halfTicksForSpeed
 } from "./runners/breath";
 import { bellPresets, durationPresets } from "./runners/meditation";
-import { patternPartMinimum, patternSeconds, presetName } from "./runners/patterns";
+import { toast } from "./toast";
+import {
+  patternPartMinimum,
+  patternSeconds,
+  patternShowsTimer,
+  presetName,
+  setPatternShowsTimer
+} from "./runners/patterns";
 import { salutationSettings } from "./runners/salutation";
 import {
   secondsMin,
@@ -501,6 +508,23 @@ function Patterns(props: { locale: () => number }) {
         )}
         <p className="practice-hint">{t(l, "patterns_saved_hint")}</p>
       </div>
+      <div className="practice-setting">
+        <span className="practice-setting-label">
+          {t(l, "patterns_show_timer_label")}
+        </span>
+        <Switch
+          id="custom-patterns_timer"
+          label={() => t(l, "patterns_show_timer_label")}
+          checked={() => {
+            changed.value;
+            return patternShowsTimer(numberSetting("patterns_preset", 0, 0, 4));
+          }}
+          onChange={(value) => {
+            setPatternShowsTimer(numberSetting("patterns_preset", 0, 0, 4), value);
+            refresh();
+          }}
+        />
+      </div>
       {options(
         "length",
         t(l, "patterns_duration_label"),
@@ -731,11 +755,9 @@ export function Sound(props: {
             </option>
           ))}
         </select>
-        {importError.value ? (
-          <p className="practice-alert" role="alert">
-            {t(l, "practice_music_import_error")}
-          </p>
-        ) : undefined}
+        {toast("practice-music-import", () =>
+          importError.value ? t(props.locale(), "practice_music_import_error") : ""
+        )}
         {selected < 0 ? undefined : (
           <div className="custom-stack">
             {status === "installed" ? (

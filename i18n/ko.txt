@@ -117,6 +117,7 @@ patterns_custom_label|사용자 지정 패턴(초)
 patterns_saved_hint|변경 사항은 자동으로 저장됩니다
 patterns_duration_label|시간(분)
 patterns_duration_open|제한 없음
+patterns_show_timer_label|타이머 표시
 patterns_phase_inhale|들이마시기
 patterns_phase_exhale|내쉬기
 patterns_phase_hold_in|들이마신 후 참기

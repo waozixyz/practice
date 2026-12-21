@@ -1,3 +1,4 @@
+import { toast } from "../toast";
 import { bounds, signal, viewport, type PointerEvent, type ClickEvent } from "ziran";
 import { dragGesture, type DragPoint } from "ziran/ui/drag";
 import { scrollBy } from "ziran/scroll/index";
@@ -725,9 +726,9 @@ export function WorkoutEditor(props: Editor) {
             {w(locale, "workout_custom_new")}
           </button>
         </div>
-        <p className="practice-muted" role="status" when={notice.value !== ""}>
-          {w(locale, notice.value)}
-        </p>
+        {toast("workout-notice", () =>
+          notice.value === "" ? "" : w(locale, notice.value)
+        )}
         {savedWorkouts().map((item) => {
           const plan = item.plan;
           const timeline = plan === undefined ? undefined : customTimeline(plan.nodes);
@@ -847,7 +848,7 @@ export function WorkoutEditor(props: Editor) {
           )}
         </div>
       </div>
-      <p className="practice-muted" role="status" when={current.plan.nodes.length > 0}>
+      <p className="practice-muted" when={current.plan.nodes.length > 0}>
         {timeline === undefined
           ? w(
               locale,
@@ -857,9 +858,9 @@ export function WorkoutEditor(props: Editor) {
             )
           : description(locale, timeline)}
       </p>
-      <p className="practice-alert" role="alert" when={notice.value !== ""}>
-        {w(locale, notice.value)}
-      </p>
+      {toast("workout-notice", () =>
+        notice.value === "" ? "" : w(locale, notice.value)
+      )}
       <div className="practice-actions">
         <button
           id="workout-copy"

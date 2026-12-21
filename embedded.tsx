@@ -134,7 +134,6 @@ function preparePracticeTab(
     ),
     notice: (locale) => (
       <AchievementAlert
-        inline
         locale={locale}
         enabled={host.alertPreference}
         scope={() => host.unlockContext()?.key ?? ""}
@@ -144,6 +143,9 @@ function preparePracticeTab(
   };
   return host;
 }
+
+// Embedding apps report their own status with the same toast.
+export { toast } from "./toast";
 
 export function App(props: { session: PracticeTabSession; locale: () => number }) {
   // Banner geometry and profile controls consult the host during layout.

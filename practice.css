@@ -21,11 +21,6 @@
   color: var(--muted);
 }
 
-.practice-alert {
-  margin: 0;
-  color: var(--mui-error-main);
-}
-
 .practice-muted {
   margin: 0;
   color: var(--muted);
@@ -1001,8 +996,16 @@ button.practice-breath-button.mui-outlined:enabled {
   justify-content: center;
 }
 .practice-pattern-face {
-  border-radius: 50%;
-  border: 1px solid var(--mui-divider);
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  align-items: center;
+  justify-items: center;
+}
+.practice-pace-disc {
+  grid-column: 1;
+  grid-row: 1;
+  pointer-events: none;
 }
 .practice-pattern-cue {
   grid-column: 1;

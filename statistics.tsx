@@ -1,4 +1,5 @@
-import { focus, randomId, signal, viewport } from "ziran";
+import { focus, randomId, signal, viewport } from "ziran";import { toast } from "./toast";
+
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import { ValueChart } from "ziran/charts/values";
 import type { ChartPoint } from "ziran/charts/geometry";
@@ -74,67 +75,61 @@ function RoundEditor(props: { links: Links; row: LinkDay; locale: number }) {
   const { links, row, locale } = props;
   const edit = editing.value;
   if (!edit) return null;
-  const stale = edit.session !== row.id || edit.base !== links.revision;
   const seconds = roundSeconds(draft.value);
   const cancel = () => {
     editing.value = undefined;
   };
   return (
     <div className="practice-stats-editor">
-      {stale ? (
-        <p role="alert">{t(locale, "practice_write_conflict")}</p>
-      ) : (
-        <div className="practice-stats-editor">
-          <strong>
-            {filled(
-              t(locale, "round_result_label"),
-              edit.index + 1,
-              row.rounds[edit.index]
-            )}
-          </strong>
-          {edit.remove ? (
-            <p>
-              {t(
-                locale,
-                row.rounds.length === 1 ? "stats_remove_last" : "stats_remove_round"
-              )}
-            </p>
-          ) : (
-            <div className="practice-stats-line">
-              <label htmlFor="practice-hold">{t(locale, "stats_hold_seconds")}</label>
-              <input
-                id="practice-hold"
-                type="text"
-                inputMode="numeric"
-                maxLength={3}
-                aria-label={t(locale, "stats_hold_seconds")}
-                aria-invalid={seconds !== seconds}
-                value={draft.value}
-                onInput={(text) => {
-                  draft.value = text;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    submit(links, row);
-                    return true;
-                  }
-                  if (e.key === "Escape") {
-                    cancel();
-                    return true;
-                  }
-                  return false;
-                }}
-              />
-            </div>
+      <div className="practice-stats-editor">
+        <strong>
+          {filled(
+            t(locale, "round_result_label"),
+            edit.index + 1,
+            row.rounds[edit.index]
           )}
-        </div>
-      )}
+        </strong>
+        {edit.remove ? (
+          <p>
+            {t(
+              locale,
+              row.rounds.length === 1 ? "stats_remove_last" : "stats_remove_round"
+            )}
+          </p>
+        ) : (
+          <div className="practice-stats-line">
+            <label htmlFor="practice-hold">{t(locale, "stats_hold_seconds")}</label>
+            <input
+              id="practice-hold"
+              type="text"
+              inputMode="numeric"
+              maxLength={3}
+              aria-label={t(locale, "stats_hold_seconds")}
+              aria-invalid={seconds !== seconds}
+              value={draft.value}
+              onInput={(text) => {
+                draft.value = text;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  submit(links, row);
+                  return true;
+                }
+                if (e.key === "Escape") {
+                  cancel();
+                  return true;
+                }
+                return false;
+              }}
+            />
+          </div>
+        )}
+      </div>
       <div className="practice-stats-line">
         <button className="mui-text" onClick={cancel}>
           {t(locale, "cancel_button")}
         </button>
-        {!stale ? (
-          <button
+        <button
             id="practice-confirm-round"
             className="mui-filled"
             disabled={
@@ -144,8 +139,7 @@ function RoundEditor(props: { links: Links; row: LinkDay; locale: number }) {
             onClick={() => submit(links, row)}
           >
             {t(locale, edit.remove ? "delete_button" : "save_button")}
-          </button>
-        ) : undefined}
+        </button>
       </div>
     </div>
   );
@@ -237,7 +231,9 @@ function History(props: {
     editing.value = { session: row.id, base: links.revision, index: i, remove };
     if (!remove) focus("practice-hold");
   };
-  if (editing.value) return <RoundEditor links={links} row={row} locale={locale} />;
+  // An edit made against older records is dropped; the conflict toast says so.
+  if (editing.value?.session === row.id && editing.value.base === links.revision)
+    return <RoundEditor links={links} row={row} locale={locale} />;
   return (
     <div className="practice-stats-editor">
       <div className="practice-stats-line">
@@ -375,10 +371,20 @@ export function Statistics(props: {
               routine={props.routine}
               locale={locale}
             />
-          ) : (
-            <p>{t(locale, "practice_links_unavailable")}</p>
+          ) : undefined}
+          {toast("practice-statistics-unavailable", () =>
+            read.status === "ok" && read.data
+              ? ""
+              : t(locale, "practice_links_unavailable")
           )}
-          {props.status ? <p role="status">{props.status}</p> : undefined}
+          {toast("practice-statistics-status", () => props.status)}
+          {toast("practice-stats-conflict", () =>
+            editing.value !== undefined &&
+            snapshot.value.data !== undefined &&
+            editing.value.base !== snapshot.value.data.revision
+              ? t(locale, "practice_write_conflict")
+              : ""
+          )}
         </div>
       </DialogBody>
     </Dialog>

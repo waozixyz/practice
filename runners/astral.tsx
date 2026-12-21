@@ -1,3 +1,4 @@
+import { toast } from "../toast";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { Slider } from "ziran/mui/slider";
@@ -367,9 +368,9 @@ export function AstralRunner(props: { locale: () => number }) {
           }}
         >
           <h2>{t(locale(), "astral_choose_lesson")}</h2>
-          <p className="practice-alert" when={contentError.value}>
-            {t(locale(), "astral_content_unavailable")}
-          </p>
+          {toast("practice-astral-content", () =>
+            contentError.value ? t(locale(), "astral_content_unavailable") : ""
+          )}
           <DialogBody>
             <div className="lesson-list">
               <p className="practice-muted">

@@ -59,6 +59,7 @@ import {
   subtitleAt,
   type Playback
 } from "./taichi_rules";
+import { toast } from "../toast";
 import { PlaybackControls, bindingFrames } from "./controls";
 import { LessonCard, LessonItem, Segments, type LessonMark } from "./lessons";
 import { taiChiLessonArt } from "../content/lessons";
@@ -465,7 +466,11 @@ function coursePackStatus(): string {
   return pack === undefined ? "failed" : packStatus(pack);
 }
 
-function unlockMessage(locale: number): string {
+// What happened to an unlock or its download, for the toast.
+function unlockStatus(locale: number): string {
+  if (!unlockOpen.value) {
+    return "";
+  }
   if (taiChiShownOwned.value) {
     const status = coursePackStatus();
     return status === "pending" || status === "installed"
@@ -475,8 +480,13 @@ function unlockMessage(locale: number): string {
   if (unlockBusy.value) {
     return t(locale, "practice_unlock_busy");
   }
-  if (unlockNotice.value !== "") {
-    return t(locale, unlockNotice.value);
+  return unlockNotice.value === "" ? "" : t(locale, unlockNotice.value);
+}
+
+// What unlocking means here, or what it needs first.
+function unlockMessage(locale: number): string {
+  if (taiChiShownOwned.value) {
+    return "";
   }
   return t(
     locale,
@@ -787,16 +797,21 @@ export function TaiChiRunner(props: { locale: () => number }) {
   if (course === undefined) {
     return (
       <div className="practice-runner">
-        <p className="practice-alert">{t(locale(), "tai_chi_course_unavailable")}</p>
+        <button className="mui-text" onClick={goHome}>
+          {t(locale(), "back_button")}
+        </button>
+        {toast("practice-taichi-course", () =>
+          t(locale(), "tai_chi_course_unavailable")
+        )}
       </div>
     );
   }
   return (
     <div className="practice-runner">
       <p className="practice-round-label">{subtitleText(locale)}</p>
-      <p className="practice-alert" role="alert" when={playError.value}>
-        {t(locale(), "tai_chi_course_unavailable")}
-      </p>
+      {toast("practice-taichi-play", () =>
+        playError.value ? t(locale(), "tai_chi_course_unavailable") : ""
+      )}
       <h2 className="practice-pose">
         {item === undefined ? t(locale(), "exercise_tai_chi") : itemTitle(locale, item)}
       </h2>
@@ -847,9 +862,8 @@ export function TaiChiRunner(props: { locale: () => number }) {
           onCancel={closeUnlock}
         >
           <h2>{t(locale(), "tai_chi_unlock_title")}</h2>
-          <p className="practice-alert" role="status">
-            {unlockMessage(locale())}
-          </p>
+          <p className="practice-hint">{unlockMessage(locale())}</p>
+          {toast("practice-taichi-unlock", () => unlockStatus(locale()))}
           <DialogActions>
             <button
               id="practice-taichi-unlock-back"

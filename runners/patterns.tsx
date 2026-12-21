@@ -1,6 +1,12 @@
-import { BreathCircle } from "./breath-circle";
-import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
+import { PaceDisc } from "./pace-disc";
+import {
+  bindingFrames,
+  RunnerBar,
+  PlaybackControls,
+  PlaybackPreference
+} from "./controls";
 import { signal } from "ziran";
+import { Switch } from "ziran/mui/switch";
 import { viewport } from "ziran";
 
 import { Dialog, DialogBody } from "ziran/ui/dialog";
@@ -24,7 +30,7 @@ import {
   playBreathOut,
   playHold,
   cueNotice,
-  prepareHoldCue,
+  prepareBreathCues,
   stopCues,
   stopSessionSounds
 } from "./cues";
@@ -97,6 +103,8 @@ let startedAt = 0;
 let lastTime = 0;
 
 const paint = signal(0);
+// Counts seconds on screen. Only live bindings read it; a tick never rebuilds.
+let ticks = 0;
 const exitOpen = signal(false);
 const configOpen = signal(false);
 
@@ -132,9 +140,8 @@ export function patternsStart(): void {
   exitOpen.value = false;
   configOpen.value = false;
   cueNotice.value = "";
-  if (flagSetting("patterns_hold_cue", false)) {
-    prepareHoldCue();
-  }
+  // Decode every cue now so none is decoded on a phase boundary.
+  prepareBreathCues();
   playBreathIn();
   paint.value = paint.value + 1;
 }
@@ -191,6 +198,18 @@ function playCue(cue: number): void {
   } else if (cue === cueHold) {
     playHold();
   }
+}
+
+function canStepBack(): boolean {
+  return state.cycle > 0 || state.phase !== phaseInhale || state.phaseSecond > 0;
+}
+
+export function patternShowsTimer(preset: number): boolean {
+  return flagSetting("patterns_timer_" + presetKeys[preset], false);
+}
+
+export function setPatternShowsTimer(preset: number, show: boolean): void {
+  setFlagSetting("patterns_timer_" + presetKeys[preset], show);
 }
 
 function seekPhase(direction: number): void {
@@ -284,20 +303,21 @@ export function patternsFrame(time: number): boolean {
     return false;
   }
   state.accumulator += Math.min(300, seconds);
-  let repaint = false;
+  const couldStepBack = canStepBack();
   while (state.accumulator >= 1) {
     state.accumulator -= 1;
     const result = advanceSecond();
     playCue(result.cue);
-    repaint = true;
+    ticks++;
     if (result.completed) {
       patternsFinish();
       playBell();
       return true;
     }
   }
-  // BreathCircle paints intermediate frames directly, including in PiP.
-  if (repaint) {
+  // The disc and the live text update themselves. Rebuild only when the
+  // previous button becomes usable.
+  if (canStepBack() !== couldStepBack) {
     paint.value = paint.value + 1;
     return true;
   }
@@ -454,15 +474,17 @@ export function PatternsRunner(props: {
   locale: () => number;
 }) {
   const locale = props.locale;
-  paint.value; // The runner repaints when the pattern advances.
+  paint.value; // The runner rebuilds on settings, pause, skip and size changes.
   const preset = state.preset;
   const duration = state.durationMinutes;
-  const cycle = filled(t(locale(), "patterns_cycle_label") + " %d", state.cycle + 1);
+  const showTimer = patternShowsTimer(preset);
+  const cycle = () =>
+    filled(t(locale(), "patterns_cycle_label") + " %d", state.cycle + 1);
+  const phase = () => phaseLabel(locale);
   const title =
     preset === presetBox
       ? t(locale(), "practice_home_title_patterns")
       : presetName(locale, preset);
-  const phase = phaseLabel(locale);
   const compact = inPicture.value;
   const screen = viewport();
   const stageHeight = Math.max(
@@ -471,69 +493,51 @@ export function PatternsRunner(props: {
   );
   const size = compact
     ? pictureSize()
-    : Math.max(112, Math.min(344, screen.width - 48, Math.floor(stageHeight) - 2));
+    : Math.max(112, Math.min(240, screen.width - 48, Math.floor(stageHeight) - 2));
   const face = (
     <div
       id="practice-patterns-circle"
-      className="practice-ring practice-pattern-face"
+      className="practice-pattern-face"
       role="progressbar"
       aria-label={title}
-      aria-valuenow={Math.round(ringValue())}
-      aria-valuetext={cycle + " · " + phase + " " + circleText()}
+      aria-valuenow={() => Math.round(ringValue())}
+      aria-valuetext={() => cycle() + " · " + phase() + " " + circleText()}
       style={"width:" + String(size) + "px;height:" + String(size) + "px;"}
+      onFrame={bindingFrames(() => ticks)}
     >
-      <BreathCircle
-        size={size}
-        radius={breathSize}
-        ticks={() => 0}
-        progress={() => (compact ? ringValue() / 100 : 0)}
-        dark={props.dark}
-      />
+      <PaceDisc size={size} radius={breathSize} dark={props.dark} />
       <div
         className="practice-pattern-cue"
         style={
           "color:" +
           (props.dark() ? "#102e2b" : "#ffffff") +
           ";width:" +
-          String(Math.floor(size * 0.46)) +
+          String(Math.floor(size * 0.48)) +
           "px;"
         }
       >
-        {compact ? undefined : (
-          <p
-            style={
-              "font-size:" +
-              String(
-                Math.min(
-                  20,
-                  Math.max(12, Math.floor((size * 0.7) / Math.max(9, phase.length)))
-                )
-              ) +
-              "px;"
-            }
-          >
-            {phase}
-          </p>
-        )}
+        {compact ? undefined : <p style="font-size:16px;">{phase}</p>}
         <p
           style={
             "font-size:" +
-            String(Math.min(40, Math.floor(size * (compact ? 0.21 : 0.13)))) +
+            String(Math.min(40, Math.floor(size * (compact ? 0.21 : 0.15)))) +
             "px;"
           }
         >
-          {circleText()}
+          {circleText}
         </p>
       </div>
     </div>
   );
   if (compact) {
     return (
-      <PicturePractice
-        title={cycle}
-        status={phase + " · " + timeText()}
-        picture={face}
-      />
+      <div onFrame={bindingFrames(() => ticks)}>
+        <PicturePractice
+          title={cycle()}
+          status={showTimer ? phase() + " · " + timeText() : phase()}
+          picture={face}
+        />
+      </div>
     );
   }
   return (
@@ -548,37 +552,42 @@ export function PatternsRunner(props: {
           configOpen.value = true;
         }}
       />
-      <div className="practice-pattern-progress">
+      <div
+        className="practice-pattern-progress"
+        onFrame={bindingFrames(() => ticks)}
+      >
         <div className="practice-pattern-summary">
           <p id="practice-patterns-cycle">{cycle}</p>
-          <div className="practice-pattern-clock">
-            <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden={true}>
-              <circle
-                cx={12}
-                cy={12}
-                r={9}
-                fill="none"
-                stroke="currentColor"
-                stroke-width={1.8}
-              />
-              <path
-                d="M12 7v5l3 2"
-                fill="none"
-                stroke="currentColor"
-                stroke-width={1.8}
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-            <p>{timeText()}</p>
-          </div>
+          {showTimer ? (
+            <div id="practice-patterns-timer" className="practice-pattern-clock">
+              <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden={true}>
+                <circle
+                  cx={12}
+                  cy={12}
+                  r={9}
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width={1.8}
+                />
+                <path
+                  d="M12 7v5l3 2"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width={1.8}
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <p>{timeText}</p>
+            </div>
+          ) : undefined}
         </div>
         <div className="practice-pattern-phases" aria-hidden={true}>
           {[phaseInhale, phaseHoldIn, phaseExhale, phaseHoldOut].map((part) =>
             ratioPart(state, part) > 0 ? (
               <span
                 key={String(part)}
-                className={
+                className={() =>
                   part === state.phase
                     ? "current"
                     : part < state.phase
@@ -612,9 +621,7 @@ export function PatternsRunner(props: {
           paint.value++;
         }}
         next={() => seekPhase(1)}
-        disablePrevious={
-          state.cycle === 0 && state.phase === phaseInhale && state.phaseSecond === 0
-        }
+        disablePrevious={!canStepBack()}
       />
       {exitOpen.value ? (
         <Dialog
@@ -695,6 +702,19 @@ export function PatternsRunner(props: {
                 >
                   {presetName(locale, preset)}
                 </button>
+              )}
+              {settingRow(
+                "practice-patterns-timer-setting",
+                t(locale(), "patterns_show_timer_label"),
+                <Switch
+                  id="practice-patterns-show-timer"
+                  label={() => t(locale(), "patterns_show_timer_label")}
+                  checked={() => patternShowsTimer(state.preset)}
+                  onChange={(value) => {
+                    setPatternShowsTimer(state.preset, value);
+                    paint.value = paint.value + 1;
+                  }}
+                />
               )}
               <div className="practice-custom-parts" when={preset === presetCustom}>
                 <p className="practice-setting-label">

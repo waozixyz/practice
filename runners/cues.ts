@@ -19,11 +19,12 @@ let holdVoice = 0;
 // Set while the asked-for hold tone cannot be played; shown as a notice.
 export const cueNotice = signal("");
 
-// Resolve and decode the three clips before starting the animation clock.
+// Resolve and decode the clips before starting the animation clock.
 export function prepareBreathCues(): void {
   duration(breathInSound);
   duration(breathOutSound);
   duration(bellSound);
+  duration(holdSound);
 }
 
 export function playBell(): void {
@@ -47,16 +48,15 @@ export function playBreathOut(): void {
   });
 }
 
-export function prepareHoldCue(): void {
-  duration(holdSound);
-}
-
 export function playHold(): void {
   stop(holdVoice);
   holdVoice = play(holdSound, {
     volume: numberSetting("sound_volume", 100, 0, 100) / 100
   });
-  cueNotice.value = holdVoice === 0 ? "practice_cue_failed" : "";
+  const notice = holdVoice === 0 ? "practice_cue_failed" : "";
+  if (cueNotice.value !== notice) {
+    cueNotice.value = notice;
+  }
 }
 
 export function stopSessionSounds(): void {

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Show achievements and every other status or error message as a dismissible
+  toast instead of a line inside the page.
+
+- Breathing patterns show one plain circle that grows and shrinks, as the
+  original app did, without the outer target ring and inner rings.
+
+- The remaining time is hidden during breathing patterns unless "Show timer" is
+  turned on for that pattern.
+
+- Fix the stall at every second and phase change in breathing patterns: only
+  the changed values update, and all cue sounds are decoded before the start.
+
 - Add an optional soft tone to breathing patterns that marks the start of each
   hold, after the inhale and after the exhale. Turn it on in the pattern's
   sound settings; it is off by default and follows the cue volume.

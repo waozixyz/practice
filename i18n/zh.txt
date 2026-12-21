@@ -117,6 +117,7 @@ patterns_custom_label|自定义模式（秒）
 patterns_saved_hint|更改会自动保存
 patterns_duration_label|时长（分钟）
 patterns_duration_open|不限时
+patterns_show_timer_label|显示计时器
 patterns_phase_inhale|吸气
 patterns_phase_exhale|呼气
 patterns_phase_hold_in|吸气后屏息

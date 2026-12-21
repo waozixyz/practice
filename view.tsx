@@ -129,6 +129,7 @@ import { closeMusicSettings, MusicSettings } from "./music-settings";
 import { musicLibraryFrame, musicLibraryStatus } from "./music-library";
 import { musicNotice, musicFramePending } from "./music";
 import { cueNotice } from "./runners/cues";
+import { resetToasts } from "./toast";
 import { refreshRunnerSettings } from "./settings";
 import "./practice.css";
 
@@ -455,6 +456,7 @@ function sessionNotice(): string {
 // Keep the auto-hide clock across animated runner renders.
 let noticeLocale: () => number;
 let notice: Element | undefined;
+let toastScreen = "";
 
 function practiceNotice(locale: () => number): Element {
   noticeLocale = locale;
@@ -585,6 +587,10 @@ export function App(props: {
           !breathing && screen.value !== "home" && (downloadsChanged || voiceStarted);
         const musicChanged = musicLibraryFrame();
         const narrationChanged = narrationFrame(props.locale());
+        if (screen.value !== toastScreen) {
+          toastScreen = screen.value;
+          resetToasts();
+        }
         if (screen.value !== "runner") {
           closeMusicSettings();
           dismissedNotice.value = "";

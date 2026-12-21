@@ -4,6 +4,7 @@ import { displayWidth } from "ziran/text/utf8";
 import { durationText } from "ziran/time/duration";
 import { t } from "./locale";
 import { presetItemName } from "./runners/patterns";
+import { toast } from "./toast";
 import { PictureFinished } from "./picture-in-picture";
 import type { HabitReceipt } from "./host";
 import type { ResultSummary } from "./state";
@@ -401,24 +402,6 @@ export function PictureResults(props: ResultsProps) {
   );
 }
 
-function ResultStatus(props: { text: string; tone: string; width: number }) {
-  const failed = props.tone === "result-error";
-  const color = failed
-    ? "#e2534e"
-    : props.tone === "result-saved"
-      ? "#6cc791"
-      : "currentColor";
-  return (
-    <div className={"result-status " + props.tone} role={failed ? "alert" : "status"}>
-      <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-        <circle cx={12} cy={12} r={12} fill={color} fill-opacity={0.25} />
-        <circle cx={12} cy={12} r={5} fill={color} />
-      </svg>
-      <span style={fitLabel(props.text, props.width - 68, 12, 16)}>{props.text}</span>
-    </div>
-  );
-}
-
 const habitChoice = signal<{ id: string; receipt?: HabitReceipt }>({ id: "" });
 
 function HabitOffer(props: {
@@ -435,13 +418,7 @@ function HabitOffer(props: {
   }
   const status = choice.id === id ? choice.receipt?.() : undefined;
   if (status === "added") {
-    return (
-      <ResultStatus
-        text={t(locale, "results_habit_added")}
-        tone="result-saved"
-        width={props.width}
-      />
-    );
+    return toast("practice-habit-added", () => t(locale, "results_habit_added"));
   }
   const add = resultHabit(props.summary, props.name);
   if (!add && !status) {
@@ -452,11 +429,9 @@ function HabitOffer(props: {
     <section className="result-card result-habit">
       <h2 style={fitLabel(title, props.width - 32, 14, 18)}>{title}</h2>
       <p>{t(locale, "results_habit_offer_hint")}</p>
-      {status === "failed" ? (
-        <p className="practice-alert" role="alert">
-          {t(locale, "results_write_failed")}
-        </p>
-      ) : undefined}
+      {toast("practice-habit-failed", () =>
+        status === "failed" ? t(locale, "results_write_failed") : ""
+      )}
       <div>
         <button
           id="practice-habit-skip"
@@ -520,12 +495,9 @@ export function Results(props: ResultsProps) {
           )}
           {saved && !pending && !failed ? (
             <HabitOffer locale={locale} summary={summary} name={title} width={width} />
-          ) : (
-            <ResultStatus
-              text={t(locale, status)}
-              tone={failed ? "result-error" : "result-info"}
-              width={width}
-            />
+          ) : undefined}
+          {toast("practice-result-status", () =>
+            saved && !pending && !failed ? "" : t(locale, status)
           )}
           <MoodPicker
             summary={summary}

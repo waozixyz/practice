@@ -117,6 +117,7 @@ patterns_custom_label|Schéma personnalisé (secondes)
 patterns_saved_hint|Les modifications sont enregistrées automatiquement
 patterns_duration_label|Durée (minutes)
 patterns_duration_open|Libre
+patterns_show_timer_label|Afficher le minuteur
 patterns_phase_inhale|Inspirez
 patterns_phase_exhale|Expirez
 patterns_phase_hold_in|Retenez (inspire)

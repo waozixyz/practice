@@ -9,6 +9,26 @@ static inline float breath_limit(float value) {
   return value <= 0 ? 0 : value >= 1 ? 1 : value;
 }
 
+// The patterns pacer: a plain antialiased disc in the accent colour.
+static inline void pace_disc(unsigned char *pixels, int size, float amount, int dark) {
+  float center = size * .5f, radius = (center - 1) * (.5f + .5f * amount);
+  unsigned char rgb[3] = {dark ? 128 : 0, dark ? 203 : 121, dark ? 196 : 107};
+  memset(pixels, 0, (size_t)size * size * 4);
+  for (int y = 0; y < size; ++y) {
+    float dy = y + .5f - center;
+    for (int x = 0; x < size; ++x) {
+      float dx = x + .5f - center;
+      float cover = radius + .5f - sqrtf(dx * dx + dy * dy);
+      if (cover <= 0) {
+        continue;
+      }
+      unsigned char *p = pixels + ((size_t)y * size + x) * 4;
+      memcpy(p, rgb, 3);
+      p[3] = (unsigned char)(255 * breath_limit(cover));
+    }
+  }
+}
+
 // RGBA, straight alpha. Measure the inset and width from the moving edge,
 // keeping the count clear even at the smallest radius.
 static void breath_circle(unsigned char *pixels, int size, float amount, int ticks,

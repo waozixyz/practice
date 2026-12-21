@@ -82,34 +82,6 @@
 .result-summary p + p {
   border-top: 1px solid var(--mui-divider);
 }
-.result-status {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 50px;
-  padding: 6px 16px;
-  box-sizing: border-box;
-  border-radius: 13px;
-  color: var(--result-accent);
-  border: 1px solid rgba(82, 119, 193, 0.34);
-  background: rgba(82, 119, 193, 0.07);
-}
-.result-status span {
-  flex: 1;
-  min-width: 0;
-  color: var(--mui-text);
-}
-.result-status svg {
-  flex-shrink: 0;
-}
-.result-saved {
-  background: rgba(108, 199, 145, 0.09);
-  border-color: rgba(108, 199, 145, 0.42);
-}
-.result-error {
-  background: rgba(226, 83, 78, 0.07);
-  border-color: rgba(226, 83, 78, 0.34);
-}
 .result-mood {
   padding: 9px 13px 7px;
 }
@@ -288,7 +260,7 @@
   font-size: 14px;
   line-height: 20px;
 }
-.result-habit p:not(.practice-alert) {
+.result-habit p {
   color: var(--muted);
 }
 .result-habit > div {

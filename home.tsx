@@ -34,6 +34,7 @@ import {
 import { pictureAvailable, PicturePreference } from "./picture-in-picture";
 import { BackgroundPlaybackPreference } from "./background-playback";
 import { practiceAchievementApp } from "./profile-achievements";
+import { toast } from "./toast";
 import { AchievementAlertPreference } from "./achievement-alert";
 import { practices } from "./registry";
 import type { PracticeEntry } from "./registry";
@@ -664,12 +665,12 @@ export function Home(props: {
         </button>
         {cardActions(current, locale, props.onStart)}
       </div>
-      <p className="practice-alert" role="alert" when={statusText(locale()) !== ""}>
-        {statusText(locale())}
-      </p>
-      <p className="practice-muted" when={snapshot.value.status === "failed"}>
-        {t(locale(), "results_write_failed")}
-      </p>
+      {toast(
+        "practice-home-status",
+        () =>
+          statusText(locale()) ||
+          (snapshot.value.status === "failed" ? t(locale(), "results_write_failed") : "")
+      )}
     </div>
   );
 }

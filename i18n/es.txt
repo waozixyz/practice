@@ -117,6 +117,7 @@ patterns_custom_label|Patrón personalizado (segundos)
 patterns_saved_hint|Los cambios se guardan automáticamente
 patterns_duration_label|Duración (minutos)
 patterns_duration_open|Libre
+patterns_show_timer_label|Mostrar temporizador
 patterns_phase_inhale|Inhala
 patterns_phase_exhale|Exhala
 patterns_phase_hold_in|Retén tras inhalar
