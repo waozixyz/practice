@@ -26,6 +26,8 @@ import {
   buyTaiChi,
   refreshUnlocks,
   taiChiOwned,
+  taiChiShownOwned,
+  taiChiShownPrice,
   taiChiPrice,
   unlockBusy,
   unlockNotice
@@ -440,22 +442,22 @@ function subtitleText(locale: () => number): string {
     : t(locale(), courseString(course, subtitle));
 }
 
-function unlockPriceText(locale: number): string {
-  const price = taiChiPrice.value;
-  if (price === undefined) {
-    return t(locale, "tai_chi_unlock_title");
-  }
-  const template = t(locale, "practice_unlock_button");
+function withAmount(template: string, units: number): string {
   for (let i = 0; i + 1 < template.length; i++) {
     if (template.charCodeAt(i) === 37 && template.charCodeAt(i + 1) === 115) {
-      return (
-        template.slice(0, i) +
-        String(price.priceUnits / 1000000) +
-        template.slice(i + 2)
-      );
+      return template.slice(0, i) + String(units / 1000000) + template.slice(i + 2);
     }
   }
   return template;
+}
+
+// 100 Dew until the node answers; during an offer, the regular price beside it.
+function unlockPriceText(locale: number): string {
+  const shown = taiChiShownPrice();
+  const text = withAmount(t(locale, "practice_unlock_button"), shown.units);
+  return shown.regularUnits > shown.units
+    ? text + " · " + withAmount(t(locale, "practice_unlock_regular"), shown.regularUnits)
+    : text;
 }
 
 function coursePackStatus(): string {
@@ -464,7 +466,7 @@ function coursePackStatus(): string {
 }
 
 function unlockMessage(locale: number): string {
-  if (taiChiOwned.value) {
+  if (taiChiShownOwned.value) {
     const status = coursePackStatus();
     return status === "pending" || status === "installed"
       ? ""
@@ -600,7 +602,7 @@ function itemMark(index: number): LessonMark {
   if (done[index]) {
     return "done";
   }
-  return !taiChiOwned.value && natives !== undefined && !natives.free(index)
+  return !taiChiShownOwned.value && natives !== undefined && !natives.free(index)
     ? "locked"
     : "";
 }
@@ -632,7 +634,7 @@ function ItemRow(props: { locale: () => number; index: number; next: number }) {
   const item = course.items[props.index];
   const mark = itemMark(props.index);
   const free =
-    mark === "" && !taiChiOwned.value && natives !== undefined
+    mark === "" && !taiChiShownOwned.value && natives !== undefined
       ? " · " + t(locale(), "tai_chi_free_item")
       : "";
   return (
@@ -859,7 +861,7 @@ export function TaiChiRunner(props: { locale: () => number }) {
             <button
               id="practice-taichi-unlock-retry"
               className="mui-text"
-              when={!taiChiOwned.value && unlockNotice.value !== ""}
+              when={!taiChiShownOwned.value && unlockNotice.value !== ""}
               disabled={unlockBusy.value}
               onClick={refreshUnlocks}
             >
@@ -868,7 +870,7 @@ export function TaiChiRunner(props: { locale: () => number }) {
             <button
               id="practice-taichi-unlock-buy"
               className="mui-filled"
-              when={!taiChiOwned.value}
+              when={!taiChiShownOwned.value}
               disabled={unlockBusy.value || taiChiPrice.value === undefined}
               onClick={buyTaiChi}
             >

@@ -749,6 +749,7 @@ tai_chi_free_item|Free
 tai_chi_unlock_title|Unlock course
 tai_chi_unlock_message|Unlock lessons 4–8 and the full form with a one-time purchase. The first three lessons stay free.
 practice_unlock_button|Unlock · %s Dew
+practice_unlock_regular|regular %s Dew
 practice_unlock_busy|Unlocking…
 practice_unlock_account|Unlocking needs Dew in your Waozi account. Add Dew in Profile.
 practice_unlock_funds|Not enough Dew. Add Dew in Profile.

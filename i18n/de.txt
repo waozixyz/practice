@@ -749,6 +749,7 @@ tai_chi_free_item|Kostenlos
 tai_chi_unlock_title|Kurs freischalten
 tai_chi_unlock_message|Schalte die Lektionen 4–8 und die vollständige Form mit einem einmaligen Kauf frei. Die ersten drei Lektionen bleiben kostenlos.
 practice_unlock_button|Freischalten · %s Dew
+practice_unlock_regular|regulär %s Dew
 practice_unlock_busy|Wird freigeschaltet…
 practice_unlock_account|Zum Freischalten brauchst du Dew in deinem Waozi-Konto. Füge Dew im Profil hinzu.
 practice_unlock_funds|Nicht genug Dew. Füge Dew im Profil hinzu.

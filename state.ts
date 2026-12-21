@@ -375,6 +375,14 @@ export function practiceUnlockContext():
   return { key, current: () => selected === key && account.current() };
 }
 
+/** The account whose ownership the unlock context reads, while there is one. */
+export function practiceUnlockOwner(): string | undefined {
+  if (practiceUnlockContext() === undefined) {
+    return undefined;
+  }
+  return host !== undefined ? host.scope()?.owner : activeAccount.value?.owner;
+}
+
 /** Use the same bound Mesh session and identity as Practice's signed sync. */
 export function startPracticeUnlock(action: UnlockAction): UnlockOperation | undefined {
   if (host !== undefined) {

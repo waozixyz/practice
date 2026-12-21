@@ -134,9 +134,16 @@ function unlockOutcome(text: string | undefined): UnlockOutcome {
   if (
     value.state === "granted" &&
     typeof value.grant === "string" &&
-    typeof value.expiresAt === "number"
+    typeof value.expiresAt === "number" &&
+    typeof value.origin === "string"
   ) {
-    return { state: "granted", grant: value.grant, expiresAt: value.expiresAt };
+    // The grant opens packs only on the node that issued it.
+    return {
+      state: "granted",
+      grant: value.grant,
+      expiresAt: value.expiresAt,
+      origin: value.origin
+    };
   }
   if (value.state === "pending") {
     return { state: "pending" };

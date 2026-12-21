@@ -749,6 +749,7 @@ tai_chi_free_item|Zdarma
 tai_chi_unlock_title|Odemknout kurz
 tai_chi_unlock_message|Jednorázovým nákupem odemknete lekce 4–8 a celou sestavu. První tři lekce zůstávají zdarma.
 practice_unlock_button|Odemknout · %s Dew
+practice_unlock_regular|běžně %s Dew
 practice_unlock_busy|Odemykání…
 practice_unlock_account|K odemčení potřebujete Dew ve svém účtu Waozi. Dew přidáte v Profilu.
 practice_unlock_funds|Nedostatek Dew. Dew přidáte v Profilu.

@@ -749,6 +749,7 @@ tai_chi_free_item|無料
 tai_chi_unlock_title|コースを解放
 tai_chi_unlock_message|1回の購入でレッスン4〜8と全套路を解放できます。最初の3レッスンは引き続き無料です。
 practice_unlock_button|ロック解除 · %s Dew
+practice_unlock_regular|通常 %s Dew
 practice_unlock_busy|ロック解除中…
 practice_unlock_account|ロック解除にはWaoziアカウントのDewが必要です。プロフィールでDewを追加してください。
 practice_unlock_funds|Dewが不足しています。プロフィールでDewを追加してください。

@@ -749,6 +749,7 @@ tai_chi_free_item|Бесплатно
 tai_chi_unlock_title|Открыть курс
 tai_chi_unlock_message|Разовая покупка открывает уроки 4–8 и полный комплекс. Первые три урока остаются бесплатными.
 practice_unlock_button|Разблокировать · %s Dew
+practice_unlock_regular|обычно %s Dew
 practice_unlock_busy|Разблокировка…
 practice_unlock_account|Для разблокировки нужен Dew в аккаунте Waozi. Добавь Dew в профиле.
 practice_unlock_funds|Недостаточно Dew. Добавь Dew в профиле.

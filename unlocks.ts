@@ -1,11 +1,20 @@
-import { signal } from "ziran";
+import { readData, signal, writeData } from "ziran";
 import { now } from "ziran/time/time";
-import type { ProductPrice } from "waozi/grants/grants";
+import {
+  ownedRefreshSeconds,
+  ownershipRecord,
+  parseOwnership,
+  shownPrice
+} from "waozi/grants/grants";
+import type { ProductPrice, ShownPrice } from "waozi/grants/grants";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
-import { practiceUnlockContext, startPracticeUnlock } from "./state";
+import { practiceUnlockContext, practiceUnlockOwner, startPracticeUnlock } from "./state";
 
 export const taiChiProduct = "inbe.practice.taichi";
+/** The node's answer for the connected account; it alone authorizes downloads. */
 export const taiChiOwned = signal(false);
+/** What to show: the node's answer, or the cached one until the node answers. */
+export const taiChiShownOwned = signal(false);
 export const taiChiPrice = signal<ProductPrice | undefined>(undefined);
 export const unlockBusy = signal(false);
 export const unlockNotice = signal("");
@@ -14,6 +23,38 @@ let context: { key: string; current: () => boolean } | undefined;
 let operation: UnlockOperation | undefined;
 let action: UnlockAction = "read";
 let nextRead = 0;
+
+const cacheKey = "unlocks.taichi";
+
+/** The device-local ownership cache, {"account_id","taichi"}. It only shows
+    state while the node has not answered and never authorizes a download. */
+function cached(): boolean {
+  const owner = practiceUnlockOwner();
+  if (owner === undefined) {
+    return false;
+  }
+  return parseOwnership(readData("practice", cacheKey, ""), owner) === true;
+}
+
+function remember(owned: boolean): void {
+  const owner = practiceUnlockOwner();
+  const record = owner === undefined ? undefined : ownershipRecord(owner, owned);
+  if (record !== undefined) {
+    writeData("practice", cacheKey, record);
+  }
+}
+
+function settleOwned(owned: boolean): void {
+  taiChiOwned.value = owned;
+  taiChiShownOwned.value = owned;
+  remember(owned);
+}
+
+/** The price to show: 100 Dew until the node answers, and the regular price
+    beside an offer while it runs. */
+export function taiChiShownPrice(): ShownPrice {
+  return shownPrice(taiChiPrice.value, now());
+}
 
 function select(): boolean {
   const selected = practiceUnlockContext();
@@ -34,6 +75,7 @@ function select(): boolean {
   operation = undefined;
   context = selected;
   taiChiOwned.value = false;
+  taiChiShownOwned.value = cached();
   taiChiPrice.value = undefined;
   unlockBusy.value = false;
   unlockNotice.value = "";
@@ -81,9 +123,10 @@ export function startTaiChiGrant(): UnlockOperation | undefined {
     poll: () => {
       const result = grant.poll();
       if (result.state === "refused") {
+        // The node no longer grants it: forget the cached ownership too.
         operation?.cancel();
         operation = undefined;
-        taiChiOwned.value = false;
+        settleOwned(false);
         taiChiPrice.value = undefined;
         unlockBusy.value = false;
         refreshUnlocks();
@@ -115,9 +158,9 @@ export function unlockFrame(): boolean {
   }
   operation = undefined;
   unlockBusy.value = false;
-  nextRead = now() + 60;
+  nextRead = now() + ownedRefreshSeconds;
   if (result.state === "owned") {
-    taiChiOwned.value = result.owned;
+    settleOwned(result.owned);
     taiChiPrice.value = undefined;
     for (let i = 0; i < result.prices.length; i++) {
       if (result.prices[i].product === taiChiProduct) {
@@ -125,7 +168,7 @@ export function unlockFrame(): boolean {
       }
     }
   } else if (result.state === "unlocked" && action === "buy") {
-    taiChiOwned.value = true;
+    settleOwned(true);
     nextRead = 0;
   } else {
     unlockNotice.value =

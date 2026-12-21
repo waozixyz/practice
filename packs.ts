@@ -1,7 +1,7 @@
 import { bundledPack } from "./content/bundled";
 import { signal } from "ziran";
 import { now } from "ziran/time/time";
-import { parseCatalog, packUrl } from "waozi/grants/grants";
+import { grantReusable, parseCatalog, packUrl } from "waozi/grants/grants";
 import type { CatalogPack } from "waozi/grants/grants";
 import { startPackDownload } from "waozi/grants/node";
 import type { PackDownloadOperation, UnlockOperation } from "waozi/grants/node";
@@ -24,6 +24,11 @@ let grant: UnlockOperation | undefined;
 let download: PackDownloadOperation | undefined;
 let persist: PackWriteOperation | undefined;
 let context: { key: string; current: () => boolean } | undefined;
+// The last grant, reused for the next paid pack of the same account while it
+// still has more than a minute left, and dropped when the node refuses it.
+let reusable:
+  | { key: string; grant: string; expiresAt: number; origin: string }
+  | undefined;
 let removing = false;
 let host:
   | {
@@ -126,16 +131,12 @@ function fail(): void {
   clear();
 }
 
-function fetch(pack: CatalogPack, token?: string): void {
+// A paid pack comes from the node that issued its grant.
+function fetch(pack: CatalogPack, granted?: { grant: string; origin: string }): void {
   const url =
-    token === undefined
+    granted === undefined
       ? packUrl("https://api.waozi.xyz", "api/v2/packages/inbe.practices", pack.sha256)
-      : packUrl(
-          "https://api.waozi.xyz",
-          "api/v2/packages/inbe.practices",
-          pack.sha256,
-          token
-        );
+      : packUrl(granted.origin, "api/v2/packages/inbe.practices", pack.sha256, granted.grant);
   if (url === undefined) {
     fail();
     return;
@@ -178,6 +179,16 @@ export function downloadPack(pack: CatalogPack): void {
     fetch(pack);
   } else {
     context = host?.context();
+    if (
+      context !== undefined &&
+      reusable !== undefined &&
+      reusable.key === context.key &&
+      grantReusable(reusable.expiresAt, now())
+    ) {
+      fetch(pack, reusable);
+      return;
+    }
+    reusable = undefined;
     grant = context === undefined ? undefined : host?.grant();
     if (grant === undefined) {
       fail();
@@ -239,11 +250,17 @@ export function packsFrame(): boolean {
       return changed;
     }
     grant = undefined;
-    if (result.state !== "granted" || result.expiresAt <= now()) {
+    if (result.state !== "granted" || result.expiresAt <= now() || context === undefined) {
       fail();
       return true;
     }
-    fetch(pack, result.grant);
+    reusable = {
+      key: context.key,
+      grant: result.grant,
+      expiresAt: result.expiresAt,
+      origin: result.origin
+    };
+    fetch(pack, reusable);
     changed = true;
   }
   if (download !== undefined) {
@@ -253,6 +270,9 @@ export function packsFrame(): boolean {
     }
     download = undefined;
     if (result.state === "failed") {
+      if (result.reason === "HTTP 403") {
+        reusable = undefined;
+      }
       fail();
       return true;
     }

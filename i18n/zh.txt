@@ -749,6 +749,7 @@ tai_chi_free_item|免费
 tai_chi_unlock_title|解锁课程
 tai_chi_unlock_message|一次购买即可解锁第4至8课和完整套路。前三课始终免费。
 practice_unlock_button|解锁 · %s Dew
+practice_unlock_regular|原价 %s Dew
 practice_unlock_busy|正在解锁…
 practice_unlock_account|解锁需要Waozi账户中的Dew。请在个人资料中添加Dew。
 practice_unlock_funds|Dew不足，请在个人资料中添加Dew。

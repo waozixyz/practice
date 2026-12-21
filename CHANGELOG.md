@@ -9,6 +9,13 @@
 - Handle End and Cancel taps in the floating player. Repeated taps cannot end
   a second session.
 
+- Download paid Tai Chi packs from the node that issued their grant, reuse a
+  grant while more than a minute remains and drop one the node refuses.
+
+- Show the cached Tai Chi ownership until the node answers (it never
+  authorizes a download), show 100 Dew before the price arrives and the
+  regular price beside an offer.
+
 - Show the exit confirmation inside the floating Practice player. Cancel keeps
   the session running and returns to the same timer.
 

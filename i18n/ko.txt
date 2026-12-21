@@ -749,6 +749,7 @@ tai_chi_free_item|무료
 tai_chi_unlock_title|과정 잠금 해제
 tai_chi_unlock_message|한 번 구매하면 강습 4~8과 전체 투로가 잠금 해제돼요. 처음 세 강습은 계속 무료예요.
 practice_unlock_button|잠금 해제 · %s Dew
+practice_unlock_regular|정가 %s Dew
 practice_unlock_busy|잠금 해제 중…
 practice_unlock_account|잠금 해제하려면 Waozi 계정에 Dew가 필요합니다. 프로필에서 Dew를 추가하세요.
 practice_unlock_funds|Dew가 부족합니다. 프로필에서 Dew를 추가하세요.

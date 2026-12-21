@@ -749,6 +749,7 @@ tai_chi_free_item|Grátis
 tai_chi_unlock_title|Desbloquear o curso
 tai_chi_unlock_message|Desbloqueie as lições 4–8 e a forma completa com uma compra única. As três primeiras lições continuam gratuitas.
 practice_unlock_button|Desbloquear · %s Dew
+practice_unlock_regular|preço normal %s Dew
 practice_unlock_busy|Desbloqueando…
 practice_unlock_account|Para desbloquear, você precisa de Dew na sua conta Waozi. Adicione Dew no Perfil.
 practice_unlock_funds|Dew insuficiente. Adicione Dew no Perfil.
