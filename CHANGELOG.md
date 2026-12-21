@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use the same audio package for embedded and standalone Practice so quiet
+  sessions can stop sending silent audio.
+
 - Update the floating timer without rebuilding the entire app on each tick.
   Quiet meditation waits until the next timer or service check. Audio, downloads
   and animations keep their existing update rate.
