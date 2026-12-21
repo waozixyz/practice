@@ -121,6 +121,8 @@ patterns_phase_inhale|Inhale
 patterns_phase_exhale|Exhale
 patterns_phase_hold_in|Hold in
 patterns_phase_hold_out|Hold out
+patterns_hold_cue_label|Tone when holding your breath
+patterns_hold_cue_preview|Hold
 patterns_cycle_label|Cycle
 patterns_pause_button|Pause
 patterns_resume_button|Resume
@@ -778,6 +780,7 @@ practice_pack_download|Download
 practice_pack_remove|Remove download
 practice_voice_missing|Download and select a recorded language to hear this guide.
 practice_voice_failed|Could not play the recorded guide.
+practice_cue_failed|Could not play the hold tone.
 practice_voice_preview|Free introductory lessons · bundled voices
 practice_music|Music
 practice_sounds|Sounds

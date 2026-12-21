@@ -128,6 +128,7 @@ import {
 import { closeMusicSettings, MusicSettings } from "./music-settings";
 import { musicLibraryFrame, musicLibraryStatus } from "./music-library";
 import { musicNotice, musicFramePending } from "./music";
+import { cueNotice } from "./runners/cues";
 import { refreshRunnerSettings } from "./settings";
 import "./practice.css";
 
@@ -437,13 +438,16 @@ function Runner(props: { locale: () => number }) {
   return null;
 }
 
-// Voice and music problems appear once as a toast. A dismissed message
+// Voice, cue and music problems appear once as a toast. A dismissed message
 // stays hidden until the session screen is left.
 const dismissedNotice = signal("");
 
 function sessionNotice(): string {
   if (narrationNotice.value !== "") {
     return narrationNotice.value;
+  }
+  if (cueNotice.value !== "") {
+    return cueNotice.value;
   }
   return musicNotice.value === "practice_music_missing" ? "" : musicNotice.value;
 }

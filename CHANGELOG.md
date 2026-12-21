@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an optional soft tone to breathing patterns that marks the start of each
+  hold, after the inhale and after the exhale. Turn it on in the pattern's
+  sound settings; it is off by default and follows the cue volume.
+
 - Use the same audio package for embedded and standalone Practice so quiet
   sessions can stop sending silent audio.
 

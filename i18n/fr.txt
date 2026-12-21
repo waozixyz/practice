@@ -121,6 +121,8 @@ patterns_phase_inhale|Inspirez
 patterns_phase_exhale|Expirez
 patterns_phase_hold_in|Retenez (inspire)
 patterns_phase_hold_out|Retenez (expire)
+patterns_hold_cue_label|Son pendant la rétention du souffle
+patterns_hold_cue_preview|Rétention
 patterns_cycle_label|Cycle
 patterns_pause_button|Pause
 patterns_resume_button|Reprendre
@@ -778,6 +780,7 @@ practice_pack_download|Télécharger
 practice_pack_remove|Supprimer le téléchargement
 practice_voice_missing|Téléchargez et sélectionnez une langue enregistrée pour écouter ce guide.
 practice_voice_failed|Impossible de lire le guide enregistré.
+practice_cue_failed|Impossible de jouer le son de rétention.
 practice_voice_preview|Leçons d’introduction gratuites · voix incluses
 practice_music|Musique
 practice_sounds|Sons

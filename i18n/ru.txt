@@ -121,6 +121,8 @@ patterns_phase_inhale|Вдох
 patterns_phase_exhale|Выдох
 patterns_phase_hold_in|Задержка (вдох)
 patterns_phase_hold_out|Задержка (выдох)
+patterns_hold_cue_label|Сигнал при задержке дыхания
+patterns_hold_cue_preview|Задержка
 patterns_cycle_label|Цикл
 patterns_pause_button|Пауза
 patterns_resume_button|Продолжить
@@ -778,6 +780,7 @@ practice_pack_download|Загрузить
 practice_pack_remove|Удалить загрузку
 practice_voice_missing|Загрузите и выберите язык записи, чтобы слушать руководство.
 practice_voice_failed|Не удалось воспроизвести запись руководства.
+practice_cue_failed|Не удалось воспроизвести сигнал задержки.
 practice_voice_preview|Бесплатные вводные уроки · встроенные голоса
 practice_music|Музыка
 practice_sounds|Звуки

@@ -34,7 +34,7 @@ import {
   musicImportFrame,
   personalTracks
 } from "./personal-music";
-import { playBell, playBreathIn, playBreathOut } from "./runners/cues";
+import { playBell, playBreathIn, playBreathOut, playHold } from "./runners/cues";
 import {
   musicLibraryProgress,
   musicLibraryStatus,
@@ -673,7 +673,15 @@ export function Sound(props: {
               {t(l, "patterns_phase_exhale")}
             </button>
           ) : undefined}
+          {practice === "patterns" ? (
+            <button className="mui-tonal" id="practice-hold-preview" onClick={playHold}>
+              {t(l, "patterns_hold_cue_preview")}
+            </button>
+          ) : undefined}
         </div>
+        {practice === "patterns"
+          ? toggle("patterns_hold_cue", t(l, "patterns_hold_cue_label"), false)
+          : undefined}
       </div>
       <div className="practice-audio-section">
         <div className="practice-pack-row">

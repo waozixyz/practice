@@ -121,6 +121,8 @@ patterns_phase_inhale|Einatmen
 patterns_phase_exhale|Ausatmen
 patterns_phase_hold_in|Halten (ein)
 patterns_phase_hold_out|Halten (aus)
+patterns_hold_cue_label|Ton beim Atemanhalten
+patterns_hold_cue_preview|Halten
 patterns_cycle_label|Zyklus
 patterns_pause_button|Pause
 patterns_resume_button|Fortsetzen
@@ -778,6 +780,7 @@ practice_pack_download|Herunterladen
 practice_pack_remove|Download entfernen
 practice_voice_missing|Lade eine aufgenommene Sprache herunter und wähle sie aus, um die Anleitung zu hören.
 practice_voice_failed|Die aufgenommene Anleitung konnte nicht abgespielt werden.
+practice_cue_failed|Der Halteton konnte nicht abgespielt werden.
 practice_voice_preview|Kostenlose Einführungslektionen · enthaltene Stimmen
 practice_music|Musik
 practice_sounds|Töne

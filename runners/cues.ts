@@ -1,7 +1,9 @@
+import { signal } from "ziran";
 import { duration, play, stop } from "ziran/audio/audio";
 import bellSound from "../sounds/bell.opus";
 import breathInSound from "../sounds/breath-in.opus";
 import breathOutSound from "../sounds/breath-out.opus";
+import holdSound from "../sounds/hold.opus";
 import { stopNarration } from "../narration";
 import { stopMusic } from "../music";
 import { numberSetting } from "../settings";
@@ -12,6 +14,10 @@ import { numberSetting } from "../settings";
 let bellVoice = 0;
 let inhaleVoice = 0;
 let exhaleVoice = 0;
+let holdVoice = 0;
+
+// Set while the asked-for hold tone cannot be played; shown as a notice.
+export const cueNotice = signal("");
 
 // Resolve and decode the three clips before starting the animation clock.
 export function prepareBreathCues(): void {
@@ -41,6 +47,18 @@ export function playBreathOut(): void {
   });
 }
 
+export function prepareHoldCue(): void {
+  duration(holdSound);
+}
+
+export function playHold(): void {
+  stop(holdVoice);
+  holdVoice = play(holdSound, {
+    volume: numberSetting("sound_volume", 100, 0, 100) / 100
+  });
+  cueNotice.value = holdVoice === 0 ? "practice_cue_failed" : "";
+}
+
 export function stopSessionSounds(): void {
   stopMusic();
   stopNarration();
@@ -51,7 +69,9 @@ export function stopCues(): void {
   stop(bellVoice);
   stop(inhaleVoice);
   stop(exhaleVoice);
+  stop(holdVoice);
   bellVoice = 0;
   inhaleVoice = 0;
   exhaleVoice = 0;
+  holdVoice = 0;
 }

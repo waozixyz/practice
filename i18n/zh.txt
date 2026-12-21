@@ -121,6 +121,8 @@ patterns_phase_inhale|吸气
 patterns_phase_exhale|呼气
 patterns_phase_hold_in|吸气后屏息
 patterns_phase_hold_out|呼气后屏息
+patterns_hold_cue_label|屏息提示音
+patterns_hold_cue_preview|屏息
 patterns_cycle_label|循环
 patterns_pause_button|暂停
 patterns_resume_button|继续
@@ -778,6 +780,7 @@ practice_pack_download|下载
 practice_pack_remove|删除下载
 practice_voice_missing|下载并选择已录制的语言，即可收听此引导。
 practice_voice_failed|无法播放已录制的引导。
+practice_cue_failed|无法播放屏息提示音。
 practice_voice_preview|免费入门课程 · 内置语音
 practice_music|音乐
 practice_sounds|提示音

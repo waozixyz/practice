@@ -22,14 +22,29 @@ import {
   playBell,
   playBreathIn,
   playBreathOut,
+  playHold,
+  cueNotice,
+  prepareHoldCue,
   stopCues,
   stopSessionSounds
 } from "./cues";
+import {
+  cueExhale,
+  cueHold,
+  cueInhale,
+  cueNone,
+  phaseCue,
+  phaseExhale,
+  phaseHoldIn,
+  phaseHoldOut,
+  phaseInhale,
+  stepPhase
+} from "./pattern-phases";
 import "../practice.css";
 
 // The breathing patterns runner: the original four-phase circle with its
-// presets, the per-second phase advance, cues on inhale and exhale and the
-// pause, duration and custom pattern settings.
+// presets, the per-second phase advance, cues on inhale and exhale (and, if asked,
+// on holds) and the pause, duration and custom pattern settings.
 
 const activity = 3;
 
@@ -40,10 +55,6 @@ const presetExtendedExhale = 3;
 const presetCustom = 4;
 const presetCount = 5;
 
-const phaseInhale = 0;
-const phaseHoldIn = 1;
-const phaseExhale = 2;
-const phaseHoldOut = 3;
 const maxSeconds = 60;
 
 // A breath needs an inhale and an exhale; holds may stay empty. Imported
@@ -120,6 +131,10 @@ export function patternsStart(): void {
   lastTime = 0;
   exitOpen.value = false;
   configOpen.value = false;
+  cueNotice.value = "";
+  if (flagSetting("patterns_hold_cue", false)) {
+    prepareHoldCue();
+  }
   playBreathIn();
   paint.value = paint.value + 1;
 }
@@ -156,29 +171,26 @@ export function patternSeconds(preset: number, custom: number[], part: number): 
   return value;
 }
 
-// Automatic and manual transitions skip every zero-length phase, including
-// consecutive gaps in a custom pattern. Only the clock earns practice time.
+// Only the clock earns practice time; this just moves between phases and
+// names the sound the new phase starts with.
 function movePhase(direction: number): number {
-  for (let distance = 1; distance <= 4; distance++) {
-    const index = state.phase + distance * direction;
-    const phase = (index + 4) % 4;
-    if (ratioPart(state, phase) <= 0) {
-      continue;
-    }
-    if (index < 0 && state.cycle === 0) {
-      break;
-    }
-    if (index < 0) {
-      state.cycle--;
-    }
-    if (index >= 4) {
-      state.cycle++;
-    }
-    state.phase = phase;
-    break;
-  }
+  const parts = [0, 1, 2, 3].map((part) => ratioPart(state, part));
+  const next = stepPhase(state.phase, state.cycle, parts, direction);
+  state.phase = next.phase;
+  state.cycle = next.cycle;
   state.phaseSecond = 0;
-  return state.phase === phaseInhale ? 1 : state.phase === phaseExhale ? 2 : 0;
+  const held = state.phase === phaseHoldIn || state.phase === phaseHoldOut;
+  return phaseCue(state.phase, held && flagSetting("patterns_hold_cue", false));
+}
+
+function playCue(cue: number): void {
+  if (cue === cueInhale) {
+    playBreathIn();
+  } else if (cue === cueExhale) {
+    playBreathOut();
+  } else if (cue === cueHold) {
+    playHold();
+  }
 }
 
 function seekPhase(direction: number): void {
@@ -186,11 +198,8 @@ function seekPhase(direction: number): void {
   state.accumulator = 0;
   lastTime = 0;
   const cue = movePhase(direction);
-  if (!state.paused && cue === 1) {
-    playBreathIn();
-  }
-  if (!state.paused && cue === 2) {
-    playBreathOut();
+  if (!state.paused) {
+    playCue(cue);
   }
   paint.value++;
 }
@@ -201,7 +210,7 @@ function advanceSecond(): { cue: number; completed: boolean } {
     total += ratioPart(state, i);
   }
   if (total <= 0) {
-    return { cue: 0, completed: false };
+    return { cue: cueNone, completed: false };
   }
   if (state.phase < phaseInhale || state.phase > phaseHoldOut) {
     state.phase = phaseInhale;
@@ -209,7 +218,7 @@ function advanceSecond(): { cue: number; completed: boolean } {
   }
   state.elapsedSeconds += 1;
   state.phaseSecond += 1;
-  let cue = 0;
+  let cue = cueNone;
   if (state.phaseSecond >= ratioPart(state, state.phase)) {
     cue = movePhase(1);
   }
@@ -279,12 +288,7 @@ export function patternsFrame(time: number): boolean {
   while (state.accumulator >= 1) {
     state.accumulator -= 1;
     const result = advanceSecond();
-    if (result.cue === 1) {
-      playBreathIn();
-    }
-    if (result.cue === 2) {
-      playBreathOut();
-    }
+    playCue(result.cue);
     repaint = true;
     if (result.completed) {
       patternsFinish();

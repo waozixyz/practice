@@ -121,6 +121,8 @@ patterns_phase_inhale|吸う
 patterns_phase_exhale|吐く
 patterns_phase_hold_in|吸って止める
 patterns_phase_hold_out|吐いて止める
+patterns_hold_cue_label|息を止めるときの音
+patterns_hold_cue_preview|息止め
 patterns_cycle_label|サイクル
 patterns_pause_button|一時停止
 patterns_resume_button|再開
@@ -778,6 +780,7 @@ practice_pack_download|ダウンロード
 practice_pack_remove|ダウンロードを削除
 practice_voice_missing|録音された言語をダウンロードして選択すると、ガイドを聞くことができます。
 practice_voice_failed|録音されたガイドを再生できませんでした。
+practice_cue_failed|息止めの音を再生できませんでした。
 practice_voice_preview|無料の入門レッスン · 音声を収録
 practice_music|音楽
 practice_sounds|効果音

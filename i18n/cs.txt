@@ -121,6 +121,8 @@ patterns_phase_inhale|Nádech
 patterns_phase_exhale|Výdech
 patterns_phase_hold_in|Zádrž (nádech)
 patterns_phase_hold_out|Zádrž (výdech)
+patterns_hold_cue_label|Tón při zadržení dechu
+patterns_hold_cue_preview|Zádrž
 patterns_cycle_label|Cyklus
 patterns_pause_button|Pozastavit
 patterns_resume_button|Pokračovat
@@ -778,6 +780,7 @@ practice_pack_download|Stáhnout
 practice_pack_remove|Odstranit stažený obsah
 practice_voice_missing|Stáhněte a vyberte nahraný jazyk pro poslech průvodce.
 practice_voice_failed|Nahraného průvodce nelze přehrát.
+practice_cue_failed|Tón zádrže se nepodařilo přehrát.
 practice_voice_preview|Bezplatné úvodní lekce · hlasy v aplikaci
 practice_music|Hudba
 practice_sounds|Zvuky

@@ -121,6 +121,8 @@ patterns_phase_inhale|Inspire
 patterns_phase_exhale|Expire
 patterns_phase_hold_in|Segure (inspire)
 patterns_phase_hold_out|Segure (expire)
+patterns_hold_cue_label|Toque ao prender a respiração
+patterns_hold_cue_preview|Segurar
 patterns_cycle_label|Ciclo
 patterns_pause_button|Pausar
 patterns_resume_button|Retomar
@@ -778,6 +780,7 @@ practice_pack_download|Baixar
 practice_pack_remove|Remover download
 practice_voice_missing|Baixe e selecione um idioma gravado para ouvir este guia.
 practice_voice_failed|Não foi possível reproduzir o guia gravado.
+practice_cue_failed|Não foi possível reproduzir o toque de retenção.
 practice_voice_preview|Aulas introdutórias gratuitas · vozes incluídas
 practice_music|Música
 practice_sounds|Sons

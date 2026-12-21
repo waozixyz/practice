@@ -121,6 +121,8 @@ patterns_phase_inhale|Inhala
 patterns_phase_exhale|Exhala
 patterns_phase_hold_in|Retén tras inhalar
 patterns_phase_hold_out|Retén tras exhalar
+patterns_hold_cue_label|Tono al retener la respiración
+patterns_hold_cue_preview|Retener
 patterns_cycle_label|Ciclo
 patterns_pause_button|Pausa
 patterns_resume_button|Reanudar
@@ -778,6 +780,7 @@ practice_pack_download|Descargar
 practice_pack_remove|Eliminar descarga
 practice_voice_missing|Descarga y selecciona un idioma grabado para escuchar esta guía.
 practice_voice_failed|No se pudo reproducir la guía grabada.
+practice_cue_failed|No se pudo reproducir el tono de retención.
 practice_voice_preview|Lecciones introductorias gratuitas · voces incluidas
 practice_music|Música
 practice_sounds|Sonidos
