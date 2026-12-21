@@ -37,6 +37,18 @@
 - Pair taps anywhere on the Wim Hof stage during a hold. Release the Android
   screen-on request while paused or hidden and restore it on resume.
 
+- Stream session music from the checked archive instead of holding whole tracks
+  in memory, and report a track that cannot start or stops on its own. Check for
+  new achievements at most every 150 ms while the screen is idle.
+
+- Frame Practice figures with the shared three.js module's standard camera
+  (position, look-at and zoom) instead of the app's own camera matrices,
+  stage views and mirror reflection: delete the C stage camera (figure/
+  stage.c) and compute the studio views, fitting and front-view mirror in
+  runners/framing.ts. Poses, lessons, timing and rendering are unchanged;
+  the figure natives now return the studio view and framed foot extents as
+  data.
+
 - Store downloaded pack chunks as bytes through native storage instead of
   converting hex text in the app, keeping cached packs valid and the UI
   responsive while packs load.

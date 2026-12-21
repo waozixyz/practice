@@ -356,11 +356,7 @@ export function narrationFrame(language: number): boolean {
     if (result.state === "ready") {
       sliceHandle?.close();
       sliceHandle = result.handle;
-      sliceFor = previewPack(
-        bundledPractice,
-        previewLanguage,
-        previewChoice
-      );
+      sliceFor = previewPack(bundledPractice, previewLanguage, previewChoice);
       decodeSlice();
     } else {
       stopNarration();

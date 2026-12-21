@@ -50,7 +50,7 @@ export function AchievementAlert(props: {
     <div
       onFrame={(time) => {
         if (message.value === "" && !practiceAwardsIdle()) {
-          return false;
+          return { nextFrame: time + 150 };
         }
         if (
           message.value === "" &&
@@ -58,7 +58,7 @@ export function AchievementAlert(props: {
           time >= lastPoll &&
           time - lastPoll < 150
         ) {
-          return false;
+          return { nextFrame: lastPoll + 150 };
         }
         lastPoll = time;
         const selected = props.scope();
@@ -80,7 +80,7 @@ export function AchievementAlert(props: {
             changed = message.value !== "" || changed;
           }
         }
-        return changed;
+        return changed || { nextFrame: time + 150 };
       }}
     >
       {props.inline ? (
