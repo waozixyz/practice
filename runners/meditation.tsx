@@ -96,7 +96,12 @@ function advanceTime(
   remaining: number,
   carry: number,
   elapsedMs: number
-): { remaining: number; elapsedSeconds: number; carry: number; completed: boolean } {
+): {
+  remaining: number;
+  elapsedSeconds: number;
+  carry: number;
+  completed: boolean;
+} {
   const total = elapsedMs + carry;
   const elapsedSeconds = Math.floor(total / 1000);
   const newCarry = total - elapsedSeconds * 1000;
@@ -212,6 +217,13 @@ export function meditationFrame(time: number): boolean {
     return true;
   }
   return completeTimer(delta);
+}
+
+export function meditationFrameDelay(): number {
+  if (state.paused || exitOpen.value || (state.completeWaiting && !state.overtime)) {
+    return 1000;
+  }
+  return lastTime === 0 ? 0 : Math.max(0, 1000 - remainderMs);
 }
 
 function completeTimer(delta: number): boolean {

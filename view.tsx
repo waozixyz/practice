@@ -62,6 +62,7 @@ import {
   MeditationRunner,
   meditationBack,
   meditationFrame,
+  meditationFrameDelay,
   meditationStart,
   meditationCanPicture,
   meditationDismissPicture
@@ -107,10 +108,15 @@ import {
 } from "./runners/workout";
 import { startTaiChiGrant, unlockFrame, taiChiOwned } from "./unlocks";
 import { practiceReady } from "./downloads";
-import { packsFrame, connectPackHost } from "./packs";
-import { previewPacksFrame } from "./content/preview-pack";
+import { packsFrame, connectPackHost, packBusy } from "./packs";
+import { previewPacksFrame, previewBusy } from "./content/preview-pack";
 import { practiceUnlockContext } from "./state";
-import { narrationFrame, narrationNotice, prepareNarration } from "./narration";
+import {
+  narrationFrame,
+  narrationFramePending,
+  narrationNotice,
+  prepareNarration
+} from "./narration";
 import {
   Customize,
   closeCustomize,
@@ -120,8 +126,8 @@ import {
   closeSound
 } from "./customize";
 import { closeMusicSettings, MusicSettings } from "./music-settings";
-import { musicLibraryFrame } from "./music-library";
-import { musicNotice } from "./music";
+import { musicLibraryFrame, musicLibraryStatus } from "./music-library";
+import { musicNotice, musicFramePending } from "./music";
 import { refreshRunnerSettings } from "./settings";
 import "./practice.css";
 
@@ -280,24 +286,27 @@ export function miniExitLabel(locale: number): string {
   return t(locale, "end_session_button");
 }
 
-function cancelMiniExit(): void {
+function cancelMiniExit(): boolean {
   miniExitOpen.value = false;
+  return true;
 }
 
-function endMiniSession(): void {
+function endMiniSession(): boolean {
   if (
     !miniExitOpen.value ||
     !miniPlayer.value ||
     systemPicture.value ||
     screen.value !== "runner"
   ) {
-    return;
+    // Consume stale confirmation input without terminating another session.
+    return true;
   }
   const close = sessionClose(configured.value);
   expandMiniPlayer();
   syncPicture(false);
   hideBackgroundPlayback();
   close();
+  return true;
 }
 
 function MiniExitDialog(props: { locale: () => number }) {
@@ -583,10 +592,28 @@ export function App(props: {
         );
         const runnerTime = backgroundRunnerTime(time);
         const sessionChanged = runnerTime !== undefined && runnerFrame(runnerTime);
+        // Quiet whole-second meditation may sleep between service polls.
+        // Keep unknown animations, transfers and audio pumps at their existing
+        // cadence. Input and ready native tasks wake the host independently.
+        const nextFrame =
+          compact &&
+          configured.value === "meditation" &&
+          !musicFramePending() &&
+          !narrationFramePending() &&
+          !packBusy.value &&
+          !previewBusy.value &&
+          musicLibraryStatus.value !== "pending" &&
+          musicLibraryStatus.value !== "downloading" &&
+          musicLibraryStatus.value !== "removing" &&
+          musicLibraryStatus.value !== "saving"
+            ? time + Math.min(100, meditationFrameDelay())
+            : undefined;
         // Media, download and runner callbacks above stay live on every tick.
         // An open settings or exit dialog can change eligibility between cues.
         const canMinimize = runningSessionClose() !== undefined;
         const waiting = breathing && whmWaitingForBreath();
+        const chromeChanged =
+          waiting !== polledWaitingForBreath || canMinimize !== polledCanMinimize;
         if (
           (compact || breathing) &&
           !poll &&
@@ -596,7 +623,12 @@ export function App(props: {
           canMinimize === polledCanMinimize &&
           screen.value === "runner"
         ) {
-          return packControlsChanged || musicChanged || narrationChanged;
+          return (
+            packControlsChanged ||
+            musicChanged ||
+            narrationChanged ||
+            (nextFrame === undefined ? false : { nextFrame })
+          );
         }
         polledCanMinimize = canMinimize;
         polledWaitingForBreath = waiting;
@@ -616,15 +648,25 @@ export function App(props: {
           system.state === "ready" && system.theme.source === "android",
           screen.value === "home"
         );
-        return (
+        const changed =
+          chromeChanged ||
           themeChanged ||
           dataChanged ||
           ownershipChanged ||
           packControlsChanged ||
           musicChanged ||
           narrationChanged ||
-          sessionChanged ||
-          bannerChanged
+          bannerChanged;
+        // A clock tick in the mounted mini player changes only its live
+        // bindings. Account, theme, media and screen changes still reconcile
+        // the application normally.
+        if (!changed && sessionChanged && compact && screen.value === "runner") {
+          return nextFrame === undefined
+            ? { bindings: true }
+            : { bindings: true, nextFrame };
+        }
+        return (
+          changed || sessionChanged || (nextFrame === undefined ? false : { nextFrame })
         );
       }}
     >

@@ -61,6 +61,16 @@ let sliceWaiting: CatalogPack | undefined;
 let sliceKey = "";
 export const narrationNotice = signal("");
 
+export function narrationFramePending(): boolean {
+  return (
+    reading !== undefined ||
+    decoding !== undefined ||
+    voice > 0 ||
+    sliceReading !== undefined ||
+    sliceWaiting !== undefined
+  );
+}
+
 export function narrationPack(practice: string): CatalogPack | undefined {
   const language = languageCodes[locale] ?? "";
   const preferredVoice = textSetting("voice_" + practice, "");

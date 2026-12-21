@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update the floating timer without rebuilding the entire app on each tick.
+  Quiet meditation waits until the next timer or service check. Audio, downloads
+  and animations keep their existing update rate.
+
+- Handle End and Cancel taps in the floating player. Repeated taps cannot end
+  a second session.
+
 - Show the exit confirmation inside the floating Practice player. Cancel keeps
   the session running and returns to the same timer.
 

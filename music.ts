@@ -46,6 +46,20 @@ let held = false;
 let attempted = false;
 let volume = -1;
 
+// Read the state already resolved by sessionMusic; never re-read preferences
+// merely to decide whether the host can wait for its next service poll.
+export function musicFramePending(): boolean {
+  return (
+    target === "" ||
+    decoding !== undefined ||
+    (voice > 0 && !held) ||
+    (selected >= 0 &&
+      sound === undefined &&
+      !attempted &&
+      (selected >= firstPersonal || musicLibraryStatus.value === "installed"))
+  );
+}
+
 function indexFor(practice: string): number {
   for (let i = 0; i < practices.length; i++) {
     if (practices[i] === practice) {
