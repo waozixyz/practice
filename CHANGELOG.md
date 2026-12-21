@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show the exit confirmation inside the floating Practice player. Cancel keeps
+  the session running and returns to the same timer.
+
 - Use the embedded host's banner dimensions from the first Practice layout.
 
 - Apply background playback preference changes while hidden without waiting
