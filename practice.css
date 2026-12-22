@@ -320,6 +320,8 @@ button.practice-breath-button.mui-outlined:enabled {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin: 0;
+  padding-left: 20px;
 }
 
 .practice-home-screen {

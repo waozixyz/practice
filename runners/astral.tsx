@@ -28,16 +28,17 @@ import { astralLessonArt } from "../content/lessons";
 import "../practice.css";
 
 // The astral projection runner: the card opens the choice of six guided
-// lessons, each with its level, preparation and posture guide; a second
-// action starts the chosen one. The lesson shows each guide line at its
-// time, can be paused and moved along its timeline, and ends after its
-// final quiet period. Only time actually played counts, and a session
-// under a minute is not kept. Narration and background music come with
-// the practice's downloadable packs.
+// lessons, each with its level and three short points; a second action
+// starts the chosen one. The lesson shows a short instruction at its time
+// while the recorded voice explains it in full, can be paused and moved
+// along its timeline, and ends after its final quiet period. Only time
+// actually played counts, and a session under a minute is not kept.
+// Narration and background music come with the practice's downloadable
+// packs.
 
 const activity = 5;
-// Guide paragraphs per lesson, stored as numbered catalog keys.
-const guideParagraphs = 7;
+// Short points per lesson, stored as numbered catalog keys.
+const guidePoints = 3;
 
 let practices: AstralPractice[] = [];
 let practice: AstralPractice | undefined;
@@ -250,16 +251,16 @@ function minutesText(locale: () => number, seconds: number): string {
 }
 
 function Guide(props: { locale: () => number; practice: AstralPractice }) {
-  const paragraphs: string[] = [];
-  for (let index = 1; index <= guideParagraphs; index++) {
-    paragraphs.push(t(props.locale(), props.practice.guideKey + "_" + index));
+  const points: string[] = [];
+  for (let index = 1; index <= guidePoints; index++) {
+    points.push(t(props.locale(), props.practice.guideKey + "_" + index));
   }
   return (
-    <div className="practice-guide">
-      {paragraphs.map((text) => (
-        <p>{text}</p>
+    <ul className="practice-guide">
+      {points.map((text) => (
+        <li>{text}</li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -373,9 +374,6 @@ export function AstralRunner(props: { locale: () => number }) {
           )}
           <DialogBody>
             <div className="lesson-list">
-              <p className="practice-muted">
-                {t(locale(), "astral_manual_intro_text")}
-              </p>
               {indices.map((index) => (
                 <Choice locale={locale} index={index} />
               ))}

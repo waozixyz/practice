@@ -586,169 +586,124 @@ tai_chi_view_angled|Angled
 practice_home_title_astral_projection|Astral Projection
 astral_choose_lesson|Choose Lesson
 astral_content_unavailable|This practice could not be loaded. Download the practice again and try once more.
-astral_manual_intro_text|Lie down somewhere quiet, ideally before sleep, with headphones if you like. A calm voice guides you through deep relaxation and imagined floating, then grows quiet. The session and background music continue until you stop them. If you drift off to sleep, that is fine.
-astral_text_1|Welcome. Lie down and let your bed carry all of your weight. The music will keep playing until you stop it, so there is nowhere you need to be. If you drift into sleep at any point, that is perfectly fine.
-astral_text_2|Take a slow breath in through your nose, and let it go with a long, soft sigh. Once more, breathe in, and let everything go. Now let your breathing find its own easy rhythm.
-astral_text_3|Bring your attention to your face. Let your forehead smooth out. Let your eyelids grow heavy and still. Unclench your jaw, and let your tongue rest softly.
-astral_text_4|Let your shoulders sink down, away from your ears. Feel a warm heaviness flow down your arms, through your elbows and wrists, all the way to your fingertips.
-astral_text_5|Notice your chest rising and falling by itself. Let your belly soften. With every breath out, your body settles a little deeper into the bed.
-astral_text_6|Let the heaviness move down through your hips and legs, past your knees and ankles, into your feet. Your whole body is heavy, warm and completely supported.
-astral_text_7|Now picture a wide, gentle staircase leading down into a quiet, dimly lit room. Each step down lets you relax a little more deeply.
-astral_text_8|Step down, and sink deeper. Step down, and let go a little more. Your body is drifting toward sleep, while a small part of your mind stays softly awake.
-astral_text_9|At the bottom of the stairs, everything is calm. Your body is so heavy now that it seems to fall asleep on its own. Your mind rests, quiet and gently aware.
-astral_text_10|You may notice tingling, a soft hum, waves of warmth or a sense of floating. These are simply signs of deep rest. Let them come and go, and stay relaxed.
-astral_text_11|Now imagine a second body made of soft blue light, resting inside your physical body. With each breath out, it feels a little lighter.
-astral_text_12|Let this body of light begin to float, slowly, like a feather lifted by warm air. Your physical body stays safe and heavy in your bed.
-astral_text_13|Picture yourself drifting up toward the ceiling. Look down at the room softly, as if in a dream. There is nothing to do. Just float.
-astral_text_14|If you like, drift on through the ceiling and out into a calm night sky. Feel cool, gentle air around you, and the stars far above.
-astral_text_15|Go wherever feels peaceful: over quiet green hills, along a moonlit lake, or simply resting in the open sky. Let the journey unfold by itself.
-astral_text_16|You are always safe. Your body rests in your bed, breathing slowly, and you can return to it with a single thought whenever you wish.
-astral_text_17|My voice will grow quiet now. Keep floating, explore, or let yourself slip into deep sleep. Whatever happens next is just right.
-astral_text_18|Light, free and safe.
-astral_text_19|Let go, a little more.
-astral_text_20|Rest now. Sleep well.
 astral_practice_foundation_title|Foundation Touch
-astral_practice_foundation_description|A beginner preparation that teaches Bruce's tactile-imaging and awareness-hand actions without projection pressure.
-astral_practice_foundation_guide_1|Level: Beginner.
-astral_practice_foundation_guide_2|Prerequisites: No prior OBE experience. Practice seated while learning; lying down is fine if you can remain awake.
-astral_practice_foundation_guide_3|Posture: Sit comfortably or recline with your spine supported. Rest your hands palms down, fingers slightly apart. Keep your eyes closed after the initial physical targeting cue.
-astral_practice_foundation_guide_4|How it runs: Settle and choose one hand. Locate the thumb-joint target, first with touch if needed. Practice small circular tactile imaging. Practice straight brushing through the thumb and hand. Move awareness hands upward through each leg. Combine legs and use a sponge-like upward action. Return, compare sides, and record keywords.
-astral_practice_foundation_guide_5|If distracted: Label the distraction, release it, and resume one small circle or upward stroke. If the same thought returns, note one keyword for later and return once more. If sleepiness rises, pause the practice, sit upright if appropriate, open your eyes, and finish with recall notes.
-astral_practice_foundation_guide_6|If nothing seems to happen: Continue for a few unhurried repetitions, then change target or side rather than forcing. Absence of sensation is acceptable; preserve the felt intention of movement. Use physical touch only for initial locating, then return to awareness-only movement.
-astral_practice_foundation_guide_7|Afterward: Record the clearest body area and its sensation. Record which side was easier and when attention drifted. Use short keywords rather than a long narrative. Stop awareness movement and feel ordinary breath. Restore movement gradually before standing. Immediately record side differences, sensations, and distractions.
-astral_text_foundation_01|Welcome. This is Foundation Touch, a preparation practice for Bruce-style body awareness. Sit comfortably or recline, with your hands resting palms down and your fingers slightly apart. Let your eyes close. You may briefly touch the target when I invite it, but otherwise let your physical body remain still. This is training, not a test. Tingling, warmth, pressure, or nothing at all are all acceptable.
-astral_text_foundation_02|Choose your right hand. With one fingertip, lightly scratch a small circle on top of the joint where your thumb joins your hand. Make it about the size of a fingertip. Follow that touch closely. Then stop moving. Keep your attention on the exact place where the sensation remains. That remembered place is your target.
-astral_text_foundation_03|Now stir that place with awareness alone. Feel a small clockwise circle moving through the skin, as if a soft pencil were turning there. Keep the circle close and simple. One or two turns each second is enough. If the motion loses its feel, slow down. Stay with touch rather than trying to see anything.
-astral_text_foundation_04|Let response come or not come. Local heaviness, pressure, tingling, buzzing, or a bone-deep tickle may appear. None of it is required. If nothing happens, that is still useful training. Continue the little circle without pressing, without straining, and without asking for a particular result. Simply keep the feel of movement alive.
-astral_text_foundation_05|Change to a gentle brushing action. Move awareness from just above the thumb joint, along the thumb, and to its tip. Then return through the same path. Feel the whole pathway each way. After a while, widen the stroke across the back of your hand and up to the wrist. Let motion itself hold your attention.
-astral_text_foundation_06|Now imagine two hands made entirely of awareness. Send them to your left foot. Feel the whole foot, from toes to heel. Draw both awareness hands upward through the ankle, shin, knee, and thigh. When you reach the hip, instantly return to the toes. Stroke upward again. Do not drag awareness back down.
-astral_text_foundation_07|Move to your right foot. Take a moment to feel its shape, sole, toes, and heel. Then draw your awareness hands slowly upward through the ankle, shin, knee, and thigh. Reach the hip, then flick back to the toes. Repeat these upward strokes at a speed that keeps the whole leg present to you.
-astral_text_foundation_08|If both legs can stay clear, feel them together. As you stroke upward, imagine each awareness hand holding a large soft sponge. Draw a comfortable resistance upward through each leg, as though moving water upward through the whole limb. If one leg fades, work one leg at a time and alternate. Clarity matters more than doing both at once.
-astral_text_foundation_09|When thought carries you away, name it gently: thought. Then return to the smallest felt action, one circle or one upward stroke. No result is not failure. If a limb stays blank, keep the movement going for a few more strokes, then change sides. Stop straining whenever effort becomes physical tension.
-astral_text_foundation_10|Let the awareness hands settle at your sides. Feel your whole body breathing. Begin small movement: swallow, wiggle your fingers, move your feet. Before you stand, recall which side responded most easily, what sensations appeared, and where attention wandered. Write those keywords now or immediately after you finish.
+astral_practice_foundation_description|Beginner
+astral_practice_foundation_guide_1|Sit or lie comfortably.
+astral_practice_foundation_guide_2|Stroke your hand and legs in your mind.
+astral_practice_foundation_guide_3|Feeling nothing is fine.
+astral_text_foundation_01|Sit or lie comfortably. Close your eyes.
+astral_text_foundation_02|Touch your right thumb joint. Feel the spot.
+astral_text_foundation_03|Draw small circles there in your mind.
+astral_text_foundation_04|Feeling nothing is fine.
+astral_text_foundation_05|Stroke along your thumb in your mind.
+astral_text_foundation_06|Stroke up your left leg in your mind.
+astral_text_foundation_07|Now your right leg.
+astral_text_foundation_08|Now both legs together.
+astral_text_foundation_09|Distracted? Go back to one small circle.
+astral_text_foundation_10|Move slowly. Note what you felt.
 astral_practice_current_title|Full-Body Current
-astral_practice_current_description|A daily energy-body preparation combining limb bounce, upward raising, and Bruce's full-body breathing circuit.
-astral_practice_current_guide_1|Level: Beginner to intermediate.
-astral_practice_current_guide_2|Prerequisites: Complete Foundation Touch comfortably. You should be able to keep a felt point of attention moving through a foot, hand, leg, or arm.
-astral_practice_current_guide_3|Posture: Lie on your back with arms comfortably at your sides for the full circuit. A supported reclining posture also works. Keep breathing natural throughout.
-astral_practice_current_guide_4|How it runs: Settle and test bounce speed. Bounce legs and arms. Raise awareness upward through limbs. Learn the full-body breath circuit. Rest in ordinary breath and record keywords.
-astral_practice_current_guide_5|If distracted: Return to one limb and its bounce rhythm before rebuilding the full circuit. If counting or breath detail increases tension, drop the count and keep broad felt movement. Note the distraction keyword, then resume at the feet.
-astral_practice_current_guide_6|If nothing seems to happen: Maintain the felt intention of movement even without sensation. Work one limb at a time if paired awareness is unclear. Shorten the circuit rather than forcing intensity.
-astral_practice_current_guide_7|Afterward: Note whether legs, arms, or back carried attention most easily. Note the comfortable bounce rhythm in words, not exact counts. Note where the circuit became vague. End circuit movement and rest with ordinary breathing. Restore movement gradually. Record clearest pathway, sensation, and skipped areas.
-astral_text_current_01|Welcome to Full-Body Current. Lie on your back, or recline comfortably, and let your arms rest at your sides. Close your eyes and let your body settle. In this practice, movement happens in awareness, not muscles. Keep breathing naturally. We will first test rhythm, then bounce, then draw upward, and finally follow one slow circuit with the breath.
-astral_text_current_02|Bring awareness into your right leg. Move it rapidly from foot to hip and back, feeling the pathway in both directions. Gradually increase speed until the movement seems to meet a soft dragging feeling. Then slow slightly. That sustainable rhythm is your bounce. It is not counted or timed by the clock; it is found by contact and comfort.
-astral_text_current_03|Keep bouncing through the right leg. Feel every passage between foot and hip. Now change to the left leg and find its rhythm. If both legs can remain clear, bounce them together, foot to hip and back. If one side fades, alternate. Let each bounce be smooth and continuous.
-astral_text_current_04|Move awareness into your right hand. Bounce from fingertips, through the hand and arm, to the shoulder, and back. Find the same gentle resistance, then settle into rhythm. Change to the left arm. If possible, feel both arms together. Keep your shoulders loose and your jaw soft.
-astral_text_current_05|Now slow down. Feel an awareness hand holding a large soft sponge at each foot. Draw upward through the whole of both legs, over the front of the hips, and into the lower belly, midway between navel and pubic line. Flick back to the feet. Repeat each upward sweep in two or three comfortable seconds.
-astral_text_current_06|Move to your hands. Draw awareness through each whole arm, into the shoulders, down across the chest and stomach, and into the same lower-belly area. Then flick back to the hands. Let the action be wide and spongy rather than narrow and precise. If both arms cannot stay clear, alternate arms.
-astral_text_current_07|Let awareness rest in both feet. With your next natural in-breath, draw upward through both legs and the back, through the hips and spine, to the back of the neck. Continue to the crown. At the top, briefly gather awareness before the out-breath begins. Keep the path broad and comfortable.
-astral_text_current_08|As you breathe out, sweep awareness over the crown and face, down over the chest and stomach, into the lower belly. At the end of the out-breath, instantly return to both feet. Breathe in, and rise again. Let the breath provide rhythm. Do not force its depth. Simple, slow, and natural is enough.
-astral_text_current_09|Continue the circuit. Feel the upward current through feet, legs, and back. At the crown, do not linger too long. On the out-breath, descend like a slow wave to the lower belly. If the mouth or throat detail distracts you, simply pass over face and chest. The broad current matters more than any small segment.
-astral_text_current_10|If the circuit becomes complicated, simplify. Breathe in and rise from feet to crown. Breathe out and descend to the lower belly. Nothing else is required. If breath awareness makes you tense, let the same current continue at a natural rhythm without counting. Return to the breath only when you soften.
-astral_text_current_11|Take a few last easy rounds. Let each rise be felt through the whole body. Let each descent end low and quiet. If sensations become intense or uncomfortable, stop the circuit and rest with ordinary breathing. This practice should remain gentle and repeatable.
-astral_text_current_12|Let the circuit dissolve. Feel the bed or chair holding you. Notice ordinary breathing without changing it. Move your fingers and toes, stretch if you wish, and let your eyes open naturally. Before doing anything else, note the clearest pathway, strongest sensation, and any place where awareness skipped.
-astral_text_current_13|This completes Full-Body Current. You have practiced finding rhythm, moving awareness through limbs, and following one complete circuit. Keep your notes brief and factual. In later sessions, choose the same practice again, or move to Elevator Descent when you feel steady.
+astral_practice_current_description|Beginner
+astral_practice_current_guide_1|Lie on your back.
+astral_practice_current_guide_2|Move your attention through your body.
+astral_practice_current_guide_3|Do Foundation Touch first.
+astral_text_current_01|Lie down. Close your eyes.
+astral_text_current_02|Move your attention up and down your right leg.
+astral_text_current_03|Now your left leg, then both.
+astral_text_current_04|Now your arms.
+astral_text_current_05|Draw your attention up from your feet to your belly.
+astral_text_current_06|Draw it from your hands to your belly.
+astral_text_current_07|Breathe in: from feet to head.
+astral_text_current_08|Breathe out: from head to belly.
+astral_text_current_09|Keep the circle going.
+astral_text_current_10|Too hard? Just follow your breath.
+astral_text_current_11|A few last easy rounds.
+astral_text_current_12|Move slowly. Open your eyes.
+astral_text_current_13|Move slowly. Note what you felt.
 astral_practice_elevator_title|Elevator Descent
-astral_practice_elevator_description|A trance-development practice using a felt downward elevator ride while the body grows heavy and the mind remains quietly awake.
-astral_practice_elevator_guide_1|Level: Beginner to intermediate.
-astral_practice_elevator_guide_2|Prerequisites: Comfortable with Foundation Touch and Full-Body Current. Ability to relax without immediately falling asleep for twenty minutes.
-astral_practice_elevator_guide_3|Posture: Use a supported reclining posture or lie down. If sleep usually wins, recline slightly more upright. Keep covers comfortable and let ordinary sounds remain in the background.
-astral_practice_elevator_guide_4|How it runs: Settle and release the body. Quiet the surface mind with breath. Enter the felt elevator descent. Hold the trance state with light breath focus. Deepen or stabilize as needed. Return and recall.
-astral_practice_elevator_guide_5|If distracted: Return to ordinary breath before rebuilding the elevator. Let sounds remain background rather than treating them as interruptions. If thoughts persist, note one keyword and resume one floor lower.
-astral_practice_elevator_guide_6|If nothing seems to happen: Stay with breath and relaxation; trance signs can be subtle or absent. If sleep repeatedly wins, practice earlier or in a more upright posture. Shorten the session rather than forcing depth.
-astral_practice_elevator_guide_7|Afterward: Record whether heaviness, warmth, sound change, or time distortion appeared. Record the deepest moment you can remember. Record whether sleep or thought ended the held state. Pause the descent before moving. Restore breath and body awareness gradually. Record the first heaviness wave and strongest distraction.
-astral_text_elevator_01|Welcome to Elevator Descent. Settle into a comfortable reclining or lying position and close your eyes. Let your body become sleepy and heavy while a small part of attention stays quietly awake. You do not need perfect silence, perfect comfort, or any special sensation. If you fall asleep, let yourself wake naturally; when you do, record what you remember.
-astral_text_elevator_02|Bring attention to your face. Let your forehead broaden. Let your eyelids rest. Unclench your jaw and let your tongue lie easily. Allow your breath to move without control. Let the back of your neck lengthen. Let your shoulders fall away. There is nowhere to reach and nothing to achieve in this first phase.
-astral_text_elevator_03|Let heaviness move down through your arms, elbows, wrists, and hands. Feel your chest rise and fall by itself. Soften your belly. Let your back sink into its support. If a place holds tension, breathe toward it once, then allow it to remain as it softens in its own time.
-astral_text_elevator_04|Let your hips grow wide and heavy. Let your thighs release. Let your knees fall naturally. Let the feeling continue through your calves, ankles, and feet. From crown to toes, allow your body to be completely held. If you need to adjust, move once, slowly, and then settle again.
-astral_text_elevator_05|Now let thoughts lose their urgency. If a plan or concern calls, hold it for one moment and say inwardly: noted. Imagine setting it just outside the elevator door. You may return to it later. If thoughts continue, let them pass like voices in another corridor. Your attention does not need to argue with them.
-astral_text_elevator_06|Rest a small, steady part of attention at the nostrils or the movement of your chest. Feel air enter. Feel air leave. Do not deepen or shape the breath. When the mind wanders, return with the next out-breath. This simple contact is enough to keep you quietly present while the body continues to let go.
-astral_text_elevator_07|Imagine standing in a simple elevator. One side is open to a dark stone shaft. You are safe and supported. The elevator begins to move down. Feel that downward movement in your body, perhaps as a soft lowering in the stomach or a general settling. Let the rough stone surface pass upward as you descend.
-astral_text_elevator_08|The image can remain incomplete. You do not need clear pictures. Return to felt movement: down, down, down. If a remembered elevator sensation arises, borrow it. If nothing visual appears, continue with the body feeling of lowering. Let every imagined detail stay simple and unimportant compared with the felt descent.
-astral_text_elevator_09|If counting helps, notice a soft floor number as you pass. One. Two. Three. Let each number arrive on an out-breath and fade. Do not rush to a target floor. If counting becomes busy, drop it and feel only the elevator moving downward. If you lose the scene, begin again at the next breath.
-astral_text_elevator_10|A wave of warmth or heaviness may pass through the body. In Bruce's model, this is a sign of trance entry. It does not need to be dramatic. When it comes, stop adding effort. Breathe naturally. Let the elevator become very slow or pause. Rest with breath awareness and allow the heavy feeling to stabilize.
-astral_text_elevator_11|If the mind becomes fuzzy, do not grip. Keep one quiet thread of attention at the breath. If imagery, sound, or drifting thought appears, let it move without following it. Your body can continue to sleep downward while your awareness remains lightly present. Not too tight. Not too loose.
-astral_text_elevator_12|If you remain clear and want more depth, let the elevator move down again. One easy floor. One felt lowering. If sleep presses close, stop descending. Return to breath and simply hold the state you have. A stable light state is more useful for later practice than forcing a deeper one.
-astral_text_elevator_13|If a sound arrives, let it be part of the background. Do not brace against it. Let it arise and fade like a distant floor bell. If discomfort grows, adjust slowly and deliberately, then resettle. If genuine uneasiness remains, end the descent and return. You can always practice again.
-astral_text_elevator_14|Let the elevator pause. Let the stone shaft fade. Let the feeling of downward movement stop. Keep your eyes closed and feel ordinary breathing. Notice the room around your body, the support beneath you, and the heaviness still present. Let wakefulness return gently, at its own pace.
-astral_text_elevator_15|Now bring small movement back. Wiggle your fingers and toes. Move your ankles and wrists. Stretch if that feels good. Open your eyes when you are ready. Immediately recall the moment of deepest heaviness, the first sign of fuzziness, and any thoughts that pulled you away. Record those keywords while they remain fresh.
+astral_practice_elevator_description|Beginner
+astral_practice_elevator_guide_1|Lie down.
+astral_practice_elevator_guide_2|Imagine an elevator going down.
+astral_practice_elevator_guide_3|Stay lightly awake.
+astral_text_elevator_01|Lie down. Close your eyes.
+astral_text_elevator_02|Relax your face and shoulders.
+astral_text_elevator_03|Let your arms get heavy.
+astral_text_elevator_04|Let your legs get heavy.
+astral_text_elevator_05|Let thoughts pass.
+astral_text_elevator_06|Watch your breath.
+astral_text_elevator_07|Imagine an elevator going down.
+astral_text_elevator_08|Feel yourself sinking.
+astral_text_elevator_09|Count the floors as you breathe out.
+astral_text_elevator_10|Feeling heavy? Just rest.
+astral_text_elevator_11|Stay lightly awake.
+astral_text_elevator_12|Go one floor deeper.
+astral_text_elevator_13|Let sounds pass.
+astral_text_elevator_14|The elevator stops. Breathe normally.
+astral_text_elevator_15|Move slowly. Note what you felt.
 astral_practice_spin_title|Room Spin
-astral_practice_spin_description|A projection-preparation and loosening practice that moves a point of awareness around the room while physical-body sensation recedes.
-astral_practice_spin_guide_1|Level: Intermediate.
-astral_practice_spin_guide_2|Prerequisites: Stable relaxation and familiarity with Elevator Descent. This practice deliberately shifts awareness outside the body but is not taught here as an exit method.
-astral_practice_spin_guide_3|Posture: Lie down or recline safely. Before closing your eyes, note the main directions: wall or ceiling before your face, surfaces to each side, floor or bed beneath, and space behind you.
-astral_practice_spin_guide_4|How it runs: Settle and remember room layout. Deeply relax without falling asleep. Bounce awareness gently ahead and back. Circle awareness around room surfaces. Let exterior perspective strengthen. Return and record.
-astral_practice_spin_guide_5|If distracted: Slow the circuit rather than abandoning it, then reestablish the forward point. If physical sensation returns, relax once and resume exterior movement. If imagery becomes confusing, return to felt position and direction.
-astral_practice_spin_guide_6|If nothing seems to happen: Use exterior bouncing longer before rebuilding the full spin. Practice in a simpler, familiar room if spatial memory is unstable. Treat absence of visuals as normal; felt movement is sufficient.
-astral_practice_spin_guide_7|Afterward: Record the clearest surface and circuit rhythm. Record the first moment perspective changed. Record any dizziness, lightness, or falling sensation. Never leap up after prolonged stillness; restore limbs gradually. Return attention to breath and body before opening eyes. Finish with immediate keywords.
-astral_text_spin_01|Welcome to Room Spin. This is a loosening preparation, not an exit attempt. Its aim is to practice holding a moving point of awareness outside your physical body. Lie down or recline safely. Let the room be familiar. If strong vertigo, fear, or unwellness appears, stop and return to ordinary breathing.
-astral_text_spin_02|With eyes closed, remember the room. Sense the wall or ceiling before your face. Sense the surface to your right, the surface to your left, the space behind you, and the support beneath. You do not need perfect detail. This is only a spatial map. Let it stay broad and calm.
-astral_text_spin_03|Let your face soften. Let your jaw, throat, and shoulders release. Let each arm grow heavy. Let your chest and belly move with easy breath. Let your hips, legs, and feet sink. Move once if needed, then settle. This practice needs a deeply relaxed body and a quietly awake mind.
-astral_text_spin_04|Use easy breath awareness. As your body grows heavier, let thoughts become less verbal. If a concern appears, note it and let it pass. You may feel warm, fuzzy, distant from the room, or simply deeply rested. Stay awake enough to know where your attention is placed.
-astral_text_spin_05|Now place a small point of awareness before your face, at eye level. Let it touch the wall or ceiling directly in front of you, then return to your starting position. Again, forward and back. Keep the movement gentle and continuous. The point is not your eyes and not your muscles; it is a moving place of attention.
-astral_text_spin_06|As the point touches each surface, briefly imagine being close to it. Texture, temperature, and distance can remain vague. What matters is the momentary change of position. Let physical sensation slide into the background. If you become too aware of the body, relax once more, then resume the moving point.
-astral_text_spin_07|From the point before your face, move clockwise. Brush the right side of the room, then the space behind you, then the left side, then return to the point before your face. Let the circuit include ceiling or wall, side surfaces, floor or bed, and back. Move smoothly, without forcing speed.
-astral_text_spin_08|Let each full circuit take about one to three seconds, or whatever feels natural. Faster is not better. Keep contact with each surface as you pass. If the movement skips, slow down. If the room becomes uncertain, rebuild the broad map and continue. Movement is easier to hold than a fixed point outside the body.
-astral_text_spin_09|As awareness circles, notice that perspective changes. From the right side, the body lies to the left. From behind, the body is before you. From the left, the body lies right. You need not see this clearly; feel the changing relation. Each pass briefly accepts a position that is not centered in the physical body.
-astral_text_spin_10|Let the physical body remain safe, heavy, and increasingly distant. Do not inspect its sensations. Keep attention on the moving point and the surfaces it touches. If tingling, lightness, dizziness, or brief falling feelings arise, remain calm and continue only if you feel steady. Otherwise slow to breath and end.
-astral_text_spin_11|Continue in one steady rhythm. Around the room, again and again. If attention drops back into the body, send the point gently forward and resume the clockwise circle. If monotony makes you drowsy, slightly vary the size of the circle while keeping direction and movement. Do not turn this into effort.
-astral_text_spin_12|Release any demand for images. Some people see shadows or surfaces; many feel only position and movement. Both are workable. If an image contradicts the room you know, let it pass without analysis. This is training in exterior perspective, not a test of clairvoyance or accuracy.
-astral_text_spin_13|If movement feels unusually strong, remember that this session remains preparation. Do not add an exit technique now. Let the circle slow. Return to easy breath. Keep the body limp. If the state remains comfortable, you may continue a few more easy circuits, then finish within this session.
-astral_text_spin_14|Let the circle grow slower and wider. Bring the point before your face. Let it dissolve. Feel ordinary breath in the chest or nostrils. Notice the support beneath your body. Let awareness gather behind your closed eyes, then through the whole physical body. Rest here without rushing.
-astral_text_spin_15|Bring movement back gradually. Wiggle fingers and toes, then ankles and wrists. Turn or stretch slowly. Open your eyes when ready. Record the circuit speed that stayed clear, the direction and surface easiest to feel, and any moment when perspective truly changed. Note anything uncomfortable so the next setup can be adjusted.
+astral_practice_spin_description|Intermediate
+astral_practice_spin_guide_1|Lie down.
+astral_practice_spin_guide_2|Circle the room in your mind.
+astral_practice_spin_guide_3|Dizzy? Slow down or stop.
+astral_text_spin_01|Lie down. Uneasy? Stop any time.
+astral_text_spin_02|Picture the room around you.
+astral_text_spin_03|Relax your whole body.
+astral_text_spin_04|Watch your breath.
+astral_text_spin_05|Send your attention to the wall and back.
+astral_text_spin_06|Keep going, forward and back.
+astral_text_spin_07|Circle the room: right, behind, left, front.
+astral_text_spin_08|One smooth circle after another.
+astral_text_spin_09|Notice how your point of view changes.
+astral_text_spin_10|Dizzy? Slow down or stop.
+astral_text_spin_11|Keep circling.
+astral_text_spin_12|You don't need to see pictures.
+astral_text_spin_13|Slow the circle down.
+astral_text_spin_14|Stop. Breathe normally.
+astral_text_spin_15|Move slowly. Note what you felt.
 astral_practice_rope_title|Rope Exit
-astral_practice_rope_description|Bruce's primary active conscious-exit method: both awareness hands climb an imaginary rope while the physical body remains deeply relaxed.
-astral_practice_rope_guide_1|Level: Advanced preparation.
-astral_practice_rope_guide_2|Prerequisites: Foundation Touch, Full-Body Current, Elevator Descent, and ideally Room Spin. Do not use this as your first relaxation practice.
-astral_practice_rope_guide_3|Posture: Lie down or recline safely. If sleep usually overcomes you, use a semi-reclining posture. Optionally suspend a soft ribbon or string above your chest within easy reach, touch it occasionally before the session, then remove it from attention while climbing.
-astral_practice_rope_guide_4|How it runs: Set intention and safety. Deep physical relaxation. Breath focus and trance entry. Energy preparation. Exterior loosening. Build the rope and climb. Respond to exit signs or partial separation. Return, recall, and end.
-astral_practice_rope_guide_5|If distracted: Return to one reach-and-pull action; do not reconstruct the whole method. If analysis begins, let the next physical-feeling pull replace the question. If fear or real unwellness grows, stop climbing and restore ordinary breathing.
-astral_practice_rope_guide_6|If nothing seems to happen: End without forcing more climbing after sustained fatigue or tension. Return to Foundation Touch, Full-Body Current, or Elevator Descent on another day. Record whether relaxation, trance, energy work, or rope clarity failed first.
-astral_practice_rope_guide_7|Afterward: Record rope clarity, rhythm, and first pressure sign. Use prompts such as: I was climbing, and then...? I felt movement, and then...? Record the return and first keyword before interpreting anything. End imagery and all exit effort before moving. Restore breath and movement gradually. Write immediate keywords, even after an apparently blank session.
-astral_text_rope_01|Welcome to Rope Exit. This is the main active attempt in this draft set. Its purpose, in Bruce's model, is to hold exterior awareness strongly enough to trigger a projection response. Prepare as though for sleep, but keep a thread of intention awake. If you feel unwell, unusually anxious, or unsafe, stop and practice a preparation session instead.
-astral_text_rope_02|Settle into your chosen posture. If you prepared a soft rope aid above your chest, briefly touch its position and remember how it feels. Then let your hand rest. The real rope in this practice is imaginary. Place it above the center of your chest, within easy reach. Let its angle adjust naturally to your posture.
-astral_text_rope_03|Close your eyes. Smooth your forehead. Let your eyelids become still. Let your jaw loosen and your tongue rest. Soften your throat and the back of your neck. Let your shoulders fall. Let each arm grow heavier, through elbow, wrist, hand, and fingertips. Keep breathing naturally.
-astral_text_rope_04|Let your chest move without control. Let your belly soften. Let your back settle into its support, vertebra by vertebra. If a place remains tense, do not fight it. Breathe toward it, then let time and gravity do the work. Deep physical relaxation is not a preliminary here; it is central to the method.
-astral_text_rope_05|Let your hips widen and sink. Let both thighs release. Let your knees fall comfortably apart or supported. Let heaviness continue through calves, ankles, soles, and toes. From crown to toes, your body is safe and heavy. If you must adjust, move once slowly, then settle again.
-astral_text_rope_06|Let thoughts become quieter. Set aside plans with one inner word: later. Rest attention at the breath. Feel air enter and leave. Do not control it. If a thought pulls you, return with the next out-breath. Let the body continue toward sleep while a small thread of awareness remains clear.
-astral_text_rope_07|If it helps you settle, imagine a slow elevator moving downward. Feel the lowering in your body. Let one floor pass. Let another pass. When heaviness or warmth arrives, stop adding imagery. Keep breath awareness. You want enough depth for the body to sleep, but enough clarity to act.
-astral_text_rope_08|Bring awareness into both feet. Brush across the toes and through the soles until the feet feel present, even if no sensation appears. Draw upward through each leg to the hip, then return to the feet. Move to your hands. Brush through fingers and palms, then draw through each arm to the shoulder.
-astral_text_rope_09|Now use a few easy full-body circuits. Breathe in, and draw awareness from feet through legs and back to the crown. Breathe out, and sweep down over face and chest into the lower belly. Return to the feet. Keep the action broad and gentle. Stop before it becomes tense or exhausting.
-astral_text_rope_10|For a few minutes, loosen exterior awareness. Send a point before your face, touch the wall or ceiling, and return through the body. Or move the point slowly around the room. Let physical sensation move into the background. Keep the body limp. This is optional pressure, not the main exit yet.
-astral_text_rope_11|Now make the intention simple. If separation occurs, stay calm, keep the session brief, return promptly, and record everything. Do not extend a first success. Feel the possibility of moving upward and away, with your physical body safely behind you. Then let that rehearsal go. Only the rope remains.
-astral_text_rope_12|Feel a strong rope hanging above your chest. Reach out with both awareness hands and grasp it. Feel texture, weight, and grip only as much as helps. Let one hand hold while the other reaches higher. Then pull. The rope comes toward your chest as your felt body rises.
-astral_text_rope_13|Climb hand over hand. One awareness hand reaches while the other holds. Pull. Reach. Pull. Feel yourself moving upward along the rope while your physical body remains behind and limp. Keep your neck, shoulders, and arms relaxed, and let breathing continue naturally. The climbing happens entirely as felt body-awareness action.
-astral_text_rope_14|Increase speed until the action meets a sense of resistance, then ease back to a strong natural rhythm. One complete reach and pull might take half a second to one second. Do not climb so slowly that pressure fades. Do not move so fast that your awareness skips the rope. Keep both hands working together.
-astral_text_rope_15|Dizziness in the chest or stomach, localized pressure, buzzing, heaviness, warmth, or a sense of movement may appear. In Bruce's model these can indicate exit pressure. They are not goals. Do not inspect them. Keep climbing. If genuine distress or disorientation appears, stop calmly, rest, and end the session.
-astral_text_rope_16|If thoughts arise, return to the next reach. If the rope becomes vague, feel the pull alone. If sensations grow strong, remain calm and continue only while you feel safe. Do not analyze the process. Do not wonder whether it is working. Reach, hold, pull, rise. This one action fills the mind.
-astral_text_rope_17|Check without checking: your jaw is loose. Your shoulders are down. Your arms do not move. Your breath remains natural. If the breath has become shallow or held, let it resume. If any muscle has tightened, let it release. Then climb again, strongly and quietly, hand over hand.
-astral_text_rope_18|If you feel partly lifted, stuck near the body, or only a limb free, do not pull back in alarm. Continue the rope, or switch smoothly to a rolling whole-body movement if that feels more natural. Do not open physical eyes. Keep the physical body motionless while the felt body completes its motion away.
-astral_text_rope_19|If separation seems to occur, remain calm. Keep the experience deliberately short. Move only a little away, note where you are, and choose to return promptly. Let reentry happen. Do not struggle to reconstruct the experience while it is still unfolding. Quietly say inwardly: I remember clearly.
-astral_text_rope_20|Let the rope disappear. Let all technique end. Feel ordinary breath and physical support. Move fingers and toes, then ankles and wrists. Open your eyes gradually. Immediately write keywords: rope feel, rhythm, signs, any separation, return, and the first memory that arrives. Do not wait to make a polished story.
+astral_practice_rope_description|Advanced
+astral_practice_rope_guide_1|Lie down.
+astral_practice_rope_guide_2|Climb a rope in your mind.
+astral_practice_rope_guide_3|Do the easier lessons first.
+astral_text_rope_01|Lie down. Uneasy? Stop any time.
+astral_text_rope_02|Picture a rope above your chest.
+astral_text_rope_03|Relax your face and shoulders.
+astral_text_rope_04|Relax your chest, belly and back.
+astral_text_rope_05|Let your legs get heavy.
+astral_text_rope_06|Watch your breath.
+astral_text_rope_07|Feel yourself sinking.
+astral_text_rope_08|Stroke through your feet and hands in your mind.
+astral_text_rope_09|Breathe in: feet to head. Out: head to belly.
+astral_text_rope_10|Send your attention to the wall and back.
+astral_text_rope_11|Stay calm, whatever happens.
+astral_text_rope_12|Grab the rope in your mind.
+astral_text_rope_13|Climb, hand over hand.
+astral_text_rope_14|Find a strong, steady rhythm.
+astral_text_rope_15|Uneasy? Stop and rest.
+astral_text_rope_16|Reach, hold, pull.
+astral_text_rope_17|Keep your body loose.
+astral_text_rope_18|Feeling stuck? Keep climbing.
+astral_text_rope_19|Floating? Stay calm, then come back.
+astral_text_rope_20|Move slowly. Note what you felt.
 astral_practice_roll_out_title|Roll Out
-astral_practice_roll_out_description|An alternate conscious-exit session using a continuous felt roll and twist to the side, also useful for completing a partly stuck separation.
-astral_practice_roll_out_guide_1|Level: Advanced preparation.
-astral_practice_roll_out_guide_2|Prerequisites: Stable deep relaxation, breath focus, and prior preparation practices. Useful after learning Rope Exit, but may be chosen as the primary exit if whole-body movement feels clearer than climbing.
-astral_practice_roll_out_guide_3|Posture: Lie on your back or side with safe space around you. A recliner also works. Keep eyes closed throughout. The physical body does not roll; awareness recreates a whole-body roll.
-astral_practice_roll_out_guide_4|How it runs: Set intention and settle. Deeply relax body and breath. Enter light trance. Practice whole-body rolling awareness. Alternate sides and strengthen the felt roll. Use as an exit or complete a partial exit. Return and record.
-astral_practice_roll_out_guide_5|If distracted: Return to the whole-body feel before choosing a side again. If physical tension develops, stop the roll and relax the exact muscle group. If the method becomes abstract, slow down and recreate one complete felt turn.
-astral_practice_roll_out_guide_6|If nothing seems to happen: End after sustained effort or tension; do not add a second exit method mechanically. Practice whole-body movement separately while deeply relaxed. Record which side and phase lost clarity.
-astral_practice_roll_out_guide_7|Afterward: Record left/right comparison and the first movement that felt whole. Use prompts such as: I rolled, and then...? I was partly out, and then...? Record reentry before filling gaps with interpretation. Stop the roll and all exit intention before physical movement. Restore movement gradually. Write immediate side, sign, separation, and recall keywords.
-astral_text_roll_out_01|Welcome to Roll-Out Exit. Unlike Room Spin, this is an exit attempt. You will recreate the whole-body feeling of rolling and twisting to one side, away from your physical body. First you will prepare. Then you will practice both sides. If uneasiness or unwellness grows, stop and return to breath.
-astral_text_roll_out_02|Lie safely with space to either side, or settle in a recliner. Keep your physical body still. The imagined movement may feel energetic or subtle; do not let your muscles imitate it. Your eyes remain closed. If separation occurs, keep it short, return promptly, and record keywords immediately.
-astral_text_roll_out_03|Let your face soften. Let jaw, neck, and shoulders release. Let both arms become heavy. Let your chest and belly move naturally. Let your hips, legs, and feet sink. From the top of your head to your soles, allow complete support. Move once if necessary, then become still.
-astral_text_roll_out_04|Rest attention at the breath. Air enters. Air leaves. Let thought grow quiet. Let the body grow warmer, heavier, and more distant. You want a light, stable trance: enough depth that the body is asleep-like, enough clarity that you can choose a direction and move awareness.
-astral_text_roll_out_05|Brush awareness through both feet and hands. Draw upward through legs to hips and arms to shoulders. Follow a few easy full-body circuits: rise from feet to crown on the in-breath, descend over face and chest to the lower belly on the out-breath. Keep the action gentle and stop before strain.
-astral_text_roll_out_06|Let energy work fade. Return to breath. Let heaviness deepen again. Let the sense of your physical body become broad and less insistent. When you feel settled, remember that the upcoming roll is a whole-body awareness action, not a twist of muscles and not a visual picture.
-astral_text_roll_out_07|Feel your body as one shape from head to feet. Do not divide it into parts. Imagine that entire shape beginning to turn. The head, shoulders, chest, hips, legs, and feet all roll together. No joint leads. No muscle tightens. The whole felt body moves as one continuous body.
-astral_text_roll_out_08|Begin rolling slowly to your left. Feel twist and sideways movement together. Roll away from your physical position, not merely onto an arm. Pause. Return to center. Roll left again. Let the movement be complete, from crown through feet. If the left feels awkward, note it and rest.
-astral_text_roll_out_09|Now return to center. Roll the whole felt body to your right. Again, feel twist and roll together. Away from center. Pause. Return. Repeat. Compare this side with the other. Choose whichever side gives the stronger sense of whole-body movement away from where you lie.
-astral_text_roll_out_10|Choose your clearer direction. Let the roll become more confident. Roll away, return just enough to repeat, then roll away again. Keep the physical body limp. Keep the movement whole. Do not imagine a separate pair of hands pulling you; this method uses the entire body's felt motion.
-astral_text_roll_out_11|Now let the roll carry farther. Do not rush. Feel yourself twisting beyond the body's position and away. Keep your eyes closed. Keep your breath natural. Fill attention with the whole-body roll. In Bruce's approach, resolve and enthusiasm matter, but they must remain mentally strong while the body stays relaxed.
-astral_text_roll_out_12|Heaviness, lightness, pressure, tingling, vertigo, or movement feelings may arise. Do not stop to examine them. Continue the roll. If sensations become intense, stay calm and only continue if you feel safe. If genuine distress appears, stop technique, breathe normally, and end the attempt.
-astral_text_roll_out_13|If you feel partly out or stuck close to the physical body, do not pull back in panic. Roll farther to the clearer side. Let the whole felt body complete the movement away. If a limb seems free, bring the entire body with it. Keep physical muscles completely still.
-astral_text_roll_out_14|If separation seems complete, remain calm and make the experience brief. Note your position, then choose to return directly to the body. Do not linger to explore. Let reentry happen. As you return, say inwardly: I remember clearly. Then let memory settle without forcing.
-astral_text_roll_out_15|Let rolling end. Feel ordinary breath and the support beneath you. Wiggle fingers and toes, then move wrists and ankles. Stretch slowly and open your eyes. Immediately write: clearer side, roll strength, signs, partial separation, return, and any image or movement remembered. Keywords first; interpretation later.
+astral_practice_roll_out_description|Advanced
+astral_practice_roll_out_guide_1|Keep your body still.
+astral_practice_roll_out_guide_2|Roll to one side in your mind.
+astral_practice_roll_out_guide_3|Do the easier lessons first.
+astral_text_roll_out_01|Lie down. Uneasy? Stop any time.
+astral_text_roll_out_02|Keep your body still.
+astral_text_roll_out_03|Relax your whole body.
+astral_text_roll_out_04|Watch your breath.
+astral_text_roll_out_05|Stroke through your feet and hands in your mind.
+astral_text_roll_out_06|Feel yourself sinking.
+astral_text_roll_out_07|Picture your whole body rolling.
+astral_text_roll_out_08|Roll left in your mind.
+astral_text_roll_out_09|Roll right in your mind.
+astral_text_roll_out_10|Choose the easier side.
+astral_text_roll_out_11|Roll farther.
+astral_text_roll_out_12|Uneasy? Stop and rest.
+astral_text_roll_out_13|Feeling stuck? Roll farther.
+astral_text_roll_out_14|Floating? Stay calm, then come back.
+astral_text_roll_out_15|Move slowly. Note what you felt.
 tai_chi_free_item|Free
 tai_chi_unlock_title|Unlock course
 tai_chi_unlock_message|Unlock lessons 4–8 and the full form with a one-time purchase. The first three lessons stay free.
