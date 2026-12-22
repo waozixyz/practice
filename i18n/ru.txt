@@ -79,6 +79,7 @@ close_button|Закрыть
 finish_button|Завершить
 back_button|Назад
 done_button|Готово
+toast_close|Закрыть
 delete_button|Удалить
 cancel_button|Отмена
 save_button|Сохранить

@@ -129,7 +129,7 @@ import { closeMusicSettings, MusicSettings } from "./music-settings";
 import { musicLibraryFrame, musicLibraryStatus } from "./music-library";
 import { musicNotice, musicFramePending } from "./music";
 import { cueNotice } from "./runners/cues";
-import { resetToasts } from "./toast";
+import { closeToastLabel, resetToasts, setToastLocale } from "./toast";
 import { refreshRunnerSettings } from "./settings";
 import "./practice.css";
 
@@ -460,13 +460,14 @@ let toastScreen = "";
 
 function practiceNotice(locale: () => number): Element {
   noticeLocale = locale;
+  setToastLocale(locale);
   if (notice === undefined) {
     notice = (
       <Snackbar
         id="practice-notice"
         open={() => sessionNotice() !== "" && sessionNotice() !== dismissedNotice.value}
         message={() => t(noticeLocale(), sessionNotice())}
-        action={() => t(noticeLocale(), "done_button")}
+        closeLabel={closeToastLabel}
         autoHideDuration={6000}
         onClose={() => {
           dismissedNotice.value = sessionNotice();

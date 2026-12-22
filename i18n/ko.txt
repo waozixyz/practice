@@ -79,6 +79,7 @@ close_button|닫기
 finish_button|완료
 back_button|뒤로
 done_button|완료
+toast_close|닫기
 delete_button|삭제
 cancel_button|취소
 save_button|저장

@@ -79,6 +79,7 @@ close_button|Zavřít
 finish_button|Dokončit
 back_button|Zpět
 done_button|Hotovo
+toast_close|Zavřít
 delete_button|Smazat
 cancel_button|Zrušit
 save_button|Uložit

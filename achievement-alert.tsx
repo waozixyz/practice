@@ -4,6 +4,7 @@ import { Switch } from "ziran/mui/switch";
 import { practiceAwardMessage } from "./achievements";
 import { practiceAwardsIdle } from "./state";
 import { t } from "./locale";
+import { closeToastLabel } from "./toast";
 
 export function AchievementAlertPreference(props: {
   locale: () => number;
@@ -83,6 +84,7 @@ export function AchievementAlert(props: {
         message={() => message.value}
         onClose={close}
         autoHideDuration={10000}
+        closeLabel={closeToastLabel}
       />
     </div>
   );

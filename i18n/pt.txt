@@ -79,6 +79,7 @@ close_button|Fechar
 finish_button|Concluir
 back_button|Voltar
 done_button|Concluído
+toast_close|Fechar
 delete_button|Excluir
 cancel_button|Cancelar
 save_button|Salvar

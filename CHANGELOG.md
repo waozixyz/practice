@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Toasts appear at the top right and close with a labelled × button.
+
 - Show achievements and every other status or error message as a dismissible
   toast instead of a line inside the page.
 

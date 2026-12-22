@@ -1,6 +1,7 @@
 import { signal } from "ziran";
 import { Snackbar } from "ziran/mui/snackbar";
 import type { Element } from "ziran";
+import { t } from "./locale";
 
 // Status and error messages never sit in the page: each is a toast, shown
 // while its message is not empty. Dismissing it hides that message until it
@@ -9,6 +10,16 @@ const messages: Record<string, () => string> = {};
 const toasts: Record<string, Element> = {};
 const dismissed: Record<string, string> = {};
 const revision = signal(0);
+let language: () => number = () => 0;
+
+// The app's language, for the × button's accessible name.
+export function setToastLocale(locale: () => number): void {
+  language = locale;
+}
+
+export function closeToastLabel(): string {
+  return t(language(), "toast_close");
+}
 
 // A new screen is a new occasion: let its messages appear again.
 export function resetToasts(): void {
@@ -35,6 +46,7 @@ export function toast(id: string, message: () => string): Element {
         }}
         message={() => messages[id]()}
         autoHideDuration={6000}
+        closeLabel={closeToastLabel}
         onClose={() => {
           dismissed[id] = messages[id]();
           revision.value++;

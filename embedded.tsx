@@ -145,7 +145,7 @@ function preparePracticeTab(
 }
 
 // Embedding apps report their own status with the same toast.
-export { toast } from "./toast";
+export { setToastLocale, toast } from "./toast";
 
 export function App(props: { session: PracticeTabSession; locale: () => number }) {
   // Banner geometry and profile controls consult the host during layout.

@@ -79,6 +79,7 @@ close_button|閉じる
 finish_button|完了
 back_button|戻る
 done_button|完了
+toast_close|閉じる
 delete_button|削除
 cancel_button|キャンセル
 save_button|保存
