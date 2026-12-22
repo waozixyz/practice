@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The back button stays at the top of the Customize page while it scrolls.
 - Every session page always has the minimize button, also while paused, counting down or with floating switched off.
 - A session message no longer covers the back and minimize buttons.
 - An interrupted workout is offered in a dialog over the workout page instead of replacing the page.
