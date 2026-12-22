@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "waozi/entity": "latest",
-    "waozi/grants": "1fae561bcc98ce96d5a4989397b067ae8b352b59",
+    "waozi/grants": "9449be18133f0e8e450a91c0ad6cdf92864926c0",
     "ziran/http": "latest",
     "ziran/mldsa44": "latest",
     "ziran/assets": "latest",
