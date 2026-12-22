@@ -14,11 +14,11 @@
   },
   "dependencies": {
     "waozi/entity": "latest",
-    "waozi/grants": "541201ecb692c7e3550279c516572eeb3e59d92b",
+    "waozi/grants": "5d6de65f933edcc6bb8ec5416525eb3d9cf2ce7e",
     "ziran/http": "latest",
     "ziran/mldsa44": "latest",
     "ziran/assets": "latest",
-    "ziran/audio": "4fd60d1c3f8882893dcfe6b786d4b921e984fd0d",
+    "ziran/audio": "fb6550b12bd3a3424e8404d12d73df938ca918cf",
     "ziran/zip": "latest",
     "ziran/crypto": "latest",
     "ziran/graphics": "latest",
