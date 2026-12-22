@@ -361,11 +361,18 @@ function pictureCloseAction(): (() => void) | undefined {
     : undefined;
 }
 
+// Every session page offers the small window, whatever the session is doing and
+// whether or not it may float by itself when the app is left.
+function minimizeOffered(): boolean {
+  return screen.value === "runner" && pictureAvailable(onAndroid());
+}
+
 function pictureClose(): (() => void) | undefined {
   const close = pictureCloseAction();
-  if (close === undefined) {
-    return undefined;
-  }
+  return close === undefined ? undefined : runnerClose(close);
+}
+
+function runnerClose(close: () => void): () => void {
   const initiatingRunner = configured.value;
   return () => {
     if (screen.value === "runner" && configured.value === initiatingRunner) {
@@ -375,14 +382,13 @@ function pictureClose(): (() => void) | undefined {
 }
 
 function minimizePractice(): void {
-  const close = pictureClose();
-  if (close !== undefined) {
-    enterPicture(close);
+  if (minimizeOffered()) {
+    enterPicture(runnerClose(sessionClose(configured.value)));
   }
 }
 
 function Runner(props: { locale: () => number }) {
-  const minimize = pictureCloseAction() === undefined ? undefined : minimizePractice;
+  const minimize = minimizeOffered() ? minimizePractice : undefined;
   const sound = () => <Sound practice={configured.value} locale={props.locale} live />;
   if (configured.value === "whm") {
     return (
@@ -755,7 +761,7 @@ export function App(props: {
                   <button
                     id="practice-minimize"
                     className="mui-text"
-                    when={pictureCloseAction() !== undefined}
+                    when={minimizeOffered()}
                     aria-label={t(props.locale(), "session_minimize_button")}
                     onClick={minimizePractice}
                   >
@@ -772,7 +778,7 @@ export function App(props: {
                   <h1>{sessionTitle(props.locale())}</h1>
                   <span
                     className="runner-toolbar-balance"
-                    when={pictureCloseAction() !== undefined}
+                    when={minimizeOffered()}
                     aria-hidden={true}
                   />
                   <MusicSettings

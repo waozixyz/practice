@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every session page always has the minimize button, also while paused, counting down or with floating switched off.
+- A session message no longer covers the back and minimize buttons.
 - An interrupted workout is offered in a dialog over the workout page instead of replacing the page.
 - Achievements, statuses and errors are toasts at the top right with a × button.
 - Breathing patterns show one plain circle and no longer stall at each second or phase change.

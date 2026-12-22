@@ -89,17 +89,19 @@ export function syncPicture(
   }
 }
 
-export function minimizePractice(): void {
+// A tap on the minimize button asks to see the window. Leaving the session tab
+// follows the floating preference.
+export function minimizePractice(show = false): void {
   miniExitOpen.value = false;
-  miniHidden.value = !picturePreference();
+  miniHidden.value = !show && !picturePreference();
   miniPlayer.value = true;
   inPicture.value = true;
 }
 
 export function enterPicture(close: () => void): void {
-  syncPicture(true, close, primary);
+  syncPicture(minimize === undefined || picturePreference(), close, primary);
   if (minimize !== undefined) {
-    minimizePractice();
+    minimizePractice(true);
     minimize();
     return;
   }
