@@ -3,7 +3,8 @@ import {
   RunnerBar,
   PlaybackControls,
   PlaybackPreference,
-  bindingFrames
+  bindingFrames,
+  SettingsBack
 } from "./controls";
 import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
@@ -586,6 +587,14 @@ export function SalutationRunner(props: {
           }}
         >
           <h2>{t(locale(), "practice_configure_button")}</h2>
+          <SettingsBack
+            id="practice-salutation-config-back"
+            locale={locale}
+            onBack={() => {
+              props.closeSound();
+              configOpen.value = false;
+            }}
+          />
           <DialogBody>
             <div className="practice-customize">
               {props.sound()}

@@ -16,6 +16,34 @@ export function bindingFrames(revision: () => number) {
   };
 }
 
+// The arrow of a session's settings window goes back to the session. It fills the
+// space that the dialog keeps left of its title.
+export function SettingsBack(props: {
+  id: string;
+  locale: () => number;
+  onBack: () => void;
+}) {
+  return (
+    <button
+      id={props.id}
+      className="ziran-dialog-close practice-dialog-back"
+      aria-label={t(props.locale(), "back_button")}
+      onClick={props.onBack}
+    >
+      <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+        <path
+          d="M20 12H4M11 5l-7 7 7 7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width={2}
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
 // The labeled stepper shared by the runner setting dialogs.
 
 export function stepper(

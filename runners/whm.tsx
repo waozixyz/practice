@@ -4,7 +4,12 @@ import {
   holdPointerEnd,
   resetHoldTaps
 } from "./hold-taps";
-import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
+import {
+  RunnerBar,
+  PlaybackControls,
+  PlaybackPreference,
+  SettingsBack
+} from "./controls";
 import { native, signal } from "ziran";
 import { BreathCircle } from "./breath-circle";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
@@ -598,6 +603,14 @@ export function WhmRunner(props: {
           }}
         >
           <h2>{t(locale(), "practice_configure_button")}</h2>
+          <SettingsBack
+            id="practice-whm-config-back"
+            locale={locale}
+            onBack={() => {
+              props.closeSound();
+              configOpen.value = false;
+            }}
+          />
           <DialogBody>
             <div className="practice-customize whm-settings">
               {props.volume()}

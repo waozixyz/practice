@@ -1,18 +1,20 @@
-"""Tap the minimize button on every session page on a private display."""
+"""Tap through the session pages on a private display: minimize-button (default) or settings-back."""
 import os
 import select
+import sys
 import time
 from pathlib import Path
 import subprocess
 import tempfile
 
+test = sys.argv[1] if len(sys.argv) > 1 else 'minimize-button'
 root = Path(__file__).resolve().parents[1]
 env = dict(os.environ, HARMONY_DESKTOP_RECOVERY='0')
 for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
     env.pop(key, None)
 with tempfile.TemporaryDirectory(prefix='practice-minimize-') as data:
     image = Path(data) / 'minimize'
-    subprocess.run(['../../ziran/ziran', 'build', 'minimize-button.test.tsx', '--target', 'native',
+    subprocess.run(['../../ziran/ziran', 'build', test + '.test.tsx', '--target', 'native',
                     '-o', image], cwd=root, env=env, check=True)
     marker = Path(data) / 'ziran/practice/isolated-test'
     marker.parent.mkdir(parents=True)
@@ -45,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix='practice-minimize-') as data:
                         clicked = len(lines)
                     print('\n'.join(l for l in output.decode(errors='replace').split('\n') if not l.startswith('CLICK'))[-2500:])
                     if b'DONE all' not in output:
-                        raise AssertionError('The minimize button test did not complete')
+                        raise AssertionError(f'The {test} test did not complete')
                 finally:
                     app.terminate()
         finally:

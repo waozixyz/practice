@@ -3,7 +3,8 @@ import {
   bindingFrames,
   RunnerBar,
   PlaybackControls,
-  PlaybackPreference
+  PlaybackPreference,
+  SettingsBack
 } from "./controls";
 import { signal } from "ziran";
 import { Switch } from "ziran/mui/switch";
@@ -683,6 +684,14 @@ export function PatternsRunner(props: {
           }}
         >
           <h2>{t(locale(), "practice_configure_button")}</h2>
+          <SettingsBack
+            id="practice-patterns-config-back"
+            locale={locale}
+            onBack={() => {
+              props.closeSound();
+              configOpen.value = false;
+            }}
+          />
           <DialogBody>
             <div className="practice-customize">
               {props.sound()}

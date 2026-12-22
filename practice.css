@@ -228,6 +228,11 @@ button.practice-breath-button.mui-outlined:enabled {
   text-align: center;
 }
 
+.ziran-dialog .practice-dialog-back {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+}
 .practice-dialog-actions {
   display: flex;
   justify-content: flex-end;

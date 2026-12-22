@@ -1,4 +1,9 @@
-import { RunnerBar, PlaybackControls, PlaybackPreference } from "./controls";
+import {
+  RunnerBar,
+  PlaybackControls,
+  PlaybackPreference,
+  SettingsBack
+} from "./controls";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { PracticeRing } from "./controls";
@@ -509,6 +514,14 @@ export function MeditationRunner(props: {
           }}
         >
           <h2>{t(locale(), "practice_configure_button")}</h2>
+          <SettingsBack
+            id="practice-meditation-config-back"
+            locale={locale}
+            onBack={() => {
+              props.closeSound();
+              configOpen.value = false;
+            }}
+          />
           <DialogBody>
             <div className="practice-customize">
               {props.sound()}

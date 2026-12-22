@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The settings window of a running session has a back arrow at the top.
 - The back button stays at the top of the Customize page while it scrolls.
 - Every session page always has the minimize button, also while paused, counting down or with floating switched off.
 - A session message no longer covers the back and minimize buttons.
