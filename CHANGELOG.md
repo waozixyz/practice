@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A Practice page nobody touches looks for changes once a second instead of four times.
+- Headings and labels in the accent color are readable in dark themes.
 - The workout exit dialog has its title.
 - The buttons of exit and settings dialogs are equally wide.
 - Buttons on the home, Customize and session pages show when they are pressed.

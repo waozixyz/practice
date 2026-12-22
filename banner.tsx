@@ -66,6 +66,11 @@ function moveLayers(delta: number) {
   }
 }
 
+/** Whether the scenery moves and needs every frame. */
+export function homeBannerMoving(): boolean {
+  return motion.value;
+}
+
 export function homeBannerFrame(
   time: number,
   reducedMotion: boolean,

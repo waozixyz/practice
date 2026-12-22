@@ -55,9 +55,9 @@ export function AchievementAlert(props: {
           message.value === "" &&
           lastPoll >= 0 &&
           time >= lastPoll &&
-          time - lastPoll < 150
+          time - lastPoll < 1000
         ) {
-          return { nextFrame: lastPoll + 150 };
+          return { nextFrame: lastPoll + 1000 };
         }
         lastPoll = time;
         const selected = props.scope();
@@ -75,7 +75,7 @@ export function AchievementAlert(props: {
             changed = message.value !== "" || changed;
           }
         }
-        return changed || { nextFrame: time + 150 };
+        return changed || { nextFrame: time + 1000 };
       }}
     >
       <Snackbar

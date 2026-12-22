@@ -139,7 +139,7 @@
 .practice-kind {
   margin: 0;
   font-size: var(--mui-font-12);
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink, var(--mui-primary-main));
 }
 
 .practice-subtitle {
@@ -939,7 +939,7 @@ button.practice-breath-button.mui-outlined:enabled {
 }
 .practice-audio-section .practice-audio-title {
   flex: 1;
-  color: var(--mui-primary-main);
+  color: var(--mui-text);
   font-size: var(--mui-font-15);
   font-weight: 600;
 }
@@ -959,7 +959,7 @@ button.practice-breath-button.mui-outlined:enabled {
   border-radius: 22px;
   padding: 6px;
   background: var(--mui-surface-container);
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink, var(--mui-primary-main));
 }
 .practice-customize .practice-audio-section #practice-add-music {
   min-height: 44px;
@@ -1244,7 +1244,7 @@ button.practice-breath-button.mui-outlined:enabled {
   height: 36px;
   border-radius: 18px;
   background: var(--mui-surface-container);
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink, var(--mui-primary-main));
 }
 .lesson-item-next .lesson-item-play {
   background: var(--mui-primary-main);
@@ -1722,7 +1722,7 @@ button.practice-breath-button.mui-outlined:enabled {
   position: absolute;
   right: 5px;
   top: 4px;
-  color: var(--mui-primary-main);
+  color: var(--mui-primary-ink, var(--mui-primary-main));
   font-size: 20px;
 }
 .workout-tile img,

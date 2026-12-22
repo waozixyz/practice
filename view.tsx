@@ -14,7 +14,7 @@ import { signal, viewport } from "ziran";
 import { Dialog } from "ziran/ui/dialog";
 import { Snackbar } from "ziran/mui/snackbar";
 import { cancelAccount } from "waozi/entity/profile";
-import { profileTheme } from "waozi/entity/profile";
+import { profileTheme, standaloneAccountsDue } from "waozi/entity/profile";
 import { goHome, openPractice } from "./state";
 import {
   connectPracticeLinks,
@@ -27,7 +27,8 @@ import {
 import { AchievementAlert } from "./achievement-alert";
 import { linkedRunner } from "./links";
 import { closePracticePreferences, Home, PracticeProfile } from "./home";
-import { homeBannerFrame } from "./banner";
+import { homeBannerFrame, homeBannerMoving } from "./banner";
+import { documents } from "ziran/storage/documents";
 import { PictureResults, Results } from "./results";
 import {
   enterPicture,
@@ -135,6 +136,33 @@ import { setSessionRunning } from "./installed";
 import "./practice.css";
 
 export const appearance = profileTheme();
+const records = documents("practice");
+let quietSince = -1;
+
+// Storage, input and finished work wake the window. The home rests between them
+// unless its scenery moves, something downloads or a sample plays.
+function homeSleep(time: number): number | undefined {
+  if (quietSince < 0 || time < quietSince) {
+    quietSince = time;
+  }
+  // Signing in computes a step per frame, so its accounts are due at once.
+  const wait = Math.min(1000, standaloneAccountsDue() - Date.now());
+  return screen.value === "home" &&
+    time - quietSince >= 2000 &&
+    !homeBannerMoving() &&
+    wait > 0 &&
+    !packBusy.value &&
+    !previewBusy.value &&
+    !narrationFramePending() &&
+    musicLibraryStatus.value !== "pending" &&
+    musicLibraryStatus.value !== "downloading" &&
+    musicLibraryStatus.value !== "removing" &&
+    musicLibraryStatus.value !== "saving" &&
+    records.changes?.() !== undefined
+    ? time + wait
+    : undefined;
+}
+
 let lastDataPoll = -1;
 let polledScreen = "";
 let polledPicture = false;
@@ -626,7 +654,7 @@ export function App(props: {
           musicLibraryStatus.value !== "removing" &&
           musicLibraryStatus.value !== "saving"
             ? time + Math.min(100, meditationFrameDelay())
-            : undefined;
+            : homeSleep(time);
         // Media, download and runner callbacks above stay live on every tick.
         // An open settings or exit dialog can change eligibility between cues.
         const canMinimize = runningSessionClose() !== undefined;
@@ -676,6 +704,9 @@ export function App(props: {
           musicChanged ||
           narrationChanged ||
           bannerChanged;
+        if (changed || sessionChanged) {
+          quietSince = -1;
+        }
         // A clock tick in the mounted mini player changes only its live
         // bindings. Account, theme, media and screen changes still reconcile
         // the application normally.
