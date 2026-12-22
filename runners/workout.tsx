@@ -315,13 +315,13 @@ function finishWorkout(current: Run): void {
   }
 }
 
-export function workoutCanPicture(): boolean {
+export function workoutCanPicture(allowPaused = false): boolean {
   const current = run;
   return (
     current !== undefined &&
     current.identity === identity() &&
     !current.finishing &&
-    !paused.value &&
+    (allowPaused || !paused.value) &&
     !exit.value
   );
 }
