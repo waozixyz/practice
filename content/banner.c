@@ -303,7 +303,7 @@ static ZxValue painter_owner(ZxRuntime *r) {
   return zx_userdata(r, &banner_class, pool, zx_void());
 }
 
-static ZxValue gauge_painter(ZxRuntime *r, ZxNativeFunction draw) {
+static ZxValue gauge_painter(ZxRuntime *r, ZxNative draw) {
   ZxValue owner = painter_owner(r);
 #ifdef __ANDROID__
   BannerImage image = {.mime = RADIAL_GAUGE_MIME};
