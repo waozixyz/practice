@@ -927,6 +927,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
           label={() => t(locale, "exit_session_title")}
           width={() => Math.min(440, viewport().width - 32)}
         >
+          <h2>{t(locale, "exit_session_title")}</h2>
           <DialogBody>
             <p>
               {t(

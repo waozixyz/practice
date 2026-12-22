@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The workout exit dialog has its title.
 - The buttons of exit and settings dialogs are equally wide.
 - Buttons on the home, Customize and session pages show when they are pressed.
 - Workout figures move smoothly between exercises, including skips and side changes.
