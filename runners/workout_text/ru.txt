@@ -6,8 +6,8 @@ workout_custom_block_rest|%s · отдых %s с
 workout_custom_blocks|Вернуться к программе
 workout_custom_choose|Коснитесь блоков, чтобы выбрать их, затем «Сгруппировать».
 workout_custom_discard|Отменить изменения
-workout_custom_drag|Нажмите на упражнение или перетащите его в тренировку. Нажмите на блок для правки.
 workout_custom_down|Переместить вниз
+workout_custom_drag|Нажмите на упражнение или перетащите его в тренировку. Нажмите на блок для правки.
 workout_custom_duplicate|Создать копию
 workout_custom_empty|Добавьте блоки, чтобы собрать программу.
 workout_custom_entry|Своя тренировка
@@ -66,6 +66,8 @@ workout_name_step_ups|Зашагивания на стул
 workout_name_triceps_dips|Обратные отжимания от стула
 workout_name_wall_sit|Стульчик у стены
 workout_rest_before_next|Отдохните перед следующим упражнением
+workout_resume_question|Продолжить тренировку?
+workout_save_question|Сохранить тренировку?
 workout_starting_in|Начало через
 workout_switch_sides|Смени сторону
 workout_tip_back_taps|Коснитесь пола носком позади себя, вернитесь и смените ногу. Оставьте вес на передней ноге.

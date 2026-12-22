@@ -228,6 +228,10 @@ function startRun(
   repaint.value++;
 }
 
+// The interrupted workout whose question was closed without an answer. It is
+// asked again when the app is opened again, or when Start is pressed.
+let closedQuestion = "";
+
 function begin(
   timeline: WorkoutTimeline,
   mode: number,
@@ -238,6 +242,7 @@ function begin(
   const text =
     practiceSettingsScope() === undefined ? "" : workoutCheckpointText(scope);
   if (readWorkoutCheckpoint(text) !== undefined) {
+    closedQuestion = "";
     library.value = false;
     repaint.value++;
     return;
@@ -498,100 +503,140 @@ function Setup(props: { locale: number }) {
   const timeline = presetTimeline(short);
   return (
     <section className="practice-runner practice-setup">
-      {recovery === undefined ? (
-        <div className="lesson-list">
-          <Segments
-            id="workout-routine"
-            label={t(locale, "practice_home_title_workout")}
-            options={[
-              t(locale, "exercise_workout"),
-              w(locale, "exercise_workout_short")
-            ]}
-            selected={short ? 1 : 0}
-            onSelect={(index) => {
-              homeRoutine.value = index;
-            }}
-          />
-          <p className="practice-muted practice-setup-summary">
-            {t(
-              locale,
-              short
-                ? "practice_home_subtitle_workout_short"
-                : "practice_home_subtitle_workout"
-            )}
-          </p>
-          <div className="lesson-strip" id="workout-exercises">
-            {timeline.steps.map((step) => (
-              <LessonTile
-                art={workoutExerciseArt(step.exercise)}
-                title={w(locale, "workout_name_" + exerciseNames[step.exercise])}
-                detail={durationText(Math.floor(step.work / 1000))}
-              />
-            ))}
-          </div>
-          <h3 className="lesson-section-title">
-            {t(locale, "tai_chi_character_label")}
-          </h3>
-          <CharacterCards
-            wardrobe="workout"
-            id="workout-character"
-            label={t(locale, "tai_chi_character_label")}
-            options={[
-              w(locale, "workout_character_woman"),
-              w(locale, "workout_character_man")
-            ]}
-            selected={model.value}
-            onSelect={(index) => {
-              model.value = index;
-              setNumberSetting("workout_character", index, 0, 1);
-            }}
-          />
-          <button
-            id="workout-begin"
-            className="mui-filled practice-setup-start"
-            onClick={() => begin(timeline, short ? 1 : 0, routineTitle(locale))}
-          >
-            {t(locale, "practice_start_button")}
-          </button>
-          <button
-            id="workout-library"
-            className="mui-text"
-            onClick={() => {
-              openWorkoutLibrary();
-              library.value = true;
-            }}
-          >
-            {w(locale, "workout_custom_manage")}
-          </button>
+      <div className="lesson-list">
+        <Segments
+          id="workout-routine"
+          label={t(locale, "practice_home_title_workout")}
+          options={[
+            t(locale, "exercise_workout"),
+            w(locale, "exercise_workout_short")
+          ]}
+          selected={short ? 1 : 0}
+          onSelect={(index) => {
+            homeRoutine.value = index;
+          }}
+        />
+        <p className="practice-muted practice-setup-summary">
+          {t(
+            locale,
+            short
+              ? "practice_home_subtitle_workout_short"
+              : "practice_home_subtitle_workout"
+          )}
+        </p>
+        <div className="lesson-strip" id="workout-exercises">
+          {timeline.steps.map((step) => (
+            <LessonTile
+              art={workoutExerciseArt(step.exercise)}
+              title={w(locale, "workout_name_" + exerciseNames[step.exercise])}
+              detail={durationText(Math.floor(step.work / 1000))}
+            />
+          ))}
         </div>
-      ) : (
-        <div className="lesson-list">
-          <h2 className="practice-pose">{recovery.data.title}</h2>
-          <button
-            id="workout-resume"
-            className="mui-filled practice-setup-start"
-            onClick={() => resumeWorkout(scope, text)}
-          >
-            {t(
-              locale,
-              recovery.data.finishing ? "save_button" : "patterns_resume_button"
-            )}
-          </button>
-          <button
-            id="workout-discard"
-            className="mui-text"
-            onClick={() => {
-              if (scope === identity()) {
-                changeWorkoutCheckpoint(scope, text, undefined);
-                repaint.value++;
-              }
-            }}
-          >
-            {t(locale, "discard_button")}
-          </button>
-        </div>
-      )}
+        <h3 className="lesson-section-title">
+          {t(locale, "tai_chi_character_label")}
+        </h3>
+        <CharacterCards
+          wardrobe="workout"
+          id="workout-character"
+          label={t(locale, "tai_chi_character_label")}
+          options={[
+            w(locale, "workout_character_woman"),
+            w(locale, "workout_character_man")
+          ]}
+          selected={model.value}
+          onSelect={(index) => {
+            model.value = index;
+            setNumberSetting("workout_character", index, 0, 1);
+          }}
+        />
+        <button
+          id="workout-begin"
+          className="mui-filled practice-setup-start"
+          onClick={() => begin(timeline, short ? 1 : 0, routineTitle(locale))}
+        >
+          {t(locale, "practice_start_button")}
+        </button>
+        <button
+          id="workout-resume-offer"
+          className="mui-tonal practice-setup-start"
+          when={recovery !== undefined}
+          onClick={() => resumeWorkout(scope, text)}
+        >
+          {t(
+            locale,
+            recovery?.data.finishing ? "save_button" : "patterns_resume_button"
+          )}
+        </button>
+        <button
+          id="workout-library"
+          className="mui-text"
+          onClick={() => {
+            openWorkoutLibrary();
+            library.value = true;
+          }}
+        >
+          {w(locale, "workout_custom_manage")}
+        </button>
+      </div>
+      {recovery !== undefined && recovery.data.id !== closedQuestion ? (
+        <Dialog
+          id="workout-recovery"
+          open={() => true}
+          onCancel={() => {
+            closedQuestion = recovery.data.id;
+            repaint.value++;
+          }}
+          label={() => recoveryQuestion(locale, recovery.data.finishing)}
+          width={() => Math.min(360, viewport().width - 32)}
+        >
+          <DialogBody>
+            <h2>{recoveryQuestion(locale, recovery.data.finishing)}</h2>
+            <p>
+              {recovery.data.title +
+                " \u00b7 " +
+                workoutFormat(locale, "workout_exercise_number", [
+                  String(
+                    positionAt(recovery.timeline, recovery.data.elapsed).index + 1
+                  ),
+                  String(recovery.timeline.steps.length)
+                ])}
+            </p>
+          </DialogBody>
+          <DialogActions>
+            <button
+              id="workout-recovery-discard"
+              className="mui-text"
+              onClick={() => {
+                if (scope === identity()) {
+                  changeWorkoutCheckpoint(scope, text, undefined);
+                  repaint.value++;
+                }
+              }}
+            >
+              {t(locale, "discard_button")}
+            </button>
+            <button
+              id="workout-resume"
+              className="mui-filled"
+              onClick={() => resumeWorkout(scope, text)}
+            >
+              {t(
+                locale,
+                recovery.data.finishing ? "save_button" : "patterns_resume_button"
+              )}
+            </button>
+          </DialogActions>
+        </Dialog>
+      ) : undefined}
     </section>
+  );
+}
+
+function recoveryQuestion(locale: number, finishing: boolean): string {
+  return w(
+    locale,
+    finishing ? "workout_save_question" : "workout_resume_question"
   );
 }
 

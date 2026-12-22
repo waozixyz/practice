@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An interrupted workout is offered in a dialog over the workout page instead of replacing the page.
 - Achievements, statuses and errors are toasts at the top right with a × button.
 - Breathing patterns show one plain circle and no longer stall at each second or phase change.
 - A running session no longer re-reads stored history every two seconds.

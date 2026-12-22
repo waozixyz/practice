@@ -6,8 +6,8 @@ workout_custom_block_rest|%s · Pause %s s
 workout_custom_blocks|Zurück zum Workout
 workout_custom_choose|Tippe Blöcke an, um sie auszuwählen, dann Gruppieren.
 workout_custom_discard|Änderungen verwerfen
-workout_custom_drag|Zum Hinzufügen antippen oder ins Training ziehen. Zum Bearbeiten auf einen Block tippen.
 workout_custom_down|Nach unten verschieben
+workout_custom_drag|Zum Hinzufügen antippen oder ins Training ziehen. Zum Bearbeiten auf einen Block tippen.
 workout_custom_duplicate|Verdoppeln
 workout_custom_empty|Füge Blöcke hinzu, um deine Routine zu bauen.
 workout_custom_entry|Eigenes Workout
@@ -66,6 +66,8 @@ workout_name_step_ups|Step-ups
 workout_name_triceps_dips|Trizeps-Dips
 workout_name_wall_sit|Wandsitzen
 workout_rest_before_next|Pause vor der nächsten Übung
+workout_resume_question|Training fortsetzen?
+workout_save_question|Training speichern?
 workout_starting_in|Start in
 workout_switch_sides|Seite wechseln
 workout_tip_back_taps|Tippe hinter dir mit einem Fuß auf, hol ihn zurück und wechsle den Fuß. Das Gewicht bleibt auf dem vorderen Fuß.

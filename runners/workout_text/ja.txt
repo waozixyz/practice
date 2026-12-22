@@ -6,8 +6,8 @@ workout_custom_block_rest|%s · 休憩 %s秒
 workout_custom_blocks|ルーティンに戻る
 workout_custom_choose|ブロックをタップして選び、グループ化を押します。
 workout_custom_discard|変更を破棄
-workout_custom_drag|タップまたはドラッグで追加。ブロックをタップして編集します。
 workout_custom_down|下へ移動
+workout_custom_drag|タップまたはドラッグで追加。ブロックをタップして編集します。
 workout_custom_duplicate|複製
 workout_custom_empty|ブロックを追加してルーティンを作りましょう。
 workout_custom_entry|カスタムワークアウト
@@ -66,6 +66,8 @@ workout_name_step_ups|ステップアップ
 workout_name_triceps_dips|トライセプスディップ
 workout_name_wall_sit|ウォールシット
 workout_rest_before_next|次の運動まで休憩
+workout_resume_question|ワークアウトを再開しますか？
+workout_save_question|ワークアウトを保存しますか？
 workout_starting_in|開始まで
 workout_switch_sides|反対側へ
 workout_tip_back_taps|片足を後ろに出して床に触れ、戻して足を替えます。体重は前の足に残します。

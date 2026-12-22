@@ -6,8 +6,8 @@ workout_custom_block_rest|%s · repos %s s
 workout_custom_blocks|Retour à la séance
 workout_custom_choose|Touchez des blocs pour les choisir, puis Grouper.
 workout_custom_discard|Ignorer les modifications
-workout_custom_drag|Touchez pour ajouter ou faites glisser dans la routine. Touchez un bloc pour le modifier.
 workout_custom_down|Déplacer vers le bas
+workout_custom_drag|Touchez pour ajouter ou faites glisser dans la routine. Touchez un bloc pour le modifier.
 workout_custom_duplicate|Dupliquer
 workout_custom_empty|Ajoutez des blocs pour créer votre routine.
 workout_custom_entry|Séance personnalisée
@@ -66,6 +66,8 @@ workout_name_step_ups|Montées sur chaise
 workout_name_triceps_dips|Dips des triceps
 workout_name_wall_sit|Chaise contre le mur
 workout_rest_before_next|Reposez-vous avant le prochain exercice
+workout_resume_question|Reprendre la séance ?
+workout_save_question|Enregistrer la séance ?
 workout_starting_in|Départ dans
 workout_switch_sides|Change de côté
 workout_tip_back_taps|Touchez le sol derrière vous avec un pied, ramenez-le et changez de pied. Gardez le poids sur le pied avant.

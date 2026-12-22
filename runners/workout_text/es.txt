@@ -6,8 +6,8 @@ workout_custom_block_rest|%s · descanso %s s
 workout_custom_blocks|Volver a la rutina
 workout_custom_choose|Toca bloques para elegirlos y luego Agrupar.
 workout_custom_discard|Descartar cambios
-workout_custom_drag|Toca para añadir o arrastra a tu rutina. Toca un bloque para editarlo.
 workout_custom_down|Mover hacia abajo
+workout_custom_drag|Toca para añadir o arrastra a tu rutina. Toca un bloque para editarlo.
 workout_custom_duplicate|Duplicar
 workout_custom_empty|Añade bloques para crear tu rutina.
 workout_custom_entry|Rutina personalizada
@@ -66,6 +66,8 @@ workout_name_step_ups|Subidas al escalón
 workout_name_triceps_dips|Fondos de tríceps
 workout_name_wall_sit|Sentadilla en la pared
 workout_rest_before_next|Descansa antes del siguiente ejercicio
+workout_resume_question|¿Reanudar el entrenamiento?
+workout_save_question|¿Guardar el entrenamiento?
 workout_starting_in|Empieza en
 workout_switch_sides|Cambia de lado
 workout_tip_back_taps|Toca el suelo detrás de ti con un pie, vuelve al centro y cambia de pie. Carga el peso en el pie delantero.

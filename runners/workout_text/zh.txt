@@ -6,8 +6,8 @@ workout_custom_block_rest|%s · 休息 %s秒
 workout_custom_blocks|返回训练
 workout_custom_choose|点按模块进行选择，然后点“分组”。
 workout_custom_discard|放弃更改
-workout_custom_drag|点按添加或拖入训练计划。点按训练块即可编辑。
 workout_custom_down|下移
+workout_custom_drag|点按添加或拖入训练计划。点按训练块即可编辑。
 workout_custom_duplicate|复制动作
 workout_custom_empty|添加模块来组建你的训练。
 workout_custom_entry|自定义训练
@@ -66,6 +66,8 @@ workout_name_step_ups|踏凳
 workout_name_triceps_dips|椅子臂屈伸
 workout_name_wall_sit|靠墙静蹲
 workout_rest_before_next|休息片刻，再做下一项动作
+workout_resume_question|继续训练吗？
+workout_save_question|保存训练吗？
 workout_starting_in|距离开始
 workout_switch_sides|换边
 workout_tip_back_taps|一只脚向后轻点地面，收回后换另一只脚。重心留在前脚。

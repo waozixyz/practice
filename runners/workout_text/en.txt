@@ -6,8 +6,8 @@ workout_custom_block_rest|%s · rest %s s
 workout_custom_blocks|Back to routine
 workout_custom_choose|Tap blocks to choose them, then Group.
 workout_custom_discard|Discard changes
-workout_custom_drag|Tap to add or drag into your routine. Tap a block to edit it.
 workout_custom_down|Move down
+workout_custom_drag|Tap to add or drag into your routine. Tap a block to edit it.
 workout_custom_duplicate|Duplicate
 workout_custom_empty|Add blocks to build your routine.
 workout_custom_entry|Custom workout
@@ -66,6 +66,8 @@ workout_name_step_ups|Step-ups
 workout_name_triceps_dips|Triceps dips
 workout_name_wall_sit|Wall sit
 workout_rest_before_next|Rest before the next exercise
+workout_resume_question|Resume your workout?
+workout_save_question|Save your workout?
 workout_starting_in|Starting in
 workout_switch_sides|Switch sides
 workout_tip_back_taps|Tap one foot behind you, bring it back, then switch feet. Keep most of your weight on the front foot.
