@@ -186,6 +186,20 @@ export function createInstalledPractice(
   });
 }
 
+let sessionRunning = false;
+
+/**
+ * A running session shows none of the stored history, so the periodic reads
+ * that refresh it wait until the session screen is left.
+ */
+export function setSessionRunning(running: boolean): void {
+  sessionRunning = running;
+}
+
+export function isSessionRunning(): boolean {
+  return sessionRunning;
+}
+
 /** One client state machine for an explicitly chosen Practice transport. */
 export function createPracticeClient(
   selected: () => PracticeScope | undefined,
@@ -364,7 +378,9 @@ export function createPracticeClient(
         return changed;
       }
       changed = writeFrame() || changed;
-      if (reading === undefined && time >= nextRead) {
+      // nextRead is zero after a write or a new selection, which still reads.
+      const waiting = sessionRunning && nextRead !== 0 && data.data !== undefined;
+      if (reading === undefined && time >= nextRead && !waiting) {
         nextRead = time + 2000;
         reading = call(practiceEndpoints.read, "{}");
         if (reading === undefined) {

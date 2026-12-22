@@ -4,6 +4,7 @@
 
 - Achievements, statuses and errors are toasts at the top right with a × button.
 - Breathing patterns show one plain circle and no longer stall at each second or phase change.
+- A running session no longer re-reads stored history every two seconds.
 - The remaining time stays hidden during breathing patterns unless Show timer is on.
 - Optional soft tone at the start of each breath hold, off by default.
 - End, Cancel and the exit confirmation work inside the floating player, and repeated taps cannot end a second session.

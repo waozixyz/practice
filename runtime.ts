@@ -19,7 +19,7 @@ import { practiceGrants } from "waozi/grants/grants";
 import { startUnlock } from "waozi/grants/node";
 import { acceptsPractice, practiceAccount } from "./account";
 import { practiceLinkProvider, openLinkedPractice } from "./links";
-import { createPracticeClient } from "./installed";
+import { createPracticeClient, isSessionRunning } from "./installed";
 import type { PracticeScope } from "./installed";
 import { createPracticeService } from "./host-service";
 import type { PracticeProvider } from "./host-service";
@@ -229,7 +229,7 @@ export function createPracticeDataRuntime(
       },
       frame: () => {
         const at = now();
-        if (at >= nextAwards) {
+        if (at >= nextAwards && !isSessionRunning()) {
           nextAwards = at + 2;
           const awards = practice.reconcileAwards();
           if (awards !== undefined) {

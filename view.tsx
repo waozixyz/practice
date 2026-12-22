@@ -131,6 +131,7 @@ import { musicNotice, musicFramePending } from "./music";
 import { cueNotice } from "./runners/cues";
 import { closeToastLabel, resetToasts, setToastLocale } from "./toast";
 import { refreshRunnerSettings } from "./settings";
+import { setSessionRunning } from "./installed";
 import "./practice.css";
 
 export const appearance = profileTheme();
@@ -570,6 +571,7 @@ export function App(props: {
           screen.value !== polledScreen ||
           time - lastDataPoll >= (slowPoll ? 1000 : 100) ||
           (screen.value !== "home" && screen.value !== "runner");
+        setSessionRunning(screen.value === "runner");
         const themeChanged =
           ((!compact && !breathing) || poll) && appearance.frame(time);
         const dataChanged = poll && props.frame();
