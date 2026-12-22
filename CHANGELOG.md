@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The buttons of exit and settings dialogs are equally wide.
+- Buttons on the home, Customize and session pages show when they are pressed.
 - Workout figures move smoothly between exercises, including skips and side changes.
 - Astral lessons show three short points and one short instruction at a time instead of long paragraphs.
 - The settings window of a running session has a back arrow at the top.

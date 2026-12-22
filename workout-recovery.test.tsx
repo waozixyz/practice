@@ -1,15 +1,20 @@
 import { bounds, print } from "ziran";
 import { documents } from "ziran/storage/documents";
+import { setMiniPlayerHost } from "./picture-in-picture";
 import { App, startExercise } from "./view";
-import { snapshot, startPractice } from "./state";
+import { screen, snapshot, startPractice } from "./state";
 
 // tests/workout-recovery.py runs this several times over one data folder and
 // clicks what each CLICK line names. Killing it mid-workout interrupts the run.
 const mode = documents("practice").read("recovery-test").text;
 if (mode === "") throw "Run tests/workout-recovery.py";
 const pump = startPractice();
+// As inside Breeze, which floats a minimized session itself.
+setMiniPlayerHost(() => undefined);
 let phase = 0;
 let waited = 0;
+let top = 0;
+let bottom = 0;
 
 function click(id: string): boolean {
   const box = bounds(id);
@@ -60,7 +65,30 @@ function frame(): boolean {
     if (click("workout-resume")) phase = 5;
   } else if (mode === "resume" && phase === 5 && !page) {
     expect(!asked, "Question left over the running workout");
+    expect(!!bounds("practice-minimize"), "No minimize button while running");
+    if (click("workout-pause")) phase = 6;
+  } else if (mode === "resume" && phase === 6) {
+    expect(!!bounds("practice-minimize"), "Pausing removed the minimize button");
     print("DONE resumed");
+    phase = 10;
+  } else if (mode === "customize" && phase === 1) {
+    screen.value = "customize";
+    phase = 7;
+  } else if (mode === "customize" && phase === 7) {
+    const back = bounds("custom-back");
+    if (!back) return true;
+    top = back.y;
+    bottom = bounds("custom-done")?.y ?? 0;
+    print("SCROLL 195 500");
+    phase = 8;
+  } else if (mode === "customize" && phase === 8) {
+    const back = bounds("custom-back");
+    const done = bounds("custom-done");
+    print("back " + (back ? back.y : -1) + " done " + (done ? done.y : -1));
+    expect(!!done && done.y < bottom, "The page did not scroll");
+    // It may move up to the top edge of the window, where it then stays.
+    expect(!!back && back.y >= 0 && back.y <= top, "The back button scrolled away");
+    print("DONE customize");
     phase = 10;
   } else return true;
   waited = 0;

@@ -969,7 +969,7 @@ export function TaiChiRunner(props: { locale: () => number }) {
         >
           <h2>{t(locale(), "exit_session_title")}</h2>
           <p>{t(locale(), "all_progress_lost_message")}</p>
-          <div className="practice-dialog-actions">
+          <DialogActions>
             <button
               id="practice-taichi-exit-exit"
               className="mui-filled mui-error"
@@ -989,7 +989,7 @@ export function TaiChiRunner(props: { locale: () => number }) {
             >
               {t(locale(), "cancel_button")}
             </button>
-          </div>
+          </DialogActions>
         </Dialog>
       ) : undefined}
     </div>

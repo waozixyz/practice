@@ -11,7 +11,7 @@ import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
 import { figureModel, type FigureFrame } from "./figure";
-import { Dialog, DialogBody } from "ziran/ui/dialog";
+import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
 import { now } from "ziran/time/time";
 import { filled } from "ziran/text/format";
@@ -551,7 +551,7 @@ export function SalutationRunner(props: {
         >
           <h2>{t(locale(), "exit_session_title")}</h2>
           <p>{t(locale(), "all_progress_lost_message")}</p>
-          <div className="practice-dialog-actions">
+          <DialogActions>
             <button
               id="practice-salutation-exit-exit"
               className="mui-filled mui-error"
@@ -571,7 +571,7 @@ export function SalutationRunner(props: {
             >
               {t(locale(), "cancel_button")}
             </button>
-          </div>
+          </DialogActions>
         </Dialog>
       ) : undefined}
       {configOpen.value ? (
@@ -649,7 +649,7 @@ export function SalutationRunner(props: {
               <PackSettings practice="sunsalutation" locale={locale} />
             </div>
           </DialogBody>
-          <div className="practice-dialog-actions">
+          <DialogActions>
             <button
               id="practice-salutation-config-done"
               className="mui-filled"
@@ -660,7 +660,7 @@ export function SalutationRunner(props: {
             >
               {t(locale(), "done_button")}
             </button>
-          </div>
+          </DialogActions>
         </Dialog>
       ) : undefined}
     </div>

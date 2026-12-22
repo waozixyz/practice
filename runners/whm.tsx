@@ -12,7 +12,7 @@ import {
 } from "./controls";
 import { native, signal } from "ziran";
 import { BreathCircle } from "./breath-circle";
-import { Dialog, DialogBody } from "ziran/ui/dialog";
+import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
 import { viewport } from "ziran";
 import { now } from "ziran/time/time";
@@ -555,7 +555,7 @@ export function WhmRunner(props: {
               ? t(locale(), "save_completed_rounds_message")
               : t(locale(), "all_progress_lost_message")}
           </p>
-          <div className="practice-dialog-actions">
+          <DialogActions>
             <button
               id="practice-whm-exit-save"
               className="mui-filled"
@@ -587,7 +587,7 @@ export function WhmRunner(props: {
             >
               {t(locale(), "cancel_button")}
             </button>
-          </div>
+          </DialogActions>
         </Dialog>
       ) : undefined}
       {configOpen.value ? (
@@ -837,7 +837,7 @@ export function WhmRunner(props: {
               ) : undefined}
             </div>
           </DialogBody>
-          <div className="practice-dialog-actions">
+          <DialogActions>
             <button
               id="practice-whm-config-done"
               className="mui-filled"
@@ -848,7 +848,7 @@ export function WhmRunner(props: {
             >
               {t(locale(), "done_button")}
             </button>
-          </div>
+          </DialogActions>
         </Dialog>
       ) : undefined}
     </div>

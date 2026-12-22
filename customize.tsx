@@ -2,7 +2,7 @@ import { PlaybackPreference } from "./runners/controls";
 import { CharacterCards } from "./runners/character-cards";
 import { signal, viewport } from "ziran";
 import { BreathCircle } from "./runners/breath-circle";
-import { Dialog } from "ziran/ui/dialog";
+import { Dialog, DialogActions } from "ziran/ui/dialog";
 import { Slider } from "ziran/mui/slider";
 import { Switch } from "ziran/mui/switch";
 import { filled } from "ziran/text/format";
@@ -852,7 +852,7 @@ export function Sound(props: {
                 }}
               >
                 <h2>{t(l, "practice_music_remove")}</h2>
-                <div className="practice-dialog-actions">
+                <DialogActions>
                   <button
                     className="mui-text"
                     onClick={() => {
@@ -871,7 +871,7 @@ export function Sound(props: {
                   >
                     {t(l, "delete_button")}
                   </button>
-                </div>
+                </DialogActions>
               </Dialog>
             ) : undefined}
             {props.separateVolume ? undefined : musicLevel(l)}

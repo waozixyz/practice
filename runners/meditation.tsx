@@ -7,7 +7,7 @@ import {
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { PracticeRing } from "./controls";
-import { Dialog, DialogBody } from "ziran/ui/dialog";
+import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
 import { now } from "ziran/time/time";
 import { durationText } from "ziran/time/duration";
@@ -466,7 +466,7 @@ export function MeditationRunner(props: {
         >
           <h2>{t(locale(), "exit_session_title")}</h2>
           <p>{exitMessage(locale)}</p>
-          <div className="practice-dialog-actions">
+          <DialogActions>
             <button
               id="practice-meditation-exit-save"
               className="mui-filled"
@@ -498,7 +498,7 @@ export function MeditationRunner(props: {
             >
               {t(locale(), "cancel_button")}
             </button>
-          </div>
+          </DialogActions>
         </Dialog>
       ) : undefined}
       {configOpen.value ? (
@@ -624,7 +624,7 @@ export function MeditationRunner(props: {
               </div>
             </div>
           </DialogBody>
-          <div className="practice-dialog-actions">
+          <DialogActions>
             <button
               id="practice-meditation-config-done"
               className="mui-filled"
@@ -635,7 +635,7 @@ export function MeditationRunner(props: {
             >
               {t(locale(), "done_button")}
             </button>
-          </div>
+          </DialogActions>
         </Dialog>
       ) : undefined}
     </div>

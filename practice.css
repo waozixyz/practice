@@ -468,8 +468,11 @@ button.practice-breath-button.mui-outlined:enabled {
   background: rgba(4, 18, 39, 0.72);
 }
 .mui .practice-home .mui-carousel-pager button.mui-carousel-arrow:enabled:hover,
+.mui .practice-home .mui-carousel-pager button.mui-carousel-arrow:enabled:active,
 .practice-home #practice-statistics:hover,
-.practice-home #practice-preferences:hover {
+.practice-home #practice-statistics:active,
+.practice-home #practice-preferences:hover,
+.practice-home #practice-preferences:active {
   background: #224567;
 }
 .practice-offer {
@@ -520,6 +523,9 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-home .practice-offer-row button.practice-configure:hover {
   background: var(--mui-hover);
 }
+.practice-home .practice-offer-row button.practice-configure:active {
+  background: var(--mui-pressed);
+}
 .practice-home #practice-kinds {
   margin: 0;
   min-height: 56px;
@@ -536,6 +542,9 @@ button.practice-breath-button.mui-outlined:enabled {
   background: transparent;
   color: #f5faff;
   border-bottom: 3px solid transparent;
+}
+.practice-home #practice-kinds button.mui-tab:enabled:active {
+  background: rgba(134, 237, 255, 0.24);
 }
 .practice-home #practice-kinds button.mui-tab[aria-selected="true"] {
   border-bottom: 3px solid #86edff;
@@ -866,6 +875,15 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-customize .custom-card button.mui-tonal:enabled:hover {
   background: var(--mui-hover);
 }
+.practice-customize .custom-card button:enabled:active,
+.practice-customize .custom-card button.mui-tonal:enabled:active,
+.practice-customize .practice-voice-pair button:enabled:active {
+  background: var(--mui-pressed);
+  color: var(--mui-text);
+}
+.practice-customize #custom-done:enabled:active {
+  background: var(--mui-primary-pressed);
+}
 .practice-customize .practice-voice-pair {
   border: 0;
   gap: 6px;
@@ -959,6 +977,9 @@ button.practice-breath-button.mui-outlined:enabled {
   padding: 16px;
   background: var(--mui-primary-main);
   color: var(--mui-primary-contrast);
+}
+.practice-runner .practice-actions button.practice-playback:enabled:active {
+  background: var(--mui-primary-pressed);
 }
 .practice-pattern-progress {
   display: flex;

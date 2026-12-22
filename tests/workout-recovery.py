@@ -30,7 +30,7 @@ def run(image, data, display_env, mode):
             lines = output.decode(errors='replace').split('\n')[:-1]
             for line in lines[handled:]:
                 words = line.split()
-                if not words or words[0] not in ('CLICK', 'KEY', 'DONE'):
+                if not words or words[0] not in ('CLICK', 'KEY', 'SCROLL', 'DONE'):
                     continue
                 if words[0] == 'DONE':
                     print(line, flush=True)
@@ -42,6 +42,9 @@ def run(image, data, display_env, mode):
                 if words[0] == 'KEY':
                     subprocess.run(['xdotool', 'windowfocus', '--sync', window, 'key', words[1]],
                                    env=display_env, check=True)
+                elif words[0] == 'SCROLL':
+                    subprocess.run(['xdotool', 'mousemove', '--window', window, words[1], words[2],
+                                    'click', '--repeat', '12', '--delay', '40', '5'], env=display_env, check=True)
                 else:
                     subprocess.run(['xdotool', 'mousemove', '--window', window, words[2], words[3], 'click', '1'],
                                    env=display_env, check=True)
@@ -67,7 +70,7 @@ with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_err
                           env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             display_env = dict(env, DISPLAY=':' + display.stdout.readline().strip())
-            for mode in ('start', 'close', 'start', 'resume'):
+            for mode in ('start', 'close', 'start', 'resume', 'customize'):
                 run(image, data, display_env, mode)
             print('PASS interrupted workout: close keeps, discard removes, resume continues')
         finally:
