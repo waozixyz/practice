@@ -65,8 +65,22 @@ interface WorkoutFrame extends FigureFrame {
 }
 
 const figureAt = native("practice.workoutFrame") as (
-  moment: FigureMoment
+  moment: FigureMoment,
+  player: unknown,
+  clock: number,
+  paused: boolean
 ) => NativeViewFrame & { boxes: FigureBox[]; boxOpacity: number };
+
+const createFigurePlayer = native("practice.workoutPlayer") as () => unknown;
+const figurePlayerFinished = native("practice.workoutPlayerFinished") as (
+  player: unknown
+) => boolean;
+const figurePlayerTransitioning = native("practice.workoutPlayerTransitioning") as (
+  player: unknown
+) => boolean;
+const figureFinishDuration = native("practice.workoutFinishDuration") as (
+  exercise: number
+) => number;
 
 // The frame the figure model follows; the latest the runner computed.
 let shown: WorkoutFrame | undefined;
@@ -77,6 +91,10 @@ let shownHeight = 0;
 let shownDark = false;
 
 interface Run extends WorkoutCheckpoint {
+  figurePlayer: unknown;
+  figureSeekPending: boolean;
+  departureMs?: number;
+  departureDuration: number;
   timeline: WorkoutTimeline;
   identity: string;
   checkpointText: string;
@@ -85,6 +103,7 @@ interface Run extends WorkoutCheckpoint {
 
 let run: Run | undefined;
 let previousTime = -1;
+let figureClock = 0;
 let spoken = "";
 const repaint = signal(0);
 const library = signal(false);
@@ -202,6 +221,9 @@ function startRun(
   text: string
 ): void {
   const current: Run = {
+    figurePlayer: createFigurePlayer(),
+    figureSeekPending: false,
+    departureDuration: 0,
     timeline,
     coverage: data.coverage,
     mode: data.mode,
@@ -219,6 +241,7 @@ function startRun(
   };
   run = current;
   previousTime = -1;
+  figureClock = 0;
   spoken = data.spoken;
   paused.value = false;
   exit.value = false;
@@ -362,23 +385,71 @@ export function workoutFrame(time: number): boolean {
   if (delta < 0) {
     return false;
   }
+  // Paused frames may reuse the cached picture without calling native code.
+  // Accumulate only active UI time so resuming cannot replay that clock gap.
+  figureClock += delta;
+  if (current.departureMs !== undefined) {
+    const beforeSecond = Math.ceil(
+      (current.departureDuration - current.departureMs) / 1000
+    );
+    current.departureMs = Math.min(
+      current.departureDuration,
+      current.departureMs + delta
+    );
+    if (
+      current.departureMs >= current.departureDuration &&
+      figurePlayerFinished(current.figurePlayer)
+    ) {
+      finishWorkout(current);
+      return true;
+    }
+    repaint.value++;
+    return (
+      Math.ceil((current.departureDuration - current.departureMs) / 1000) !==
+      beforeSecond
+    );
+  }
   const before = positionAt(current.timeline, current.elapsed);
+  if (current.figureSeekPending && before.phase === "work" && delta > 0) {
+    if (figurePlayerTransitioning(current.figurePlayer)) {
+      // A short exercise still gets its full work interval after a seek.
+      // The figure's independent clock keeps moving into its entry pose.
+      repaint.value++;
+      return false;
+    }
+    current.figureSeekPending = false;
+    playBell();
+    sayPosition(current, before);
+  }
   const couldSave = current.coverage.played >= 60000;
   const beforeInstruction = workoutInstruction(current, before);
-  const next = Math.min(current.timeline.duration, current.elapsed + delta);
+  let next = Math.min(current.timeline.duration, current.elapsed + delta);
+  if (current.figureSeekPending && before.phase !== "work") {
+    const step = current.timeline.steps[before.index];
+    next = Math.min(next, step.start + step.ready);
+  }
   credit(current.timeline, current.coverage, current.elapsed, next);
   current.elapsed = next;
   const position = positionAt(current.timeline, next);
   if (
+    !current.figureSeekPending &&
     position.phase !== before.phase &&
     (position.phase === "work" || before.phase === "work")
   ) {
     playBell();
   }
   if (position.phase === "done") {
-    finishWorkout(current);
+    // Keep the figure on screen while it leaves its final support surface.
+    // This visual departure does not add exercise or coverage time.
+    current.elapsed = current.timeline.duration - 1;
+    current.departureMs = 0;
+    current.departureDuration = figureFinishDuration(
+      current.timeline.steps[position.index - 1].exercise
+    );
   } else {
-    sayPosition(current, position);
+    if (!current.figureSeekPending || position.phase !== "work") {
+      sayPosition(current, position);
+    }
     checkpoint(
       current,
       position.phase !== before.phase || position.index !== before.index
@@ -410,6 +481,8 @@ function seek(current: Run, position: WorkoutPosition, move: number): void {
     return;
   }
   const step = current.timeline.steps[index];
+  current.figureSeekPending = true;
+  current.departureMs = undefined;
   current.elapsed = step.start;
   previousTime = -1;
   spoken = "";
@@ -665,22 +738,33 @@ function figureFrame(
   const step = current.timeline.steps[position.index];
   const previous =
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
-  const record = figureAt({
-    exercise: step.exercise,
-    variant: step.variant,
-    seconds: step.work / 1000,
-    previous: previous === undefined ? -1 : previous.exercise,
-    previousVariant: previous === undefined ? 0 : previous.variant,
-    phase: position.phase === "work" ? 1 : position.phase === "rest" ? 2 : 0,
-    elapsed: Math.floor(position.elapsed),
-    length: position.duration,
-    total: Math.floor(current.elapsed),
-    width,
-    height,
-    custom: current.mode === 2 ? 1 : 0,
-    man: current.character,
-    dark: dark ? 1 : 0
-  });
+  const departing = current.departureMs !== undefined;
+  const support = departing ? step : previous;
+  const record = figureAt(
+    {
+      exercise: step.exercise,
+      variant: step.variant,
+      seconds: step.work / 1000,
+      previous: support === undefined ? -1 : support.exercise,
+      previousVariant: support === undefined ? 0 : support.variant,
+      phase: departing
+        ? 3
+        : position.phase === "work"
+          ? 1
+          : position.phase === "rest" ? 2 : 0,
+      elapsed: Math.floor(current.departureMs ?? position.elapsed),
+      length: departing ? current.departureDuration : position.duration,
+      total: Math.floor(current.elapsed),
+      width,
+      height,
+      custom: current.mode === 2 ? 1 : 0,
+      man: current.character,
+      dark: dark ? 1 : 0
+    },
+    current.figurePlayer,
+    figureClock,
+    paused.value || exit.value
+  );
   shown = {
     ...viewFrame(record, height),
     boxes: record.boxes,
@@ -773,7 +857,10 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
     return null;
   }
   const exercise = exerciseNames[step.exercise];
-  const left = Math.ceil((position.duration - position.elapsed) / 1000);
+  const left =
+    current.departureMs !== undefined
+      ? Math.ceil((current.departureDuration - current.departureMs) / 1000)
+      : Math.ceil((position.duration - position.elapsed) / 1000);
   if (inPicture.value) {
     return (
       <PicturePractice
@@ -799,9 +886,15 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
           String(current.timeline.steps.length)
         ])}
       </p>
-      <h2 className="practice-pose">{w(locale, heading)}</h2>
+      <h2 className="practice-pose">
+        {current.departureMs !== undefined
+          ? t(locale, "session_window_finished")
+          : w(locale, heading)}
+      </h2>
       <Figure run={current} dark={props.dark()} />
-      <p className="practice-hint">{w(locale, instruction)}</p>
+      <p className="practice-hint">
+        {current.departureMs !== undefined ? "" : w(locale, instruction)}
+      </p>
       <p id="workout-time" className="practice-time">
         {durationText(left)}
       </p>

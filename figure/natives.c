@@ -335,13 +335,51 @@ static int valid_integer(double value, int minimum, int maximum) {
   return value >= minimum && value <= maximum && value == floor(value);
 }
 
+static const ZxClass workout_player_class = {
+    .name = "Workout playback", .finalize = finalize};
+
+static ZxValue workout_finish_duration(ZxRuntime *r, ZxValue self,
+                                       const ZxValue *args, size_t count) {
+  (void)r; (void)self;
+  if (count != 1 || args[0].type != ZX_NUMBER ||
+      !valid_integer(args[0].number, 0, WORKOUT_MOVE_COUNT - 1))
+    zx_error("invalid final workout exercise");
+  return zx_number(workout_finish_ms((int)args[0].number));
+}
+
+static ZxValue workout_player(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t count) {
+  (void)self; (void)args; (void)count;
+  WorkoutPlayback *p = calloc(1, sizeof *p);
+  if (!p) zx_error("cannot create workout playback");
+  return zx_userdata(r, &workout_player_class, p, zx_void());
+}
+
+static ZxValue workout_player_finished(ZxRuntime *r, ZxValue self,
+                                       const ZxValue *args, size_t count) {
+  (void)r; (void)self;
+  WorkoutPlayback *p = count == 1 ?
+      zx_userdata_data(args[0], &workout_player_class) : NULL;
+  if (!p) zx_error("invalid workout playback");
+  return zx_boolean(workout_playback_finished(p));
+}
+
+static ZxValue workout_player_transitioning(ZxRuntime *r, ZxValue self,
+                                            const ZxValue *args, size_t count) {
+  (void)r; (void)self;
+  WorkoutPlayback *p = count == 1 ?
+      zx_userdata_data(args[0], &workout_player_class) : NULL;
+  if (!p) zx_error("invalid workout playback");
+  return zx_boolean(p->seeking);
+}
+
 /* The Workout's moment as a VRM figure frame, with its wall or bench as
    `boxes` (low and high corners in metres, CSS colour) drawn at
    `boxOpacity`. */
 static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
                              size_t count) {
   (void)self;
-  if (count != 1 || args[0].type != ZX_OBJECT) {
+  if (count != 4 || args[0].type != ZX_OBJECT) {
     zx_error("workoutFrame requires frame parameters");
   }
   ZxValue input = args[0];
@@ -363,7 +401,7 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
       !valid_integer(variant, 0, 3) || !valid_integer(seconds, 5, 300) ||
       !valid_integer(prior, -1, WORKOUT_MOVE_COUNT - 1) ||
       !valid_integer(prior_variant, 0, 3) ||
-      !valid_integer(phase, WORKOUT_PHASE_PREPARE, WORKOUT_PHASE_REST) ||
+      !valid_integer(phase, WORKOUT_PHASE_PREPARE, WORKOUT_PHASE_FINISH) ||
       !valid_integer(length, 1, 20 * 60 * 1000) ||
       !valid_integer(elapsed, 0, (int)length) ||
       !valid_integer(total, 0, 24 * 60 * 60 * 1000) || !valid_integer(custom, 0, 1) ||
@@ -374,8 +412,13 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   WorkoutBlock next = {(int)exercise, (int)variant, (int)seconds};
   WorkoutBlock previous = {(int)prior, (int)prior_variant, 0};
   WorkoutScene scene;
-  workout_scene(&scene, next, previous, (WorkoutPhase)phase, (int)elapsed, (int)length,
-                (int)total, (int)custom, (int)dark, width / height);
+  WorkoutPlayback *p = zx_userdata_data(args[1], &workout_player_class);
+  if (!p || args[2].type != ZX_NUMBER || !isfinite(args[2].number) ||
+      args[3].type != ZX_BOOLEAN)
+    zx_error("invalid workout playback clock");
+  workout_playback_scene(p, &scene, next, previous, (WorkoutPhase)phase,
+                        (int)elapsed, (int)length, (int)total, (int)custom,
+                        (int)dark, width / height, args[2].number, args[3].number != 0);
   TaiChiVrmPose pose = taichi_vrm_pose(&scene.solved, &scene.rig, (int)man);
   ZxValue frame = pose_record(r, pose);
   zx_set(r, frame, zx_utf8(r, "view"), view_value(r, &scene.framing));
@@ -425,5 +468,9 @@ void zx_practice_register(ZxRuntime *r, void *host) {
   zx_practice_banner_register(r);
   zx_register_native(r, "practice.taiChiLoad", load);
   zx_register_native(r, "practice.workoutFrame", workout_frame);
+  zx_register_native(r, "practice.workoutPlayer", workout_player);
+  zx_register_native(r, "practice.workoutPlayerFinished", workout_player_finished);
+  zx_register_native(r, "practice.workoutPlayerTransitioning", workout_player_transitioning);
+  zx_register_native(r, "practice.workoutFinishDuration", workout_finish_duration);
   zx_register_native(r, "practice.salutationFrame", salutation_frame);
 }

@@ -124,7 +124,8 @@ static void sample(int step) {
   }
   int save = step == 0 || step == 40 || step == 80 || step == 120 || step == 121 ||
              step == 122 || step == 123 || step == 124 ||
-             (shot_runner && !strcmp(shot_runner, "workout") && step == 215);
+             (shot_runner && !strcmp(shot_runner, "workout") &&
+              (step == 125 || step == 140 || step == 170 || step == 215));
   if (getenv("FF_DUMP")) {
     printf("canvas %d %d\n", s->width, s->height);
     printf("view");
@@ -162,6 +163,7 @@ int main(int argc, char **argv) {
   assert(argc == 5);
   const char *runner = argv[2];
   int baseline = atoi(argv[3]), compact = atoi(argv[4]);
+  int short_workout = getenv("PRACTICE_FIGURE_SHORT") != NULL;
   snprintf(shot_label, sizeof shot_label, "%s-%s-%d",
            baseline ? "before" : "after", runner, compact);
   shot_runner = runner;
@@ -185,6 +187,8 @@ int main(int argc, char **argv) {
   click(runner);
   double time = 1000;
   if (!strcmp(runner, "workout")) {
+    if (short_workout) click("workout-routine-1");
+    if (getenv("PRACTICE_FIGURE_MAN")) click("workout-character-1");
     click("workout-begin");
   }
   if (!strcmp(runner, "taichi")) {
@@ -200,7 +204,7 @@ int main(int argc, char **argv) {
   }
   // Run past the real Workout preparation into its first exercise.
   if (!strcmp(runner, "workout")) {
-    zx_ui_frame(time += 11000);
+    zx_ui_frame(time += short_workout ? 16000 : 11000);
   }
   if (compact) {
     click("picture");
@@ -266,31 +270,75 @@ int main(int argc, char **argv) {
   zx_ui_frame(time += 250);
   sample(124);
   if (!strcmp(runner, "workout")) {
-    click("picture");
-    click("workout-skip"); // first exercise -> the real Wall Sit transition
-    click("picture");
-    zx_ui_frame(time += 1000.0 / 60);
-    sample(125);
-    size_t without_wall = scene()->draw_count;
-    int translucent = 0;
-    updates = zx_ui_update_count();
-    for (int i = 1; i <= 90; ++i) {
+    if (!short_workout) {
+      click("picture");
+      click("workout-skip"); // first exercise -> the real Wall Sit transition
+      click("picture");
       zx_ui_frame(time += 1000.0 / 60);
-      Scene3d *s = scene();
-      for (size_t j = 0; j < s->draw_count; ++j) {
-        const Scene3dMaterial *m = s->draws[j].material;
-        translucent +=
-            m->kind == Scene3dMaterialLambert && m->opacity > 0 && m->opacity < 1;
+      sample(125);
+      size_t without_wall = scene()->draw_count;
+      int translucent = 0;
+      // A skip now leaves the pose on screen by a supported route before
+      // exchanging equipment. Wait for the wall's fade, then measure the
+      // same 90 retained frames as the other figure fixtures.
+      for (int i = 0; i < 1200 && !translucent; ++i) {
+        zx_ui_frame(time += 1000.0 / 60);
+        Scene3d *s = scene();
+        for (size_t j = 0; j < s->draw_count; ++j) {
+          const Scene3dMaterial *m = s->draws[j].material;
+          translucent +=
+              m->kind == Scene3dMaterialLambert && m->opacity > 0 && m->opacity < 1;
+        }
       }
-      sample(125 + i);
+      assert(translucent > 0);
+      updates = zx_ui_update_count();
+      for (int i = 1; i <= 90; ++i) {
+        zx_ui_frame(time += 1000.0 / 60);
+        Scene3d *s = scene();
+        for (size_t j = 0; j < s->draw_count; ++j) {
+          const Scene3dMaterial *m = s->draws[j].material;
+          translucent +=
+              m->kind == Scene3dMaterialLambert && m->opacity > 0 && m->opacity < 1;
+        }
+        sample(125 + i);
+      }
+      assert(translucent > 0 && scene()->draw_count == without_wall + 1);
+      changed = zx_ui_update_count() - updates;
+      if (!baseline) {
+        assert(changed < 10);
+      }
+      fprintf(stderr, "Workout wall transition: 90 frames rebuilds=%lu translucent=%d\n",
+              changed, translucent);
     }
-    assert(translucent > 0 && scene()->draw_count == without_wall + 1);
-    changed = zx_ui_update_count() - updates;
     if (!baseline) {
-      assert(changed < 10);
+      click("picture");
+      for (int i = short_workout ? 1 : 2; i < (short_workout ? 6 : 12); ++i)
+        click("workout-skip");
+      click("picture");
+      // The final exercise completes its real rest and work timeline.
+      // Its supported departure remains visible before the result opens.
+      for (int i = 0; i < 2402; ++i) zx_ui_frame(time += 1000.0 / 60);
+      assert(scene()->draw_count > 3);
+      click("picture");
+      click("workout-pause");
+      zx_ui_frame(time += 1000.0 / 60);
+      uint64_t final_paused = scene3d_frame_hash(scene());
+      for (int i = 0; i < 30; ++i) {
+        zx_ui_frame(time += 1000.0 / 60);
+        assert(scene3d_frame_hash(scene()) == final_paused);
+      }
+      click("workout-pause");
+      int finished = 0;
+      for (int i = 0; i < 720; ++i) {
+        zx_ui_frame(time += 1000.0 / 60);
+        if (ui_node_find(zx_ui.bundle, "workout-begin") >= 0) {
+          finished = 1;
+          break;
+        }
+      }
+      assert(finished);
+      fprintf(stderr, "Workout final departure: pause/resume and result passed\n");
     }
-    fprintf(stderr, "Workout wall transition: 90 frames rebuilds=%lu translucent=%d\n",
-            changed, translucent);
   }
   zx_ui_close();
   zx_dispose(&runtime);

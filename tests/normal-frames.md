@@ -1,10 +1,12 @@
 # Runner frame checks
 
-`figure-frames.py --before PATH --output PATH` compares the fixture against
-saved original runner sources. The native harness checks the unchanged scene,
-geometry, text, accessible values, pause/resume, resize, remount and Workout wall
-fade. Baseline rebuilds every frame; retained runners rebuild only at state or
-whole-clock transitions in both normal and compact views.
+`figure-frames.py --output PATH` builds the canonical fixture and checks moving
+scene and presented pixels, pause/resume, resize, remount and Workout wall fade.
+Both workout presets and characters run in normal and compact views, including
+the final supported departure. Retained runners rebuild only at state or
+whole-clock transitions. The test creates build outputs and isolated test data;
+it does not copy source trees. See `workout-transitions.md` for the numerical
+transition checks and expected workout picture changes.
 
 `normal-frames.mk` builds a second harness against the same SDK host and runtime.
 Run it from the canonical SDK with `PRACTICE_NORMAL_TEST` set to an output path

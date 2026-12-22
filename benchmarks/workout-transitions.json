@@ -1,0 +1,114 @@
+{
+  "baseline_ns": [
+    1316.892,
+    1242.463,
+    1261.301,
+    1244.612,
+    1307.121
+  ],
+  "current_ns": [
+    1164.891,
+    1130.856,
+    1179.244,
+    1161.829,
+    1169.615
+  ],
+  "baseline_median_ns": 1261.301,
+  "current_median_ns": 1164.891,
+  "phase_results": {
+    "normal": {
+      "baseline_ns": [
+        1316.892,
+        1242.463,
+        1261.301,
+        1244.612,
+        1307.121
+      ],
+      "current_ns": [
+        1164.891,
+        1130.856,
+        1179.244,
+        1161.829,
+        1169.615
+      ],
+      "baseline_median_ns": 1261.301,
+      "current_median_ns": 1164.891
+    },
+    "work": {
+      "baseline_ns": [
+        1334.143,
+        1345.831,
+        1289.002,
+        1408.236,
+        1237.22
+      ],
+      "current_ns": [
+        1090.688,
+        1026.016,
+        1094.835,
+        1014.694,
+        1013.804
+      ],
+      "baseline_median_ns": 1334.143,
+      "current_median_ns": 1026.016
+    },
+    "rest": {
+      "baseline_ns": [
+        917.332,
+        972.626,
+        928.415,
+        939.236,
+        931.82
+      ],
+      "current_ns": [
+        1128.409,
+        1161.176,
+        1138.487,
+        1145.342,
+        1142.919
+      ],
+      "baseline_median_ns": 931.82,
+      "current_median_ns": 1142.919
+    },
+    "skip": {
+      "baseline_ns": [
+        1265.612,
+        1337.952,
+        1280.765,
+        1290.47,
+        1390.291
+      ],
+      "current_ns": [
+        1128.515,
+        1076.776,
+        1079.847,
+        1171.332,
+        1116.812
+      ],
+      "baseline_median_ns": 1290.47,
+      "current_median_ns": 1116.812
+    }
+  },
+  "scenarios": {
+    "normal": "Repeated long preset: 10 seconds rest and 30 seconds work.",
+    "work": "All 18 movements, active frames only, one cache initialization per block.",
+    "rest": "All 18 movements, rest frames only, one cache initialization per block.",
+    "skip": "Skip through all 18 movements every 15 seconds; current work waits for entry. The original renderer jumps directly to the next movement."
+  },
+  "baseline_revision": "e10bf5f3",
+  "samples_per_run": 240000,
+  "host": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "processor": "",
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0"
+  },
+  "source_sha256": {
+    "benchmarks/workout-transitions.c": "4d7f4847c37a02b3bcf8010524641e6e8760b8fb38da20a0d3853e7e9b965f3c",
+    "figure/solve.c": "a5eb2d35e602bf0e15c8fdb1f3d858820801bd28810bd1dccac02aa1d1ff7616",
+    "figure/course.c": "4075227c89c94144a57efe3b9745930111c13126633503e833b7d5a188f8b0ab",
+    "figure/timeline.c": "0b82c35b39145b2becc64bd0f9eecbf703c496e430a08d3d7321a70ae4283ad5",
+    "figure/workout.c": "3d780d48b2579bf306f8e526e67393090072c4a8a4b601e761049cfc41318b82",
+    "figure/workout.h": "37102d3945cb5781b1103e6dea3d6416d8afb4d494c22cd2fe1758df136ad937"
+  }
+}
