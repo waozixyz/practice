@@ -20,6 +20,11 @@ let screenOn: boolean | undefined = false;
 let runner: string | undefined;
 let hiddenSince: number | undefined;
 let pausedTime = 0;
+// Set once the host tells whether the app is in front. Background tabs do not, and
+// may tick more than a second apart.
+let reportsVisibility = false;
+let frontTime: number | undefined;
+const longestStep = 250;
 
 function preference(): boolean {
   preferenceRevision.value;
@@ -43,6 +48,7 @@ function visibility(visible: boolean, time: number): void {
     resetHoldTaps();
   }
   visibleWindow = visible;
+  frontTime = undefined;
   // A newly attached host can report the same visibility as its predecessor.
   // Its window flags belong to that host, so acknowledge them again.
   if (visible && runner !== undefined) {
@@ -75,7 +81,25 @@ function syncHiddenPause(time: number): void {
 export function backgroundRunnerTime(time: number): number | undefined {
   // Account settings can change without another OS visibility event.
   syncHiddenPause(time);
-  return hiddenSince === undefined ? time - pausedTime : undefined;
+  if (hiddenSince !== undefined) {
+    return undefined;
+  }
+  // A guided session waits for a blocked picture instead of jumping over poses and
+  // voice lines. Meditation and breath holds count real time.
+  if (
+    reportsVisibility &&
+    visibleWindow &&
+    runner !== "whm" &&
+    runner !== "meditation"
+  ) {
+    if (frontTime !== undefined) {
+      pausedTime += Math.max(0, time - frontTime - longestStep);
+    }
+    frontTime = time;
+  } else {
+    frontTime = undefined;
+  }
+  return time - pausedTime;
 }
 
 export function syncBackgroundPlayback(active?: string, title = ""): void {
@@ -87,6 +111,7 @@ export function syncBackgroundPlayback(active?: string, title = ""): void {
     const configure = native("window.backgroundPlayback") as BackgroundConfiguration;
     if (configure(next !== "", next, visibility)) {
       configuredStatus = next;
+      reportsVisibility = true;
     }
   }
 }

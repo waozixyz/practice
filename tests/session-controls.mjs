@@ -267,3 +267,33 @@ assert.deepEqual(wake.slice(-3), [false, false, false]);
 console.log(
   "PASS refused acquire/configure/release retries, replacement foreground host and idempotent cleanup"
 );
+
+acceptScreen = acceptBackground = true;
+
+// A blocked picture does not carry a guided session past its poses and voice lines.
+{
+  const guided = load("background-playback.tsx");
+  let shown = guided.backgroundRunnerTime(1000);
+  const step = (at) => {
+    const next = guided.backgroundRunnerTime(at),
+      moved = next - shown;
+    shown = next;
+    return moved;
+  };
+  assert.equal(step(9000), 8000, "a host that reports no visibility counts every gap");
+  guided.syncBackgroundPlayback("sunsalutation", "Sun Salutation");
+  step(9016);
+  assert.equal(step(9032), 16);
+  assert.equal(step(15032), 250, "a block of six seconds moves one short step");
+  assert.equal(step(15048), 16);
+  visibility(false, 15050);
+  assert.equal(step(18048), 3000, "hidden playback goes on in real time");
+  visibility(true, 18050);
+  step(18064);
+  guided.syncBackgroundPlayback("whm", "WHM");
+  assert.equal(step(24064), 6000, "a breath hold counts real time");
+  guided.hideBackgroundPlayback();
+}
+console.log(
+  "PASS a blocked picture holds guided sessions, not breath holds or hidden playback"
+);
