@@ -111,7 +111,8 @@ const configOpen = signal(false);
 
 const presetKeys = ["box", "478", "coherent", "extended", "custom"];
 
-export function patternsStart(): void {
+/** Sets a new session up without a sound. */
+export function patternsPrepare(): void {
   const savedCustom = [
     numberSetting("patterns_custom_0", 4, 0, maxSeconds),
     numberSetting("patterns_custom_1", 4, 0, maxSeconds),
@@ -143,8 +144,12 @@ export function patternsStart(): void {
   cueNotice.value = "";
   // Decode every cue now so none is decoded on a phase boundary.
   prepareBreathCues();
-  playBreathIn();
   paint.value = paint.value + 1;
+}
+
+export function patternsStart(): void {
+  patternsPrepare();
+  playBreathIn();
 }
 
 function ratioPart(state_: PatternsState, part: number): number {
@@ -553,10 +558,7 @@ export function PatternsRunner(props: {
           configOpen.value = true;
         }}
       />
-      <div
-        className="practice-pattern-progress"
-        onFrame={bindingFrames(() => ticks)}
-      >
+      <div className="practice-pattern-progress" onFrame={bindingFrames(() => ticks)}>
         <div className="practice-pattern-summary">
           <p id="practice-patterns-cycle">{cycle}</p>
           {showTimer ? (
@@ -733,9 +735,7 @@ export function PatternsRunner(props: {
                 {partStepper("practice-patterns-custom-1", 1, state.custom[1], locale)}
                 {partStepper("practice-patterns-custom-2", 2, state.custom[2], locale)}
                 {partStepper("practice-patterns-custom-3", 3, state.custom[3], locale)}
-                <p className="practice-hint">
-                  {t(locale(), "patterns_saved_hint")}
-                </p>
+                <p className="practice-hint">{t(locale(), "patterns_saved_hint")}</p>
               </div>
               {settingRow(
                 "practice-patterns-duration",

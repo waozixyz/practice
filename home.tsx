@@ -482,6 +482,12 @@ function cardActions(
 
 const preferencesOpen = signal(false);
 
+/** The card in view: what Start opens, and the practice it belongs to. */
+export function shownCard(): { id: string; practice: string } {
+  const card = selectedCard();
+  return { id: card.id, practice: card.entry.key };
+}
+
 /** What opens over the home page. A host can build it while nobody touches the app. */
 export const homeDialogs = [statisticsOpen, preferencesOpen];
 

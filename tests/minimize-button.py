@@ -1,4 +1,4 @@
-"""Tap through the session pages on a private display: minimize-button (default) or settings-back."""
+"""Tap through the session pages on a private display: minimize-button (default), settings-back or start-ahead."""
 import os
 import select
 import sys

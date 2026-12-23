@@ -40,6 +40,7 @@ export {
   practiceBack,
   practiceName,
   runningPractice,
+  startAhead,
   startExercise
 } from "./view";
 export type { PracticeScope } from "./installed";

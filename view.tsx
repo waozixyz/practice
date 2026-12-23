@@ -26,7 +26,7 @@ import {
 } from "./state";
 import { AchievementAlert } from "./achievement-alert";
 import { linkedRunner } from "./links";
-import { closePracticePreferences, Home, PracticeProfile } from "./home";
+import { closePracticePreferences, Home, PracticeProfile, shownCard } from "./home";
 import { homeBannerFrame, homeBannerMoving } from "./banner";
 import { documents } from "ziran/storage/documents";
 import { PictureResults, Results } from "./results";
@@ -64,6 +64,7 @@ import {
   meditationBack,
   meditationFrame,
   meditationFrameDelay,
+  meditationPrepare,
   meditationStart,
   meditationCanPicture,
   meditationDismissPicture
@@ -72,6 +73,7 @@ import {
   PatternsRunner,
   patternsBack,
   patternsFrame,
+  patternsPrepare,
   patternsStart,
   patternsCanPicture,
   patternsDismissPicture
@@ -230,6 +232,39 @@ function openRunner(key: string): boolean {
   }
   openPractice(key);
   return true;
+}
+
+/**
+ * The page behind Start on the card in view. `show` puts it on the screen, without a
+ * sound or a session, and returns what brings the home page back. A host can build the
+ * page this way while nobody touches the app.
+ */
+export function startAhead(): { id: string; show: () => () => void } | undefined {
+  if (screen.value !== "home") {
+    return undefined;
+  }
+  const card = shownCard();
+  if (!practiceReady(card.practice)) {
+    return undefined;
+  }
+  return {
+    id: card.id,
+    show: () => {
+      if (card.id === "meditation") {
+        meditationPrepare();
+        openPractice(card.id);
+      } else if (card.id === "patterns") {
+        patternsPrepare();
+        openPractice(card.id);
+      } else {
+        openRunner(card.id);
+      }
+      return () => {
+        configured.value = "";
+        screen.value = "home";
+      };
+    }
+  };
 }
 
 // A linked habit starts its linked Practice exercise: the installed link

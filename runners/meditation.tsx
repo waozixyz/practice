@@ -73,7 +73,8 @@ const configOpen = signal(false);
 export const durationPresets = [5, 15, 30, 60, 120];
 export const bellPresets = [0, 1, 2, 5, 10, 15, 30];
 
-export function meditationStart(): void {
+/** Sets a new session up without a sound. */
+export function meditationPrepare(): void {
   const minutes = numberSetting("meditation_minutes", 15, 1, 240);
   state = {
     duration: minutes * 60,
@@ -92,8 +93,12 @@ export function meditationStart(): void {
   remainderMs = 0;
   exitOpen.value = false;
   configOpen.value = false;
-  playBell();
   paint.value = paint.value + 1;
+}
+
+export function meditationStart(): void {
+  meditationPrepare();
+  playBell();
 }
 
 // The original meditation clock: whole seconds with a millisecond carry.

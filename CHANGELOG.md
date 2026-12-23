@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Breeze prepares the page behind Start while nobody touches it, so a practice opens faster the first time.
 - In a browser, Escape closes “Exit Session?” again.
 - Customize opens at once; the figures follow a moment later the first time.
 - A Practice page nobody touches looks for changes once a second instead of four times.
