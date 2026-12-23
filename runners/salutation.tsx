@@ -234,12 +234,20 @@ function beginClosing(): void {
   guide = { phase: phaseClosing, ticks: 0, tickFraction: 0 };
 }
 
+// The rounds done so far: all up to the rest, and before it those that ended.
+function completedRounds(): number {
+  if (guide.phase === phaseIntro) {
+    return 0;
+  }
+  return guide.phase === phaseRounds ? state.repetition : state.repetition + 1;
+}
+
 function salutationFinish(): void {
   finished = true;
-  const repetitions = state.repetitions < 1 ? 1 : state.repetitions;
+  const repetitions = completedRounds();
   const details = {
     version: 1,
-    duration_seconds: salutationDurationSeconds(state),
+    duration_seconds: salutationDurationSeconds(state, repetitions),
     repetitions,
     start_seconds: state.startSeconds,
     end_seconds: state.endSeconds,
@@ -247,7 +255,7 @@ function salutationFinish(): void {
     item: "",
     title: ""
   };
-  finishSession(activity, startedAt, [repetitions], details, true);
+  finishSession(activity, startedAt, [repetitions], details, repetitions >= 1);
 }
 
 // Move the intro, the rounds or the rest on by `seconds`; the intro hands
@@ -550,11 +558,26 @@ export function SalutationRunner(props: {
           }}
         >
           <h2>{t(locale(), "exit_session_title")}</h2>
-          <p>{t(locale(), "all_progress_lost_message")}</p>
+          <p>
+            {completedRounds() > 0
+              ? t(locale(), "save_completed_rounds_message")
+              : t(locale(), "all_progress_lost_message")}
+          </p>
           <DialogActions>
             <button
+              id="practice-salutation-exit-save"
+              className="mui-filled"
+              when={completedRounds() > 0}
+              onClick={() => {
+                exitOpen.value = false;
+                salutationFinish();
+              }}
+            >
+              {t(locale(), "save_button")}
+            </button>
+            <button
               id="practice-salutation-exit-exit"
-              className="mui-filled mui-error"
+              className={completedRounds() > 0 ? "mui-tonal" : "mui-filled mui-error"}
               onClick={() => {
                 exitOpen.value = false;
                 goHome();

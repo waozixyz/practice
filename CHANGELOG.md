@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Leaving Sun Salutation after a finished round offers to save the rounds done.
+- Fewer rounds chosen during a Sun Salutation count at once, also when enough are already done.
 - The figures take less memory, and their files are 4 MB smaller.
 - Breeze prepares the page behind Start while nobody touches it, so a practice opens faster the first time.
 - In a browser, Escape closes “Exit Session?” again.

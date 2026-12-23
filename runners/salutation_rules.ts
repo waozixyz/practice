@@ -164,10 +164,13 @@ export function salutationStepSeconds(state: SalutationState): number {
 
 // Match actual playback: the first round has Mountain pose and thirteen
 // breaths; later rounds start with the upward salute and have twelve.
-export function salutationDurationSeconds(state: SalutationState): number {
+export function salutationDurationSeconds(
+  state: SalutationState,
+  rounds = salutationSettings(state).repetitions
+): number {
   const fixed = salutationSettings(state);
   let total = 0;
-  for (let repetition = 0; repetition < fixed.repetitions; repetition++) {
+  for (let repetition = 0; repetition < rounds; repetition++) {
     const first = repetition === 0 ? 0 : repeatStep;
     for (let step = first; step < stepCount; step++) {
       total +=
@@ -219,6 +222,10 @@ export function salutationForward(state: SalutationState): SalutationStepResult 
     stepTicks: 0,
     tickFraction: 0
   };
+  // Fewer rounds chosen on the way: enough are done, so this pose is the last.
+  if (state.repetition >= state.repetitions) {
+    return { state: next, completed: 1 };
+  }
   if (state.step >= stepCount - 1) {
     if (state.repetition >= state.repetitions - 1) {
       return { state: next, completed: 1 };
