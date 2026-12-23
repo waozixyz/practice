@@ -3,6 +3,10 @@
   "name": "waozi/practice",
   "description": "Practice controls, runners and history over the installed Practice provider.",
   "entries": {
+    "backup": {
+      "source": "backup-jobs.ts",
+      "kind": "library"
+    },
     "embedded": {
       "source": "embedded.tsx",
       "kind": "library"
@@ -21,6 +25,7 @@
     "ziran/audio": "77ad1a94a2a202a352d57114ca9910ecd487f849",
     "ziran/zip": "bcfb3fb65f8a5adc6562c30508f17d8536b22b85",
     "ziran/crypto": "4d1f43a1d64f7f5aadc4a33423eb2f5f87be0270",
+    "ziran/csv": "0edbe9aaeae9d8889727afa9c49037e4d96d11c0",
     "ziran/graphics": "4bc8909e28a41489afb9f3e99097ab7c331c5a54",
     "ziran/app": "3bdeacced203c5457c2e40cb97b7bf3c39714ae7",
     "ziran/bytes": "9b7c7953b69be9dec2ca61ce18f742d8ca7d3c02",

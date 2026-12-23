@@ -1,6 +1,7 @@
 import { signal } from "ziran";
 import { loadStream, release, type SoundLoad } from "ziran/audio/audio";
-import { sha256 } from "ziran/crypto/sha256";
+import { encodeHex } from "ziran/bytes/hex";
+import { createSha256, sha256 } from "ziran/crypto/sha256";
 import { importStream, poll, cancel } from "ziran/files/transfer";
 import { fileLibrary, type FileReader, type Workspace } from "ziran/files/workspace";
 import { practiceSettingsScope, textSetting, setTextSetting } from "./settings";
@@ -200,5 +201,116 @@ export function removePersonal(slot: number): boolean {
   } catch {
     importError.value = true;
     return false;
+  }
+}
+
+export interface TrackFile {
+  slot: number;
+  title: string;
+  root: string;
+  file: string;
+  size: number;
+}
+
+/** The own tracks as files, for a backup. */
+export function trackFiles(): TrackFile[] {
+  const scope = practiceSettingsScope();
+  const tracks = scope === undefined ? [] : personalTracks();
+  if (scope === undefined || tracks.length === 0) {
+    return [];
+  }
+  const sizes = new Map(
+    library()
+      .list()
+      .map((file) => [file.name, file.size])
+  );
+  const found: TrackFile[] = [];
+  for (const track of tracks) {
+    const file = fileName(scope, track.slot);
+    const size = sizes.get(file);
+    if (size !== undefined) {
+      found.push({
+        slot: track.slot,
+        title: track.label,
+        root: library().root(),
+        file,
+        size
+      });
+    }
+  }
+  return found;
+}
+
+function digest(file: string): string {
+  const reader = library().open(file, limit);
+  const hash = createSha256();
+  try {
+    let offset = 0;
+    for (;;) {
+      const bytes = reader.read(offset, 65536);
+      if (bytes.length === 0) {
+        return encodeHex(hash.finish());
+      }
+      hash.update(bytes);
+      offset += bytes.length;
+    }
+  } finally {
+    hash.close();
+    reader.close();
+  }
+}
+
+export interface PlacedTrack {
+  slot: number;
+  title: string;
+  /** The file that is new here. It shows up once publishTracks names it. */
+  added?: string;
+}
+
+/** Lays a track of a backup into a free slot outside of TAKEN. SAME tells whether the
+    backup holds the file with this SHA-256. Undefined when all slots are full. */
+export function placeTrack(
+  title: string,
+  size: number,
+  taken: number[],
+  same: (sha256: string) => boolean,
+  unpack: (root: string, file: string) => void
+): PlacedTrack | undefined {
+  const scope = practiceSettingsScope();
+  if (scope === undefined || size > limit) {
+    return undefined;
+  }
+  for (const track of trackFiles()) {
+    if (track.title === title && track.size === size && same(digest(track.file))) {
+      return { slot: track.slot, title };
+    }
+  }
+  for (let slot = firstPersonal; slot <= lastPersonal; slot++) {
+    if (
+      !textSetting(key(slot), "") &&
+      !taken.includes(slot) &&
+      pending?.slot !== slot
+    ) {
+      const file = fileName(scope, slot);
+      unpack(library().root(), file);
+      return { slot, title, added: file };
+    }
+  }
+  return undefined;
+}
+
+export function publishTracks(tracks: PlacedTrack[]): void {
+  for (const track of tracks) {
+    if (track.added !== undefined) {
+      setTextSetting(key(track.slot), track.title);
+    }
+  }
+}
+
+export function dropTracks(tracks: PlacedTrack[]): void {
+  for (const track of tracks) {
+    if (track.added !== undefined) {
+      library().remove(track.added);
+    }
   }
 }

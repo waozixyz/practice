@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sessions, awards, settings, workouts and own music can be exported and imported (used by Breeze).
 - Guided sessions wait for a blocked picture instead of skipping poses and voice lines.
 - Leaving Sun Salutation early keeps the rounds that are finished.
 - Sun Salutation starts with 2 rounds.

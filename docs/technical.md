@@ -162,6 +162,15 @@ imports never enter a sync outbox.
 The import operation polls the exact accepted receipt and never resends an
 uncertain mutation.
 
+### Export and import
+
+`waozi/practice/backup` turns `runtime.rows()` into the files of one folder of a
+backup and adds them again. `backup.ts` holds the files and the rules for merging,
+`backup-settings.ts` the choices, workouts and own tracks, `backup-jobs.ts` the steps
+an app runs once per frame. Rows go in with one conditional write: all of them or
+none. Tracks are unpacked before it and get their names after it, so an interrupted
+import leaves nothing visible. `backup.test.tsx` checks all of it.
+
 ## Achievement progress
 
 The installed Practice sessions contract serves `practice.v1.achievement-progress`

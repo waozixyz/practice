@@ -37,7 +37,13 @@ import {
   restampPracticeAward
 } from "./award-records";
 import { validCursor, validId } from "waozi/entity/inbe-cursor";
-import type { AccountSyncStore, Exchange, Request, Upload } from "waozi/entity/inbe-sync";
+import type {
+  AccountSyncStore,
+  Exchange,
+  Request,
+  Upload
+} from "waozi/entity/inbe-sync";
+import { mergeBackupRows, type RowPlan } from "./backup";
 import type { Status } from "ziran/rpc/reply";
 import type {
   LinkDay,
@@ -53,6 +59,11 @@ const document = "practice-sessions-v1.json";
 export interface ImportReceipt extends LinkReceipt {
   /** A durable compare-and-write lost; the importer may reread and retry. */
   retryable?: boolean;
+}
+
+export interface BackupReceipt {
+  receipt: LinkReceipt;
+  plan: RowPlan;
 }
 
 interface Snapshot {
@@ -198,6 +209,12 @@ function liveSessions(rows: Record<string, RemoteWrite>): Session[] | undefined 
     result.push(session);
   }
   return result;
+}
+
+function liveRows(rows: Record<string, RemoteWrite>): RemoteWrite[] {
+  return Object.keys(rows)
+    .map((key) => rows[key])
+    .filter((row) => row.deleted_at === 0);
 }
 
 function days(rows: Record<string, RemoteWrite>): LinkDay[] | undefined {
@@ -971,7 +988,11 @@ export function practiceAccount(
       };
     }
     function stage(cursor: string, page: Page): Status {
-      if (finished || !validCursor(page.cursor, since) || page.records.length > downloadPageLimit) {
+      if (
+        finished ||
+        !validCursor(page.cursor, since) ||
+        page.records.length > downloadPageLimit
+      ) {
         return "invalid";
       }
       for (let i = 0; i < page.records.length; i++) {
@@ -1279,7 +1300,59 @@ export function practiceAccount(
     };
   }
 
+  /** Everything that is kept here: sessions, awards and the notice choice. */
+  function backupRows(): RemoteWrite[] | undefined {
+    const before = load();
+    if (before === undefined || before.revision === 0) {
+      return undefined;
+    }
+    return [...liveRows(before.rows), ...liveRows(before.awards ?? {})];
+  }
+
+  function planBackup(rows: RemoteWrite[]): RowPlan | undefined {
+    const before = load();
+    return before === undefined || before.revision === 0
+      ? undefined
+      : mergeBackupRows(before.rows, before.awards ?? {}, rows, false, now());
+  }
+
+  /** Adds the checked rows of a backup in one write: all of them or none. */
+  function addBackup(rows: RemoteWrite[], restore: boolean): BackupReceipt {
+    const nothing = { added: 0, updated: 0, deleted: 0 };
+    if (pendingEdit !== undefined) {
+      return { receipt: { status: "unavailable", revision: "" }, plan: nothing };
+    }
+    const before = load();
+    if (before === undefined || before.revision === 0) {
+      return { receipt: { status: "failed", revision: "" }, plan: nothing };
+    }
+    const base = revision(before);
+    const merged = rows.every((row) => validRow(row) && validLiveRow(row))
+      ? mergeBackupRows(before.rows, before.awards ?? {}, rows, restore, now())
+      : undefined;
+    if (merged === undefined) {
+      return { receipt: { status: "invalid", revision: base }, plan: nothing };
+    }
+    const plan = {
+      added: merged.added,
+      updated: merged.updated,
+      deleted: merged.deleted
+    };
+    if (merged.outgoing.length === 0) {
+      return { receipt: { status: "ok", revision: base }, plan };
+    }
+    before.rows = merged.rows;
+    before.awards = merged.awards;
+    if (!queue(before, merged.outgoing) || !earn(before, now())) {
+      return { receipt: { status: "failed", revision: base }, plan: nothing };
+    }
+    return { receipt: commit(before, "backup"), plan };
+  }
+
   return {
+    backupRows,
+    planBackup,
+    addBackup,
     alertsEnabled,
     setAlerts,
     read,

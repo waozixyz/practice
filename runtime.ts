@@ -17,7 +17,9 @@ import { createLinkService } from "ziran/app/links";
 import type { LinkProvider, LinkReceipt } from "ziran/app/links";
 import { practiceGrants } from "waozi/grants/grants";
 import { startUnlock } from "waozi/grants/node";
-import { acceptsPractice, practiceAccount } from "./account";
+import { acceptsPractice, practiceAccount, type BackupReceipt } from "./account";
+import type { RowPlan } from "./backup";
+import type { RemoteWrite } from "ziran/sync/inbox";
 import { practiceLinkProvider, openLinkedPractice } from "./links";
 import { createPracticeClient, isSessionRunning } from "./installed";
 import type { PracticeScope } from "./installed";
@@ -28,8 +30,17 @@ import { practiceContract } from "./host";
 import { createLegacyService, localPracticeScope } from "./legacy-service";
 import { routeLinked } from "./state";
 
+/** The stored rows of one account for a backup. An account switch ends them. */
+export interface PracticeRows {
+  current: () => boolean;
+  read: () => RemoteWrite[] | undefined;
+  plan: (rows: RemoteWrite[]) => RowPlan | undefined;
+  add: (rows: RemoteWrite[], restore: boolean) => BackupReceipt;
+}
+
 interface Binding {
   provider: PracticeProvider;
+  rows: PracticeRows;
   links: LinkProvider;
   settle: () => boolean;
   frame: () => void;
@@ -42,6 +53,7 @@ export interface PracticeDataRuntime {
   request: (envelope: string) => string;
   frame: () => boolean;
   links: LinkProvider;
+  rows: () => PracticeRows | undefined;
 }
 
 /** A provider in the owning process, using Practice's ordinary durable store. */
@@ -218,6 +230,15 @@ export function createPracticeDataRuntime(
     let nextAwards = 0;
     return {
       provider,
+      rows: {
+        current,
+        read: practice.backupRows,
+        plan: practice.planBackup,
+        add: (rows, restore) => {
+          const result = practice.addBackup(rows, restore);
+          return { receipt: track(result.receipt), plan: result.plan };
+        }
+      },
       links,
       sync: wake,
       settle: () => {
@@ -327,5 +348,9 @@ export function createPracticeDataRuntime(
       return open === undefined ? "unavailable" : open(link);
     }
   );
-  return { host, request, frame, links };
+  function rows(): PracticeRows | undefined {
+    select();
+    return binding?.rows;
+  }
+  return { host, request, frame, links, rows };
 }

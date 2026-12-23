@@ -24,6 +24,7 @@ import type { PracticeScope } from "./installed";
 import type { PracticeHost } from "./host";
 import { createPracticeDataRuntime } from "./runtime";
 import type { LinkProvider } from "ziran/app/links";
+import type { PracticeRows } from "./runtime";
 
 export {
   miniPlayer,
@@ -46,6 +47,7 @@ export {
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 
+export type { PracticeRows } from "./runtime";
 export { homeDialogs, practiceStartId } from "./home";
 export { practiceAchievementApp } from "./profile-achievements";
 
@@ -88,6 +90,8 @@ export interface PracticeRuntime {
   request: (envelope: string) => string;
   frame: () => boolean;
   links: LinkProvider;
+  /** The stored records of the open account, for waozi/practice/backup. */
+  rows: () => PracticeRows | undefined;
 }
 
 /** Run Practice inside its host app, with no standalone installation. */
@@ -100,7 +104,8 @@ export function createPracticeRuntime(
     session: preparePracticeTab(runtime.host, preferences),
     request: runtime.request,
     frame: runtime.frame,
-    links: runtime.links
+    links: runtime.links,
+    rows: runtime.rows
   };
 }
 

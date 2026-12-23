@@ -252,6 +252,31 @@ function selectedCard(): HomeCard {
   return homeSelected ?? legacyHomeCard(numberSetting("exercise_type", 0, 0, 6));
 }
 
+/** The chosen cards for a backup, empty as long as nobody chose one. */
+export function homeBackup(): string[] {
+  selectedCard();
+  return homeSelected === undefined ? [] : [homeSelected.id, ...homeChoices];
+}
+
+/** Takes the cards of a backup over when none is chosen here. */
+export function addHomeBackup(ids: string[]): boolean {
+  selectedCard();
+  const known = (id: string) => homeCards.find((card) => card.id === id);
+  const card = known(ids[0] ?? "");
+  if (homeSelected !== undefined || homeOpening || card === undefined) {
+    return false;
+  }
+  homeSelected = card;
+  homeChoices = homeChoices.map((_, kind) => {
+    const choice = known(ids[kind + 1] ?? "");
+    return choice !== undefined && choice.entry.kind === kind + 1 ? choice.id : "";
+  });
+  homeChoices[card.entry.kind - 1] = card.id;
+  saveHome();
+  homeChange.value++;
+  return true;
+}
+
 export function practiceStartId(): string {
   return "practice-start-" + selectedCard().id;
 }

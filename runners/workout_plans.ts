@@ -24,7 +24,7 @@ export interface WorkoutDraft {
   plan: WorkoutPlan;
 }
 
-function slotKey(slot: number): string {
+export function workoutKey(slot: number): string {
   return "workout_custom_v1_" + String(slot);
 }
 
@@ -34,7 +34,7 @@ export function savedWorkouts(): SavedWorkout[] {
     return saved;
   }
   for (let slot = 0; slot < planSlots; slot++) {
-    const text = textSetting(slotKey(slot), "");
+    const text = textSetting(workoutKey(slot), "");
     if (text !== "") {
       saved.push({ slot, plan: decodePlan(text) });
     }
@@ -55,7 +55,7 @@ export function editWorkout(slot: number): WorkoutDraft | undefined {
   if (slot === -1) {
     return { scope, slot, original: "", plan: { name: "", nodes: [] } };
   }
-  const original = textSetting(slotKey(slot), "");
+  const original = textSetting(workoutKey(slot), "");
   const plan = decodePlan(original);
   return plan === undefined ? undefined : { scope, slot, original, plan };
 }
@@ -76,7 +76,7 @@ export function workoutDraftChanged(value: WorkoutDraft): boolean {
 
 function freeSlot(): number {
   for (let slot = 0; slot < planSlots; slot++) {
-    if (textSetting(slotKey(slot), "") === "") {
+    if (textSetting(workoutKey(slot), "") === "") {
       return slot;
     }
   }
@@ -98,7 +98,7 @@ export function saveWorkout(
   if (slot < 0) {
     return "full";
   }
-  const key = slotKey(slot);
+  const key = workoutKey(slot);
   if (textSetting(key, "") !== value.original) {
     return "stale";
   }
@@ -110,7 +110,7 @@ export function deleteWorkout(value: WorkoutDraft): boolean {
   if (value.slot < 0 || value.scope !== practiceSettingsScope()) {
     return false;
   }
-  const key = slotKey(value.slot);
+  const key = workoutKey(value.slot);
   if (textSetting(key, "") !== value.original) {
     return false;
   }
