@@ -14,6 +14,8 @@ import { practiceAwardId } from "./achievements";
 import type { PracticeHost } from "./host";
 
 export interface PracticeScope extends PracticeDataScope {
+  /** Pauses transport only. Edits remain in this account’s local outbox. */
+  syncPaused?: boolean;
   /** Entity's exact account generation, invalidated even after selecting it again. */
   current: () => boolean;
 }

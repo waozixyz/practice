@@ -115,6 +115,7 @@ export function createPracticeDataRuntime(
         value.owner === scope.owner &&
         value.node === scope.node &&
         value.localUser === scope.localUser &&
+        value.syncPaused === scope.syncPaused &&
         accountStatus.value === "ok" &&
         (local
           ? accountOwner.value === ""
@@ -214,7 +215,7 @@ export function createPracticeDataRuntime(
             };
       }
     };
-    if (!local && saved !== undefined && saved.ok && saved.keys !== undefined) {
+    if (!local && !scope.syncPaused && saved !== undefined && saved.ok && saved.keys !== undefined) {
       const connected = accountSync(
         scope.node,
         saved.keys,
