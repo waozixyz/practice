@@ -282,32 +282,70 @@ static ZxValue vrm_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return frame;
 }
 
-/* Reads course.tch from its bytes; undefined when they are not a whole
-   course. */
+/* One digit of base64url text, or -1. */
+static int base64url_digit(unsigned unit) {
+  return unit >= 'A' && unit <= 'Z'   ? (int)unit - 'A'
+         : unit >= 'a' && unit <= 'z' ? (int)unit - 'a' + 26
+         : unit >= '0' && unit <= '9' ? (int)unit - '0' + 52
+         : unit == '-'                ? 62
+         : unit == '_'                ? 63
+                                      : -1;
+}
+
+/* Decodes unpadded base64url text, which a course bundled as text is, to at most three
+   quarters of its length. The number of bytes, or -1. */
+static int64_t course_text(const ZxHeap *text, unsigned char *bytes) {
+  size_t size = 0;
+  unsigned held = 0;
+  for (size_t index = 0; index < text->length; index++) {
+    int digit = base64url_digit(text->text[index]);
+    if (digit < 0) {
+      return -1;
+    }
+    held = held << 6 | (unsigned)digit;
+    if (index % 4) {
+      bytes[size++] = (unsigned char)(held >> (6 - 2 * (index % 4)));
+    }
+  }
+  /* The last digit's bits beyond the last byte are zero. */
+  static const unsigned unused[] = {0, 0, 15, 3};
+  size_t rest = text->length % 4;
+  return rest == 1 || (held & unused[rest]) ? -1 : (int64_t)size;
+}
+
+/* Reads course.tch from its bytes or its base64url text; undefined when they are not a
+   whole course. */
 static ZxValue load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)self;
-  if (count < 1 || args[0].type != ZX_ARRAY) {
+  if (count < 1 || (args[0].type != ZX_ARRAY && args[0].type != ZX_STRING)) {
     zx_error("taiChiLoad needs the course bytes");
   }
-  ZxHeap *array = args[0].heap;
-  unsigned char *bytes = malloc(array->length ? array->length : 1);
+  ZxHeap *source = args[0].heap;
+  unsigned char *bytes = malloc(source->length ? source->length : 1);
   TaiChi *taichi = calloc(1, sizeof *taichi);
   if (!bytes || !taichi) {
     free(bytes);
     free(taichi);
     zx_error("cannot read the Tai Chi course");
   }
+  size_t size = source->length;
   int valid = 1;
-  for (size_t index = 0; index < array->length; index++) {
-    ZxValue item = array->items[index];
-    if (item.type != ZX_NUMBER || item.number < 0 || item.number > 255 ||
-        item.number != floor(item.number)) {
-      valid = 0;
-      break;
+  if (args[0].type == ZX_STRING) {
+    int64_t decoded = course_text(source, bytes);
+    valid = decoded >= 0;
+    size = valid ? (size_t)decoded : 0;
+  } else {
+    for (size_t index = 0; index < size; index++) {
+      ZxValue item = source->items[index];
+      if (item.type != ZX_NUMBER || item.number < 0 || item.number > 255 ||
+          item.number != floor(item.number)) {
+        valid = 0;
+        break;
+      }
+      bytes[index] = (unsigned char)item.number;
     }
-    bytes[index] = (unsigned char)item.number;
   }
-  valid = valid && taichi_course_parse(&taichi->course, bytes, array->length);
+  valid = valid && taichi_course_parse(&taichi->course, bytes, size);
   free(bytes);
   if (!valid) {
     free(taichi);

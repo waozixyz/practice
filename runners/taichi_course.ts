@@ -1,6 +1,5 @@
 import { native } from "ziran";
 import type { NativeStageFrame } from "./framing";
-import { decodeBase64Url } from "ziran/bytes/base64url";
 import { beginBytes } from "ziran/zip/zip";
 import type { CatalogPack, PackArchive } from "waozi/grants/grants";
 import { catalog, packAllowed, packStatus } from "../packs";
@@ -10,7 +9,7 @@ import previewText from "../taichi/course.txt";
 
 // The Tai Chi course exactly as the course studio exported it (course.tch,
 // layout TCH2), carried as unpadded base64url text. The practice's C natives
-// read it once and keep the playing item's timeline and figure; this entry
+// decode and read it once and keep the playing item's timeline and figure; this entry
 // is their typed interface and the outline the course screens show.
 
 const courseBytesMax = 1048576;
@@ -88,7 +87,7 @@ export interface TaiChiCourse {
 }
 
 const load = native("practice.taiChiLoad") as (
-  bytes: number[]
+  bytes: number[] | string
 ) => TaiChiCourse | undefined;
 
 let course: TaiChiCourse | undefined;
@@ -99,8 +98,7 @@ let attempted = false;
 export function taiChiCourse(): TaiChiCourse | undefined {
   if (!attempted) {
     attempted = true;
-    const bytes = decodeBase64Url(previewText.trim(), courseBytesMax);
-    course = bytes === undefined ? undefined : load(bytes);
+    course = load(previewText.trim());
     outline = course === undefined ? undefined : course.outline();
   }
   return course;
