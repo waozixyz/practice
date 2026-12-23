@@ -1,5 +1,5 @@
 import type { Element } from "ziran";
-import { asset } from "ziran/assets/assets";
+import { asset, assetReady } from "ziran/assets/assets";
 import { SkinnedModel, type HumanoidPose } from "ziran/three/fiber";
 import type { FigureTransform } from "./scene";
 
@@ -55,6 +55,11 @@ export function figureModel(
   builtCharacter = character;
   builtWardrobe = wardrobe;
   return built;
+}
+
+/** Whether the figure's file is read; the first call starts reading it. */
+export function figureRead(character: number): boolean {
+  return assetReady(files[character]);
 }
 
 export function loadFigure(

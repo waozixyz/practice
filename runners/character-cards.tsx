@@ -1,5 +1,5 @@
 import { native, viewport, type Element } from "ziran";
-import { loadFigure, type FigureFrame, type Wardrobe } from "./figure";
+import { figureRead, loadFigure, type FigureFrame, type Wardrobe } from "./figure";
 import { FigureScene } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
 import { phaseIntro } from "./salutation_rules";
@@ -22,12 +22,15 @@ let poses: FigureFrame[] = [];
 let previewWidth = 0;
 let outfit = "";
 // Reading a figure takes a moment on a phone. The page appears first, then one figure
-// a frame.
+// a frame, each once its file is read beside the program.
 let allowed = 0;
 
-function allowNext(count: number): boolean {
+function allowNext(time: number, count: number): boolean | { nextFrame: number } {
   if (allowed >= count) {
     return false;
+  }
+  if (!figureRead(allowed)) {
+    return { nextFrame: time + 16 };
   }
   allowed++;
   return true;
@@ -84,7 +87,7 @@ export function CharacterCards(props: {
       className="character-cards"
       role="group"
       aria-label={props.label}
-      onFrame={() => allowNext(props.options.length)}
+      onFrame={(time) => allowNext(time, props.options.length)}
     >
       {props.options.map((label, index) => (
         <button
