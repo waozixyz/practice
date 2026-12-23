@@ -482,6 +482,9 @@ function cardActions(
 
 const preferencesOpen = signal(false);
 
+/** What opens over the home page. A host can build it while nobody touches the app. */
+export const homeDialogs = [statisticsOpen, preferencesOpen];
+
 export function closePracticePreferences(): boolean {
   if (closeStatistics()) {
     return true;
@@ -669,7 +672,9 @@ export function Home(props: {
         "practice-home-status",
         () =>
           statusText(locale()) ||
-          (snapshot.value.status === "failed" ? t(locale(), "results_write_failed") : "")
+          (snapshot.value.status === "failed"
+            ? t(locale(), "results_write_failed")
+            : "")
       )}
     </div>
   );

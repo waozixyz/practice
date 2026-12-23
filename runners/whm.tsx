@@ -348,7 +348,7 @@ function toggle(
 
 export function whmBack(): void {
   resetHoldTaps();
-  exitOpen.value = true;
+  exitOpen.value = !exitOpen.value;
 }
 
 function tickCount() {

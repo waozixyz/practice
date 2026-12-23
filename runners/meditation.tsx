@@ -341,7 +341,7 @@ export function meditationBack(): void {
     meditationFinish();
     return;
   }
-  exitOpen.value = true;
+  exitOpen.value = !exitOpen.value;
 }
 
 export function MeditationRunner(props: {

@@ -464,7 +464,7 @@ function partStepper(id: string, part: number, value: number, locale: () => numb
 }
 
 export function patternsBack(): void {
-  exitOpen.value = true;
+  exitOpen.value = !exitOpen.value;
 }
 
 export function PatternsRunner(props: {

@@ -291,7 +291,7 @@ export function astralBack(): void {
   if (course === undefined) {
     goHome();
   } else {
-    exitOpen.value = true;
+    exitOpen.value = !exitOpen.value;
   }
 }
 

@@ -469,7 +469,7 @@ export function salutationRunnerBack(): void {
     goHome();
     return;
   }
-  exitOpen.value = true;
+  exitOpen.value = !exitOpen.value;
 }
 
 export function SalutationRunner(props: {

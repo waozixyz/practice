@@ -798,7 +798,9 @@ function Figure(props: { run: Run; dark: boolean }) {
 }
 
 export function workoutBack(): void {
-  if (run !== undefined) {
+  if (exit.value) {
+    continueRun();
+  } else if (run !== undefined) {
     requestExit();
   } else if (library.value) {
     if (backFromWorkoutDraft()) {

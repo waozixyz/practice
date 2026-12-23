@@ -776,7 +776,7 @@ export function taichiBack(): void {
   if (playingItem() === undefined) {
     goHome();
   } else {
-    exitOpen.value = true;
+    exitOpen.value = !exitOpen.value;
   }
 }
 

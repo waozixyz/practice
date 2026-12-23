@@ -45,7 +45,7 @@ export {
 export type { PracticeScope } from "./installed";
 export type { PracticeHost } from "./host";
 
-export { practiceStartId } from "./home";
+export { homeDialogs, practiceStartId } from "./home";
 export { practiceAchievementApp } from "./profile-achievements";
 
 export function practiceRunning(): boolean {
