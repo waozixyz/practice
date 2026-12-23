@@ -21,18 +21,34 @@ let previews: Element[] = [];
 let poses: FigureFrame[] = [];
 let previewWidth = 0;
 let outfit = "";
+// Reading a figure takes a moment on a phone. The page appears first, then one figure
+// a frame.
+let allowed = 0;
+
+function allowNext(count: number): boolean {
+  if (allowed >= count) {
+    return false;
+  }
+  allowed++;
+  return true;
+}
 
 function portrait(index: number, wardrobe: Wardrobe, id: string) {
   const width = Math.max(64, Math.min(164, Math.floor((viewport().width - 128) / 2)));
   const height = Math.min(184, Math.floor(width * 1.35));
   if (wardrobe !== outfit) {
     previews = [];
+    allowed = 0;
     outfit = wardrobe;
   }
   if (previewWidth !== width) {
     previews = [];
+    allowed = 0;
     poses = [];
     previewWidth = width;
+  }
+  if (previews[index] === undefined && index >= allowed) {
+    return <div style={{ width, height }} />;
   }
   if (poses[index] === undefined) {
     poses[index] = viewFrame(
@@ -64,7 +80,12 @@ export function CharacterCards(props: {
   onSelect: (index: number) => void;
 }) {
   return (
-    <div className="character-cards" role="group" aria-label={props.label}>
+    <div
+      className="character-cards"
+      role="group"
+      aria-label={props.label}
+      onFrame={() => allowNext(props.options.length)}
+    >
       {props.options.map((label, index) => (
         <button
           key={String(index)}
