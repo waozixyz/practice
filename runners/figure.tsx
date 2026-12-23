@@ -1,6 +1,6 @@
 import type { Element } from "ziran";
 import { asset, assetReady } from "ziran/assets/assets";
-import { SkinnedModel, type HumanoidPose } from "ziran/three/fiber";
+import { modelReady, SkinnedModel, type HumanoidPose } from "ziran/three/fiber";
 import type { FigureTransform } from "./scene";
 
 // Keep VRM loading and the native animation data at the host boundary.
@@ -57,9 +57,14 @@ export function figureModel(
   return built;
 }
 
-/** Whether the figure's file is read; the first call starts reading it. */
+/** Whether the figure can be shown at once; the first calls load and read its file. */
 export function figureRead(character: number): boolean {
-  return assetReady(files[character]);
+  const path = files[character];
+  if (!assetReady(path)) {
+    return false;
+  }
+  const bytes = asset(path);
+  return bytes === undefined || modelReady(bytes);
 }
 
 export function loadFigure(
