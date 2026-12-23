@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The figures take half the memory, and the app is 4 MB smaller to download.
 - Breeze prepares the page behind Start while nobody touches it, so a practice opens faster the first time.
 - In a browser, Escape closes “Exit Session?” again.
 - Customize opens at once; the figures follow a moment later the first time.

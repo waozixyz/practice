@@ -22,6 +22,9 @@ the course timeline or the Workout keyframes (`figure/vrm.c`).
   - `man.vrm`: `7a97368120e8d7e049d7af3e49bb1a09cc3378715b2746771ec7ac06c470e645`
 - Format: VRM 0.x (glTF 2.0 binary with the `VRM` extension), PNG
   textures and the VRM humanoid skeleton.
+- Packaged apps get smaller copies from `figure/pack-models.py`. They hold only the
+  textures that are drawn, and the body image at 1024 pixels
+  (`figure/woman-body.png`, `figure/man-body.png`, averaged from the 2048 pixel ones).
 
 ## Wardrobe
 

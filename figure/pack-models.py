@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Build the Android VRMs with the exact texture set sampled by SkinnedModel."""
+"""Build the packaged VRMs with the exact texture set sampled by SkinnedModel.
+
+Their body image is the 1024 pixel one beside this file. The 2048 pixel original looks
+the same up to a figure 2500 pixels tall and takes four times the memory."""
 import argparse
 import json
 from pathlib import Path
 import struct
 
 
-def compact(source):
+def compact(source, body):
     magic, version, length, size, kind = struct.unpack_from('<4sIII4s', source)
     if (magic, version, length, kind) != (b'glTF', 2, len(source), b'JSON'):
         raise ValueError('Expected a GLB 2 model')
@@ -54,11 +57,20 @@ def compact(source):
     remap(doc)
     packed = bytearray()
     doc['bufferViews'] = [doc['bufferViews'][i] for i in views]
-    for view in doc['bufferViews']:
+    pictures = {image['bufferView'] for image in doc['images']}
+    replaced = 0
+    for i, view in enumerate(doc['bufferViews']):
         offset = view.get('byteOffset', 0)
+        content = data[offset:offset + view['byteLength']]
+        if i in pictures and struct.unpack_from('>II', content, 16) == (2048, 2048):
+            content = body
+            replaced += 1
         view['byteOffset'] = len(packed)
-        packed.extend(data[offset:offset + view['byteLength']])
+        view['byteLength'] = len(content)
+        packed.extend(content)
         packed.extend(bytes(-len(packed) % 4))
+    if replaced != 1:
+        raise ValueError('Expected one large body image')
     doc['buffers'][0]['byteLength'] = len(packed)
     metadata = json.dumps(doc, separators=(',', ':')).encode()
     metadata += b' ' * (-len(metadata) % 4)
@@ -75,4 +87,5 @@ if __name__ == '__main__':
         parser.error('Use a separate Android staging directory')
     args.output.mkdir(parents=True, exist_ok=True)
     for filename in ('woman.vrm', 'man.vrm'):
-        (args.output / filename).write_bytes(compact((args.source / filename).read_bytes()))
+        body = Path(__file__).with_name(Path(filename).stem + '-body.png').read_bytes()
+        (args.output / filename).write_bytes(compact((args.source / filename).read_bytes(), body))
