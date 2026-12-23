@@ -22,7 +22,7 @@ export const lungeStep = 3;
 export const returnLungeStep = 8;
 export const secondsMin = 3;
 export const secondsMax = 12;
-export const defaultRepetitions = 3;
+export const defaultRepetitions = 2;
 export const defaultStartSeconds = 8;
 export const defaultEndSeconds = 6;
 

@@ -37,6 +37,7 @@ practice_home_wim_hof_metadata|%d kol / %d dechů
 breath_button|DÝCHAT
 double_tap_to_breathe_hint|Dvakrát klepněte na obrazovku pro nádech
 save_completed_rounds_message|Uložit dokončená kola před ukončením?
+completed_rounds_saved_message|Dokončená kola se uloží.
 all_progress_lost_message|Veškerý postup bude ztracen.
 session_round_label|KOLO %d
 round_result_label|Kolo %d  %ds

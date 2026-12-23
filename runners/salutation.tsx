@@ -285,6 +285,15 @@ function advanceSeconds(seconds: number): boolean {
   return true;
 }
 
+// Leaving early keeps the finished rounds and shows them in the results.
+export function salutationLeave(): void {
+  if (completedRounds() > 0) {
+    salutationFinish();
+  } else {
+    goHome();
+  }
+}
+
 export function salutationCanPicture(): boolean {
   return shown !== undefined && !finished && !paused && !exitOpen.value;
 }
@@ -560,27 +569,16 @@ export function SalutationRunner(props: {
           <h2>{t(locale(), "exit_session_title")}</h2>
           <p>
             {completedRounds() > 0
-              ? t(locale(), "save_completed_rounds_message")
+              ? t(locale(), "completed_rounds_saved_message")
               : t(locale(), "all_progress_lost_message")}
           </p>
           <DialogActions>
             <button
-              id="practice-salutation-exit-save"
-              className="mui-filled"
-              when={completedRounds() > 0}
-              onClick={() => {
-                exitOpen.value = false;
-                salutationFinish();
-              }}
-            >
-              {t(locale(), "save_button")}
-            </button>
-            <button
               id="practice-salutation-exit-exit"
-              className={completedRounds() > 0 ? "mui-tonal" : "mui-filled mui-error"}
+              className={completedRounds() > 0 ? "mui-filled" : "mui-filled mui-error"}
               onClick={() => {
                 exitOpen.value = false;
-                goHome();
+                salutationLeave();
               }}
             >
               {t(locale(), "exit_button")}

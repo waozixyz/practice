@@ -81,6 +81,7 @@ import {
   SalutationRunner,
   salutationRunnerBack,
   salutationFrame,
+  salutationLeave,
   salutationStart,
   salutationCanPicture
 } from "./runners/salutation";
@@ -327,6 +328,9 @@ function sessionClose(key: string): () => void {
   }
   if (key === "workout") {
     return workoutDismissPicture;
+  }
+  if (key === "sunsalutation") {
+    return salutationLeave;
   }
   return goHome;
 }

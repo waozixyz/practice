@@ -19,11 +19,12 @@ function skips(count: number): string[] {
 }
 
 // The intro and the first round take 13 skips, a later round 11 and one more to
-// go on. The app starts with 3 rounds and remembers the number chosen.
+// go on. The app starts with 2 rounds and remembers the number chosen.
 const runs = [
+  { name: "2 rounds to begin with", clicks: skips(25), rounds: 2 },
   {
     name: "2 rounds chosen in the second",
-    clicks: [...skips(13), open, fewer, done, ...skips(12)],
+    clicks: [open, more, done, ...skips(13), open, fewer, done, ...skips(12)],
     rounds: 2
   },
   {
@@ -33,7 +34,7 @@ const runs = [
   },
   {
     name: "left in the second round",
-    clicks: [...skips(13), "practice-salutation-exit", "practice-salutation-exit-save"],
+    clicks: [...skips(13), "practice-salutation-exit", "practice-salutation-exit-exit"],
     rounds: 1
   }
 ];
