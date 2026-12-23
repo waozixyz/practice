@@ -1,5 +1,4 @@
 import { format } from "ziran/csv/csv";
-import type { Archive, Writer } from "ziran/zip/zip";
 import type { LinkReceipt } from "ziran/app/links";
 import {
   readPracticeBackup,
@@ -18,6 +17,18 @@ import {
 } from "./personal-music";
 import { sessionCollection } from "./sessions";
 import type { PracticeRows } from "./runtime";
+
+/** What this needs of a Writer and an Archive of ziran/zip. */
+export interface BackupWriter {
+  write: (root: string, name: string, entry: string) => void;
+  writestr: (entry: string, data: string) => void;
+}
+export interface BackupArchive {
+  entries: () => { name: string; size: number }[];
+  readText: (entry: string, maxBytes: number) => string;
+  checkEntry: (entry: string, size: number, sha256: string) => boolean;
+  extract: (entry: string, root: string, name: string) => void;
+}
 
 /** Call it once per frame until it says something else than "working". */
 export type BackupStep = () => "working" | "done" | "failed";
@@ -39,22 +50,22 @@ export interface PracticeBackupAccess {
     trackBytes: number;
   };
   /** Adds Practice's files under FOLDER, a name that ends in "/". */
-  write: (zip: Writer, folder: string, music: boolean) => BackupStep;
+  write: (zip: BackupWriter, folder: string, music: boolean) => BackupStep;
   /** Undefined for damaged files. */
-  read: (archive: Archive, folder: string) => PracticeBackup | undefined;
+  read: (archive: BackupArchive, folder: string) => PracticeBackup | undefined;
   /** What an import would do here. */
   plan: (backup: PracticeBackup) => RowPlan | undefined;
   /** All or nothing. RESTORE also brings back what was deleted here since. */
   add: (
     backup: PracticeBackup,
-    options: { restore: boolean; music?: { archive: Archive; folder: string } }
+    options: { restore: boolean; music?: { archive: BackupArchive; folder: string } }
   ) => { step: BackupStep; added: PracticeAdded };
 }
 
 const textLimit = 32 * 1024 * 1024;
 
 export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
-  function write(zip: Writer, folder: string, music: boolean): BackupStep {
+  function write(zip: BackupWriter, folder: string, music: boolean): BackupStep {
     let state: "working" | "done" | "failed" = "working";
     let tracks: ReturnType<typeof backupTracks> | undefined;
     let next = 0;
@@ -97,7 +108,7 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
     };
   }
 
-  function read(archive: Archive, folder: string): PracticeBackup | undefined {
+  function read(archive: BackupArchive, folder: string): PracticeBackup | undefined {
     const sizes = new Map(archive.entries().map((entry) => [entry.name, entry.size]));
     try {
       const backup = readPracticeBackup((name) =>
@@ -117,7 +128,7 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
 
   function add(
     backup: PracticeBackup,
-    options: { restore: boolean; music?: { archive: Archive; folder: string } }
+    options: { restore: boolean; music?: { archive: BackupArchive; folder: string } }
   ) {
     const added: PracticeAdded = { sessions: 0, workouts: 0, tracks: 0, skipped: 0 };
     const source = options.music;
