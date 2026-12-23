@@ -55,11 +55,12 @@ export interface PracticeBackupAccess {
   read: (archive: BackupArchive, folder: string) => PracticeBackup | undefined;
   /** What an import would do here. */
   plan: (backup: PracticeBackup) => RowPlan | undefined;
-  /** All or nothing. RESTORE also brings back what was deleted here since. */
+  /** All or nothing. RESTORE also brings back what was deleted here since. STOP gives up
+      until the sessions are being saved. */
   add: (
     backup: PracticeBackup,
     options: { restore: boolean; music?: { archive: BackupArchive; folder: string } }
-  ) => { step: BackupStep; added: PracticeAdded };
+  ) => { step: BackupStep; stop: () => void; added: PracticeAdded };
 }
 
 const textLimit = 32 * 1024 * 1024;
@@ -201,6 +202,11 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
     }
     return {
       added,
+      stop: () => {
+        if (state === "working" && receipt === undefined) {
+          fail();
+        }
+      },
       step: () => {
         if (state !== "working") {
           return state;

@@ -255,6 +255,22 @@ async function main() {
     three.backup.count().sessions === 0 && personalTracks().length === 0
   );
 
+  // Given up, nothing stays. A file left by a killed import is no obstacle either.
+  const music = { archive: first, folder: "practice/" };
+  const given = three.backup.add(same, { restore: false, music });
+  check("placed again", given.step() === "working");
+  given.stop();
+  check("stopped", given.step() === "failed" && library.list().length === files - 1);
+  const left = library.create(sha256(practiceSettingsScope() ?? "") + "-3", 100);
+  left.write([1, 2, 3]);
+  left.finish();
+  const over = three.backup.add(same, { restore: false, music });
+  check("over it", (await finish(over.step, three.account.settle)) === "done");
+  check(
+    "its track",
+    over.added.tracks === 1 && library.list().some((file) => file.size === 200000)
+  );
+
   // Ten sessions a week over six years, in one go.
   user = "many";
   const many = rowsOf("many");

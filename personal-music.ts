@@ -37,6 +37,14 @@ function library(): Workspace {
   return created;
 }
 
+function removeFile(name: string): void {
+  try {
+    library().remove(name);
+  } catch {
+    // It isn't there.
+  }
+}
+
 function fileName(scope: string, slot: number): string {
   return sha256(scope) + "-" + String(slot);
 }
@@ -292,6 +300,8 @@ export function placeTrack(
       pending?.slot !== slot
     ) {
       const file = fileName(scope, slot);
+      // An import that ended half-way can have left a file without a title.
+      removeFile(file);
       unpack(library().root(), file);
       return { slot, title, added: file };
     }
@@ -310,7 +320,7 @@ export function publishTracks(tracks: PlacedTrack[]): void {
 export function dropTracks(tracks: PlacedTrack[]): void {
   for (const track of tracks) {
     if (track.added !== undefined) {
-      library().remove(track.added);
+      removeFile(track.added);
     }
   }
 }
