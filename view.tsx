@@ -9,7 +9,6 @@ import "ziran/mui/navigation.css";
 import "ziran/mui/layout.css";
 import "ziran/mui/progress.css";
 import "ziran/mui/accordion.css";
-import "ziran/mui/platform.css";
 import { signal, viewport } from "ziran";
 import { Dialog } from "ziran/ui/dialog";
 import { Snackbar } from "ziran/mui/snackbar";
