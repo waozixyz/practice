@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='practice-actions-') as data:
         app = None
         try:
             env['DISPLAY'] = ':' + display.stdout.readline().strip()
-            app = subprocess.Popen(['stdbuf', '-oL', str(image)], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+            app = subprocess.Popen(['../../ziran/tools/refuse-user-data', 'stdbuf', '-oL', str(image)], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
             output = bytearray()
             def until(marker):
                 deadline = time.monotonic() + 180

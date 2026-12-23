@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='practice-hold-') as temporary:
         try:
             env['DISPLAY'] = ':' + display.stdout.readline().strip()
             with (artifacts / 'state.log').open('wb') as log, subprocess.Popen(
-                ['unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root, env=env,
+                ['../../ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root, env=env,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             ) as app:
                 try:

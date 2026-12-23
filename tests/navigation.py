@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='practice-navigation-') as data:
                            '-nolisten', 'tcp'], env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             env['DISPLAY'] = ':' + str(int(display.stdout.readline()))
-            with subprocess.Popen(['unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root,
+            with subprocess.Popen(['../../ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root,
                                   env=env, stdout=subprocess.PIPE, text=True) as app:
                 try:
                     deadline = time.monotonic() + 40

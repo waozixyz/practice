@@ -120,7 +120,7 @@ for runner, compact, man, short in cases:
         case_env['PRACTICE_FIGURE_MAN'] = '1'
     if short:
         case_env['PRACTICE_FIGURE_SHORT'] = '1'
-    result = run(name, ['xvfb-run', '-a', native, package/'figure-frames.test.zx',
+    result = run(name, [sdk/'tools/refuse-user-data', 'xvfb-run', '-a', native, package/'figure-frames.test.zx',
                        runner, '0', compact], run_env=case_env, timeout=180)
     rows = [json.loads(line) for line in result.stdout.splitlines() if line.startswith('{')]
     assert len(rows) == (216 if runner == 'workout' and not short else 125), name

@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix="practice-taichi-unlock-", dir=os.enviro
                           env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             env["DISPLAY"] = ":" + str(int(display.stdout.readline()))
-            with subprocess.Popen(["dbus-run-session", "--", "stdbuf", "-oL", str(image)], cwd=root, env=env,
+            with subprocess.Popen(["../../ziran/tools/refuse-user-data", "dbus-run-session", "--", "stdbuf", "-oL", str(image)], cwd=root, env=env,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   start_new_session=True) as app:
                 try:

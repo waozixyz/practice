@@ -16,7 +16,7 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
 
 def run(image, data, display_env, mode):
     (data / 'ziran/practice/recovery-test').write_text(mode)
-    app = subprocess.Popen(['stdbuf', '-oL', str(image)], cwd=root, env=display_env,
+    app = subprocess.Popen(['../../ziran/tools/refuse-user-data', 'stdbuf', '-oL', str(image)], cwd=root, env=display_env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
     try:
         output, handled, window = b'', 0, None

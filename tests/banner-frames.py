@@ -66,7 +66,7 @@ for name in (['before', 'after'] if options.before_banner else ['after']):
         command.append('--overlay-stdin')
         overlay = json.dumps({str(practice / 'banner.tsx'): options.before_banner.read_text()})
     run(name + '-compile', command, cwd=practice, stdin=overlay)
-    run(name + '-frames', ['xvfb-run', '-a', output / 'native', output / (name + '.zx'),
+    run(name + '-frames', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', output / 'native', output / (name + '.zx'),
                           int(name == 'before')], cwd=practice, timeout=120)
 if options.before_banner:
     hashes = [[line for line in (output / (name + '-frames.stdout')).read_text().splitlines()

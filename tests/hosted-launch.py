@@ -42,7 +42,7 @@ def main():
                                     '-nolisten', 'tcp'], env=env, stdout=subprocess.PIPE, text=True)
         try:
             env['DISPLAY'] = ':' + str(int(display.stdout.readline()))
-            app = subprocess.Popen(['unshare', '-Urn', 'stdbuf', '-oL', str(image)],
+            app = subprocess.Popen(['../../ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', str(image)],
                                    cwd=root, env=env, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True)
             try:
