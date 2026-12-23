@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guided sessions wait for a blocked picture instead of skipping poses and voice lines.
 - Leaving Sun Salutation early keeps the rounds that are finished.
 - Sun Salutation starts with 2 rounds.
 - Fewer rounds chosen during a Sun Salutation count at once, also when enough are already done.
