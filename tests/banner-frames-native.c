@@ -106,6 +106,39 @@ int main(int argc, char **argv) {
     zx_ui_frame(time + i * (1000.0 / 60));
   }
   assert(zx_ui_update_count() - before == (baseline ? 60 : 0));
+  if (!baseline) {
+    for (int card = 1; card <= 5; ++card) {
+      click("art");
+      for (int theme = 0; theme < 2; ++theme) {
+        time += 2500;
+        zx_ui_frame(time);
+        // A change of motion preference remounts the layers. Dispatch the
+        // new image callbacks once before measuring the stationary scene.
+        zx_ui_frame(time + 16);
+        uint64_t still = image_hash();
+        zx_ui_pointer_move(370, 180);
+        for (int i = 1; i <= 30; ++i) {
+          assert(zx_ui_frame(time + 16 + i * (1000.0 / 60)) == ZX_UI_UNCHANGED);
+        }
+        assert(image_hash() == still);
+        click("reduced");
+        time += 600;
+        zx_ui_frame(time);
+        before = zx_ui_update_count();
+        int changed = 0;
+        for (int i = 1; i <= 90; ++i) {
+          changed += zx_ui_frame(time + i * (1000.0 / 60)) != ZX_UI_UNCHANGED;
+        }
+        printf("painted card %d night %d: %d of 90 frames, %lu rebuilds\n",
+               card, theme, changed, zx_ui_update_count() - before);
+        fflush(stdout);
+        assert(changed > 0 && image_hash() != still);
+        assert(zx_ui_update_count() == before);
+        click("reduced");
+        click("dark");
+      }
+    }
+  }
   zx_ui_close();
   zx_dispose(&runtime);
   zx_run_providers_dispose(providers);

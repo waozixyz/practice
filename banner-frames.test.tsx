@@ -1,7 +1,17 @@
+import type { PracticeKey } from "./registry";
 import { signal } from "ziran";
 import { Banner, homeBannerFrame, hoverBanner, leaveBanner } from "./banner";
 import "./practice.css";
 
+const cards: PracticeKey[] = [
+  "workout",
+  "workout",
+  "taichi",
+  "sunsalutation",
+  "meditation",
+  "astral_projection"
+];
+const card = signal(0);
 const custom = signal(false);
 const dark = signal(false);
 const reduced = signal(false);
@@ -37,12 +47,25 @@ export default (
       >
         Motion
       </button>
+      <button
+        id="art"
+        onClick={() => {
+          card.value = (card.value + 1) % cards.length;
+        }}
+      >
+        Art
+      </button>
       {Banner({
         active: true,
-        practice: "workout",
+        practice: cards[card.value],
         dark: () => dark.value,
-        short: () => false,
-        id: custom.value ? "workout-custom" : "workout"
+        short: () => card.value === 1,
+        id:
+          card.value === 1
+            ? "workout-short"
+            : custom.value
+              ? "workout-custom"
+              : cards[card.value]
       })}
     </main>
   </window>

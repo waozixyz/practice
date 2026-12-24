@@ -306,7 +306,10 @@ In Sound, add up to eight recordings in the same formats, preview them and
 select separate inhale, exhale and bell cues. Removing a recording returns
 its cues to their built-in sounds. The hold cue always uses the bundled clip.
 
-Home banners retain the original landscape and character layers. The C renderer
+Home banners compose independent landscape and figure layers. The 4-Minute
+Workout, Tai Chi, Sun Salutation, Meditation and Astral Projection cards fit
+the entire pose to the visible width. The active landscape pans gently with
+time and pointer movement while the subject and contact shadow stay planted. The C renderer
 in `content/banner_sky.c` paints the original drifting cloud fields, Hipparcos
 stars, clock-dependent sun and moon, and cold vapour above the ice bath through
 the runtime's bounded RGBA image provider. The nine cards have their own
@@ -315,8 +318,7 @@ for Steady Box Breath stays outside the guide. The custom workout shares
 its foreground with the regular workout and has a separate twilight sky.
 Animation pauses while the home is hidden, keeps its phase on return and uses
 the original 15 Hz desktop / 10 Hz Android painting rates. The system or profile
-reduced motion setting freezes the same layers in place. Only Sun Salutation
-and Tai Chi still ship a separate base painting for transparent areas.
+reduced motion setting freezes the same layers in place.
 
 The Steady Box Breath banner keeps its original light and dark box geometry,
 four glowing corners behind the figure and a marker in front. Its marker follows

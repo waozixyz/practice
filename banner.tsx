@@ -4,7 +4,6 @@ import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
 import type { PracticeKey } from "./registry";
-import { bannerBase } from "./banners";
 import { bannerLayers } from "./banner-layers";
 import lakeDay from "./content/banners/workout-lake-day.webp";
 import lakeNight from "./content/banners/workout-lake-night.webp";
@@ -41,7 +40,7 @@ let lastTime = -1;
 // changing the selected card can then reuse both paused neighbours.
 
 const phases: number[] = [];
-for (let index = 0; index < bannerLayers.length; index++) {
+for (let index = 0; index <= practices.length; index++) {
   phases.push(0);
 }
 let activeBanner = -1;
@@ -133,14 +132,9 @@ export function appendBannerImages(
     images.push(id === "workout-custom" ? squat : lunge);
     return;
   }
-  const base = bannerBase(key, dark);
-  if (base !== undefined) {
-    images.push(base);
-  }
-  const layers =
-    bannerLayers[illustrationFor(key, id === "workout-short")][dark ? 1 : 0];
-  images.push(layers[0]);
-  images.push(layers[1]);
+  const layers = bannerLayers(illustrationFor(key, id === "workout-short"), dark);
+  images.push(layers.scene);
+  images.push(layers.figure);
 }
 
 function frameFor(index: number, dark: boolean, width: number): BannerFrame {
@@ -171,7 +165,7 @@ export function leaveBanner(): boolean {
 }
 
 export function hoverBanner(event: PointerEvent): boolean {
-  if (event.pointerType !== "mouse" || !motion.value) {
+  if (!motion.value) {
     return false;
   }
   const height = bannerHeight(),
@@ -197,11 +191,9 @@ export function Banner(props: {
   if (props.active) {
     activeBanner = index;
   }
-  // The animated sky overlaps the opaque landscape. Only these two paintings
-  // have translucent pixels below the sky that still need the original base.
   const dark = props.dark();
-  const base = bannerBase(props.practice, dark);
-  const layers = bannerLayers[illustration][dark ? 1 : 0];
+  const layers = bannerLayers(illustration, dark);
+  const pose = illustration === 6 ? undefined : layers.pose;
   const id = props.id;
   // The scene and all its layers use one viewport snapshot per layout. Only
   // the paint tick changes between layouts, even during an animated swipe.
@@ -211,18 +203,27 @@ export function Banner(props: {
   // the compositor and move every contact point at the same depth.
   const travel = Math.min(12, screen.width * 0.018);
   const margin = Math.ceil(travel) + 1;
-  const artWidth = Math.max(screen.width + 2 * margin, artHeight * 2);
-  const height = Math.floor(artWidth / 2);
+  const artWidth = Math.max(
+    screen.width + 2 * margin,
+    Math.ceil(artHeight * (pose ? 1.65 : 2))
+  );
+  const height = pose ? artHeight : Math.floor(artWidth / 2);
   const width = Math.min(896, artWidth);
   const foreground = 1;
   const ridge = 0.32;
   const trees = 0.63;
   const sky = 0.08;
+  // Move the view behind the grounded figure. Both pointer and idle travel
+  // fit within the margin, even at the outermost point of a swipe.
+  const pan = () =>
+    pose
+      ? (0.48 * Math.sin(phases[index] * 0.34) + 0.52 * shiftX) * travel
+      : shiftX * travel;
   const offset = (depth: number, source?: ImageHandle) => {
     if (!props.active) {
       return false;
     }
-    return { offsetX: motion.value ? shiftX * depth * travel : 0, offsetY: 0, source };
+    return { offsetX: motion.value ? pan() * depth : 0, offsetY: 0, source };
   };
   if (id === "workout" || id === "workout-custom") {
     const custom = id === "workout-custom";
@@ -320,16 +321,22 @@ export function Banner(props: {
             height +
             "px;"
           }
-          src={layers[0]}
+          src={layers.scene}
           onFrame={() => offset(depth)}
           alt=""
         />
       </div>
     );
   };
-  // Coordinates follow the different shoreline/terrace in each painting.
-  const horizon = [0.39, 0.445, 0.53, 0.74, 0.45, 0.43, 0.57, 0.55][illustration];
-  const ground = [0.49, 0.64, 0.68, 0.86, 0.585, 0.655, 0.736, 0.645][illustration];
+  const horizon = illustration === 0 ? 0.39 : 0.74;
+  const ground = illustration === 0 ? 0.49 : 0.86;
+  const figureHeight = pose
+    ? Math.min(height * pose.height, (screen.width * 0.86) / pose.aspect)
+    : height;
+  const figureWidth = pose ? figureHeight * pose.aspect : artWidth;
+  const feet = pose ? height * pose.feet : height;
+  const figureLeft = (artWidth - figureWidth) / 2;
+  const contact = feet - figureHeight * (illustration === 4 ? 0.055 : 0.012);
   let lastTick = -1;
   let cached: BannerFrame | undefined;
   const frame = (): BannerFrame => {
@@ -367,16 +374,6 @@ export function Banner(props: {
       >
         <img
           draggable="false"
-          className="practice-banner"
-          when={base !== undefined}
-          id={"practice-banner-" + id}
-          style={"width:100%;height:" + String(height) + "px;"}
-          src={base}
-          onFrame={() => offset(foreground)}
-          alt=""
-        />
-        <img
-          draggable="false"
           className="practice-banner-layer"
           id={"practice-banner-sky-" + id}
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
@@ -409,24 +406,55 @@ export function Banner(props: {
             }
             const next = frame();
             return {
-              offsetX: shiftX * sky * travel + (next.discLeft * artWidth - lightLeft),
+              offsetX: pan() * sky + (next.discLeft * artWidth - lightLeft),
               offsetY: next.discTop * height - lightTop,
               source: next.disc
             };
           }}
           alt=""
         />
-        {illustration === 0 ? (
+        {pose ? (
           <div className="practice-banner-layer" style="width:100%;height:100%;">
-            {plane("west", trees, 0, horizon, 0, 0.145)}
-            {plane("ridge", ridge, 0, horizon, 0.145, 0.546)}
-            {plane("east", trees, 0, horizon, 0.546, 1)}
+            <img
+              draggable="false"
+              className="practice-banner-layer"
+              id={"practice-banner-scene-" + id}
+              style="width:100%;height:100%;"
+              src={layers.scene}
+              onFrame={() => offset(1)}
+              alt=""
+            />
+            {dark ? <div className="practice-night-shade" /> : undefined}
+            <div
+              className="practice-shadow"
+              style={
+                "left:" +
+                figureLeft +
+                "px;top:" +
+                (contact - figureHeight * 0.035) +
+                "px;width:" +
+                figureWidth +
+                "px;height:" +
+                figureHeight * 0.07 +
+                "px;"
+              }
+            />
           </div>
         ) : (
-          plane("ridge", ridge, 0, horizon, 0, 1)
+          <div className="practice-banner-layer" style="width:100%;height:100%;">
+            {illustration === 0 ? (
+              <div className="practice-banner-layer" style="width:100%;height:100%;">
+                {plane("west", trees, 0, horizon, 0, 0.145)}
+                {plane("ridge", ridge, 0, horizon, 0.145, 0.546)}
+                {plane("east", trees, 0, horizon, 0.546, 1)}
+              </div>
+            ) : (
+              plane("ridge", ridge, 0, horizon, 0, 1)
+            )}
+            {plane("shore", trees, horizon, ground, 0, 1)}
+            {plane("ground", foreground, ground, 1, 0, 1)}
+          </div>
         )}
-        {plane("shore", trees, horizon, ground, 0, 1)}
-        {plane("ground", foreground, ground, 1, 0, 1)}
         <img
           draggable="false"
           className="practice-banner-layer"
@@ -440,10 +468,20 @@ export function Banner(props: {
         <img
           draggable="false"
           className="practice-banner-layer"
-          style="width:100%;height:100%;"
+          style={
+            "left:" +
+            figureLeft +
+            "px;top:" +
+            (feet - figureHeight) +
+            "px;width:" +
+            figureWidth +
+            "px;height:" +
+            figureHeight +
+            "px;"
+          }
           id={"practice-banner-person-" + id}
-          src={layers[1]}
-          onFrame={() => offset(foreground)}
+          src={layers.figure}
+          onFrame={() => (pose ? false : offset(foreground))}
           alt=""
         />
         <img

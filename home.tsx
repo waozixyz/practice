@@ -626,6 +626,8 @@ export function Home(props: {
         style={"--practice-arrow-top:" + Math.round(bannerHeight() / 2 - 24) + "px;"}
         onPointerMove={hoverBanner}
         onPointerLeave={leaveBanner}
+        onPointerUp={(event) => (event.pointerType === "mouse" ? false : leaveBanner())}
+        onPointerCancel={leaveBanner}
         id={"practice-kinds-panel-" + String(kind)}
         role="tabpanel"
         aria-labelledby={"practice-kinds-tab-" + String(kind)}
