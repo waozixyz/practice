@@ -54,7 +54,17 @@ for (let index = 0; index <= practices.length; index++) {
   phases.push(0);
 }
 let activeBanner = -1;
-let skyRate = 15;
+// Only the slow cloud drift and star shimmer use this clock. The cord,
+// steam and marker keep their own 30 Hz cadence.
+const skyRate = 8;
+interface Snapshot {
+  dark: boolean;
+  width: number;
+  moving: boolean;
+  frame: BannerFrame;
+}
+const snapshots: (Snapshot | undefined)[] = [];
+for (let i = 0; i < phases.length; i++) snapshots.push(undefined);
 let targetX = 0;
 let filteredX = 0;
 let shiftX = 0;
@@ -112,7 +122,6 @@ export function homeBannerFrame(
   // fresh sky, steam and marker textures until the swipe has settled.
   if (time < swipeUntil) return changed;
   moveLayers(delta, time, android);
-  skyRate = android ? 10 : 15;
   if (activeBanner === 6) return changed;
   if (activeBanner < 0 || delta <= 0 || delta > 500) {
     return changed;
@@ -240,11 +249,10 @@ export function Banner(props: {
   );
   const height = workout || pose ? artHeight : Math.floor(artWidth / 2);
   const width = Math.min(896, artWidth);
-  const foreground = 1;
-  const ridge = 0.32;
-  const trees = 0.63;
-  const sky = 0.08;
-  // Ground, contact shadow and figure always use the same camera displacement.
+  const ridge = -0.68;
+  const trees = -0.37;
+  const sky = -0.92;
+  // The ground is the camera anchor. Only scenery behind it shifts.
   const pan = () =>
     pose
       ? (0.18 * Math.sin(phases[index] * 0.34) + 0.82 * shiftX) * travel
@@ -298,7 +306,7 @@ export function Banner(props: {
             "px;"
           }
           src={scene}
-          onFrame={() => offset(depth)}
+          onFrame={depth && props.active ? () => offset(depth) : undefined}
           alt=""
         />
       </div>
@@ -329,7 +337,7 @@ export function Banner(props: {
           }
         >
           {plane("scene", ridge, 0, floor, 0, 1)}
-          {plane("ground", foreground, floor, 1, 0, 1)}
+          {plane("ground", 0, floor, 1, 0, 1)}
         </div>
         <div
           className="practice-banner-layer"
@@ -350,7 +358,6 @@ export function Banner(props: {
             alt=""
             draggable="false"
             id={"practice-banner-shadow-" + id}
-            onFrame={() => offset(foreground)}
             className={
               custom ? "practice-shadow practice-squat-shadow" : "practice-shadow"
             }
@@ -361,7 +368,6 @@ export function Banner(props: {
             id={"practice-banner-person-" + id}
             style="width:100%;height:100%;"
             src={custom ? squat : lunge}
-            onFrame={() => offset(foreground)}
             alt=""
           />
         </div>
@@ -398,7 +404,17 @@ export function Banner(props: {
           "px;";
   const contact = feet - figureHeight * (illustration === 4 ? 0.055 : 0.012);
   let lastTick = -1;
-  let cached: BannerFrame | undefined;
+  // On carousel rotation reuse the exact last published texture for each
+  // slide. Its phase can be ahead of the last paint by a fractional tick.
+  const snapshot = snapshots[index];
+  let cached =
+    snapshot &&
+    snapshot.width === width &&
+    snapshot.dark === dark &&
+    snapshot.moving === motion.value
+      ? snapshot.frame
+      : undefined;
+  if (cached) lastTick = tick.value;
   const frame = (): BannerFrame => {
     const previous = cached;
     if (previous !== undefined && (!props.active || lastTick === tick.value)) {
@@ -406,6 +422,7 @@ export function Banner(props: {
     }
     lastTick = tick.value;
     const next = frameFor(index, dark, width);
+    snapshots[index] = { dark, width, moving: motion.value, frame: next };
     cached = next;
     return next;
   };
@@ -476,14 +493,13 @@ export function Banner(props: {
         {pose ? (
           <div className="practice-banner-layer" style="width:100%;height:100%;">
             {plane("scene", ridge, 0, ground, 0, 1)}
-            {plane("ground", foreground, ground, 1, 0, 1)}
+            {plane("ground", 0, ground, 1, 0, 1)}
             {dark ? <div className="practice-night-shade" /> : undefined}
             <img
               src={shadow}
               alt=""
               draggable="false"
               id={"practice-banner-shadow-" + id}
-              onFrame={() => offset(foreground)}
               className="practice-shadow"
               style={
                 "left:" +
@@ -510,7 +526,7 @@ export function Banner(props: {
               plane("ridge", ridge, 0, horizon, 0, 1)
             )}
             {plane("shore", trees, horizon, ground, 0, 1)}
-            {plane("ground", foreground, ground, 1, 0, 1)}
+            {plane("ground", 0, ground, 1, 0, 1)}
           </div>
         )}
         {illustration === 5 ? (
@@ -537,7 +553,7 @@ export function Banner(props: {
               src={frame().cord}
               onFrame={() =>
                 props.active && motion.value
-                  ? { source: frame().cord, offsetX: pan() * foreground, offsetY: 0 }
+                  ? { source: frame().cord, offsetX: 0, offsetY: 0 }
                   : false
               }
             />
@@ -551,7 +567,7 @@ export function Banner(props: {
               onFrame={() =>
                 props.active && motion.value
                   ? {
-                      offsetX: pan() * foreground + frame().drift * figureWidth,
+                      offsetX: frame().drift * figureWidth,
                       offsetY: frame().lift * figureHeight
                     }
                   : false
@@ -565,7 +581,6 @@ export function Banner(props: {
           style={personStyle}
           id={"practice-banner-person-" + id}
           src={layers.figure}
-          onFrame={() => offset(foreground)}
           alt=""
         />
         <img
@@ -575,7 +590,6 @@ export function Banner(props: {
           when={frame().outline !== undefined}
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().outline}
-          onFrame={() => offset(foreground)}
           alt=""
         />
         <img
@@ -586,7 +600,7 @@ export function Banner(props: {
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().marker}
           onFrame={() =>
-            motion.value && props.active ? offset(foreground, frame().marker) : false
+            motion.value && props.active ? offset(0, frame().marker) : false
           }
           alt=""
         />
@@ -598,7 +612,7 @@ export function Banner(props: {
           when={frame().steam !== undefined}
           src={frame().steam}
           onFrame={() =>
-            motion.value && props.active ? offset(foreground, frame().steam) : false
+            motion.value && props.active ? offset(0, frame().steam) : false
           }
           alt=""
         />

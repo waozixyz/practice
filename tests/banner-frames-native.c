@@ -44,11 +44,11 @@ static void check_ground(int card) {
                                 "meditation", "astral_projection", "whm", "patterns"};
   const char *name = names[card];
   float floor_x = layer_offset("ground", name);
-  assert(fabsf(floor_x) <= 6);
+  assert(floor_x == 0);
   assert(layer_offset("person", name) == floor_x);
   if (card < 6) {
     assert(layer_offset("shadow", name) == floor_x);
-    assert(fabsf(layer_offset("scene", name) - floor_x * 0.32f) < 0.001f);
+    assert(fabsf(layer_offset("scene", name)) <= 6);
   }
   if (card == 5) {
     int cord = ui_node_find(zx_ui.bundle, "practice-astral-cord");
@@ -114,7 +114,10 @@ int main(int argc, char **argv) {
   for (int i = 1; i <= 120; ++i) {
     zx_ui_frame(time + i * (1000.0 / 60));
   }
-  if (!baseline) check_ground(0);
+  if (!baseline) {
+    check_ground(0);
+    assert(fabsf(layer_offset("scene", "workout")) > 1);
+  }
   assert(image_hash() != rest_hash);
   printf("pointer_hash %llu\n", (unsigned long long)image_hash());
   assert(zx_ui_update_count() - pointer_before == (baseline ? 120 : 0));
@@ -166,6 +169,26 @@ int main(int argc, char **argv) {
         click("reduced");
         click("dark");
       }
+    }
+  }
+  if (!baseline) {
+    click("reduced");
+    click("cycle");
+    for (int i = 0; i < 5; i++) zx_ui_frame(time += 17);
+    for (int pass = 0; pass < 12; pass++) {
+      double start = cpu_ms();
+      click(pass % 2 ? "cycle-art-previous" : "cycle-art-next");
+      double change = cpu_ms() - start;
+      double peak = 0, total = 0;
+      for (int i = 0; i < 60; i++) {
+        start = cpu_ms();
+        zx_ui_frame(time += 1000.0 / 60);
+        double dt = cpu_ms() - start;
+        peak = fmax(peak, dt);
+        total += dt;
+      }
+      printf("switch %s cpu_ms %.3f frames_ms %.3f peak_ms %.3f\n",
+             pass % 2 ? "patterns" : "astral", change, total, peak);
     }
   }
   zx_ui_close();

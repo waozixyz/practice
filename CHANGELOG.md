@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Removed the screen-awake reminder from Android practice settings.
-- Gentler tilt keeps people grounded. Astral Projection preloads, and the breathing square stays visible over the new guide.
+- Tilt moves only the scenery. Switching to Astral Projection reuses painted frames. Meditation and Breathing Patterns have updated guides.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.
 
 - Add up to eight personal sounds, preview them, choose inhale, exhale and bell cues, and back them up with music.

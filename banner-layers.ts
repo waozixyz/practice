@@ -3,9 +3,8 @@ import bathFigureDay from "./content/banners/whm-light-character.webp";
 import bathNight from "./content/banners/whm-dark-landscape.webp";
 import bathFigureNight from "./content/banners/whm-dark-character.webp";
 import boxDay from "./content/banners/patterns-light-landscape.webp";
-import boxFigureDay from "./content/banners/patterns-light-character.webp";
+import boxFigure from "./content/banners/patterns-light-character.webp";
 import boxNight from "./content/banners/patterns-dark-landscape.webp";
-import boxFigureNight from "./content/banners/patterns-dark-character.webp";
 import lake from "./content/banners/meditation-scene.webp";
 import seated from "./content/banners/meditation-figure.webp";
 import terrace from "./content/banners/sunsalutation-scene.webp";
@@ -25,13 +24,7 @@ export function bannerLayers(index: number, dark: boolean) {
     const bath = index === 0;
     return {
       scene: bath ? (dark ? bathNight : bathDay) : dark ? boxNight : boxDay,
-      figure: bath
-        ? dark
-          ? bathFigureNight
-          : bathFigureDay
-        : dark
-          ? boxFigureNight
-          : boxFigureDay,
+      figure: bath ? (dark ? bathFigureNight : bathFigureDay) : boxFigure,
       pose: undefined
     };
   }

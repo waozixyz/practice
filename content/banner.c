@@ -141,7 +141,9 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   const PracticeSkyScenery *scene =
       &practice_banner_scenery[(int)index * 2 + (int)night];
   PracticeBannerView view = {0, 0, 1, scene->horizon_line + 0.03};
-  int height = (int)fmax(floor(width * view.height / 2 + 0.5), 8);
+  // Render the soft atmosphere independently of the crisp disc and guide.
+  int sky_width = width < 192 ? width : 192;
+  int height = (int)fmax(floor(sky_width * view.height / 2 + 0.5), 8);
   BannerImage *sky_image = &pool->images[(int)index * 2];
   int resized = pool->widths[slot] != width || pool->nights[slot] != (int)night;
   int changed =
@@ -149,8 +151,8 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   BannerImage *disc = &pool->images[DISC_LAYER + slot];
   PracticeBannerView *bounds = &pool->discs[slot];
   if (changed) {
-    PracticeBannerCanvas sky_canvas = {view, width, height,
-                                       resize_image(pool, sky_image, width, height)};
+    PracticeBannerCanvas sky_canvas = {view, sky_width, height,
+                                       resize_image(pool, sky_image, sky_width, height)};
     PracticeSky sky = practice_sky_at(scene, hour, unix_time, sky_seconds,
                                       (PracticeBannerView){0, 0, 1, 1});
     if (!practice_sky_paint(&pool->painter, &sky, sky_canvas)) {

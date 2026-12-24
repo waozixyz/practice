@@ -1,4 +1,5 @@
 import type { PracticeKey } from "./registry";
+import { Carousel, carouselState } from "ziran/mui/carousel";
 import { signal } from "ziran";
 import { Banner, homeBannerFrame, hoverBanner, leaveBanner } from "./banner";
 import "./practice.css";
@@ -13,6 +14,9 @@ const cards: PracticeKey[] = [
   "whm",
   "patterns"
 ];
+const selection = signal(-1);
+const carousel = carouselState();
+const order: PracticeKey[] = ["whm", "meditation", "patterns", "astral_projection"];
 const card = signal(0);
 const custom = signal(false);
 const dark = signal(false);
@@ -57,18 +61,50 @@ export default (
       >
         Art
       </button>
-      {Banner({
-        active: true,
-        practice: cards[card.value],
-        dark: () => dark.value,
-        short: () => card.value === 1,
-        id:
-          card.value === 1
-            ? "workout-short"
-            : custom.value
-              ? "workout-custom"
-              : cards[card.value]
-      })}
+      <button
+        id="cycle"
+        onClick={() => {
+          selection.value = 2;
+        }}
+      >
+        Carousel
+      </button>
+      {selection.value >= 0 ? (
+        <Carousel
+          id="cycle-art"
+          state={carousel}
+          index={() => selection.value}
+          count={() => order.length}
+          label={() => "Practice"}
+          previousLabel={() => "Previous"}
+          nextLabel={() => "Next"}
+          onChange={(next) => {
+            selection.value = next;
+          }}
+          render={(index, active) =>
+            Banner({
+              active,
+              practice: order[index],
+              dark: () => dark.value,
+              short: () => false,
+              id: order[index]
+            })
+          }
+        />
+      ) : (
+        Banner({
+          active: true,
+          practice: cards[card.value],
+          dark: () => dark.value,
+          short: () => card.value === 1,
+          id:
+            card.value === 1
+              ? "workout-short"
+              : custom.value
+                ? "workout-custom"
+                : cards[card.value]
+        })
+      )}
     </main>
   </window>
 );
