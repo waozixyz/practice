@@ -88,6 +88,33 @@ int main(int argc, char **argv) {
   assert(zx_ui.bundle->scene.nimage > 0);
   assert(zx_ui.frames.count > 1);
   double time = 1000;
+  if (baseline == 2) {
+    click("cycle");
+    for (int i = 0; i < 5; i++) {
+      zx_ui_frame(time += 17);
+    }
+    const char *names[] = {"whm", "meditation", "patterns", "astral_projection",
+                           "taichi", "sunsalutation", "workout", "workout-short",
+                           "workout-custom"};
+    for (int pass = 0; pass < 36; pass++) {
+      double start = elapsed_ms();
+      click("cycle-art-next");
+      double change = elapsed_ms() - start;
+      const char *name = names[(pass + 3) % 9];
+      assert(layer_offset("person", name) == 0);
+      double peak = 0, total = 0;
+      for (int i = 0; i < 60; i++) {
+        start = cpu_ms();
+        zx_ui_frame(time += 1000.0 / 60);
+        double dt = cpu_ms() - start;
+        peak = fmax(peak, dt);
+        total += dt;
+      }
+      printf("switch %s elapsed_ms %.3f frames_ms %.3f peak_ms %.3f\n",
+             name, change, total, peak);
+    }
+    goto finish;
+  }
   for (int card = 0; card < 2; ++card) {
     for (int night = 0; night < 2; ++night) {
       zx_ui_frame(time);
@@ -176,33 +203,7 @@ int main(int argc, char **argv) {
       }
     }
   }
-  if (!baseline) {
-    click("reduced");
-    click("cycle");
-    for (int i = 0; i < 5; i++) {
-      zx_ui_frame(time += 17);
-    }
-    const char *names[] = {"whm", "meditation", "patterns", "astral_projection",
-                           "taichi", "sunsalutation", "workout", "workout-short",
-                           "workout-custom"};
-    for (int pass = 0; pass < 36; pass++) {
-      double start = elapsed_ms();
-      click("cycle-art-next");
-      double change = elapsed_ms() - start;
-      const char *name = names[(pass + 3) % 9];
-      assert(layer_offset("person", name) == 0);
-      double peak = 0, total = 0;
-      for (int i = 0; i < 60; i++) {
-        start = cpu_ms();
-        zx_ui_frame(time += 1000.0 / 60);
-        double dt = cpu_ms() - start;
-        peak = fmax(peak, dt);
-        total += dt;
-      }
-      printf("switch %s elapsed_ms %.3f frames_ms %.3f peak_ms %.3f\n",
-             name, change, total, peak);
-    }
-  }
+finish:
   zx_ui_close();
   zx_dispose(&runtime);
   zx_run_providers_dispose(providers);

@@ -68,6 +68,13 @@ for name in (['before', 'after'] if options.before_banner else ['after']):
     run(name + '-compile', command, cwd=practice, stdin=overlay)
     run(name + '-frames', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', output / 'native', output / (name + '.zx'),
                           int(name == 'before')], cwd=practice, timeout=120)
+# Isolate the first visit from the animation tests that visit every card.
+switches = run('carousel', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a',
+                output / 'native', output / 'after.zx', 2], cwd=practice, timeout=120)
+samples = [line.split() for line in switches.splitlines() if line.startswith('switch ')]
+assert len(samples) == 36 and len({row[1] for row in samples}) == 9
+worst = max(samples, key=lambda row: float(row[3]))
+print(f'36 switches across 9 banners, slowest {worst[1]} {worst[3]} ms', flush=True)
 if options.before_banner:
     hashes = [[line for line in (output / (name + '-frames.stdout')).read_text().splitlines()
                if line.startswith(('image_hash ', 'pointer_hash ', 'return_hash '))] for name in ('before', 'after')]
@@ -76,6 +83,7 @@ run('workout-hotpath', ['node', practice / 'tests/workout-hotpath.mjs'] +
     ([options.before_workout] if options.before_workout else []), cwd=practice)
 run('app-check', [sdk / 'ziran', 'check', 'app.tsx'], cwd=practice)
 report = dict(
+    switches=[dict(banner=row[1], elapsed_ms=float(row[3])) for row in samples],
     practice_head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=practice, text=True).strip(),
     sdk_head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=sdk, text=True).strip(),
     jobs=jobs, phone_verified=False, installed=False,
