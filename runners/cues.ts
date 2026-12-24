@@ -1,3 +1,4 @@
+import { prepareCustomCues, stopCustomCues, useCustomCue } from "../personal-sounds";
 import { signal } from "ziran";
 import { duration, play, stop } from "ziran/audio/audio";
 import bellSound from "../sounds/bell.opus";
@@ -21,6 +22,7 @@ export const cueNotice = signal("");
 
 // Resolve and decode the clips before starting the animation clock.
 export function prepareBreathCues(): void {
+  prepareCustomCues();
   duration(breathInSound);
   duration(breathOutSound);
   duration(bellSound);
@@ -29,6 +31,7 @@ export function prepareBreathCues(): void {
 
 export function playBell(): void {
   stop(bellVoice);
+  if (useCustomCue("bell")) return;
   bellVoice = play(bellSound, {
     volume: numberSetting("sound_volume", 100, 0, 100) / 100
   });
@@ -36,6 +39,7 @@ export function playBell(): void {
 
 export function playBreathIn(): void {
   stop(inhaleVoice);
+  if (useCustomCue("breath_in")) return;
   inhaleVoice = play(breathInSound, {
     volume: numberSetting("sound_volume", 100, 0, 100) / 100
   });
@@ -43,6 +47,7 @@ export function playBreathIn(): void {
 
 export function playBreathOut(): void {
   stop(exhaleVoice);
+  if (useCustomCue("breath_out")) return;
   exhaleVoice = play(breathOutSound, {
     volume: numberSetting("sound_volume", 100, 0, 100) / 100
   });
@@ -66,6 +71,7 @@ export function stopSessionSounds(): void {
 }
 
 export function stopCues(): void {
+  stopCustomCues();
   stop(bellVoice);
   stop(inhaleVoice);
   stop(exhaleVoice);

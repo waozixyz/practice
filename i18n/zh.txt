@@ -897,6 +897,10 @@ meditation_music_test_button|测试音乐
 meditation_music_stop_test_button|停止测试
 sun_salutation_tempo_preview_hint|每次吸气或呼气持续的秒数。秒数越多，节奏越慢。
 modify_start_speed_button|修改起始速度
+practice_sound_add|添加声音
+practice_sound_preview|试听
+practice_sound_builtin|默认声音
+practice_sound_remove|从此设备的所有练习中移除此声音？
 practice_music_add|添加音乐
 practice_music_remove|从此设备的所有练习中移除这首音乐吗？
 practice_music_import_error|请选择不超过 128 MB 的 MP3、FLAC、WAV、Ogg 或 Opus 文件。

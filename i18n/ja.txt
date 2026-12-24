@@ -897,6 +897,10 @@ meditation_music_test_button|音楽をテスト
 meditation_music_stop_test_button|テスト停止
 sun_salutation_tempo_preview_hint|息を吸う・吐くそれぞれにかける秒数です。秒数を増やすとゆっくりになります。
 modify_start_speed_button|開始速度を変更
+practice_sound_add|サウンドを追加
+practice_sound_preview|試聴
+practice_sound_builtin|標準のサウンド
+practice_sound_remove|この端末のすべての練習からこのサウンドを削除しますか？
 practice_music_add|音楽を追加
 practice_music_remove|この端末のすべての練習からこの曲を削除しますか？
 practice_music_import_error|128 MB 以下の MP3、FLAC、WAV、Ogg、Opus ファイルを選んでください。

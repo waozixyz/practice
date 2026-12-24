@@ -1,3 +1,12 @@
+import {
+  checkSound as libraryCheckSound,
+  dropSounds as libraryDropSounds,
+  placeSound as libraryPlaceSound,
+  publishSounds as libraryPublishSounds,
+  soundFiles as librarySoundFiles,
+  type PlacedSound as StagedSound
+} from "./personal-sounds";
+import { release, type SoundLoad } from "ziran/audio/audio";
 import { format } from "ziran/csv/csv";
 import type { LinkReceipt } from "ziran/app/links";
 import {
@@ -10,10 +19,10 @@ import {
 } from "./backup";
 import { addBackupChoices, backupChoices, backupTracks } from "./backup-settings";
 import {
-  dropTracks,
-  placeTrack,
-  publishTracks,
-  type PlacedTrack
+  dropTracks as libraryDropTracks,
+  placeTrack as libraryPlaceTrack,
+  publishTracks as libraryPublishTracks,
+  type PlacedTrack as StagedTrack
 } from "./personal-music";
 import { sessionCollection } from "./sessions";
 import type { PracticeRows } from "./runtime";
@@ -37,7 +46,7 @@ export interface PracticeAdded {
   sessions: number;
   workouts: number;
   tracks: number;
-  /** Tracks that did not fit into the 16 places. */
+  /** Audio files that did not fit in the music or cue library. */
   skipped: number;
 }
 
@@ -85,7 +94,15 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
           return state;
         }
         tracks = music ? backupTracks() : [];
+        const sounds = music ? librarySoundFiles() : [];
         const backup: PracticeBackup = {
+          sounds: sounds.map(({ slot, title, size, cues }) => ({
+            slot,
+            title,
+            size,
+            cues,
+            file: "sounds/" + slot
+          })),
           rows: saved,
           ...backupChoices(),
           music: tracks.map(({ slot, title, file, size }) => ({
@@ -95,6 +112,15 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
             size
           }))
         };
+        for (const from of sounds) {
+          tracks.push({
+            slot: from.slot,
+            title: from.title,
+            size: from.size,
+            file: "sounds/" + from.slot,
+            from
+          });
+        }
         for (const file of writePracticeBackup(backup)) {
           zip.writestr(folder + file.name, file.text);
         }
@@ -117,9 +143,10 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
           ? archive.readText(folder + name, textLimit)
           : undefined
       );
-      return backup?.music.every(
-        (track) => sizes.get(folder + track.file) === track.size
-      )
+      return backup &&
+        [...backup.music, ...(backup.sounds ?? [])].every(
+          (track) => sizes.get(folder + track.file) === track.size
+        )
         ? backup
         : undefined;
     } catch {
@@ -134,7 +161,10 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
     const added: PracticeAdded = { sessions: 0, workouts: 0, tracks: 0, skipped: 0 };
     const source = options.music;
     const waiting: BackupTrack[] = source === undefined ? [] : [...backup.music];
-    const placed: PlacedTrack[] = [];
+    const placed: StagedTrack[] = [];
+    const cues = source ? [...(backup.sounds ?? [])] : [];
+    const staged: StagedSound[] = [];
+    let checking: SoundLoad | undefined;
     const slots = new Map<number, number>();
     let receipt: LinkReceipt | undefined;
     let state: "working" | "done" | "failed" = "working";
@@ -142,7 +172,9 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
     function fail(): "failed" {
       state = "failed";
       added.sessions = added.workouts = added.tracks = added.skipped = 0;
-      dropTracks(placed);
+      checking?.cancel();
+      libraryDropSounds(staged);
+      libraryDropTracks(placed);
       return "failed";
     }
     function advance(): "working" | "done" | "failed" {
@@ -152,7 +184,7 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
       const track = waiting.shift();
       if (source !== undefined && track !== undefined) {
         const entry = source.folder + track.file;
-        const place = placeTrack(
+        const place = libraryPlaceTrack(
           track.title,
           track.size,
           placed.map((item) => item.slot),
@@ -166,6 +198,31 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
           slots.set(track.slot, place.slot);
           added.tracks += place.added === undefined ? 0 : 1;
         }
+        return "working";
+      }
+      if (checking) {
+        const result = checking.poll();
+        if (result.state === "pending") return "working";
+        checking = undefined;
+        if (result.state !== "ready") return fail();
+        release(result.sound);
+      }
+      const cue = cues.shift();
+      if (source && cue) {
+        const entry = source.folder + cue.file;
+        const item = libraryPlaceSound(
+          cue.title,
+          cue.size,
+          staged.map((s) => s.slot),
+          (hash) => source.archive.checkEntry(entry, cue.size, hash),
+          (root, file) => source.archive.extract(entry, root, file)
+        );
+        if (item) {
+          item.cues = cue.cues;
+          staged.push(item);
+          checking = libraryCheckSound(item);
+          if (item.added) added.tracks++;
+        } else added.skipped++;
         return "working";
       }
       if (receipt === undefined) {
@@ -195,7 +252,8 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
       if (settled.status !== "ok") {
         return fail();
       }
-      publishTracks(placed);
+      if (!libraryPublishSounds(staged)) return fail();
+      libraryPublishTracks(placed);
       added.workouts = addBackupChoices(backup, slots);
       state = "done";
       return "done";
@@ -223,7 +281,7 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
   return {
     current: rows.current,
     count: () => {
-      const tracks = backupTracks();
+      const tracks = [...backupTracks(), ...librarySoundFiles()];
       return {
         sessions: (rows.read() ?? []).filter(
           (row) => row.collection === sessionCollection
@@ -239,3 +297,14 @@ export function createPracticeBackup(rows: PracticeRows): PracticeBackupAccess {
     add
   };
 }
+export const checkSound = libraryCheckSound;
+export const dropSounds = libraryDropSounds;
+export const placeSound = libraryPlaceSound;
+export const publishSounds = libraryPublishSounds;
+export const soundFiles = librarySoundFiles;
+export const dropTracks = libraryDropTracks;
+export const placeTrack = libraryPlaceTrack;
+export const publishTracks = libraryPublishTracks;
+export { trackFiles } from "./personal-music";
+export type { SoundFile, PlacedSound } from "./personal-sounds";
+export type { TrackFile, PlacedTrack } from "./personal-music";

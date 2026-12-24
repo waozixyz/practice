@@ -1,5 +1,34 @@
+import { languageCodes } from "ziran/i18n/languages";
+import {
+  placeSound,
+  publishSounds,
+  dropSounds,
+  checkSound,
+  soundFiles
+} from "./backup-jobs";
+import {
+  sounds,
+  selectSound,
+  selectedSound,
+  removeSound,
+  useCustomCue,
+  customCueFrame,
+  customCueStarted,
+  soundError,
+  stopCustomCues
+} from "./personal-sounds";
+import { SoundPicker } from "./sound-settings";
+import { playBell, playBreathIn, playBreathOut } from "./runners/cues";
+import { bounds, signal } from "ziran";
+const showPicker = signal(false);
 import type { Exchange } from "waozi/entity/inbe-sync";
-import { createSessionDocument, emptyDetails, readSession, replaceRounds, sessionCollection } from "./sessions";
+import {
+  createSessionDocument,
+  emptyDetails,
+  readSession,
+  replaceRounds,
+  sessionCollection
+} from "./sessions";
 // Export and import of everything Practice keeps, with made-up data only:
 // ziran-compile build backup.test.tsx --target native, then run it with an empty HOME.
 import { print } from "ziran";
@@ -95,17 +124,34 @@ const texts = ["sessions.json", "awards.json", "settings.json", "sessions.csv"];
 
 async function lateUpload() {
   const account = practiceAccount(storage, localPracticeScope("sync"));
-  const id = "late", start = 1700000000;
-  const document = createSessionDocument({ id, activity: 0, local_date: 20231114,
-    started_at: start, mood: 1, rounds: [10], details: emptyDetails() });
-  const row = { collection: sessionCollection, id, document, updated_at: start * 1000, deleted_at: 0 };
+  const id = "late",
+    start = 1700000000;
+  const document = createSessionDocument({
+    id,
+    activity: 0,
+    local_date: 20231114,
+    started_at: start,
+    mood: 1,
+    rounds: [10],
+    details: emptyDetails()
+  });
+  const row = {
+    collection: sessionCollection,
+    id,
+    document,
+    updated_at: start * 1000,
+    deleted_at: 0
+  };
   function begin(): Exchange {
     const exchange = account.store.startSync().exchange;
     if (!exchange) throw new Error("sync start");
     return exchange;
   }
   async function finishSync(exchange: Exchange, version: number, record: typeof row) {
-    check("stage", exchange.stage("", { version, cursor: "", records: [record] }) === "ok");
+    check(
+      "stage",
+      exchange.stage("", { version, cursor: "", records: [record] }) === "ok"
+    );
     await wait(() => exchange.finish() !== "pending");
     check("finish", exchange.finish() === "ok");
   }
@@ -113,25 +159,172 @@ async function lateUpload() {
   account.mood(id, 3);
   await wait(() => account.settle() !== "held");
   const late = begin();
-  check("sent", late.request().writes.some((w) => w.id === id));
+  check(
+    "sent",
+    late.request().writes.some((w) => w.id === id)
+  );
   account.mood(id, 5);
   await wait(() => account.settle() !== "held");
-  await finishSync(late, 2, { ...row, updated_at: row.updated_at + 1000,
-    document: replaceRounds(id, document, [77], start + 1) ?? "" });
+  await finishSync(late, 2, {
+    ...row,
+    updated_at: row.updated_at + 1000,
+    document: replaceRounds(id, document, [77], start + 1) ?? ""
+  });
   const next = begin();
   const repair = next.request().writes.find((w) => w.id === id);
   const session = readSession(id, repair?.document ?? "");
   check("late mood", session?.mood === 5 && session.rounds[0] === 77);
   const stamp = (repair?.updated_at ?? 0) + 10000;
-  await finishSync(next, 3, { ...row, updated_at: stamp, deleted_at: Math.floor(stamp / 1000), document: "" });
-  check("edit beats delete", account.store.uploads(20).writes.some((w) =>
-    w.id === id && w.updated_at > stamp && readSession(id, w.document)?.mood === 5));
+  await finishSync(next, 3, {
+    ...row,
+    updated_at: stamp,
+    deleted_at: Math.floor(stamp / 1000),
+    document: ""
+  });
+  check(
+    "edit beats delete",
+    account.store
+      .uploads(20)
+      .writes.some(
+        (w) =>
+          w.id === id && w.updated_at > stamp && readSession(id, w.document)?.mood === 5
+      )
+  );
   print("Late upload OK");
+}
+
+async function cueBackup() {
+  user = "cues";
+  const library = fileLibrary("practice-sounds");
+  // A short silent PCM WAV fixture, no microphone or external file.
+  // prettier-ignore
+  const bytes = [
+    82,73,70,70,100,6,0,0,87,65,86,69,102,109,116,32,16,0,0,0,
+    1,0,1,0,64,31,0,0,128,62,0,0,2,0,16,0,100,97,116,97,64,6,0,0,
+    ...Array.from({ length: 1600 }, () => 0)
+  ];
+  function place(title: string, data: number[]) {
+    return placeSound(
+      title,
+      data.length,
+      [],
+      () => false,
+      (_root, file) => {
+        const writer = library.create(file, 10000);
+        writer.write(data);
+        writer.finish();
+      }
+    );
+  }
+  const broken = place("broken", [1, 2, 3]);
+  if (!broken) throw new Error("place damaged");
+  const decode = checkSound(broken);
+  await wait(() => {
+    const result = decode.poll();
+    check("damaged", result.state !== "ready");
+    return result.state === "failed";
+  });
+  dropSounds([broken]);
+  for (let i = 1; i <= 8; i++) {
+    const item = place("sound " + i, bytes);
+    if (!item) throw new Error("place sound");
+    item.cues = i === 2 ? ["breath_in", "bell"] : i === 8 ? ["breath_out"] : [];
+    publishSounds([item]);
+  }
+  check("full", !place("ninth", bytes) && soundFiles().length === 8);
+  const zip = await pack(user, "cues.zip", true);
+  check(
+    "sound files",
+    zip.entries().some((e) => e.name === "practice/sounds/8")
+  );
+  user = "new cues";
+  check("separate", !soundFiles().length && !selectedSound("bell"));
+  const target = rowsOf(user);
+  const saved = target.backup.read(zip, "practice/");
+  if (!saved) throw new Error("cue archive");
+  const job = target.backup.add(saved, {
+    restore: false,
+    music: { archive: zip, folder: "practice/" }
+  });
+  check("restore cues", (await finish(job.step, target.account.settle)) === "done");
+  check(
+    "choices",
+    soundFiles().length === 8 &&
+      selectedSound("breath_in") === 2 &&
+      selectedSound("bell") === 2 &&
+      selectedSound("breath_out") === 8
+  );
+  showPicker.value = true;
+  await wait(() => !!bounds("practice-preview-sound"));
+  for (const id of [
+    "add-sound",
+    "own-sound",
+    "preview-sound",
+    "delete-sound",
+    "cue-breath_in",
+    "cue-breath_out",
+    "cue-bell"
+  ]) {
+    const rect = bounds("practice-" + id);
+    check(id, !!rect && rect.width > 0 && rect.height > 0);
+  }
+  check("preview", useCustomCue("preview", 2));
+  await wait(() => {
+    customCueFrame();
+    return customCueStarted("preview") || soundError.value;
+  });
+  check("preview started", customCueStarted("preview"));
+  playBreathIn();
+  playBreathOut();
+  playBell();
+  await wait(() => {
+    customCueFrame();
+    return customCueStarted("breath_out") || soundError.value;
+  });
+  check(
+    "all voices",
+    customCueStarted("breath_in") &&
+      customCueStarted("breath_out") &&
+      customCueStarted("bell")
+  );
+  showPicker.value = false;
+  stopCustomCues();
+  check(
+    "remove",
+    removeSound(2) &&
+      !selectedSound("bell") &&
+      !selectedSound("breath_in") &&
+      selectedSound("breath_out") === 8 &&
+      soundFiles().length === 7
+  );
+  const fixture = folder.create("silent.wav", 2048);
+  fixture.write(bytes);
+  fixture.finish();
+  sounds.beginMusicImport("whm", languageCodes.indexOf("en"));
+  check("picker open", sounds.importingMusic.value);
+  print("PICK " + root + "/silent.wav");
+  await wait(() => {
+    sounds.musicImportFrame("whm");
+    return !sounds.importingMusic.value;
+  });
+  check(
+    "picked file",
+    soundFiles().some((s) => s.slot === 2 && s.title === "silent.wav")
+  );
+  selectSound("bell", 2);
+  check("picked bell", selectedSound("bell") === 2 && !selectedSound("breath_in"));
+  selectSound("bell", 0);
+  check("built-in", !selectedSound("bell"));
+  user = "cues";
+  check("original", soundFiles().length === 8 && selectedSound("bell") === 2);
+  user = "one";
+  print("Custom sound backup OK");
 }
 
 async function main() {
   await wait(() => storage.ready());
   await lateUpload();
+  await cueBackup();
   const one = rowsOf("one");
   const start = 1700000000;
   const details = {
@@ -385,7 +578,11 @@ main().then(
 );
 
 export default (
-  <window title="Practice backup" w={300} h={200}>
-    <main onFrame={frame}>Practice backup</main>
+  <window title="Practice backup" w={390} h={844}>
+    <main onFrame={frame}>
+      {() =>
+        showPicker.value ? <SoundPicker locale={() => 0} practice="whm" /> : undefined
+      }
+    </main>
   </window>
 );

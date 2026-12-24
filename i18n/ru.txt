@@ -897,6 +897,10 @@ meditation_music_test_button|Проверить музыку
 meditation_music_stop_test_button|Остановить проверку
 sun_salutation_tempo_preview_hint|Каждый вдох или выдох длится столько секунд. Чем больше секунд, тем медленнее темп.
 modify_start_speed_button|Изменить начальную скорость
+practice_sound_add|Добавить звук
+practice_sound_preview|Прослушать
+practice_sound_builtin|Стандартный звук
+practice_sound_remove|Убрать этот звук из всех практик на этом устройстве?
 practice_music_add|Добавить музыку
 practice_music_remove|Убрать этот трек из всех практик на этом устройстве?
 practice_music_import_error|Выберите файл MP3, FLAC, WAV, Ogg или Opus размером до 128 МБ.

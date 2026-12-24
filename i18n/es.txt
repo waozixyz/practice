@@ -897,6 +897,10 @@ meditation_music_test_button|Probar música
 meditation_music_stop_test_button|Detener prueba
 sun_salutation_tempo_preview_hint|Cada inhalación o exhalación dura estos segundos. Más segundos significan un ritmo más lento.
 modify_start_speed_button|Modificar velocidad inicial
+practice_sound_add|Añadir sonido
+practice_sound_preview|Escuchar
+practice_sound_builtin|Sonido predeterminado
+practice_sound_remove|¿Quitar este sonido de todas las prácticas de este dispositivo?
 practice_music_add|Añadir música
 practice_music_remove|¿Quitar esta pista de todas las prácticas de este dispositivo?
 practice_music_import_error|Elige un archivo MP3, FLAC, WAV, Ogg u Opus de hasta 128 MB.

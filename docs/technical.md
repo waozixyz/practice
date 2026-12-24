@@ -171,6 +171,22 @@ an app runs once per frame. Rows go in with one conditional write: all of them o
 none. Tracks are unpacked before it and get their names after it, so an interrupted
 import leaves nothing visible. `backup.test.tsx` checks all of it.
 
+The `music` option includes both music and cues. `tracks` and `trackBytes`
+count both kinds. Pass the archive when either `music` or `sounds` has entries.
+`sounds.json` maps each file in `sounds/1` through `sounds/8` to its title and
+zero or more of `breath_in`, `breath_out` and `bell`. Restore remaps the slots
+and preserves explicit local choices, including a choice of the built-in cue.
+
+For legacy files, `waozi/practice/backup` exports `soundFiles()` and
+`placeSound(title, size, taken, same, unpack)`. Pass the slots already staged,
+a predicate that compares an existing file's SHA-256 with the source, and a
+synchronous callback that copies the source to the supplied `(root, file)`.
+An unavailable slot returns `undefined`. Set `placed.cues` using the original
+index mapping. Poll `checkSound(placed)` as a Ziran `SoundLoad` and release
+the ready sound. Cancel outstanding loads and call `dropSounds(items)` on
+failure or cancellation. Call `publishSounds(items)` for validated items in
+the same account. The caller records completion after successful publication.
+
 ## Achievement progress
 
 The installed Practice sessions contract serves `practice.v1.achievement-progress`
@@ -285,6 +301,10 @@ for a personal MP3, FLAC, WAV, Ogg or Opus recording. Up to 16 recordings
 of 128 MiB each can be stored in the local library. The selected track is
 saved per practice. Deleting a recording clears its selections in this scope
 without deleting the original file.
+
+In Sound, add up to eight recordings in the same formats, preview them and
+select separate inhale, exhale and bell cues. Removing a recording returns
+its cues to their built-in sounds. The hold cue always uses the bundled clip.
 
 Home banners retain the original landscape and character layers. The C renderer
 in `content/banner_sky.c` paints the original drifting cloud fields, Hipparcos

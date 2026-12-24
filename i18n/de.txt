@@ -897,6 +897,10 @@ meditation_music_test_button|Musik testen
 meditation_music_stop_test_button|Test stoppen
 sun_salutation_tempo_preview_hint|Jedes Ein- oder Ausatmen dauert so viele Sekunden. Mehr Sekunden bedeuten ein langsameres Tempo.
 modify_start_speed_button|Startgeschwindigkeit andern
+practice_sound_add|Ton hinzufügen
+practice_sound_preview|Anhören
+practice_sound_builtin|Standardton
+practice_sound_remove|Diesen Ton aus allen Übungen auf diesem Gerät entfernen?
 practice_music_add|Musik hinzufügen
 practice_music_remove|Diesen Titel auf diesem Gerät aus allen Übungen entfernen?
 practice_music_import_error|Wähle eine MP3-, FLAC-, WAV-, Ogg- oder Opus-Datei bis 128 MB.

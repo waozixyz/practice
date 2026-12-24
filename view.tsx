@@ -1,3 +1,4 @@
+import { soundError } from "./personal-sounds";
 import type { Element } from "ziran";
 import "ziran/mui/palette.css";
 import "ziran/mui/foundation.css";
@@ -517,6 +518,7 @@ function Runner(props: { locale: () => number }) {
 const dismissedNotice = signal("");
 
 function sessionNotice(): string {
+  if (soundError.value) return "practice_music_import_error";
   if (narrationNotice.value !== "") {
     return narrationNotice.value;
   }

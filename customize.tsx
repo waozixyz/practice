@@ -1,3 +1,4 @@
+import { SoundPicker, closeSoundPicker, soundFrame } from "./sound-settings";
 import { PlaybackPreference } from "./runners/controls";
 import { CharacterCards } from "./runners/character-cards";
 import { signal, viewport } from "ziran";
@@ -100,6 +101,7 @@ function stopTest() {
 }
 
 export function closeSound() {
+  closeSoundPicker();
   cancelMusicImport();
   removing.value = -1;
 }
@@ -115,6 +117,10 @@ export function closeCustomize() {
 }
 
 export function customizeFrame(time: number, reduced: boolean) {
+  soundFrame(
+    configured.value,
+    screen.value === "runner" || screen.value === "customize"
+  );
   if (screen.value === "runner" || screen.value === "customize") {
     if (importingMusic.value) {
       const added = musicImportFrame(configured.value);
@@ -703,6 +709,7 @@ export function Sound(props: {
             </button>
           ) : undefined}
         </div>
+        <SoundPicker practice={practice} locale={props.locale} />
         {practice === "patterns"
           ? toggle("patterns_hold_cue", t(l, "patterns_hold_cue_label"), false)
           : undefined}

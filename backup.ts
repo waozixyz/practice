@@ -103,12 +103,17 @@ export interface BackupTrack {
   size: number;
 }
 
+export interface BackupSound extends BackupTrack {
+  cues: string[];
+}
+
 export interface PracticeBackup {
   rows: RemoteWrite[];
   settings: Record<string, string>;
   home: string[];
   workouts: string[];
   music: BackupTrack[];
+  sounds?: BackupSound[];
 }
 
 export interface RowPlan {
@@ -278,6 +283,12 @@ export function writePracticeBackup(
       })
     }
   ];
+  if (backup.sounds?.length) {
+    files.push({
+      name: "sounds.json",
+      text: pretty({ version: 1, sounds: backup.sounds })
+    });
+  }
   if (backup.music.length > 0) {
     files.push({
       name: "music.json",
@@ -340,11 +351,14 @@ export function readPracticeBackup(
   const awards = entries(file("awards.json"), "awards");
   const settingsText = file("settings.json");
   const workouts = entries(settingsText, "workouts");
+  const sounds = entries(file("sounds.json"), "sounds");
   const tracks = entries(file("music.json"), "tracks");
   if (
     sessions === undefined ||
     awards === undefined ||
     workouts === undefined ||
+    sounds === undefined ||
+    sounds.length > 8 ||
     tracks === undefined
   ) {
     return undefined;
@@ -429,6 +443,45 @@ export function readPracticeBackup(
     }
     backup.workouts.push(entry.plan);
   }
+  const soundSlots = new Set<number>();
+  const assigned = new Set<string>();
+  const soundRows: BackupSound[] = [];
+  for (const entry of sounds) {
+    if (
+      !isObject(entry) ||
+      !integer(entry.slot, 8) ||
+      entry.slot < 1 ||
+      soundSlots.has(entry.slot) ||
+      !Array.isArray(entry.cues) ||
+      typeof entry.title !== "string" ||
+      !entry.title ||
+      entry.title.length > 1024 ||
+      entry.file !== "sounds/" + String(entry.slot) ||
+      !integer(entry.size, 128 * 1024 * 1024) ||
+      !entry.size
+    )
+      return undefined;
+    soundSlots.add(entry.slot);
+    const cues: string[] = [];
+    for (const cue of entry.cues) {
+      if (
+        typeof cue !== "string" ||
+        !["breath_in", "breath_out", "bell"].includes(cue) ||
+        assigned.has(cue)
+      )
+        return undefined;
+      assigned.add(cue);
+      cues.push(cue);
+    }
+    soundRows.push({
+      slot: entry.slot,
+      title: entry.title,
+      file: String(entry.file),
+      size: entry.size,
+      cues
+    });
+  }
+  backup.sounds = soundRows;
   for (const entry of tracks) {
     if (
       !isObject(entry) ||

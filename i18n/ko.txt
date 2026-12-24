@@ -897,6 +897,10 @@ meditation_music_test_button|음악 테스트
 meditation_music_stop_test_button|테스트 중지
 sun_salutation_tempo_preview_hint|들숨이나 날숨 한 번에 걸리는 초입니다. 초가 클수록 동작이 느려집니다.
 modify_start_speed_button|시작 속도 수정
+practice_sound_add|소리 추가
+practice_sound_preview|미리 듣기
+practice_sound_builtin|기본 소리
+practice_sound_remove|이 기기의 모든 연습에서 이 소리를 삭제할까요?
 practice_music_add|음악 추가
 practice_music_remove|이 기기의 모든 연습에서 이 곡을 삭제할까요?
 practice_music_import_error|128MB 이하의 MP3, FLAC, WAV, Ogg 또는 Opus 파일을 선택하세요.

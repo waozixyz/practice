@@ -897,6 +897,10 @@ meditation_music_test_button|Vyzkoušet hudbu
 meditation_music_stop_test_button|Zastavit test
 sun_salutation_tempo_preview_hint|Každý nádech nebo výdech trvá tolik sekund. Více sekund znamená pomalejší tempo.
 modify_start_speed_button|Upravit pocatecni rychlost
+practice_sound_add|Přidat zvuk
+practice_sound_preview|Přehrát
+practice_sound_builtin|Výchozí zvuk
+practice_sound_remove|Odebrat tento zvuk ze všech cvičení na tomto zařízení?
 practice_music_add|Přidat hudbu
 practice_music_remove|Odebrat skladbu ze všech cvičení na tomto zařízení?
 practice_music_import_error|Vyberte soubor MP3, FLAC, WAV, Ogg nebo Opus do 128 MB.
