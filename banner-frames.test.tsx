@@ -16,7 +16,17 @@ const cards: PracticeKey[] = [
 ];
 const selection = signal(-1);
 const carousel = carouselState();
-const order: PracticeKey[] = ["whm", "meditation", "patterns", "astral_projection"];
+const order: PracticeKey[] = [
+  "whm",
+  "meditation",
+  "patterns",
+  "astral_projection",
+  "taichi",
+  "sunsalutation",
+  "workout",
+  "workout",
+  "workout"
+];
 const card = signal(0);
 const custom = signal(false);
 const dark = signal(false);
@@ -86,8 +96,13 @@ export default (
               active,
               practice: order[index],
               dark: () => dark.value,
-              short: () => false,
-              id: order[index]
+              short: () => index === 7,
+              id:
+                index === 7
+                  ? "workout-short"
+                  : index === 8
+                    ? "workout-custom"
+                    : order[index]
             })
           }
         />

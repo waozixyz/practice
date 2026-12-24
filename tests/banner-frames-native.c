@@ -62,11 +62,16 @@ static double cpu_ms(void) {
   return t.tv_sec * 1000.0 + t.tv_nsec / 1000000.0;
 }
 
+static double elapsed_ms(void) {
+  struct timespec t;
+  assert(!clock_gettime(CLOCK_MONOTONIC, &t));
+  return t.tv_sec * 1000.0 + t.tv_nsec / 1000000.0;
+}
+
 static void click(const char *id) {
   int index = ui_node_find(zx_ui.bundle, id);
   assert(index >= 0);
   assert(zx_ui_activate(index));
-  zx_ui_update();
 }
 
 int main(int argc, char **argv) {
@@ -174,11 +179,18 @@ int main(int argc, char **argv) {
   if (!baseline) {
     click("reduced");
     click("cycle");
-    for (int i = 0; i < 5; i++) zx_ui_frame(time += 17);
-    for (int pass = 0; pass < 12; pass++) {
-      double start = cpu_ms();
-      click(pass % 2 ? "cycle-art-previous" : "cycle-art-next");
-      double change = cpu_ms() - start;
+    for (int i = 0; i < 5; i++) {
+      zx_ui_frame(time += 17);
+    }
+    const char *names[] = {"whm", "meditation", "patterns", "astral_projection",
+                           "taichi", "sunsalutation", "workout", "workout-short",
+                           "workout-custom"};
+    for (int pass = 0; pass < 36; pass++) {
+      double start = elapsed_ms();
+      click("cycle-art-next");
+      double change = elapsed_ms() - start;
+      const char *name = names[(pass + 3) % 9];
+      assert(layer_offset("person", name) == 0);
       double peak = 0, total = 0;
       for (int i = 0; i < 60; i++) {
         start = cpu_ms();
@@ -187,8 +199,8 @@ int main(int argc, char **argv) {
         peak = fmax(peak, dt);
         total += dt;
       }
-      printf("switch %s cpu_ms %.3f frames_ms %.3f peak_ms %.3f\n",
-             pass % 2 ? "patterns" : "astral", change, total, peak);
+      printf("switch %s elapsed_ms %.3f frames_ms %.3f peak_ms %.3f\n",
+             name, change, total, peak);
     }
   }
   zx_ui_close();
