@@ -10,7 +10,7 @@ xyz.waozi.habits.links = 1
 xyz.waozi.practice.sessions = 1
 
 [dependencies]
-"waozi/entity" = "fc939d487ff33c8b264b8a6fa01e08663de02a44"
+"waozi/entity" = "7fa0f5787c5b6ce00b4bca2dce8a5715affc050f"
 "waozi/grants" = "638b13fe63a238403faccdeaa21849455c648446"
 "ziran/app" = "3bdeacced203c5457c2e40cb97b7bf3c39714ae7"
 "ziran/argon2id" = "032ed20c925e0836704fc2611726568c75d1378f"
