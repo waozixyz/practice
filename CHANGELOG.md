@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Removed the screen-awake reminder from Android practice settings.
 - New layered artwork and gentle parallax for 4-Minute Workout, Tai Chi, Sun Salutation, Meditation and Astral Projection.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.
 
