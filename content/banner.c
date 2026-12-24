@@ -219,8 +219,8 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   ZxValue cord = zx_void();
   double lift = 0, drift = 0;
   if (slot == 5) {
-    lift = 0.085 * sin(seconds * 1.12);
-    drift = 0.025 * sin(seconds * 0.73);
+    lift = 0.0075 * sin(seconds * 0.48);
+    drift = 0.003 * sin(seconds * 0.36);
     BannerImage *thread = &pool->images[slot * 2 + 1];
     if (!thread->bytes || pool->cord_seconds != seconds) {
       unsigned char *pixels = resize_image(pool, thread, 64, 160);
@@ -229,7 +229,7 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
         double t = (y * 1.1 / 160.0 - 0.14 - lift) / (0.66 - lift);
         if (t < 0 || t > 1) continue;
         double x = 32 + 320 * drift * (1 - t) +
-                   12 * sin(t * 6.283185 + seconds * 0.8) * sin(t * 3.141593);
+                   6 * sin(t * 6.283185 + seconds * 0.4) * sin(t * 3.141593);
         for (int col = (int)x - 8; col <= (int)x + 8; ++col) {
           double distance = fabs(col - x);
           unsigned char *pixel = pixels + 4 * (64 * y + col);

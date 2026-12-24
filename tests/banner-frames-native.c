@@ -53,6 +53,10 @@ static void check_ground(int card) {
   if (card == 5) {
     int cord = ui_node_find(zx_ui.bundle, "practice-astral-cord");
     assert(cord >= 0 && zx_ui.bundle->node[cord].image.frame_x == floor_x);
+    int spirit = ui_node_find(zx_ui.bundle, "practice-astral-spirit");
+    assert(spirit >= 0);
+    assert(fabsf(zx_ui.bundle->node[spirit].image.frame_y) <= 1.5f);
+    assert(fabsf(zx_ui.bundle->node[spirit].image.frame_x) <= 1.1f);
   }
 }
 

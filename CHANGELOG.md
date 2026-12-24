@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Removed the screen-awake reminder from Android practice settings.
-- Tilt moves only the scenery. Switching to Astral Projection reuses painted frames. Meditation and Breathing Patterns have updated guides.
+- Tilt moves the scenery. The astral figure floats gently. Meditation and Breathing Patterns share the Wim Hof guide.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.
 
 - Add up to eight personal sounds, preview them, choose inhale, exhale and bell cues, and back them up with music.
