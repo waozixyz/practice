@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Removed the screen-awake reminder from Android practice settings.
-- Tilt moves the scenery. The astral figure floats gently. Meditation and Breathing Patterns share the Wim Hof guide.
+- Tilt moves the scenery. The astral figure floats gently. The Wim Hof guide bows his head in Meditation and demonstrates Breathing Patterns.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.
 
 - Add up to eight personal sounds, preview them, choose inhale, exhale and bell cues, and back them up with music.
