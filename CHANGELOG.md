@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The first sound of a practice no longer waits on the sound server, so the page does not stall.
+
 - Add up to eight personal sounds, preview them, choose inhale, exhale and bell cues, and back them up with music.
 - Sync keeps separate mood and round edits and protects pending edits against deletion.
 - Sessions, awards, settings, workouts and own music can be exported and imported (used by Breeze).
