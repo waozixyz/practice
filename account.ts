@@ -1,3 +1,4 @@
+import { mergeSession, observed } from "./session-merge";
 import { downloadPageLimit } from "waozi/entity/inbe-wire";
 import { registeredAward, type AwardLedger } from "waozi/entity/profile";
 import { parseJson } from "ziran";
@@ -68,6 +69,7 @@ export interface BackupReceipt {
 
 interface Snapshot {
   [field: string]: unknown;
+  deletedBase?: Record<string, number[]>;
   server: number;
   revision: number;
   rows: Record<string, RemoteWrite>;
@@ -705,6 +707,10 @@ export function practiceAccount(
     if (pending === undefined) {
       return { status: "failed", revision: base };
     }
+    if (change.deleted) {
+      before.deletedBase ??= {};
+      before.deletedBase[key] = observed(row);
+    }
     before.rows[key] = updated;
     before.outbox = pending;
     before.revision++;
@@ -853,6 +859,8 @@ export function practiceAccount(
     if (stamp > 253402300799) {
       return { status: "failed", revision: revision(before) };
     }
+    before.deletedBase ??= {};
+    before.deletedBase[key] = observed(row);
     return writeRow(before, id, "", stamp, stamp, token);
   }
 
@@ -1119,21 +1127,25 @@ export function practiceAccount(
           }
           continue;
         }
-        if (
-          previous !== undefined &&
-          (row.updated_at < previous.updated_at ||
-            (row.updated_at === previous.updated_at && sequence !== undefined))
-        ) {
-          continue;
+        const inFlight = outgoing.some((write) =>
+          write.collection === row.collection && write.id === row.id);
+        let result = previous === undefined ? row : mergeSession(
+          previous, row, sequence !== undefined || inFlight, current.deletedBase?.[key]);
+        if (result !== row && result === previous && sequence !== undefined &&
+            result.updated_at > row.updated_at) continue;
+        if (sequence !== undefined) superseded.push(sequence);
+        if (result !== row && (result.document !== row.document ||
+            result.deleted_at !== row.deleted_at)) {
+          const next = Math.max(result.updated_at, row.updated_at + 1);
+          result = { ...result, updated_at: next };
+          repairs.push(result);
         }
-        if (sequence !== undefined) {
-          superseded.push(sequence);
+        if (result.deleted_at && previous && !previous.deleted_at) {
+          current.deletedBase ??= {};
+          current.deletedBase[key] = observed(previous);
         }
-        if (
-          previous === undefined ||
-          JSON.stringify(previous) !== JSON.stringify(row)
-        ) {
-          rows[key] = row;
+        if (previous === undefined || JSON.stringify(previous) !== JSON.stringify(result)) {
+          rows[key] = result;
           changed = true;
         }
       }

@@ -211,6 +211,8 @@ export function replaceRounds(
     recorded.push({ round_index: i, breaths: 0, hold_seconds: seconds });
   }
   row.rounds = recorded;
+  if (row.mood_updated === undefined) row.mood_updated = current.updated_at;
+  row.rounds_updated = updated;
   row.rounds_hash = String(hash);
   row.updated_at = formatUtc(updated * 1000);
   return JSON.stringify(row);
@@ -308,6 +310,8 @@ export function replaceMood(
   }
   const row = copyObject(parsed.value);
   row.mood_after = mood;
+  if (row.rounds_updated === undefined) row.rounds_updated = current.updated_at;
+  row.mood_updated = updated;
   row.updated_at = formatUtc(updated * 1000);
   return JSON.stringify(row);
 }

@@ -1,3 +1,5 @@
+import type { Exchange } from "waozi/entity/inbe-sync";
+import { createSessionDocument, emptyDetails, readSession, replaceRounds, sessionCollection } from "./sessions";
 // Export and import of everything Practice keeps, with made-up data only:
 // ziran-compile build backup.test.tsx --target native, then run it with an empty HOME.
 import { print } from "ziran";
@@ -91,8 +93,45 @@ async function pack(name: string, file: string, music: boolean) {
 
 const texts = ["sessions.json", "awards.json", "settings.json", "sessions.csv"];
 
+async function lateUpload() {
+  const account = practiceAccount(storage, localPracticeScope("sync"));
+  const id = "late", start = 1700000000;
+  const document = createSessionDocument({ id, activity: 0, local_date: 20231114,
+    started_at: start, mood: 1, rounds: [10], details: emptyDetails() });
+  const row = { collection: sessionCollection, id, document, updated_at: start * 1000, deleted_at: 0 };
+  function begin(): Exchange {
+    const exchange = account.store.startSync().exchange;
+    if (!exchange) throw new Error("sync start");
+    return exchange;
+  }
+  async function finishSync(exchange: Exchange, version: number, record: typeof row) {
+    check("stage", exchange.stage("", { version, cursor: "", records: [record] }) === "ok");
+    await wait(() => exchange.finish() !== "pending");
+    check("finish", exchange.finish() === "ok");
+  }
+  await finishSync(begin(), 1, row);
+  account.mood(id, 3);
+  await wait(() => account.settle() !== "held");
+  const late = begin();
+  check("sent", late.request().writes.some((w) => w.id === id));
+  account.mood(id, 5);
+  await wait(() => account.settle() !== "held");
+  await finishSync(late, 2, { ...row, updated_at: row.updated_at + 1000,
+    document: replaceRounds(id, document, [77], start + 1) ?? "" });
+  const next = begin();
+  const repair = next.request().writes.find((w) => w.id === id);
+  const session = readSession(id, repair?.document ?? "");
+  check("late mood", session?.mood === 5 && session.rounds[0] === 77);
+  const stamp = (repair?.updated_at ?? 0) + 10000;
+  await finishSync(next, 3, { ...row, updated_at: stamp, deleted_at: Math.floor(stamp / 1000), document: "" });
+  check("edit beats delete", account.store.uploads(20).writes.some((w) =>
+    w.id === id && w.updated_at > stamp && readSession(id, w.document)?.mood === 5));
+  print("Late upload OK");
+}
+
 async function main() {
   await wait(() => storage.ready());
+  await lateUpload();
   const one = rowsOf("one");
   const start = 1700000000;
   const details = {
