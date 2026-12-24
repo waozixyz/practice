@@ -51,7 +51,7 @@ export function refreshRunnerSettings(running: boolean): void {
   runnerSettings = scope === undefined ? undefined : { scope, values: {} };
 }
 
-function scopedValue(key: string): string | undefined {
+function scopedValue(key: string, legacy = true): string | undefined {
   const scope = practiceSettingsScope();
   if (scope === undefined) {
     return undefined;
@@ -68,7 +68,15 @@ function scopedValue(key: string): string | undefined {
   if (saved.startsWith("v:")) {
     return saved.slice(2);
   }
-  return host?.preferences?.legacySetting(key);
+  return legacy ? host?.preferences?.legacySetting(key) : undefined;
+}
+
+// A legacy track falls through to its old slot until the host finishes importing
+// the library. A newer explicit choice, including “off”, always wins.
+export function restoreMusicSlot(key: string, slot: number): void {
+  if (host && scopedValue(key, false) === undefined) {
+    setNumberSetting(key, slot, -1, 18);
+  }
 }
 
 function write(key: string, value: number | string): void {

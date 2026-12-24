@@ -10,7 +10,7 @@ import {
   isPlaying
 } from "ziran/audio/audio";
 import type { LoadedSound, SoundLoad } from "ziran/audio/audio";
-import { numberSetting, setNumberSetting, practiceSettingsScope } from "./settings";
+import { numberSetting, setNumberSetting, practiceSettingsScope, restoreMusicSlot } from "./settings";
 import {
   closeMusicArchive,
   musicLibraryStatus,
@@ -83,6 +83,15 @@ export function selectedMusic(practice: string): number {
         -1,
         18
       );
+}
+
+// Import changes slot numbers only. Keep the separate music enable mask intact.
+export function restoreLegacyMusic(practice: string, track: number): void {
+  const index = indexFor(practice);
+  if (index >= 0 && (track === -1 || (track >= firstPersonal && track <= lastPersonal))) {
+    restoreMusicSlot("practice_music_track_" + keys[index], track);
+    musicPreferenceChanged.value++;
+  }
 }
 
 export function chooseMusic(practice: string, track: number): void {

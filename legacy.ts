@@ -117,5 +117,5 @@ export function importPracticeHistory(
 }
 
 // The host maps old recording numbers to slots in the current account.
-export { chooseMusic, selectedMusic } from "./music";
+export { chooseMusic, selectedMusic, restoreLegacyMusic } from "./music";
 export { practiceSettingsScope } from "./settings";
