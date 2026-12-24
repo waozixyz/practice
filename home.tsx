@@ -36,7 +36,7 @@ import { BackgroundPlaybackPreference } from "./background-playback";
 import { practiceAchievementApp } from "./profile-achievements";
 import { toast } from "./toast";
 import { AchievementAlertPreference } from "./achievement-alert";
-import { practices } from "./registry";
+import { kindMeditation, practices } from "./registry";
 import type { PracticeEntry } from "./registry";
 import { t } from "./locale";
 import { numberSetting, textSetting, practiceSettingsScope } from "./settings";
@@ -324,12 +324,22 @@ function chooseKind(value: string): void {
   }
 }
 
-function bannerPreloads(dark: boolean, currentKind: number): Resource[] {
+function bannerPreloads(dark: boolean, currentKind: number, index: number): Resource[] {
   const images: Resource[] = [];
+  // The carousel mounts only immediate neighbours. Warm the opposite card
+  // before the first swipe, including the Astral Projection layers.
+  const cards = categoryCards[currentKind - 1];
+  if (cards.length === 4) {
+    const opposite = cards[(index + 2) % cards.length];
+    appendBannerImages(images, dark, opposite.entry.key, opposite.id);
+  }
   for (let kind = 1; kind <= categoryCards.length; kind++) {
     if (kind !== currentKind && categoryCards[kind - 1].length > 0) {
       const card = landingCard(kind);
       appendBannerImages(images, dark, card.entry.key, card.id);
+      if (kind === kindMeditation && card.entry.key !== "astral_projection") {
+        appendBannerImages(images, dark, "astral_projection", "astral_projection");
+      }
     }
   }
   return images;
@@ -545,7 +555,7 @@ export function Home(props: {
   const preload =
     homeScope === undefined || homeOpening
       ? undefined
-      : () => bannerPreloads(props.dark(), kind);
+      : () => bannerPreloads(props.dark(), kind, index);
   return (
     <div className="practice-home" onFrame={homeFrame}>
       <div className="practice-navigation">

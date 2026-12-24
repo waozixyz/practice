@@ -27,16 +27,22 @@ interface BannerFrame {
   marker?: ImageHandle;
 }
 
-const createPainter: () => (
-  index: number,
-  night: number,
-  seconds: number,
-  unixTime: number,
-  hour: number,
-  width: number,
-  skySeconds: number
-) => BannerFrame = native("practice.banner");
+interface BannerPainter {
+  (): ImageHandle;
+  (
+    index: number,
+    night: number,
+    seconds: number,
+    unixTime: number,
+    hour: number,
+    width: number,
+    skySeconds: number
+  ): BannerFrame;
+}
+const createPainter: () => BannerPainter = native("practice.banner");
 const paint = createPainter();
+// A single retained alpha mask lets contact shadows share the floor translation.
+const shadow = paint();
 const tick = signal(0);
 const motion = signal(true);
 let lastTime = -1;
@@ -73,7 +79,7 @@ function moveLayers(delta: number, time: number, android: boolean) {
   // Two low-pass stages ease into reversals. Duplicate ticks and suspended
   // tabs must never jump to centre or fast-forward across the whole scene.
   const elapsed = Math.min(40, delta);
-  const weight = elapsed / (70 + elapsed);
+  const weight = elapsed / (110 + elapsed);
   filteredX += (target - filteredX) * weight;
   shiftX += (filteredX - shiftX) * weight;
   if (Math.abs(shiftX - target) < 0.0001 && Math.abs(filteredX - target) < 0.0001) {
@@ -225,20 +231,20 @@ export function Banner(props: {
   const artHeight = bannerHeight();
   // Only horizontal overscan is needed. Keep subpixel positions through to
   // the compositor and move every contact point at the same depth.
-  const travel = Math.min(26, screen.width * 0.05);
+  const travel = Math.min(8, screen.width * 0.015);
   const margin = Math.ceil(travel) + 1;
+  const workout = id === "workout" || id === "workout-custom";
   const artWidth = Math.max(
     screen.width + 2 * margin,
-    Math.ceil(artHeight * (pose ? 1.65 : 2))
+    Math.ceil(artHeight * (workout ? 1.3 : pose ? 1.65 : 2))
   );
-  const height = pose ? artHeight : Math.floor(artWidth / 2);
+  const height = workout || pose ? artHeight : Math.floor(artWidth / 2);
   const width = Math.min(896, artWidth);
   const foreground = 1;
   const ridge = 0.32;
   const trees = 0.63;
   const sky = 0.08;
-  // Move the view behind the grounded figure. Both pointer and idle travel
-  // fit within the margin, even at the outermost point of a swipe.
+  // Ground, contact shadow and figure always use the same camera displacement.
   const pan = () =>
     pose
       ? (0.18 * Math.sin(phases[index] * 0.34) + 0.82 * shiftX) * travel
@@ -249,67 +255,13 @@ export function Banner(props: {
     }
     return { offsetX: motion.value ? pan() * depth : 0, offsetY: 0, source };
   };
-  if (id === "workout" || id === "workout-custom") {
-    const custom = id === "workout-custom";
-    // All three paintings put the ground just below 70%. Scale the
-    // athlete independently so her feet stay on it even on portrait displays.
-    const sceneWidth = Math.max(screen.width + 2 * margin, artHeight * 1.3);
-    const size = Math.min(artHeight * 0.655, screen.width * 0.81, artHeight - 100);
-    const left = (screen.width - size) / 2;
-    const top = artHeight * 0.865 - size;
-    return (
-      <div
-        className="practice-home-art"
-        aria-hidden="true"
-        style={"height:" + artHeight + "px;"}
-      >
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          id={"practice-banner-scene-" + id}
-          style={
-            "width:" +
-            sceneWidth +
-            "px;height:100%;left:" +
-            (screen.width - sceneWidth) / 2 +
-            "px;"
-          }
-          src={custom ? coast : dark ? lakeNight : lakeDay}
-          onFrame={() => offset(0.8)}
-          alt=""
-        />
-        <div
-          className="practice-banner-layer"
-          style={
-            "width:" +
-            size +
-            "px;height:" +
-            size +
-            "px;left:" +
-            left +
-            "px;top:" +
-            top +
-            "px;"
-          }
-        >
-          <div
-            className={
-              custom ? "practice-shadow practice-squat-shadow" : "practice-shadow"
-            }
-          />
-          <img
-            draggable="false"
-            className="practice-banner-layer"
-            id={"practice-banner-person-" + id}
-            style="width:100%;height:100%;"
-            src={custom ? squat : lunge}
-            alt=""
-          />
-        </div>
-        <div className="practice-art-fade" style={"top:" + (artHeight - 100) + "px;"} />
-      </div>
-    );
-  }
+  const scene = workout
+    ? id === "workout-custom"
+      ? coast
+      : dark
+        ? lakeNight
+        : lakeDay
+    : layers.scene;
   // The painted scenery is a single transparent texture. Sample it through
   // adjoining windows at its original scale, with boundaries in water or
   // on the paths behind the figure. Share the same rounded edges on all hosts.
@@ -345,15 +297,81 @@ export function Banner(props: {
             height +
             "px;"
           }
-          src={layers.scene}
+          src={scene}
           onFrame={() => offset(depth)}
           alt=""
         />
       </div>
     );
   };
+  if (workout) {
+    const custom = id === "workout-custom";
+    // All three paintings put the ground just below 70%. Scale the
+    // athlete independently so her feet stay on it even on portrait displays.
+    const floor = custom ? 0.71 : 0.735;
+    const size = Math.min(artHeight * 0.655, screen.width * 0.81, artHeight - 100);
+    const left = (screen.width - size) / 2;
+    const top = artHeight * 0.865 - size;
+    return (
+      <div
+        className="practice-home-art"
+        aria-hidden="true"
+        style={"height:" + artHeight + "px;"}
+      >
+        <div
+          className="practice-banner-layer"
+          style={
+            "height:100%;width:" +
+            artWidth +
+            "px;left:" +
+            (screen.width - artWidth) / 2 +
+            "px;"
+          }
+        >
+          {plane("scene", ridge, 0, floor, 0, 1)}
+          {plane("ground", foreground, floor, 1, 0, 1)}
+        </div>
+        <div
+          className="practice-banner-layer"
+          style={
+            "width:" +
+            size +
+            "px;height:" +
+            size +
+            "px;left:" +
+            left +
+            "px;top:" +
+            top +
+            "px;"
+          }
+        >
+          <img
+            src={shadow}
+            alt=""
+            draggable="false"
+            id={"practice-banner-shadow-" + id}
+            onFrame={() => offset(foreground)}
+            className={
+              custom ? "practice-shadow practice-squat-shadow" : "practice-shadow"
+            }
+          />
+          <img
+            draggable="false"
+            className="practice-banner-layer"
+            id={"practice-banner-person-" + id}
+            style="width:100%;height:100%;"
+            src={custom ? squat : lunge}
+            onFrame={() => offset(foreground)}
+            alt=""
+          />
+        </div>
+        <div className="practice-art-fade" style={"top:" + (artHeight - 100) + "px;"} />
+      </div>
+    );
+  }
   const horizon = illustration === 0 ? 0.39 : 0.74;
-  const ground = illustration === 0 ? 0.49 : 0.86;
+  // Terrace edges, waterlines and trails in the source paintings.
+  const ground = [0.49, 0.66, 0.59, 0.86, 0.6, 0.61, 0, 0.56][illustration];
   const figureHeight = pose
     ? Math.min(height * pose.height, (screen.width * 0.86) / pose.aspect)
     : height;
@@ -457,17 +475,15 @@ export function Banner(props: {
         />
         {pose ? (
           <div className="practice-banner-layer" style="width:100%;height:100%;">
-            <img
-              draggable="false"
-              className="practice-banner-layer"
-              id={"practice-banner-scene-" + id}
-              style="width:100%;height:100%;"
-              src={layers.scene}
-              onFrame={() => offset(1)}
-              alt=""
-            />
+            {plane("scene", ridge, 0, ground, 0, 1)}
+            {plane("ground", foreground, ground, 1, 0, 1)}
             {dark ? <div className="practice-night-shade" /> : undefined}
-            <div
+            <img
+              src={shadow}
+              alt=""
+              draggable="false"
+              id={"practice-banner-shadow-" + id}
+              onFrame={() => offset(foreground)}
               className="practice-shadow"
               style={
                 "left:" +
@@ -497,16 +513,6 @@ export function Banner(props: {
             {plane("ground", foreground, ground, 1, 0, 1)}
           </div>
         )}
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          id={"practice-banner-outline-" + id}
-          when={frame().outline !== undefined}
-          style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
-          src={frame().outline}
-          onFrame={() => offset(foreground)}
-          alt=""
-        />
         {illustration === 5 ? (
           <div
             className="practice-banner-layer"
@@ -531,7 +537,7 @@ export function Banner(props: {
               src={frame().cord}
               onFrame={() =>
                 props.active && motion.value
-                  ? { source: frame().cord, offsetX: 0, offsetY: 0 }
+                  ? { source: frame().cord, offsetX: pan() * foreground, offsetY: 0 }
                   : false
               }
             />
@@ -545,7 +551,7 @@ export function Banner(props: {
               onFrame={() =>
                 props.active && motion.value
                   ? {
-                      offsetX: frame().drift * figureWidth,
+                      offsetX: pan() * foreground + frame().drift * figureWidth,
                       offsetY: frame().lift * figureHeight
                     }
                   : false
@@ -559,7 +565,17 @@ export function Banner(props: {
           style={personStyle}
           id={"practice-banner-person-" + id}
           src={layers.figure}
-          onFrame={() => (pose ? false : offset(foreground))}
+          onFrame={() => offset(foreground)}
+          alt=""
+        />
+        <img
+          draggable="false"
+          className="practice-banner-layer"
+          id={"practice-banner-outline-" + id}
+          when={frame().outline !== undefined}
+          style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
+          src={frame().outline}
+          onFrame={() => offset(foreground)}
           alt=""
         />
         <img

@@ -2,6 +2,7 @@
 #include "zx/runner.h"
 #include "ui/tree.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -28,6 +29,31 @@ static uint64_t image_hash(void) {
     hash = hash_bytes(hash, image.bytes, image.length);
   }
   return hash;
+}
+
+static float layer_offset(const char *layer, const char *card) {
+  char id[96];
+  snprintf(id, sizeof id, "practice-banner-%s-%s", layer, card);
+  int node = ui_node_find(zx_ui.bundle, id);
+  assert(node >= 0);
+  return zx_ui.bundle->node[node].image.frame_x;
+}
+
+static void check_ground(int card) {
+  static const char *names[] = {"workout", "workout-short", "taichi", "sunsalutation",
+                                "meditation", "astral_projection", "whm", "patterns"};
+  const char *name = names[card];
+  float floor_x = layer_offset("ground", name);
+  assert(fabsf(floor_x) <= 6);
+  assert(layer_offset("person", name) == floor_x);
+  if (card < 6) {
+    assert(layer_offset("shadow", name) == floor_x);
+    assert(fabsf(layer_offset("scene", name) - floor_x * 0.32f) < 0.001f);
+  }
+  if (card == 5) {
+    int cord = ui_node_find(zx_ui.bundle, "practice-astral-cord");
+    assert(cord >= 0 && zx_ui.bundle->node[cord].image.frame_x == floor_x);
+  }
 }
 
 static double cpu_ms(void) {
@@ -88,6 +114,7 @@ int main(int argc, char **argv) {
   for (int i = 1; i <= 120; ++i) {
     zx_ui_frame(time + i * (1000.0 / 60));
   }
+  if (!baseline) check_ground(0);
   assert(image_hash() != rest_hash);
   printf("pointer_hash %llu\n", (unsigned long long)image_hash());
   assert(zx_ui_update_count() - pointer_before == (baseline ? 120 : 0));
@@ -125,9 +152,11 @@ int main(int argc, char **argv) {
         time += 600;
         zx_ui_frame(time);
         before = zx_ui_update_count();
+        zx_ui_pointer_move(360, 180);
         int changed = 0;
         for (int i = 1; i <= 90; ++i) {
           changed += zx_ui_frame(time + i * (1000.0 / 60)) != ZX_UI_UNCHANGED;
+          check_ground(card);
         }
         printf("painted card %d night %d: %d of 90 frames, %lu rebuilds\n",
                card, theme, changed, zx_ui_update_count() - before);

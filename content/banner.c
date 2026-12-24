@@ -22,7 +22,8 @@ typedef struct {
 enum {
   BOX_LAYER = PRACTICE_SKY_COUNT * 2,
   DISC_LAYER = BOX_LAYER + 2,
-  IMAGE_COUNT = DISC_LAYER + PRACTICE_SKY_COUNT,
+  SHADOW_LAYER = DISC_LAYER + PRACTICE_SKY_COUNT,
+  IMAGE_COUNT = SHADOW_LAYER + 1,
   DISC_SIZE = 192
 };
 
@@ -99,6 +100,22 @@ static ZxValue image_value(ZxRuntime *r, const BannerImage *image) {
 
 static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   BannerPool *pool = zx_userdata_data(self.heap->items[0], &banner_class);
+  if (!count) {
+    BannerImage *shadow = &pool->images[SHADOW_LAYER];
+    if (!shadow->bytes) {
+      unsigned char *pixels = resize_image(pool, shadow, 128, 16);
+      for (int y = 0; y < 16; ++y) {
+        for (int x = 0; x < 128; ++x) {
+          double radius = hypot((x - 63.5) / 64, (y - 7.5) / 8);
+          *pixels++ = 3;
+          *pixels++ = 14;
+          *pixels++ = 31;
+          *pixels++ = (unsigned char)(138 * fmax(0, 1 - radius));
+        }
+      }
+    }
+    return image_value(r, shadow);
+  }
   double index = zx_check_number(args, count, 0, "practice.banner");
   double night = zx_check_number(args, count, 1, "practice.banner");
   double seconds = zx_check_number(args, count, 2, "practice.banner");

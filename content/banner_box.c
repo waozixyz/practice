@@ -9,8 +9,7 @@ typedef struct {
   unsigned char *pixels;
 } BoxTile;
 
-/* The released home banner draws these lights behind the figure and its
-   four-second-per-edge breath marker in front of the figure. */
+/* The outline and four-second-per-edge marker both overlay the guide. */
 static void box_pixel(BoxTile canvas, int x, int y, uint32_t color, double opacity) {
   x -= canvas.left;
   y -= canvas.top;

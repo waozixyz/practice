@@ -343,8 +343,7 @@ button.practice-breath-button.mui-outlined:enabled {
   left: 1%;
   width: 98%;
   height: 6%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(3, 14, 31, 0.54), transparent);
+  pointer-events: none;
 }
 
 .practice-home-content,
