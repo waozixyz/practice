@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Removed the screen-awake reminder from Android practice settings.
-- New layered artwork and gentle parallax for 4-Minute Workout, Tai Chi, Sun Salutation, Meditation and Astral Projection.
+- Tilt your phone to move the practice scenery. Astral Projection floats on a silver cord, with refreshed breathing, meditation and workout art.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.
 
 - Add up to eight personal sounds, preview them, choose inhale, exhale and bell cues, and back them up with music.

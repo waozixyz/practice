@@ -107,7 +107,7 @@ int main(int argc, char **argv) {
   }
   assert(zx_ui_update_count() - before == (baseline ? 60 : 0));
   if (!baseline) {
-    for (int card = 1; card <= 5; ++card) {
+    for (int card = 1; card <= 7; ++card) {
       click("art");
       for (int theme = 0; theme < 2; ++theme) {
         time += 2500;

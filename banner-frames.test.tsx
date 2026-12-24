@@ -9,7 +9,9 @@ const cards: PracticeKey[] = [
   "taichi",
   "sunsalutation",
   "meditation",
-  "astral_projection"
+  "astral_projection",
+  "whm",
+  "patterns"
 ];
 const card = signal(0);
 const custom = signal(false);
@@ -21,7 +23,7 @@ export default (
     <main
       onPointerMove={hoverBanner}
       onPointerLeave={leaveBanner}
-      onFrame={(time) => homeBannerFrame(time, reduced.value, true, true)}
+      onFrame={(time) => homeBannerFrame(time, reduced.value, false, true)}
     >
       <button
         id="custom"

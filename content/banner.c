@@ -35,7 +35,7 @@ typedef struct {
   int widths[PRACTICE_SKY_COUNT], nights[PRACTICE_SKY_COUNT];
   int base, next;
   int box_width, box_night;
-  double box_seconds, steam_seconds;
+  double box_seconds, steam_seconds, cord_seconds;
 } BannerPool;
 
 static void dispose(void *data) {
@@ -195,12 +195,44 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
     outline = image_value(r, &pool->images[BOX_LAYER]);
     marker = image_value(r, &pool->images[BOX_LAYER + 1]);
   }
+  /* A narrow silver filament bends between the resting abdomen and the
+     floating figure. Both endpoints and the sprite share one sampled phase. */
+  ZxValue cord = zx_void();
+  double lift = 0, drift = 0;
+  if (slot == 5) {
+    lift = 0.085 * sin(seconds * 1.12);
+    drift = 0.025 * sin(seconds * 0.73);
+    BannerImage *thread = &pool->images[slot * 2 + 1];
+    if (!thread->bytes || pool->cord_seconds != seconds) {
+      unsigned char *pixels = resize_image(pool, thread, 64, 160);
+      memset(pixels, 0, 64 * 160 * 4);
+      for (int y = 0; y < 120; ++y) {
+        double t = (y * 1.1 / 160.0 - 0.14 - lift) / (0.66 - lift);
+        if (t < 0 || t > 1) continue;
+        double x = 32 + 320 * drift * (1 - t) +
+                   12 * sin(t * 6.283185 + seconds * 0.8) * sin(t * 3.141593);
+        for (int col = (int)x - 8; col <= (int)x + 8; ++col) {
+          double distance = fabs(col - x);
+          unsigned char *pixel = pixels + 4 * (64 * y + col);
+          pixel[0] = 255;
+          pixel[1] = 248;
+          pixel[2] = 192;
+          pixel[3] = (unsigned char)(175 * fmax(0, 1 - distance / 2) +
+                                      80 * fmax(0, 1 - distance / 8));
+        }
+      }
+      pool->cord_seconds = seconds;
+    }
+    cord = image_value(r, thread);
+  }
   ZxValue keys[] = {zx_utf8(r, "sky"), zx_utf8(r, "steam"), zx_utf8(r, "skyHeight"),
                     zx_utf8(r, "outline"), zx_utf8(r, "marker"), zx_utf8(r, "disc"),
-                    zx_utf8(r, "discLeft"), zx_utf8(r, "discTop"), zx_utf8(r, "discSize")};
+                    zx_utf8(r, "discLeft"), zx_utf8(r, "discTop"), zx_utf8(r, "discSize"),
+                    zx_utf8(r, "cord"), zx_utf8(r, "lift"), zx_utf8(r, "drift")};
   ZxValue values[] = {image_value(r, sky_image), steam, zx_number(view.height), outline,
                       marker, scene->disc > 0 ? image_value(r, disc) : zx_void(),
-                      zx_number(bounds->left), zx_number(bounds->top), zx_number(bounds->width)};
+                      zx_number(bounds->left), zx_number(bounds->top), zx_number(bounds->width),
+                      cord, zx_number(lift), zx_number(drift)};
   return zx_object(r, keys, values, sizeof(keys) / sizeof(keys[0]));
 }
 

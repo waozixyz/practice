@@ -4,6 +4,7 @@ import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
 import type { PracticeKey } from "./registry";
+import astralSpirit from "./content/banners/astral_projection-spirit.webp";
 import { bannerLayers } from "./banner-layers";
 import lakeDay from "./content/banners/workout-lake-day.webp";
 import lakeNight from "./content/banners/workout-lake-night.webp";
@@ -18,6 +19,9 @@ interface BannerFrame {
   discTop: number;
   discSize: number;
   steam?: ImageHandle;
+  cord?: ImageHandle;
+  lift: number;
+  drift: number;
   skyHeight: number;
   outline?: ImageHandle;
   marker?: ImageHandle;
@@ -49,19 +53,31 @@ let targetX = 0;
 let filteredX = 0;
 let shiftX = 0;
 
-// Follow pointer input only. The banner never needs device motion sensors.
-function moveLayers(delta: number) {
+let swipeUntil = -1;
+let lastTilt = -1;
+let tiltX = 0;
+
+// The Android host calibrates gravity in screen coordinates and releases the
+// sensor when the home view stops sampling. Ignore tiny changes at rest.
+function moveLayers(delta: number, time: number, android: boolean) {
   if (delta <= 0) {
     return;
   }
+  if (android && (lastTilt < 0 || time - lastTilt >= 45)) {
+    const sample = native("window.tilt") as () => { x: number; y: number };
+    const x = sample().x;
+    if (Math.abs(x - tiltX) > 0.025) tiltX = x;
+    lastTilt = time;
+  }
+  const target = android ? tiltX : targetX;
   // Two low-pass stages ease into reversals. Duplicate ticks and suspended
   // tabs must never jump to centre or fast-forward across the whole scene.
   const elapsed = Math.min(40, delta);
-  const weight = elapsed / (105 + elapsed);
-  filteredX += (targetX - filteredX) * weight;
+  const weight = elapsed / (70 + elapsed);
+  filteredX += (target - filteredX) * weight;
   shiftX += (filteredX - shiftX) * weight;
-  if (Math.abs(shiftX - targetX) < 0.0001 && Math.abs(filteredX - targetX) < 0.0001) {
-    shiftX = filteredX = targetX;
+  if (Math.abs(shiftX - target) < 0.0001 && Math.abs(filteredX - target) < 0.0001) {
+    shiftX = filteredX = target;
   }
 }
 
@@ -82,13 +98,16 @@ export function homeBannerFrame(
   const delta = lastTime < 0 ? 0 : time - lastTime;
   lastTime = time;
   if (!enabled) {
-    targetX = filteredX = shiftX = 0;
+    swipeUntil = lastTilt = -1;
+    tiltX = targetX = filteredX = shiftX = 0;
     return changed;
   }
-  // Keep the foreground on the display clock. Repainting the much slower
-  // sky is independent of the steam and the box breathing marker.
-  moveLayers(delta);
+  // Slide the retained images while dragging. Avoid sensor round trips and
+  // fresh sky, steam and marker textures until the swipe has settled.
+  if (time < swipeUntil) return changed;
+  moveLayers(delta, time, android);
   skyRate = android ? 10 : 15;
+  if (activeBanner === 6) return changed;
   if (activeBanner < 0 || delta <= 0 || delta > 500) {
     return changed;
   }
@@ -96,8 +115,8 @@ export function homeBannerFrame(
   const after = before + delta / 1000;
   phases[activeBanner] = after;
   if (
-    activeBanner === 0 ||
-    activeBanner === 3 ||
+    ((activeBanner === 0 || activeBanner === 3 || activeBanner === 5) &&
+      Math.floor(before * 30) !== Math.floor(after * 30)) ||
     Math.floor(before * skyRate) !== Math.floor(after * skyRate)
   ) {
     tick.value++;
@@ -135,6 +154,7 @@ export function appendBannerImages(
   const layers = bannerLayers(illustrationFor(key, id === "workout-short"), dark);
   images.push(layers.scene);
   images.push(layers.figure);
+  if (key === "astral_projection") images.push(astralSpirit);
 }
 
 function frameFor(index: number, dark: boolean, width: number): BannerFrame {
@@ -143,7 +163,7 @@ function frameFor(index: number, dark: boolean, width: number): BannerFrame {
   return paint(
     index,
     dark ? 1 : 0,
-    seconds,
+    index === 5 && !motion.value ? 0 : seconds,
     unixTime,
     Math.max(0, localMinute(unixTime) - 1) / 60,
     width,
@@ -166,6 +186,10 @@ export function leaveBanner(): boolean {
 
 export function hoverBanner(event: PointerEvent): boolean {
   if (!motion.value) {
+    return false;
+  }
+  if (event.pointerType === "touch") {
+    swipeUntil = lastTime + 180;
     return false;
   }
   const height = bannerHeight(),
@@ -201,7 +225,7 @@ export function Banner(props: {
   const artHeight = bannerHeight();
   // Only horizontal overscan is needed. Keep subpixel positions through to
   // the compositor and move every contact point at the same depth.
-  const travel = Math.min(12, screen.width * 0.018);
+  const travel = Math.min(26, screen.width * 0.05);
   const margin = Math.ceil(travel) + 1;
   const artWidth = Math.max(
     screen.width + 2 * margin,
@@ -217,7 +241,7 @@ export function Banner(props: {
   // fit within the margin, even at the outermost point of a swipe.
   const pan = () =>
     pose
-      ? (0.48 * Math.sin(phases[index] * 0.34) + 0.52 * shiftX) * travel
+      ? (0.18 * Math.sin(phases[index] * 0.34) + 0.82 * shiftX) * travel
       : shiftX * travel;
   const offset = (depth: number, source?: ImageHandle) => {
     if (!props.active) {
@@ -251,7 +275,7 @@ export function Banner(props: {
             "px;"
           }
           src={custom ? coast : dark ? lakeNight : lakeDay}
-          onFrame={() => offset(ridge)}
+          onFrame={() => offset(0.8)}
           alt=""
         />
         <div
@@ -336,6 +360,24 @@ export function Banner(props: {
   const figureWidth = pose ? figureHeight * pose.aspect : artWidth;
   const feet = pose ? height * pose.feet : height;
   const figureLeft = (artWidth - figureWidth) / 2;
+  // Cropped breathing sprites retain the original full-canvas registration
+  // without decoding and compositing the transparent margins on every slide.
+  const personStyle =
+    illustration === 0
+      ? "left:29.36%;top:44.53%;width:48.37%;height:49.09%;"
+      : illustration === 3
+        ? dark
+          ? "left:42.19%;top:36.46%;width:14.91%;height:63.54%;"
+          : "left:40.36%;top:25.65%;width:19.08%;height:74.35%;"
+        : "left:" +
+          figureLeft +
+          "px;top:" +
+          (feet - figureHeight * (illustration === 5 ? 0.56 : 1)) +
+          "px;width:" +
+          figureWidth +
+          "px;height:" +
+          figureHeight * (illustration === 5 ? 0.56 : 1) +
+          "px;";
   const contact = feet - figureHeight * (illustration === 4 ? 0.055 : 0.012);
   let lastTick = -1;
   let cached: BannerFrame | undefined;
@@ -465,20 +507,56 @@ export function Banner(props: {
           onFrame={() => offset(foreground)}
           alt=""
         />
+        {illustration === 5 ? (
+          <div
+            className="practice-banner-layer"
+            style={
+              "left:" +
+              figureLeft +
+              "px;top:" +
+              (feet - figureHeight) +
+              "px;width:" +
+              figureWidth +
+              "px;height:" +
+              figureHeight +
+              "px;"
+            }
+          >
+            <img
+              className="practice-banner-layer"
+              draggable="false"
+              alt=""
+              id="practice-astral-cord"
+              style="left:29%;top:-10%;width:20%;height:110%;"
+              src={frame().cord}
+              onFrame={() =>
+                props.active && motion.value
+                  ? { source: frame().cord, offsetX: 0, offsetY: 0 }
+                  : false
+              }
+            />
+            <img
+              className="practice-banner-layer"
+              draggable="false"
+              alt=""
+              id="practice-astral-spirit"
+              style="left:0;top:-23%;width:100%;height:54%;"
+              src={astralSpirit}
+              onFrame={() =>
+                props.active && motion.value
+                  ? {
+                      offsetX: frame().drift * figureWidth,
+                      offsetY: frame().lift * figureHeight
+                    }
+                  : false
+              }
+            />
+          </div>
+        ) : undefined}
         <img
           draggable="false"
           className="practice-banner-layer"
-          style={
-            "left:" +
-            figureLeft +
-            "px;top:" +
-            (feet - figureHeight) +
-            "px;width:" +
-            figureWidth +
-            "px;height:" +
-            figureHeight +
-            "px;"
-          }
+          style={personStyle}
           id={"practice-banner-person-" + id}
           src={layers.figure}
           onFrame={() => (pose ? false : offset(foreground))}
