@@ -31,6 +31,53 @@ export interface PatternSettingsTheme {
   buttonDisabledText: string;
 }
 
+function Stepper(props: {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  openLabel?: string;
+  theme: PatternSettingsTheme;
+  onChange: (value: number) => void;
+}) {
+  const { value, min, max, step, theme } = props;
+  function button(direction: number) {
+    const decrease = direction < 0;
+    const disabled = decrease ? value <= min : value >= max;
+    const sign = decrease ? "−" : "+";
+    return (
+      <Pressable
+        testID={props.id + (decrease ? "-minus" : "-plus")}
+        accessibilityRole="button"
+        accessibilityLabel={props.label + " " + sign}
+        disabled={disabled}
+        style={[
+          styles.button,
+          { backgroundColor: disabled ? theme.buttonDisabled : theme.button }
+        ]}
+        onPress={() =>
+          props.onChange(Math.max(min, Math.min(max, value + direction * step)))
+        }
+      >
+        <Text style={{ color: disabled ? theme.buttonDisabledText : theme.buttonText }}>
+          {sign}
+        </Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.stepper}>
+      {button(-1)}
+      <Text style={[styles.value, { color: theme.value }]}>
+        {value === min && props.openLabel ? props.openLabel : String(value)}
+      </Text>
+      {button(1)}
+    </View>
+  );
+}
+
 export function PatternSettings(props: {
   /** The current preset's display name. */
   presetName: string;
@@ -70,6 +117,7 @@ export function PatternSettings(props: {
         <Text style={[styles.label, { color: theme.label }]}>{labels.preset}</Text>
         <Pressable
           testID="practice-patterns-preset-cycle"
+          accessibilityRole="button"
           style={[styles.pill, { backgroundColor: theme.button }]}
           onPress={props.onCyclePreset}
         >
@@ -80,6 +128,7 @@ export function PatternSettings(props: {
         <Text style={[styles.label, { color: theme.label }]}>{labels.timer}</Text>
         <Switch
           testID="practice-patterns-show-timer"
+          accessibilityLabel={labels.timer}
           value={props.showTimer}
           onValueChange={props.onShowTimerChange}
         />
@@ -96,54 +145,16 @@ export function PatternSettings(props: {
                 key={String(part)}
                 style={styles.stepperRow}
               >
-                <Pressable
-                  testID={"practice-patterns-custom-" + String(part) + "-minus"}
-                  style={[
-                    styles.button,
-                    {
-                      backgroundColor:
-                        value <= min ? theme.buttonDisabled : theme.button
-                    }
-                  ]}
-                  disabled={value <= min}
-                  onPress={() => props.onCustomPart(part, Math.max(min, value - 1))}
-                >
-                  <Text
-                    style={{
-                      color: value <= min ? theme.buttonDisabledText : theme.buttonText
-                    }}
-                  >
-                    −
-                  </Text>
-                </Pressable>
-                <Text style={[styles.value, { color: theme.value }]}>
-                  {String(value)}
-                </Text>
-                <Pressable
-                  testID={"practice-patterns-custom-" + String(part) + "-plus"}
-                  style={[
-                    styles.button,
-                    {
-                      backgroundColor:
-                        value >= patternMaxSeconds ? theme.buttonDisabled : theme.button
-                    }
-                  ]}
-                  disabled={value >= patternMaxSeconds}
-                  onPress={() =>
-                    props.onCustomPart(part, Math.min(patternMaxSeconds, value + 1))
-                  }
-                >
-                  <Text
-                    style={{
-                      color:
-                        value >= patternMaxSeconds
-                          ? theme.buttonDisabledText
-                          : theme.buttonText
-                    }}
-                  >
-                    +
-                  </Text>
-                </Pressable>
+                <Stepper
+                  id={"practice-patterns-custom-" + String(part)}
+                  label={labels.phases[part]}
+                  value={value}
+                  min={min}
+                  max={patternMaxSeconds}
+                  step={1}
+                  theme={theme}
+                  onChange={(next) => props.onCustomPart(part, next)}
+                />
                 <Text style={[styles.phase, { color: theme.label }]}>
                   {labels.phases[part]}
                 </Text>
@@ -155,71 +166,17 @@ export function PatternSettings(props: {
       ) : undefined}
       <View testID="practice-patterns-duration" style={styles.setting}>
         <Text style={[styles.label, { color: theme.label }]}>{labels.duration}</Text>
-        <View style={styles.stepper}>
-          <Pressable
-            testID="practice-patterns-duration-minus"
-            style={[
-              styles.button,
-              {
-                backgroundColor:
-                  props.durationMinutes <= durationMinMinutes
-                    ? theme.buttonDisabled
-                    : theme.button
-              }
-            ]}
-            disabled={props.durationMinutes <= durationMinMinutes}
-            onPress={() =>
-              props.onDurationChange(
-                Math.max(durationMinMinutes, props.durationMinutes - durationStepMinutes)
-              )
-            }
-          >
-            <Text
-              style={{
-                color:
-                  props.durationMinutes <= durationMinMinutes
-                    ? theme.buttonDisabledText
-                    : theme.buttonText
-              }}
-            >
-              −
-            </Text>
-          </Pressable>
-          <Text style={[styles.value, { color: theme.value }]}>
-            {props.durationMinutes <= durationMinMinutes
-              ? labels.durationOpen
-              : String(props.durationMinutes)}
-          </Text>
-          <Pressable
-            testID="practice-patterns-duration-plus"
-            style={[
-              styles.button,
-              {
-                backgroundColor:
-                  props.durationMinutes >= durationMaxMinutes
-                    ? theme.buttonDisabled
-                    : theme.button
-              }
-            ]}
-            disabled={props.durationMinutes >= durationMaxMinutes}
-            onPress={() =>
-              props.onDurationChange(
-                Math.min(durationMaxMinutes, props.durationMinutes + durationStepMinutes)
-              )
-            }
-          >
-            <Text
-              style={{
-                color:
-                  props.durationMinutes >= durationMaxMinutes
-                    ? theme.buttonDisabledText
-                    : theme.buttonText
-              }}
-            >
-              +
-            </Text>
-          </Pressable>
-        </View>
+        <Stepper
+          id="practice-patterns-duration"
+          label={labels.duration}
+          value={props.durationMinutes}
+          min={durationMinMinutes}
+          max={durationMaxMinutes}
+          step={durationStepMinutes}
+          theme={theme}
+          openLabel={labels.durationOpen}
+          onChange={props.onDurationChange}
+        />
       </View>
     </View>
   );
@@ -237,7 +194,7 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 44
   },
-  label: { flexGrow: 1 },
+  label: { flexGrow: 1, flexShrink: 1 },
   value: { minWidth: 36, textAlign: "center" },
   stepperRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -250,13 +207,14 @@ const styles = StyleSheet.create({
   },
   pill: {
     borderRadius: 18,
+    flexShrink: 1,
     paddingLeft: 16,
     paddingRight: 16,
-    height: 36,
+    minHeight: 36,
     alignItems: "center",
     justifyContent: "center"
   },
-  phase: { flexGrow: 1, textAlign: "right" },
+  phase: { flexGrow: 1, flexShrink: 1, textAlign: "right" },
   custom: { flexDirection: "column", gap: 8, marginTop: 8, marginBottom: 8 },
   hint: { minHeight: 20 }
 });
