@@ -10,7 +10,7 @@ import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
-import { figureModel, type FigureFrame } from "./figure";
+import { figureModel, figureRead, type FigureFrame } from "./figure";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
 import { now } from "ziran/time/time";
@@ -110,6 +110,19 @@ function figureFrame(width: number, height: number): FigureFrame {
 }
 
 function figure(width: number, height: number): Element {
+  // Start can beat the home card's prefetch. Keep the controls mounted while
+  // the same worker finishes, without joining it from the scene constructor.
+  if (!figureRead(state.character)) {
+    return (
+      <div
+        id="practice-salutation-preparing"
+        style={{ width, height }}
+        onFrame={(time) =>
+          figureRead(state.character) ? true : { nextFrame: time + 16 }
+        }
+      />
+    );
+  }
   const frame = () => figureFrame(width, height);
   return (
     <FigureScene
@@ -146,6 +159,7 @@ const voiceKeys = [
 ];
 
 function narrate(): void {
+  if (startedAt === 0) return;
   let key = "sun_salutation_voice_closing";
   let position = String(guide.phase);
   if (guide.phase === phaseIntro) {
@@ -301,8 +315,8 @@ export function salutationCanPicture(): boolean {
 export function salutationFrame(time: number): boolean {
   // Start the clock and audio only after the first pose is rendered.
   if (startedAt === 0) {
-    if (shown === undefined) {
-      return true;
+    if (shown === undefined || paused || exitOpen.value) {
+      return false;
     }
     startedAt = now();
     narrate();
@@ -418,6 +432,7 @@ function stepBack(): void {
 }
 
 function stepForward(): void {
+  if (shown === undefined) return;
   if (guide.phase === phaseIntro) {
     guide = salutationGuideNext(guide);
   } else if (guide.phase !== phaseRounds) {

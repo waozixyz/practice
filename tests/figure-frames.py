@@ -89,7 +89,8 @@ run('app-check', [sdk/'build/ziran-compile', 'check', 'app.tsx'])
 package = output/'package'
 run('package', ['sh', sdk/'tools/native-env', sdk/'build/ziran-compile',
                 'package', 'figure-frames.test.tsx', '-o', package])
-native = output/'native'
+# The runner resolves the packaged HTML provider beside its executable.
+native = package/'native'
 run('build-harness', ['sh', sdk/'tools/native-env', 'make', '-s', '-j1', '-f',
                       practice/'tests/figure-frames.mk',
                       'PRACTICE_FIGURE_TEST='+str(native), native], cwd=sdk)

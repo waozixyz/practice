@@ -194,6 +194,19 @@ int main(int argc, char **argv) {
   if (!strcmp(runner, "taichi")) {
     click("practice-taichi-item-0");
   }
+  if (!strcmp(runner, "salutation")) {
+    // A cold start mounts playback controls before the model is parsed.
+    const char *pending = "practice-salutation-preparing";
+    assert(ui_node_find(zx_ui.bundle, pending) >= 0);
+    assert(ui_node_find(zx_ui.bundle, "practice-salutation-pause") >= 0);
+    unsigned long before = root_builds;
+    for (int i = 0; i < 5000 && ui_node_find(zx_ui.bundle, pending) >= 0; ++i) {
+      nanosleep(&(struct timespec){0, 1000000}, NULL);
+      zx_ui_frame(time += 1000.0 / 60);
+    }
+    assert(ui_node_find(zx_ui.bundle, "practice-salutation-stage") >= 0);
+    assert(root_builds - before <= 1);
+  }
   for (int i = 0; i < 4; ++i) {
     zx_ui_frame(time += 1000.0 / 60);
   }
