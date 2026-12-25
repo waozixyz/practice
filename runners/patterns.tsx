@@ -36,15 +36,32 @@ import {
   stopSessionSounds
 } from "./cues";
 import {
+  canStepBack as paceCanStepBack,
+  clampPatternPart,
   cueExhale,
   cueHold,
   cueInhale,
-  cueNone,
+  PatternPace,
+  patternBreathSize,
+  patternMaxSeconds,
+  patternParts,
+  patternPartMinimum,
+  patternPaceStart,
+  patternPhaseCountdown,
+  patternRingValue,
+  patternSeconds,
+  patternTick,
   phaseCue,
   phaseExhale,
   phaseHoldIn,
   phaseHoldOut,
   phaseInhale,
+  preset478,
+  presetBox,
+  presetCoherent,
+  presetCount,
+  presetCustom,
+  presetExtendedExhale,
   stepPhase
 } from "./pattern-phases";
 import "../practice.css";
@@ -55,49 +72,23 @@ import "../practice.css";
 
 const activity = 3;
 
-const presetBox = 0;
-const preset478 = 1;
-const presetCoherent = 2;
-const presetExtendedExhale = 3;
-const presetCustom = 4;
-const presetCount = 5;
-
-const maxSeconds = 60;
-
-// A breath needs an inhale and an exhale; holds may stay empty. Imported
-// legacy values can still carry a zero there, so every reader clamps first.
-export function patternPartMinimum(part: number): number {
-  return part === phaseInhale || part === phaseExhale ? 1 : 0;
-}
-
-function clampPatternPart(part: number, value: number): number {
-  return Math.min(maxSeconds, Math.max(patternPartMinimum(part), value));
-}
-
-interface PatternsState {
+interface PatternsState extends PatternPace {
   preset: number;
   custom: number[];
   durationMinutes: number;
   active: boolean;
   paused: boolean;
-  phase: number;
-  phaseSecond: number;
   accumulator: number;
-  cycle: number;
-  elapsedSeconds: number;
 }
 
 let state: PatternsState = {
+  ...patternPaceStart(),
   preset: presetBox,
   custom: [4, 4, 4, 4],
   durationMinutes: 5,
   active: false,
   paused: false,
-  phase: phaseInhale,
-  phaseSecond: 0,
-  accumulator: 0,
-  cycle: 0,
-  elapsedSeconds: 0
+  accumulator: 0
 };
 
 let startedAt = 0;
@@ -114,28 +105,30 @@ const presetKeys = ["box", "478", "coherent", "extended", "custom"];
 /** Sets a new session up without a sound. */
 export function patternsPrepare(): void {
   const savedCustom = [
-    numberSetting("patterns_custom_0", 4, 0, maxSeconds),
-    numberSetting("patterns_custom_1", 4, 0, maxSeconds),
-    numberSetting("patterns_custom_2", 4, 0, maxSeconds),
-    numberSetting("patterns_custom_3", 4, 0, maxSeconds)
+    numberSetting("patterns_custom_0", 4, 0, patternMaxSeconds),
+    numberSetting("patterns_custom_1", 4, 0, patternMaxSeconds),
+    numberSetting("patterns_custom_2", 4, 0, patternMaxSeconds),
+    numberSetting("patterns_custom_3", 4, 0, patternMaxSeconds)
   ];
   const custom = savedCustom.map((value, part) => clampPatternPart(part, value));
   for (let part = 0; part < 4; part++) {
     if (custom[part] !== savedCustom[part]) {
-      setNumberSetting("patterns_custom_" + String(part), custom[part], 0, maxSeconds);
+      setNumberSetting(
+        "patterns_custom_" + String(part),
+        custom[part],
+        0,
+        patternMaxSeconds
+      );
     }
   }
   state = {
+    ...patternPaceStart(),
     preset: numberSetting("patterns_preset", presetBox, 0, presetCount - 1),
     custom,
     durationMinutes: numberSetting("patterns_minutes", 5, 0, 120),
     active: true,
     paused: false,
-    phase: phaseInhale,
-    phaseSecond: 0,
-    accumulator: 0,
-    cycle: 0,
-    elapsedSeconds: 0
+    accumulator: 0
   };
   startedAt = now();
   lastTime = 0;
@@ -152,42 +145,14 @@ export function patternsStart(): void {
   playBreathIn();
 }
 
-function ratioPart(state_: PatternsState, part: number): number {
-  return patternSeconds(state_.preset, state_.custom, part);
-}
-
-export function patternSeconds(preset: number, custom: number[], part: number): number {
-  if (part < 0 || part >= 4) {
-    return 0;
-  }
-  if (preset < 0 || preset >= presetCount) {
-    preset = presetBox;
-  }
-  let value: number;
-  if (preset === presetCustom) {
-    value = custom[part];
-  } else if (preset === presetBox) {
-    value = 4;
-  } else if (preset === preset478) {
-    value = part === 0 ? 4 : part === 1 ? 7 : part === 2 ? 8 : 0;
-  } else if (preset === presetCoherent) {
-    value = part === 0 || part === 2 ? 5 : 0;
-  } else {
-    value = part === 0 ? 4 : part === 2 ? 6 : 0;
-  }
-  if (value < 0) {
-    return 0;
-  }
-  if (value > maxSeconds) {
-    return maxSeconds;
-  }
-  return value;
+function ratioPart(part: number): number {
+  return patternSeconds(state.preset, state.custom, part);
 }
 
 // Only the clock earns practice time; this just moves between phases and
 // names the sound the new phase starts with.
 function movePhase(direction: number): number {
-  const parts = [0, 1, 2, 3].map((part) => ratioPart(state, part));
+  const parts = patternParts(state.preset, state.custom);
   const next = stepPhase(state.phase, state.cycle, parts, direction);
   state.phase = next.phase;
   state.cycle = next.cycle;
@@ -207,7 +172,7 @@ function playCue(cue: number): void {
 }
 
 function canStepBack(): boolean {
-  return state.cycle > 0 || state.phase !== phaseInhale || state.phaseSecond > 0;
+  return paceCanStepBack(state);
 }
 
 export function patternShowsTimer(preset: number): boolean {
@@ -230,26 +195,12 @@ function seekPhase(direction: number): void {
 }
 
 function advanceSecond(): { cue: number; completed: boolean } {
-  let total = 0;
-  for (let i = 0; i < 4; i++) {
-    total += ratioPart(state, i);
-  }
-  if (total <= 0) {
-    return { cue: cueNone, completed: false };
-  }
-  if (state.phase < phaseInhale || state.phase > phaseHoldOut) {
-    state.phase = phaseInhale;
-    state.phaseSecond = 0;
-  }
-  state.elapsedSeconds += 1;
-  state.phaseSecond += 1;
-  let cue = cueNone;
-  if (state.phaseSecond >= ratioPart(state, state.phase)) {
-    cue = movePhase(1);
-  }
-  const completed =
-    state.durationMinutes > 0 && state.elapsedSeconds >= state.durationMinutes * 60;
-  return { cue, completed };
+  return patternTick(
+    state,
+    patternParts(state.preset, state.custom),
+    state.durationMinutes * 60,
+    flagSetting("patterns_hold_cue", false)
+  );
 }
 
 function sessionDetails() {
@@ -268,7 +219,7 @@ function sessionDetails() {
 function ratioTitle(): string {
   let title = "";
   for (let i = 0; i < 4; i++) {
-    title += (i === 0 ? "" : "-") + String(ratioPart(state, i));
+    title += (i === 0 ? "" : "-") + String(ratioPart(i));
   }
   while (title.length > 1 && title.charAt(title.length - 1) === "0") {
     title = title.substring(0, title.length - 1);
@@ -342,38 +293,21 @@ function phaseLabel(locale: () => number): string {
   return t(locale(), key);
 }
 
-function phaseProgress(): number {
-  const ratio = ratioPart(state, state.phase);
-  return ratio > 0 ? Math.min(1, (state.phaseSecond + state.accumulator) / ratio) : 0;
-}
-
 function breathSize(): number {
-  if (state.phase === phaseHoldIn) {
-    return 1;
-  }
-  if (state.phase === phaseHoldOut) {
-    return 0;
-  }
-  return state.phase === phaseExhale ? 1 - phaseProgress() : phaseProgress();
+  return patternBreathSize(
+    state.phase,
+    state.phaseSecond,
+    state.accumulator,
+    ratioPart(state.phase)
+  );
 }
 
 function ringValue(): number {
-  let total = 0;
-  let elapsed = state.phaseSecond + state.accumulator;
-  for (let part = 0; part < 4; part++) {
-    const seconds = ratioPart(state, part);
-    total += seconds;
-    if (part < state.phase) {
-      elapsed += seconds;
-    }
-  }
-  return (100 * elapsed) / Math.max(1, total);
+  return patternRingValue(state, state.accumulator, patternParts(state.preset, state.custom));
 }
 
 function circleText(): string {
-  const ratio = ratioPart(state, state.phase);
-  const left = Math.max(1, ratio - state.phaseSecond);
-  return String(left);
+  return String(patternPhaseCountdown(state.phaseSecond, ratioPart(state.phase)));
 }
 
 function timeText(): string {
@@ -393,7 +327,7 @@ function exitMessage(locale: () => number): string {
 export function setCustomPart(part: number, value: number): void {
   const clamped = clampPatternPart(part, value);
   state.custom[part] = clamped;
-  setNumberSetting("patterns_custom_" + String(part), clamped, 0, maxSeconds);
+  setNumberSetting("patterns_custom_" + String(part), clamped, 0, patternMaxSeconds);
   paint.value = paint.value + 1;
 }
 
@@ -445,9 +379,9 @@ function partStepper(id: string, part: number, value: number, locale: () => numb
       <button
         id={id + "-plus"}
         className="mui-tonal"
-        disabled={value >= maxSeconds}
+        disabled={value >= patternMaxSeconds}
         onClick={() => {
-          setCustomPart(part, Math.min(maxSeconds, value + 1));
+          setCustomPart(part, Math.min(patternMaxSeconds, value + 1));
         }}
       >
         +
@@ -587,7 +521,7 @@ export function PatternsRunner(props: {
         </div>
         <div className="practice-pattern-phases" aria-hidden={true}>
           {[phaseInhale, phaseHoldIn, phaseExhale, phaseHoldOut].map((part) =>
-            ratioPart(state, part) > 0 ? (
+            ratioPart(part) > 0 ? (
               <span
                 key={String(part)}
                 className={() =>

@@ -59,7 +59,9 @@ import { bellPresets, durationPresets } from "./runners/meditation";
 import { toast } from "./toast";
 import {
   patternPartMinimum,
-  patternSeconds,
+  patternSeconds
+} from "./runners/pattern-phases";
+import {
   patternShowsTimer,
   presetName,
   setPatternShowsTimer

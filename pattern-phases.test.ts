@@ -1,15 +1,31 @@
 // Phase boundaries and their cues: ziran run pattern-phases.test.ts
 import { print } from "ziran";
 import {
+  canStepBack,
+  clampPatternPart,
   cueExhale,
   cueHold,
   cueInhale,
   cueNone,
+  patternBreathSize,
+  patternMaxSeconds,
+  patternParts,
+  patternPartMinimum,
+  patternPaceStart,
+  patternPhaseCountdown,
+  patternRingValue,
+  patternSeconds,
+  patternTick,
   phaseCue,
   phaseExhale,
   phaseHoldIn,
   phaseHoldOut,
   phaseInhale,
+  preset478,
+  presetBox,
+  presetCoherent,
+  presetCustom,
+  presetExtendedExhale,
   stepPhase
 } from "./runners/pattern-phases";
 
@@ -75,3 +91,109 @@ const wrap = stepPhase(phaseExhale, 0, [4, 7, 8, 0], 1);
 expect(wrap.phase === phaseInhale && wrap.cycle === 1, "wrap");
 
 print("PASS pattern phases and hold cues");
+
+// The clock: presets, the per-second tick, stepping back and the disc.
+
+// The phases entered over SECONDS of the clock, as "second:phase" in order.
+function clockSchedule(preset: number, seconds: number): string {
+  const parts = patternParts(preset, [4, 4, 4, 4]);
+  const pace = patternPaceStart();
+  const seen = ["0:" + String(pace.phase)];
+  for (let second = 1; second <= seconds; second++) {
+    const phase = pace.phase;
+    patternTick(pace, parts, 0, false);
+    if (pace.phase !== phase) {
+      seen.push(second + ":" + String(pace.phase));
+    }
+  }
+  return seen.join(" ");
+}
+
+same(clockSchedule(presetBox, 32), "0:0 4:1 8:2 12:3 16:0 20:1 24:2 28:3 32:0", "box clock");
+same(clockSchedule(preset478, 19), "0:0 4:1 11:2 19:0", "478 clock");
+same(clockSchedule(presetCoherent, 10), "0:0 5:2 10:0", "coherent clock");
+same(clockSchedule(presetExtendedExhale, 10), "0:0 4:2 10:0", "extended clock");
+
+// Every counted second is practice time, even the tick that completes.
+const timed = patternPaceStart();
+const parts = patternParts(presetBox, [4, 4, 4, 4]);
+let done = false;
+for (let second = 0; second < 30 && !done; second++) {
+  done = patternTick(timed, parts, 30, false).completed;
+}
+expect(done && timed.elapsedSeconds === 30, "completes at the duration");
+expect(patternTick(timed, parts, 30, false).completed, "stays complete");
+const open = patternPaceStart();
+for (let second = 0; second < 600; second++) {
+  expect(!patternTick(open, parts, 0, false).completed, "open session runs on");
+}
+expect(open.elapsedSeconds === 600 && open.cycle === 37, "open session cycles");
+
+// A pattern with no seconds at all keeps the clock still.
+const empty = patternPaceStart();
+const still = patternTick(empty, [0, 0, 0, 0], 30, false);
+expect(
+  !still.completed && still.cue === cueNone && empty.elapsedSeconds === 0,
+  "empty pattern holds"
+);
+
+// The hold-cue option only changes the sound, never the schedule.
+const silent = patternPaceStart();
+const cued = patternPaceStart();
+let lastCue = cueNone;
+for (let second = 0; second < 4; second++) {
+  patternTick(silent, parts, 0, false);
+  lastCue = patternTick(cued, parts, 0, true).cue;
+}
+expect(silent.phase === cued.phase, "hold cue keeps the schedule");
+expect(lastCue === cueHold, "hold cue sounds");
+
+// The previous button unlocks after the first counted second and stays on.
+expect(!canStepBack(patternPaceStart()), "start cannot step back");
+const oneTick = patternPaceStart();
+patternTick(oneTick, parts, 0, false);
+expect(canStepBack(oneTick), "one tick can step back");
+
+// The disc grows through the inhale, holds full, shrinks, holds empty.
+expect(patternBreathSize(phaseInhale, 1, 0, 4) === 0.25, "inhale quarter");
+expect(patternBreathSize(phaseInhale, 3, 1, 4) === 1, "inhale full");
+expect(patternBreathSize(phaseHoldIn, 2, 0, 4) === 1, "hold in full");
+expect(patternBreathSize(phaseExhale, 1, 0, 4) === 0.75, "exhale quarter left");
+expect(patternBreathSize(phaseHoldOut, 3, 0, 4) === 0, "hold out empty");
+expect(patternBreathSize(phaseInhale, 0, 0, 0) === 0, "no seconds, no size");
+
+// The ring runs 0 up through the cycle and the countdown names 1..n.
+expect(patternRingValue(patternPaceStart(), 0, parts) === 0, "ring empty");
+const mid = patternPaceStart();
+mid.phase = phaseExhale;
+mid.phaseSecond = 2;
+expect(patternRingValue(mid, 0, parts) === 62.5, "ring mid-cycle");
+expect(patternPhaseCountdown(0, 4) === 4, "countdown full");
+expect(patternPhaseCountdown(3, 4) === 1, "countdown last");
+expect(patternPhaseCountdown(9, 4) === 1, "countdown floors at one");
+
+// The presets and their clamps.
+const customParts = patternParts(presetCustom, [3, 4, 5, 6]);
+expect(
+  customParts.join(",") === "3,4,5,6" &&
+    patternParts(presetBox, customParts).join(",") === "4,4,4,4" &&
+    patternParts(preset478, customParts).join(",") === "4,7,8,0" &&
+    patternParts(presetCoherent, customParts).join(",") === "5,0,5,0" &&
+    patternParts(presetExtendedExhale, customParts).join(",") === "4,0,6,0" &&
+    patternParts(99, customParts).join(",") === "4,4,4,4" &&
+    patternSeconds(presetBox, customParts, 3) === 4 &&
+    patternSeconds(presetBox, customParts, 4) === 0 &&
+    patternSeconds(presetBox, customParts, -1) === 0,
+  "preset parts"
+);
+expect(
+  clampPatternPart(0, 0) === 1 &&
+    clampPatternPart(1, -9) === 0 &&
+    clampPatternPart(2, 99) === patternMaxSeconds &&
+    clampPatternPart(3, -5) === 0 &&
+    patternPartMinimum(0) === 1 &&
+    patternPartMinimum(1) === 0,
+  "part clamps"
+);
+
+print("PASS pattern timing clock and disc");
