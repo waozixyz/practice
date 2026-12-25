@@ -42,6 +42,7 @@ function frame(): boolean {
   const elapsed = Date.now() - since;
   if (elapsed < 850) return true;
   const action = steps[step];
+  print("STEP " + action);
   if (action === "start") {
     if (!startExercise("patterns")) throw "Cannot start patterns";
   } else if (action === "home") {

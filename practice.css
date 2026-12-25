@@ -204,6 +204,9 @@ button.practice-breath-button.mui-outlined:enabled {
   border-color: var(--mui-outline);
 }
 
+.practice-runner button:enabled:active {
+  --practice-playback-bg: var(--mui-primary-pressed);
+}
 .practice-phase {
   margin: 0;
   font-size: var(--mui-font-16);

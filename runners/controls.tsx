@@ -262,10 +262,9 @@ export function PlaybackControls(props: {
       colors={{
         step: "currentColor",
         stepDisabled: "currentColor",
-        center: "var(--mui-primary-main)",
+        center: "var(--practice-playback-bg, var(--mui-primary-main))",
         centerText: "var(--mui-primary-contrast)",
-        centerIcon: "currentColor",
-        centerPressed: "var(--mui-primary-pressed)"
+        centerIcon: "currentColor"
       }}
     />
   );

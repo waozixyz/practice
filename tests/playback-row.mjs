@@ -31,7 +31,7 @@ const stub = {
   Pressable: "pressable",
   StyleSheet: { create: (styles) => styles }
 };
-const svgStub = { Svg: "svg", Path: "path" };
+const svgStub = { __esModule: true, default: "svg", Path: "path" };
 
 const row = {};
 compile(readFileSync(new URL("../runners/playback-row.tsx", import.meta.url), "utf8"))(
@@ -212,8 +212,11 @@ assert.equal(fwdBack.props.accessibilityLabel, words.get("previous_step_button")
 assert.equal(fwdBack.props.disabled, true);
 const fwdPause = forwarded.children[1];
 assert.equal(fwdPause.props.accessibilityLabel, words.get("patterns_pause_button"));
-const fwdStyle = fwdPause.props.style({ pressed: false });
-assert.equal(fwdStyle[1].backgroundColor, "var(--mui-primary-main)");
+const fwdStyle = fwdPause.props.style;
+assert.equal(
+  fwdStyle[1].backgroundColor,
+  "var(--practice-playback-bg, var(--mui-primary-main))"
+);
 assert.equal(fwdStyle[1].color, "var(--mui-primary-contrast)");
 assert.equal(fwdPause.children[0].children[0].props.fill, "currentColor");
 const fwdPath = fwdBack.children[0].children[0];

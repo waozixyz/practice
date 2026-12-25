@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import { Path, Svg } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 interface PlaybackColors {
   step: string;
   stepDisabled: string;
   center: string;
   centerText: string;
-  centerPressed: string;
+  centerPressed?: string;
   // Native SVG inherits the theme-dependent foreground from the button.
   centerIcon?: string;
 }
@@ -26,6 +26,13 @@ export function PlaybackRow(props: {
   // Keep Resume reachable when the preference changes while paused.
   if (!props.visible && !props.paused) return null;
   const { colors, ids, labels } = props;
+  // In a direct ZX view, CSS supplies the pressed color. The React host
+  // owns the Pressable state callback when mounted through AppRegistry.
+  const centerStyle = (backgroundColor: string) => [
+    styles.center,
+    { backgroundColor, color: colors.centerText }
+  ];
+  const pressedColor = colors.centerPressed;
   function step(forward: boolean) {
     const disabled = (forward ? props.disableNext : props.disablePrevious) === true;
     const ink = disabled ? colors.stepDisabled : colors.step;
@@ -37,10 +44,7 @@ export function PlaybackRow(props: {
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={forward ? props.next : props.previous}
-        style={({ pressed }) => [
-          styles.step,
-          { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }
-        ]}
+        style={[styles.step, { opacity: disabled ? 0.4 : 1 }]}
       >
         <Svg height={24} width={24} viewBox="0 0 24 24" aria-hidden={true}>
           <Path
@@ -63,13 +67,11 @@ export function PlaybackRow(props: {
         accessibilityRole="button"
         accessibilityLabel={props.paused ? labels.resume : labels.pause}
         onPress={props.toggle}
-        style={({ pressed }) => [
-          styles.center,
-          {
-            backgroundColor: pressed ? colors.centerPressed : colors.center,
-            color: colors.centerText
-          }
-        ]}
+        style={
+          pressedColor
+            ? ({ pressed }) => centerStyle(pressed ? pressedColor : colors.center)
+            : centerStyle(colors.center)
+        }
       >
         <Svg height={26} width={26} viewBox="0 0 24 24" aria-hidden={true}>
           <Path
