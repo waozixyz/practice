@@ -46,6 +46,10 @@
   "ziran/zip":"8e71204b685f8ba2d7adbe2305ea62edae45b276",
   "ziran/device-secret":"a2d25dc40e8d97bb75bdb800dc4e1f51618c14dd",
   "ziran/x25519":"9b96cfdfa25c9a499bac390b85b1a841986bf947"},
+  "imports":{
+  "react":"ziran/react",
+  "react-native":"ziran/react/native",
+  "react-native-svg":"ziran/react/svg"},
   "sources":{
   "ziran/image-folders":"../../ziran/modules/image-folders",
   "waozi/entity":"../entity",

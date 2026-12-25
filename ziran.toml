@@ -9,6 +9,11 @@ ui = true
 xyz.waozi.habits.links = 1
 xyz.waozi.practice.sessions = 1
 
+[imports]
+"react" = "ziran/react"
+"react-native" = "ziran/react/native"
+"react-native-svg" = "ziran/react/svg"
+
 [dependencies]
 "waozi/entity" = "6d083e3fbceebea63ba0be1f4c0900a69af53d17"
 "waozi/grants" = "08382baf38a25cdb16938397e4a75eba6631e624"

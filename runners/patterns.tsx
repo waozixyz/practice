@@ -1,7 +1,7 @@
+import { PatternSession, patternDimensions } from "./pattern-session";
 import { PaceDisc } from "./pace-disc";
 import {
   bindingFrames,
-  RunnerBar,
   PlaybackControls,
   PlaybackPreference,
   SettingsBack
@@ -432,13 +432,8 @@ export function PatternsRunner(props: {
       : presetName(locale, preset);
   const compact = inPicture.value;
   const screen = viewport();
-  const stageHeight = Math.max(
-    112,
-    Math.min(screen.height * 0.55, screen.height - 315)
-  );
-  const size = compact
-    ? pictureSize()
-    : Math.max(112, Math.min(240, screen.width - 48, Math.floor(stageHeight) - 2));
+  const dimensions = patternDimensions(screen.width, screen.height);
+  const size = compact ? pictureSize() : dimensions.size;
   const face = (
     <div
       id="practice-patterns-circle"
@@ -487,83 +482,91 @@ export function PatternsRunner(props: {
   }
   return (
     <div className="practice-runner">
-      <RunnerBar
-        id="practice-patterns"
+      <PatternSession
         title={title}
-        locale={locale}
+        color="currentColor"
+        divider="var(--mui-divider)"
+        labels={{
+          back: t(locale(), "back_button"),
+          settings: t(locale(), "practice_configure_button"),
+          minimize: t(locale(), "session_minimize_button")
+        }}
         back={patternsBack}
         minimize={props.minimize}
         settings={() => {
           configOpen.value = true;
         }}
-      />
-      <div className="practice-pattern-progress" onFrame={bindingFrames(() => ticks)}>
-        <div className="practice-pattern-summary">
-          <p id="practice-patterns-cycle">{cycle}</p>
-          {showTimer ? (
-            <div id="practice-patterns-timer" className="practice-pattern-clock">
-              <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden={true}>
-                <circle
-                  cx={12}
-                  cy={12}
-                  r={9}
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width={1.8}
-                />
-                <path
-                  d="M12 7v5l3 2"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width={1.8}
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <p>{timeText}</p>
+        stageHeight={dimensions.stage}
+        face={face}
+        progress={
+          <div
+            className="practice-pattern-progress"
+            onFrame={bindingFrames(() => ticks)}
+          >
+            <div className="practice-pattern-summary">
+              <p id="practice-patterns-cycle">{cycle}</p>
+              {showTimer ? (
+                <div id="practice-patterns-timer" className="practice-pattern-clock">
+                  <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden={true}>
+                    <circle
+                      cx={12}
+                      cy={12}
+                      r={9}
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width={1.8}
+                    />
+                    <path
+                      d="M12 7v5l3 2"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width={1.8}
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <p>{timeText}</p>
+                </div>
+              ) : undefined}
             </div>
-          ) : undefined}
-        </div>
-        <div className="practice-pattern-phases" aria-hidden={true}>
-          {[phaseInhale, phaseHoldIn, phaseExhale, phaseHoldOut].map((part) =>
-            ratioPart(part) > 0 ? (
-              <span
-                key={String(part)}
-                className={() =>
-                  part === state.phase
-                    ? "current"
-                    : part < state.phase
-                      ? "complete"
-                      : ""
-                }
-              />
-            ) : undefined
-          )}
-        </div>
-      </div>
-      <div
-        className="practice-pattern-stage"
-        style={"height:" + Math.floor(stageHeight) + "px"}
-      >
-        {face}
-      </div>
-      <PlaybackControls
-        locale={locale()}
-        previousId="practice-patterns-back"
-        pauseId="practice-patterns-pause"
-        nextId="practice-patterns-skip"
-        paused={state.paused}
-        previous={() => seekPhase(-1)}
-        toggle={() => {
-          state.paused = !state.paused;
-          lastTime = 0;
-          if (state.paused) {
-            stopCues();
-          }
-          paint.value++;
-        }}
-        next={() => seekPhase(1)}
-        disablePrevious={!canStepBack()}
+            <div className="practice-pattern-phases" aria-hidden={true}>
+              {[phaseInhale, phaseHoldIn, phaseExhale, phaseHoldOut].map((part) =>
+                ratioPart(part) > 0 ? (
+                  <span
+                    key={String(part)}
+                    className={() =>
+                      part === state.phase
+                        ? "current"
+                        : part < state.phase
+                          ? "complete"
+                          : ""
+                    }
+                  />
+                ) : undefined
+              )}
+            </div>
+          </div>
+        }
+        controls={
+          <PlaybackControls
+            locale={locale()}
+            previousId="practice-patterns-back"
+            pauseId="practice-patterns-pause"
+            nextId="practice-patterns-skip"
+            paused={state.paused}
+            previous={() => seekPhase(-1)}
+            toggle={() => {
+              state.paused = !state.paused;
+              lastTime = 0;
+              if (state.paused) {
+                stopCues();
+              }
+              paint.value++;
+            }}
+            next={() => seekPhase(1)}
+            disablePrevious={!canStepBack()}
+          />
+        }
       />
       {exitOpen.value ? (
         <Dialog

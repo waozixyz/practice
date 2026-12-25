@@ -1017,11 +1017,17 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-pattern-phases .current {
   background: var(--mui-primary-main);
 }
-.practice-pattern-stage {
-  display: flex;
-  align-self: stretch;
-  align-items: center;
-  justify-content: center;
+.practice-runner #practice-patterns-exit,
+.practice-runner #practice-patterns-minimize,
+.practice-runner #practice-patterns-config {
+  background: transparent;
+  color: var(--mui-text);
+  box-shadow: none;
+}
+.practice-runner #practice-patterns-exit:hover,
+.practice-runner #practice-patterns-minimize:hover,
+.practice-runner #practice-patterns-config:hover {
+  background: var(--mui-hover);
 }
 .practice-pattern-face {
   display: grid;
