@@ -1,5 +1,5 @@
 import { native, signal, viewport } from "ziran";
-import type { ImageHandle, Resource, PointerEvent } from "ziran";
+import type { Element, ImageHandle, Resource, PointerEvent } from "ziran";
 import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
@@ -43,7 +43,8 @@ const createPainter: () => BannerPainter = native("practice.banner");
 const paint = createPainter();
 // A single retained alpha mask lets contact shadows share the floor translation.
 const shadow = paint();
-const tick = signal(0);
+// Only the active painting advances. Switching slides must not dirty a paused sky.
+const ticks: number[] = [];
 const motion = signal(true);
 let lastTime = -1;
 // Keep the phase of each sky with its native canvas. Remounting a tab or
@@ -52,6 +53,7 @@ let lastTime = -1;
 const phases: number[] = [];
 for (let index = 0; index <= practices.length; index++) {
   phases.push(0);
+  ticks.push(0);
 }
 let activeBanner = -1;
 let pendingSky: { index: number; dark: boolean } | undefined;
@@ -135,7 +137,7 @@ export function homeBannerFrame(
       Math.floor(before * 30) !== Math.floor(after * 30)) ||
     Math.floor(before * skyRate) !== Math.floor(after * skyRate)
   ) {
-    tick.value++;
+    ticks[activeBanner]++;
   } else if (pendingSky && !changed) {
     // The first rotation mounts the fourth card. Prepare its paused painter
     // on a frame where the visible sky and marker are already up to date.
@@ -241,6 +243,19 @@ function sceneWidth(width: number, height: number, aspect: number) {
   return Math.max(width + 2 * margin, Math.ceil(height * aspect));
 }
 
+// A card keeps one set of layer elements and callbacks while it rotates
+// between the centre and either neighbour. Only its animation ownership moves.
+interface Scene {
+  index: number;
+  dark: boolean;
+  width: number;
+  height: number;
+  moving: boolean;
+  active: boolean;
+  node?: Element;
+}
+const scenes: Record<string, Scene> = {};
+
 export function Banner(props: {
   opposite?: PracticeKey;
   active: boolean;
@@ -251,8 +266,7 @@ export function Banner(props: {
 }) {
   // Each neighbour captures the same layered sky as the active card once.
   // Only the active card advances its painter on subsequent frames.
-  const illustration = illustrationFor(props.practice, props.short());
-  const index = illustration;
+  const index = illustrationFor(props.practice, props.short());
   const dark = props.dark();
   if (props.active) {
     activeBanner = index;
@@ -261,18 +275,46 @@ export function Banner(props: {
         ? undefined
         : { index: bannerIndex(props.opposite), dark };
   }
+  const id = props.id;
+  const width = viewport().width;
+  const height = bannerHeight();
+  const prior = scenes[id];
+  if (
+    prior &&
+    prior.node &&
+    prior.index === index &&
+    prior.dark === dark &&
+    prior.width === width &&
+    prior.height === height &&
+    prior.moving === motion.value
+  ) {
+    prior.active = props.active;
+    return prior.node;
+  }
+  const entry: Scene = {
+    index,
+    dark,
+    width,
+    height,
+    active: props.active,
+    moving: motion.value
+  };
+  const node = buildScene(id, entry);
+  entry.node = node;
+  scenes[id] = entry;
+  return node;
+}
+
+function buildScene(id: string, entry: Scene) {
+  const { index, dark, height: artHeight } = entry;
+  const illustration = index;
   const layers = bannerLayers(illustration, dark);
   const pose = illustration === 6 ? undefined : layers.pose;
-  const id = props.id;
-  // The scene and all its layers use one viewport snapshot per layout. Only
-  // the paint tick changes between layouts, even during an animated swipe.
-  const screen = viewport();
-  const artHeight = bannerHeight();
   // Only horizontal overscan is needed. Keep subpixel positions through to
   // the compositor and move every contact point at the same depth.
-  const travel = Math.min(8, screen.width * 0.015);
+  const travel = Math.min(8, entry.width * 0.015);
   const workout = id === "workout" || id === "workout-custom";
-  const artWidth = sceneWidth(screen.width, artHeight, workout ? 1.3 : pose ? 1.65 : 2);
+  const artWidth = sceneWidth(entry.width, artHeight, workout ? 1.3 : pose ? 1.65 : 2);
   const height = workout || pose ? artHeight : Math.floor(artWidth / 2);
   const width = Math.min(896, artWidth);
   const ridge = -0.68;
@@ -284,7 +326,7 @@ export function Banner(props: {
       ? (0.18 * Math.sin(phases[index] * 0.34) + 0.82 * shiftX) * travel
       : shiftX * travel;
   const offset = (depth: number, source?: ImageHandle) => {
-    if (!props.active) {
+    if (!entry.active) {
       return false;
     }
     return { offsetX: motion.value ? pan() * depth : 0, offsetY: 0, source };
@@ -332,7 +374,7 @@ export function Banner(props: {
             "px;"
           }
           src={scene}
-          onFrame={depth && props.active ? () => offset(depth) : undefined}
+          onFrame={depth ? () => offset(depth) : undefined}
           alt=""
         />
       </div>
@@ -343,8 +385,8 @@ export function Banner(props: {
     // All three paintings put the ground just below 70%. Scale the
     // athlete independently so her feet stay on it even on portrait displays.
     const floor = custom ? 0.71 : 0.735;
-    const size = Math.min(artHeight * 0.655, screen.width * 0.81, artHeight - 100);
-    const left = (screen.width - size) / 2;
+    const size = Math.min(artHeight * 0.655, entry.width * 0.81, artHeight - 100);
+    const left = (entry.width - size) / 2;
     const top = artHeight * 0.865 - size;
     return (
       <div
@@ -358,7 +400,7 @@ export function Banner(props: {
             "height:100%;width:" +
             artWidth +
             "px;left:" +
-            (screen.width - artWidth) / 2 +
+            (entry.width - artWidth) / 2 +
             "px;"
           }
         >
@@ -405,7 +447,7 @@ export function Banner(props: {
   // Terrace edges, waterlines and trails in the source paintings.
   const ground = [0.49, 0.66, 0.59, 0.86, 0.6, 0.61, 0, 0.56][illustration];
   const figureHeight = pose
-    ? Math.min(height * pose.height, (screen.width * 0.86) / pose.aspect)
+    ? Math.min(height * pose.height, (entry.width * 0.86) / pose.aspect)
     : height;
   const figureWidth = pose ? figureHeight * pose.aspect : artWidth;
   const feet = pose ? height * pose.feet : height;
@@ -440,13 +482,13 @@ export function Banner(props: {
     snapshot.moving === motion.value
       ? snapshot.frame
       : undefined;
-  if (cached) lastTick = tick.value;
+  if (cached) lastTick = ticks[index];
   const frame = (): BannerFrame => {
     const previous = cached;
-    if (previous !== undefined && (!props.active || lastTick === tick.value)) {
+    if (previous !== undefined && (!entry.active || lastTick === ticks[index])) {
       return previous;
     }
-    lastTick = tick.value;
+    lastTick = ticks[index];
     const next = frameFor(index, dark, width);
     snapshots[index] = { dark, width, moving: motion.value, frame: next };
     cached = next;
@@ -469,7 +511,7 @@ export function Banner(props: {
           "px;height:" +
           String(height) +
           "px;left:" +
-          String((screen.width - artWidth) / 2) +
+          String((entry.width - artWidth) / 2) +
           "px;top:" +
           String((artHeight - height) / 2) +
           "px;"
@@ -482,7 +524,7 @@ export function Banner(props: {
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
           src={frame().sky}
           onFrame={() =>
-            motion.value && props.active ? offset(sky, frame().sky) : false
+            motion.value && entry.active ? offset(sky, frame().sky) : false
           }
           alt=""
         />
@@ -504,7 +546,7 @@ export function Banner(props: {
           }
           src={frame().disc}
           onFrame={() => {
-            if (!props.active || !motion.value) {
+            if (!entry.active || !motion.value) {
               return false;
             }
             const next = frame();
@@ -578,7 +620,7 @@ export function Banner(props: {
               style="left:29%;top:-10%;width:20%;height:110%;"
               src={frame().cord}
               onFrame={() =>
-                props.active && motion.value
+                entry.active && motion.value
                   ? { source: frame().cord, offsetX: 0, offsetY: 0 }
                   : false
               }
@@ -591,7 +633,7 @@ export function Banner(props: {
               style="left:0;top:-23%;width:100%;height:54%;"
               src={astralSpirit}
               onFrame={() =>
-                props.active && motion.value
+                entry.active && motion.value
                   ? {
                       offsetX: frame().drift * figureWidth,
                       offsetY: frame().lift * figureHeight
@@ -626,7 +668,7 @@ export function Banner(props: {
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().marker}
           onFrame={() =>
-            motion.value && props.active ? offset(0, frame().marker) : false
+            motion.value && entry.active ? offset(0, frame().marker) : false
           }
           alt=""
         />
@@ -638,7 +680,7 @@ export function Banner(props: {
           when={frame().steam !== undefined}
           src={frame().steam}
           onFrame={() =>
-            motion.value && props.active ? offset(0, frame().steam) : false
+            motion.value && entry.active ? offset(0, frame().steam) : false
           }
           alt=""
         />

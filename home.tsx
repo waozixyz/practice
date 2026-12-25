@@ -1,7 +1,7 @@
 import { PlaybackPreference } from "./runners/controls";
 import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
-import { parseJson, signal, viewport, type Resource } from "ziran";
+import { parseJson, signal, viewport, type Resource, type Element } from "ziran";
 import { accountDocuments } from "ziran/storage/accounts";
 import {
   documents,
@@ -441,6 +441,35 @@ export function PracticeProfile(props: { locale: () => number }) {
   );
 }
 
+// A card's caption is independent of the active slide and animation clock.
+// Retain only the current language for each of the fixed home cards.
+const captions: Record<string, { language: number; node: Element }> = {};
+
+function caption(card: HomeCard, language: number) {
+  const prior = captions[card.id];
+  if (prior && prior.language === language) return prior.node;
+  const cards = categoryCards[card.entry.kind - 1];
+  const node = (
+    <div className="practice-hero-caption">
+      {cards.length > 1 ? (
+        <div className="practice-dots" aria-hidden={true}>
+          {cards.map((item) => (
+            <div
+              key={item.id}
+              className={item.id === card.id ? "practice-dot-current" : "practice-dot"}
+            />
+          ))}
+        </div>
+      ) : undefined}
+      <h2 id={"practice-title-" + card.id}>{cardTitle(language, card)}</h2>
+      {cardDetails(language, card)}
+    </div>
+  );
+  (node as unknown as { nativeMemo: number[] }).nativeMemo = [];
+  captions[card.id] = { language, node };
+  return node;
+}
+
 function Slide(props: {
   opposite?: PracticeEntry["key"];
   active: boolean;
@@ -450,7 +479,6 @@ function Slide(props: {
 }) {
   const card = props.card;
   const locale = props.locale;
-  const cards = categoryCards[card.entry.kind - 1];
   return (
     <section
       className="practice-hero"
@@ -465,22 +493,7 @@ function Slide(props: {
         short={() => card.routine === 1}
         id={card.id}
       />
-      <div className="practice-hero-caption">
-        {cards.length > 1 ? (
-          <div className="practice-dots" aria-hidden={true}>
-            {cards.map((item) => (
-              <span
-                key={item.id}
-                className={
-                  item.id === card.id ? "practice-dot-current" : "practice-dot"
-                }
-              />
-            ))}
-          </div>
-        ) : undefined}
-        <h2 id={"practice-title-" + card.id}>{cardTitle(locale(), card)}</h2>
-        {cardDetails(locale(), card)}
-      </div>
+      {caption(card, locale())}
     </section>
   );
 }
@@ -539,6 +552,55 @@ export function closePracticePreferences(): boolean {
   return true;
 }
 
+let lastTabs: { kind: number; language: number; node: Element } | undefined;
+
+function navigation(kind: number, locale: () => number) {
+  const hosted = practiceIsHosted();
+  const language = locale();
+  if (hosted && lastTabs && lastTabs.kind === kind && lastTabs.language === language) {
+    return lastTabs.node;
+  }
+  const node = (
+    <div className="practice-navigation">
+      <Tabs
+        id="practice-kinds"
+        label={() => t(language, "tab_practice")}
+        items={() =>
+          [1, 2, 3, 4].map((kind) => ({
+            id: String(kind),
+            label: t(language, homeKinds[kind - 1])
+          }))
+        }
+        value={() => String(kind)}
+        onChange={chooseKind}
+      />
+      {hosted ? undefined : (
+        <button
+          id="practice-profile"
+          aria-label={t(language, "entity_profile")}
+          title={t(language, "entity_profile")}
+          onClick={() => {
+            screen.value = "profile";
+          }}
+        >
+          <ProfilePicture
+            choice={() => profilePicture("practice")}
+            size={40}
+            label={() => t(language, "entity_profile")}
+            avatar={true}
+          />
+        </button>
+      )}
+    </div>
+  );
+  // Standalone navigation also shows a live account picture.
+  if (hosted) {
+    (node as unknown as { nativeMemo: number[] }).nativeMemo = [];
+    lastTabs = { kind, language, node };
+  }
+  return node;
+}
+
 export function Home(props: {
   android: () => boolean;
   browser: boolean;
@@ -560,37 +622,7 @@ export function Home(props: {
       : () => bannerPreloads(props.dark(), kind, index);
   return (
     <div className="practice-home" onFrame={homeFrame}>
-      <div className="practice-navigation">
-        <Tabs
-          id="practice-kinds"
-          label={() => t(locale(), "tab_practice")}
-          items={() =>
-            [1, 2, 3, 4].map((kind) => ({
-              id: String(kind),
-              label: t(locale(), homeKinds[kind - 1])
-            }))
-          }
-          value={() => String(kind)}
-          onChange={chooseKind}
-        />
-        {practiceIsHosted() ? undefined : (
-          <button
-            id="practice-profile"
-            aria-label={t(locale(), "entity_profile")}
-            title={t(locale(), "entity_profile")}
-            onClick={() => {
-              screen.value = "profile";
-            }}
-          >
-            <ProfilePicture
-              choice={() => profilePicture("practice")}
-              size={40}
-              label={() => t(locale(), "entity_profile")}
-              avatar={true}
-            />
-          </button>
-        )}
-      </div>
+      {navigation(kind, locale)}
       {statisticsOpen.value ? (
         <Statistics
           locale={locale}
@@ -661,7 +693,9 @@ export function Home(props: {
           render={(index, active) => (
             <Slide
               opposite={
-                active && cards.length === 4 ? cards[(index + 2) % 4].entry.key : undefined
+                active && cards.length === 4
+                  ? cards[(index + 2) % 4].entry.key
+                  : undefined
               }
               active={active}
               card={cards[index]}
