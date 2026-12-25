@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sun Salutation prepares the selected figure in the background while its card is open.
+
 - Drag the Practice banner with a mouse to switch exercises on desktop.
 - The practice carousel reuses banner layers, captions and tabs, and prepares the fourth banner when a frame is free.
 - Removed the screen-awake reminder from Android practice settings.

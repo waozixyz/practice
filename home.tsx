@@ -1,3 +1,4 @@
+import { figureRead } from "./runners/figure";
 import { PlaybackPreference } from "./runners/controls";
 import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
@@ -206,7 +207,23 @@ function restoreHome(): boolean {
   return true;
 }
 
-function homeFrame(): boolean {
+// Give a swipe time to settle before requesting the selected 3D model. The
+// runner shares the native model cache and still works on an immediate Start.
+let warmCharacter = -1;
+let warmAfter = 0;
+function warmSalutation(time: number, character: number): false | { nextFrame: number } {
+  if (character !== warmCharacter) {
+    warmCharacter = character;
+    warmAfter = time + 250;
+  }
+  if (character < 0 || warmAfter === 0) return false;
+  if (time < warmAfter) return { nextFrame: warmAfter };
+  if (!figureRead(character)) return { nextFrame: time + 32 };
+  warmAfter = 0;
+  return false;
+}
+
+function homeFrame(time: number, character: number): boolean | { nextFrame: number } {
   if (homeOpening) {
     if (homeScope !== practiceSettingsScope()) {
       return true;
@@ -215,10 +232,11 @@ function homeFrame(): boolean {
   }
   const pending = homeWrite;
   if (pending === undefined) {
-    return false;
+    return warmSalutation(time, character);
   }
   if (pending.done()) {
     homeWrite = undefined;
+    return warmSalutation(time, character);
   } else if (pending.failed()) {
     homeWrite = undefined;
     homeSaveFailed = true;
@@ -610,6 +628,8 @@ export function Home(props: {
 }) {
   const locale = props.locale;
   const current = selectedCard();
+  const character = current.entry.key === "sunsalutation"
+    ? numberSetting("sun_character", 0, 0, 1) : -1;
   const kind = current.entry.kind;
   const cards = categoryCards[kind - 1];
   const index = selectedIndex(current, cards);
@@ -620,7 +640,7 @@ export function Home(props: {
       ? undefined
       : () => bannerPreloads(props.dark(), kind, index);
   return (
-    <div className="practice-home" onFrame={homeFrame}>
+    <div className="practice-home" onFrame={(time) => homeFrame(time, character)}>
       {navigation(kind, locale)}
       {statisticsOpen.value ? (
         <Statistics
