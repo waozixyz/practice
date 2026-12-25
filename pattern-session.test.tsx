@@ -26,6 +26,7 @@ const steps = [
   "config",
   "preset-cycle",
   "show-timer",
+  "duration-plus",
   "config-done",
   "exit",
   "exit-cancel",
@@ -63,8 +64,11 @@ function frame(): boolean {
       throw "No pattern face or cycle";
     if (step === 7 && numberSetting("patterns_preset", 0, 0, 4) !== 1)
       throw "Preset did not change";
-    if (step === 8 && !patternShowsTimer(1)) throw "Timer did not change";
-    if (step === 9 && !bounds("practice-patterns-timer")) throw "Timer missing";
+    if (action === "duration-plus" && !patternShowsTimer(1))
+      throw "Timer did not change";
+    if (action === "config-done" && numberSetting("patterns_minutes", 5, 0, 120) !== 10)
+      throw "Duration did not change";
+    if (action === "exit" && !bounds("practice-patterns-timer")) throw "Timer missing";
     if (action === "exit-cancel" && bounds("practice-patterns-exit-save"))
       throw "Save offered before one minute";
     print(

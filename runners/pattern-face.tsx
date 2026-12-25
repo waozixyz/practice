@@ -23,7 +23,7 @@ export interface PatternFaceProps {
   dark: boolean;
   /** The progressbar label, as the production aria-label. */
   title: string;
-  /** Percent through the cycle; rounded for the progressbar value. */
+  /** The native wrapper binds the spoken value directly to the clock. */
   hostAccessibility?: boolean;
   ringValue: number;
   /** Spoken progressbar value, as the production aria-valuetext. */
@@ -96,8 +96,9 @@ export interface PatternProgressProps {
   /** The cycle label slot. */
   cycleText: ReactNode;
   showTimer: boolean;
-  /** The clock icon slot; the icon stays with the caller. */
+  /** Ink for the cycle counter and clock. */
   color: string;
+  /** Native hosts can bind the bar directly to the clock. */
   renderBar?: (part: number) => ReactNode;
   /** The elapsed-time slot beside the icon. */
   timeText?: ReactNode;

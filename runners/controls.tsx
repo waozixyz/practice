@@ -3,6 +3,7 @@ import { Switch } from "ziran/mui/switch";
 import { flagSetting, practiceSettingsScope, setFlagSetting } from "../settings";
 import { t } from "../locale";
 import { CircularProgress } from "ziran/mui/circular-progress";
+import { PlaybackRow } from "./playback-row";
 import "../practice.css";
 
 // Refresh a mounted progress region only after its runner advances.
@@ -196,32 +197,6 @@ export function RunnerBar(props: {
   );
 }
 
-function PlaybackIcon(props: { paused: boolean }) {
-  return (
-    <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden={true}>
-      <path
-        d={props.paused ? "M7 4L20 12L7 20Z" : "M5 4H10V20H5ZM14 4H19V20H14Z"}
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function StepIcon(props: { forward: boolean }) {
-  return (
-    <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-      <path
-        d={props.forward ? "M6 5L15 12L6 19ZM18 5V19" : "M18 5L9 12L18 19ZM6 5V19"}
-        fill="currentColor"
-        stroke="currentColor"
-        stroke-width={2}
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-  );
-}
-
 const controlsRevision = signal(0);
 
 function controlsVisible(): boolean {
@@ -261,43 +236,37 @@ export function PlaybackControls(props: {
   timed?: boolean;
 }) {
   const show = controlsVisible();
-  // Keep Resume reachable if the user hides controls while already paused.
   return (
-    <div className="practice-actions practice-transport" when={show || props.paused}>
-      <button
-        id={props.previousId}
-        when={show}
-        className="mui-text"
-        aria-label={t(
+    <PlaybackRow
+      visible={show}
+      paused={props.paused}
+      ids={{
+        previous: props.previousId,
+        pause: props.pauseId,
+        next: props.nextId
+      }}
+      labels={{
+        previous: t(
           props.locale,
           props.timed ? "seek_back_15" : "previous_step_button"
-        )}
-        disabled={props.disablePrevious === true}
-        onClick={props.previous}
-      >
-        <StepIcon forward={false} />
-      </button>
-      <button
-        id={props.pauseId}
-        className="practice-playback"
-        aria-label={t(
-          props.locale,
-          props.paused ? "patterns_resume_button" : "patterns_pause_button"
-        )}
-        onClick={props.toggle}
-      >
-        <PlaybackIcon paused={props.paused} />
-      </button>
-      <button
-        id={props.nextId}
-        when={show}
-        className="mui-text"
-        aria-label={t(props.locale, props.timed ? "seek_forward_15" : "skip_button")}
-        disabled={props.disableNext === true}
-        onClick={props.next}
-      >
-        <StepIcon forward={true} />
-      </button>
-    </div>
+        ),
+        pause: t(props.locale, "patterns_pause_button"),
+        resume: t(props.locale, "patterns_resume_button"),
+        next: t(props.locale, props.timed ? "seek_forward_15" : "skip_button")
+      }}
+      previous={props.previous}
+      toggle={props.toggle}
+      next={props.next}
+      disablePrevious={props.disablePrevious === true}
+      disableNext={props.disableNext === true}
+      colors={{
+        step: "currentColor",
+        stepDisabled: "currentColor",
+        center: "var(--mui-primary-main)",
+        centerText: "var(--mui-primary-contrast)",
+        centerIcon: "currentColor",
+        centerPressed: "var(--mui-primary-pressed)"
+      }}
+    />
   );
 }
