@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The practice carousel prepares the fourth banner’s animated layers before the first swipe when a frame is free.
 - Removed the screen-awake reminder from Android practice settings.
 - Tilt moves the scenery. The astral figure floats gently. The Wim Hof guide bows his head in Meditation and demonstrates Breathing Patterns.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.

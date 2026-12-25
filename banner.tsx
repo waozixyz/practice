@@ -54,6 +54,7 @@ for (let index = 0; index <= practices.length; index++) {
   phases.push(0);
 }
 let activeBanner = -1;
+let pendingSky: { index: number; dark: boolean } | undefined;
 // Only the slow cloud drift and star shimmer use this clock. The cord,
 // steam and marker keep their own 30 Hz cadence.
 const skyRate = 8;
@@ -135,6 +136,25 @@ export function homeBannerFrame(
     Math.floor(before * skyRate) !== Math.floor(after * skyRate)
   ) {
     tick.value++;
+  } else if (pendingSky && !changed) {
+    // The first rotation mounts the fourth card. Prepare its paused painter
+    // on a frame where the visible sky and marker are already up to date.
+    const { index, dark } = pendingSky;
+    pendingSky = undefined;
+    const pose = bannerLayers(index, dark).pose;
+    const width = Math.min(
+      896,
+      sceneWidth(viewport().width, bannerHeight(), pose ? 1.65 : 2)
+    );
+    const saved = snapshots[index];
+    if (!saved || saved.dark !== dark || saved.width !== width || !saved.moving) {
+      snapshots[index] = {
+        dark,
+        width,
+        moving: true,
+        frame: frameFor(index, dark, width)
+      };
+    }
   }
   // The visible image callbacks publish each new handle directly. Only a
   // change in which layers are mounted requires rebuilding the home screen.
@@ -216,7 +236,13 @@ export function hoverBanner(event: PointerEvent): boolean {
   return false;
 }
 
+function sceneWidth(width: number, height: number, aspect: number) {
+  const margin = Math.ceil(Math.min(8, width * 0.015)) + 1;
+  return Math.max(width + 2 * margin, Math.ceil(height * aspect));
+}
+
 export function Banner(props: {
+  opposite?: PracticeKey;
   active: boolean;
   practice: PracticeKey;
   dark: () => boolean;
@@ -227,10 +253,14 @@ export function Banner(props: {
   // Only the active card advances its painter on subsequent frames.
   const illustration = illustrationFor(props.practice, props.short());
   const index = illustration;
+  const dark = props.dark();
   if (props.active) {
     activeBanner = index;
+    pendingSky =
+      props.opposite === undefined
+        ? undefined
+        : { index: bannerIndex(props.opposite), dark };
   }
-  const dark = props.dark();
   const layers = bannerLayers(illustration, dark);
   const pose = illustration === 6 ? undefined : layers.pose;
   const id = props.id;
@@ -241,12 +271,8 @@ export function Banner(props: {
   // Only horizontal overscan is needed. Keep subpixel positions through to
   // the compositor and move every contact point at the same depth.
   const travel = Math.min(8, screen.width * 0.015);
-  const margin = Math.ceil(travel) + 1;
   const workout = id === "workout" || id === "workout-custom";
-  const artWidth = Math.max(
-    screen.width + 2 * margin,
-    Math.ceil(artHeight * (workout ? 1.3 : pose ? 1.65 : 2))
-  );
+  const artWidth = sceneWidth(screen.width, artHeight, workout ? 1.3 : pose ? 1.65 : 2);
   const height = workout || pose ? artHeight : Math.floor(artWidth / 2);
   const width = Math.min(896, artWidth);
   const ridge = -0.68;
