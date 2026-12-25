@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Drag the Practice banner with a mouse to switch exercises on desktop.
 - The practice carousel reuses banner layers, captions and tabs, and prepares the fourth banner when a frame is free.
 - Removed the screen-awake reminder from Android practice settings.
 - Tilt moves the scenery. The astral figure floats gently. The Wim Hof guide bows his head in Meditation and demonstrates Breathing Patterns.

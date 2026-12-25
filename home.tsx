@@ -603,7 +603,6 @@ function navigation(kind: number, locale: () => number) {
 
 export function Home(props: {
   android: () => boolean;
-  browser: boolean;
   locale: () => number;
   onStart: (key: string) => void;
   dark: () => boolean;
@@ -676,7 +675,6 @@ export function Home(props: {
         <Carousel
           id="practice-home-carousel"
           state={carousel}
-          disableMouseDrag={!props.browser}
           label={() => t(locale(), "tab_practice")}
           previousLabel={() => t(locale(), "practice_home_previous")}
           nextLabel={() => t(locale(), "practice_home_next")}
