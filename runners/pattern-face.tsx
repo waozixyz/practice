@@ -4,6 +4,7 @@
 // and injects it, every text slot takes a ReactNode so live bindings keep
 // driving frames without rebuilding these components, and the strip reads its
 // phase binding from an injected value.
+import Svg, { Circle, Path } from "react-native-svg";
 import type { ReactNode } from "react";
 import {
   StyleSheet,
@@ -23,6 +24,7 @@ export interface PatternFaceProps {
   /** The progressbar label, as the production aria-label. */
   title: string;
   /** Percent through the cycle; rounded for the progressbar value. */
+  hostAccessibility?: boolean;
   ringValue: number;
   /** Spoken progressbar value, as the production aria-valuetext. */
   valueText: string;
@@ -45,12 +47,19 @@ export function PatternFace(props: PatternFaceProps) {
   return (
     <View
       testID={props.testID ?? "practice-patterns-circle"}
-      accessibilityRole="progressbar"
-      accessibilityLabel={props.title}
-      accessibilityValue={{
-        now: Math.round(props.ringValue),
-        text: props.valueText
-      }}
+      accessible={!props.hostAccessibility}
+      accessibilityRole={props.hostAccessibility ? undefined : "progressbar"}
+      accessibilityLabel={props.hostAccessibility ? undefined : props.title}
+      accessibilityValue={
+        props.hostAccessibility
+          ? undefined
+          : {
+              min: 0,
+              max: 100,
+              now: Math.round(props.ringValue),
+              text: props.valueText
+            }
+      }
       style={[styles.face, { width: props.size, height: props.size }]}
     >
       {props.disc}
@@ -61,7 +70,12 @@ export function PatternFace(props: PatternFaceProps) {
         {props.compact ? undefined : (
           <Text style={[styles.label, { color: ink }]}>{props.phaseLabel}</Text>
         )}
-        <Text style={[styles.count, { color: ink, fontSize: countFontSize(props.size, props.compact) }]}>
+        <Text
+          style={[
+            styles.count,
+            { color: ink, fontSize: countFontSize(props.size, props.compact) }
+          ]}
+        >
           {props.countText}
         </Text>
       </View>
@@ -83,7 +97,8 @@ export interface PatternProgressProps {
   cycleText: ReactNode;
   showTimer: boolean;
   /** The clock icon slot; the icon stays with the caller. */
-  timerIcon?: ReactNode;
+  color: string;
+  renderBar?: (part: number) => ReactNode;
   /** The elapsed-time slot beside the icon. */
   timeText?: ReactNode;
   /** Color and font for the timer text, from the caller's theme. */
@@ -116,15 +131,31 @@ export function PatternProgress(props: PatternProgressProps) {
   return (
     <View style={styles.progress}>
       <View style={styles.summary}>
-        <Text testID="practice-patterns-cycle" style={styles.summaryText}>
+        <Text
+          testID="practice-patterns-cycle"
+          style={[styles.summaryText, { color: props.color }]}
+        >
           {props.cycleText}
         </Text>
         {props.showTimer ? (
-          <View
-            testID="practice-patterns-timer"
-            style={styles.clock}
-          >
-            {props.timerIcon}
+          <View testID="practice-patterns-timer" style={styles.clock}>
+            <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden={true}>
+              <Circle
+                cx={12}
+                cy={12}
+                r={9}
+                fill="none"
+                stroke={props.color}
+                strokeWidth={1.8}
+              />
+              <Path
+                d="M12 7v5l3 2"
+                fill="none"
+                stroke={props.color}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+              />
+            </Svg>
             {props.timeText === undefined ? undefined : (
               <Text style={[styles.time, props.timerStyle]}>{props.timeText}</Text>
             )}
@@ -138,10 +169,17 @@ export function PatternProgress(props: PatternProgressProps) {
       >
         {props.parts.map((part, index) =>
           part > 0 ? (
-            <View
-              key={String(index)}
-              style={[styles.bar, phaseBarStyle(index, props.phase, props.phaseStyles)]}
-            />
+            props.renderBar ? (
+              props.renderBar(index)
+            ) : (
+              <View
+                key={String(index)}
+                style={[
+                  styles.bar,
+                  phaseBarStyle(index, props.phase, props.phaseStyles)
+                ]}
+              />
+            )
           ) : undefined
         )}
       </View>

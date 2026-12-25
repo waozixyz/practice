@@ -24,13 +24,12 @@ test("the face keeps the production ids and accessibility", () => {
   assert.ok(source.includes("practice-patterns-cycle"), "cycle test id");
   assert.ok(source.includes("practice-patterns-timer"), "timer test id");
   assert.ok(
-    source.includes('accessibilityRole="progressbar"'),
+    source.includes(
+      'accessibilityRole={props.hostAccessibility ? undefined : "progressbar"}'
+    ),
     "the face is a progressbar"
   );
-  assert.ok(
-    source.includes("accessibilityValue"),
-    "the face carries the spoken value"
-  );
+  assert.ok(source.includes("accessibilityValue"), "the face carries the spoken value");
   assert.ok(
     source.includes("accessibilityElementsHidden={true}"),
     "the phase strip stays hidden from accessibility"
@@ -43,7 +42,7 @@ test("the face injects the disc, text slots and phase styles", () => {
     "phaseLabel?: ReactNode",
     "countText: ReactNode",
     "cycleText: ReactNode",
-    "timerIcon?: ReactNode",
+    "renderBar?: (part: number) => ReactNode",
     "timeText?: ReactNode"
   ]) {
     assert.ok(source.includes(slot), `missing slot ${slot}`);
@@ -52,13 +51,4 @@ test("the face injects the disc, text slots and phase styles", () => {
     source.includes("phaseStyles: PatternPhaseStyles"),
     "the strip takes injected phase styles"
   );
-});
-
-test("helpers preserve the production math", () => {
-  // Evaluating the helpers without React Native: copy the two formulas.
-  const count = (size: number, compact: boolean) =>
-    Math.min(40, Math.floor(size * (compact ? 0.21 : 0.15)));
-  assert.equal(count(240, false), 36);
-  assert.equal(count(240, true), 40);
-  assert.equal(count(112, false), 16);
 });

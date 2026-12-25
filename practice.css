@@ -975,46 +975,17 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-runner .practice-actions button.practice-playback:enabled:active {
   background: var(--mui-primary-pressed);
 }
-.practice-pattern-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 400px;
-  padding: 4px 8px;
-  box-sizing: border-box;
-}
-.practice-pattern-summary,
-.practice-pattern-clock,
-.practice-pattern-phases {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.practice-pattern-summary {
-  justify-content: space-between;
-  font-size: var(--mui-font-18);
-  font-weight: 600;
-}
-.practice-pattern-summary p {
-  margin: 0;
-}
-.practice-pattern-clock {
-  color: var(--muted);
-  font-size: var(--mui-font-16);
-  font-weight: 500;
-}
-.practice-pattern-phases span {
+.practice-phase {
   flex: 1;
   height: 5px;
   border-radius: 3px;
   background: var(--mui-divider);
 }
-.practice-pattern-phases .complete {
+.practice-phase.complete {
   background: var(--mui-primary-main);
   opacity: 0.45;
 }
-.practice-pattern-phases .current {
+.practice-phase.current {
   background: var(--mui-primary-main);
 }
 .practice-runner #practice-patterns-exit,
@@ -1029,34 +1000,8 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-runner #practice-patterns-config:hover {
   background: var(--mui-hover);
 }
-.practice-pattern-face {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: 1fr;
-  align-items: center;
-  justify-items: center;
-}
 .practice-pace-disc {
-  grid-column: 1;
-  grid-row: 1;
   pointer-events: none;
-}
-.practice-pattern-cue {
-  grid-column: 1;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.practice-pattern-cue p {
-  margin: 0;
-  text-align: center;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: inherit;
 }
 .practice-runner .runner-toolbar {
   justify-content: space-between;
