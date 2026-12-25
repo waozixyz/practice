@@ -300,6 +300,7 @@ export function Banner(props: {
     moving: motion.value
   };
   const node = buildScene(id, entry);
+  (node as unknown as { nativeMemo: number[] }).nativeMemo = [];
   entry.node = node;
   scenes[id] = entry;
   return node;
