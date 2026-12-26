@@ -2,7 +2,8 @@
 
 ## Unreleased
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.
-- Show Stars and Dew together in the shop. Ember costs 40 Dew.
+- Keep confirmed skins unlocked after a refresh or restart. Show Stars and Dew side by side.
+- Center the count, steady the timing ring and give Lotus layered petals without sparkles.
 - Close the gap above the Practice navigation and hide the palette on practices without a circle.
 - Small breathing circles keep “Hold out” and the countdown inside the colored disc.
 - The home banner pauses after 30 seconds of inactivity and resumes on input.
