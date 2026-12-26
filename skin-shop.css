@@ -10,9 +10,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 44px;
   min-width: 44px;
   height: 44px;
-  gap: 4px;
   padding: 8px;
   border-radius: 22px;
   background: rgba(4, 18, 39, 0.72);
@@ -94,6 +94,18 @@
   border-radius: 18px;
   background: var(--mui-surface-container);
 }
+.skin-scene {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.skin-scene .practice-ring {
+  position: relative;
+}
 .skin-preview .skin-row {
   justify-content: center;
 }
@@ -170,4 +182,36 @@
   .skin-tabs button {
     font-size: 12px;
   }
+}
+
+.skin-backgrounds {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.skin-backgrounds button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 6px 8px;
+  gap: 8px;
+}
+.skin-sky-sample {
+  display: block;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  border: 1px solid var(--mui-divider);
+  background: var(--mui-surface-raised);
+}
+.skin-sky-sample.sky-1 {
+  background: linear-gradient(155deg, #040923, #345b86);
+}
+.skin-sky-sample.sky-2 {
+  background: linear-gradient(155deg, #24214e, #d47cab);
+}
+.skin-sky-sample.sky-3 {
+  background: linear-gradient(155deg, #86cbea, #ffdc94);
 }

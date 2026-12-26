@@ -966,6 +966,10 @@ skin_pause|Pause
 skin_play|Play
 skin_save|Save appearance
 skin_theme|Theme
+skin_background|Background
+skin_starry|Starry sky
+skin_twilight|Twilight
+skin_sunrise|Sunrise
 skin_custom|Custom color
 skin_retry|Check balance again
 skin_failed|Could not save. Try again.

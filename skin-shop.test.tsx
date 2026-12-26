@@ -33,10 +33,22 @@ function verify() {
   if (equip(defaultLook(ember))) throw "Ember requires Dew";
   const look = defaultLook(1);
   look.style = 3;
+  look.background = 1;
   look.center = 1;
-  if (!equip(look) || equippedLook().center !== 1 || equippedLook().style !== 3)
+  if (
+    !equip(look) ||
+    equippedLook().center !== 1 ||
+    equippedLook().style !== 3 ||
+    equippedLook().background !== 1
+  )
     throw "Save look";
-  if (!equip(defaultLook(5))) throw "Restore Classic";
+  const flower = defaultLook(0);
+  for (let sky = 0; sky < 4; sky++) {
+    flower.background = sky;
+    if (!equip(flower) || equippedLook().background !== sky) throw "Background setting";
+  }
+  flower.background = 1;
+  if (!equip(flower)) throw "Preview starry Lotus";
   for (const pattern of [false, true]) {
     const clock = previewClock(pattern);
     for (let i = 0; i <= 1500; i++) {
@@ -64,7 +76,13 @@ function frame(): boolean {
     openSkins("whm");
     return true;
   }
-  if (!ready && bounds("skin-preview") && bounds("skin-apply") && bounds("skin-tile-5")) {
+  if (
+    !ready &&
+    bounds("skin-backdrop") &&
+    bounds("skin-preview") &&
+    bounds("skin-apply") &&
+    bounds("skin-tile-5")
+  ) {
     ready = true;
     print("PASS shop layout");
   }

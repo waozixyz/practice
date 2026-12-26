@@ -20,6 +20,7 @@ import {
 
 export interface SkinLook {
   skin: number;
+  background: number;
   color: number;
   accent: number;
   placement: number;
@@ -48,6 +49,7 @@ export function defaultLook(id: number): SkinLook {
   const pair = palettes[id === classic ? 7 : id];
   return {
     skin: id,
+    background: 0,
     color: pair[0],
     accent: pair[1],
     placement: 0,
@@ -169,6 +171,7 @@ function readAppearance(): Appearance {
     const look = defaultLook(i);
     const saved = isObject(record) && Array.isArray(record.looks) ? record.looks[i] : undefined;
     if (isObject(saved)) {
+      look.background = number(saved.background, 0, 3, 0);
       look.color = number(saved.color, -1, 0xffffff, look.color);
       look.accent = number(saved.accent, -1, 0xffffff, look.accent);
       look.placement = number(saved.placement, 0, 2, 0);

@@ -3,6 +3,7 @@ import { today } from "ziran/time/time";
 import { Slider } from "ziran/mui/slider";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { t } from "./locale";
+import { BreathBackground } from "./runners/breath-background";
 import { BreathCircle } from "./runners/breath-circle";
 import {
   balance,
@@ -47,6 +48,7 @@ import "./skin-shop.css";
 const page = signal(-1);
 const draft = signal(defaultLook(5));
 const mine = signal(false);
+const backgroundsOpen = signal(false);
 const paused = signal(false);
 const notice = signal("");
 const confirm = signal(-1); // 0..5 skin, 6..8 pack
@@ -74,6 +76,7 @@ export function openSkins(key: string, tab = 0): void {
   draft.value = equippedLook();
   paused.value = false;
   mine.value = false;
+  backgroundsOpen.value = false;
   notice.value = "";
   confirm.value = -1;
   page.value = tab;
@@ -184,8 +187,6 @@ function chestIcon(size: number) {
 }
 export function SkinButtons(props: { practice: string; locale: () => number }) {
   const l = props.locale();
-  skinRevision.value;
-  const count = balance(wallet());
   return (
     <div className="skin-tools">
       <button
@@ -199,20 +200,21 @@ export function SkinButtons(props: { practice: string; locale: () => number }) {
       <button
         id="skin-shop"
         title={t(l, "skin_shop")}
-        aria-label={t(l, "skin_shop") + " · " + amount(l, count)}
+        aria-label={t(l, "skin_shop")}
         onClick={() => openSkins(props.practice)}
       >
-        <svg width={24} height={24} viewBox="0 0 32 32" aria-hidden={true}>
+        <svg width={25} height={25} viewBox="0 0 24 24" aria-hidden={true}>
           <path
-            fill="#ffcf7a"
-            d="M12 9 8 3q4-2 8 1 4-3 8-1l-4 6c4 3 9 9 9 14 0 6-6 7-13 7S3 29 3 23c0-5 5-11 9-14Z"
+            d="M12 2a10 10 0 1 0 0 20c2 0 2.8-1.8 1.8-3.4-1-1.6.1-3.6 2-3.6H18c2.5 0 4-1.8 4-4C22 6 17.5 2 12 2Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width={1.7}
           />
-          <path
-            fill="#714529"
-            d="M10 8h12v2H10Zm6 4 2 5 5 .4-4 3.4 1 5-4-2.8-4 2.8 1-5-4-3.4 5-.4Z"
-          />
+          <circle cx={6.5} cy={12.5} r={1.7} fill="#64e5cf" />
+          <circle cx={9} cy={7.5} r={1.7} fill="#89bdff" />
+          <circle cx={14.5} cy={6.7} r={1.7} fill="#ffacbb" />
+          <circle cx={18} cy={10.5} r={1.7} fill="#ffce73" />
         </svg>
-        <span>{String(count)}</span>
       </button>
     </div>
   );
@@ -351,6 +353,7 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
             key={key}
             className={mine.value === (i === 1) ? "mui-tonal" : "mui-text"}
             onClick={() => {
+              backgroundsOpen.value = false;
               mine.value = i === 1;
               if (mine.value && !owns(a.skin, w)) draft.value = equippedLook();
             }}
@@ -358,7 +361,33 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
             {t(l, key)}
           </button>
         ))}
+        <button
+          id="skin-backdrop"
+          className={backgroundsOpen.value ? "mui-tonal" : "mui-text"}
+          aria-expanded={backgroundsOpen.value}
+          onClick={() => {
+            backgroundsOpen.value = !backgroundsOpen.value;
+          }}
+        >
+          {t(l, "skin_background")}
+        </button>
       </div>
+      {backgroundsOpen.value ? (
+        <div className="skin-backgrounds">
+          {["skin_theme", "skin_starry", "skin_twilight", "skin_sunrise"].map((key, i) => (
+            <button
+              key={key}
+              id={"skin-background-" + i}
+              aria-pressed={a.background === i}
+              className={a.background === i ? "mui-tonal" : "mui-text"}
+              onClick={() => update({ background: i })}
+            >
+              <span className={"skin-sky-sample sky-" + i} aria-hidden={true} />
+              {t(l, key)}
+            </button>
+          ))}
+        </div>
+      ) : undefined}
       <div className="skin-grid">
         {names.map((name, i) => {
           const have = owns(i, w);
@@ -381,6 +410,7 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
               aria-pressed={selected}
               onClick={() => {
                 draft.value = look;
+                backgroundsOpen.value = false;
                 notice.value = "";
               }}
             >
@@ -513,17 +543,22 @@ function preview(l: number, dark: () => boolean, reduced: boolean) {
   );
   return (
     <div id="skin-preview" className="skin-preview">
-      <BreathCircle
-        size={size}
-        textSize={44}
-        look={reduced ? { ...look, curve: 2 } : look}
-        radius={clock.radius}
-        ticks={clock.ticks}
-        progress={clock.progress}
-        value={clock.value}
-        seconds={clock.seconds}
-        dark={dark}
-      />
+      <div className="skin-scene">
+        {look.background !== 0 ? (
+          <BreathBackground background={look.background} preview={true} />
+        ) : undefined}
+        <BreathCircle
+          size={size}
+          textSize={44}
+          look={reduced ? { ...look, curve: 2 } : look}
+          radius={clock.radius}
+          ticks={clock.ticks}
+          progress={clock.progress}
+          value={clock.value}
+          seconds={clock.seconds}
+          dark={() => (look.background === 0 ? dark() : look.background !== 3)}
+        />
+      </div>
       <div className="skin-row">
         <button
           id="skin-pause"
@@ -701,7 +736,7 @@ export function SkinShop(props: {
               page.value = 2;
             }}
           >
-            {amount(l, balance(w))}
+            {t(l, "skin_shop")}
           </button>
         ) : undefined}
       </DialogActions>
