@@ -966,6 +966,10 @@ skin_pause|暂停
 skin_play|播放
 skin_save|保存外观
 skin_theme|主题
+skin_background|背景
+skin_starry|星空
+skin_twilight|暮色
+skin_sunrise|日出
 skin_custom|自定义颜色
 skin_retry|重新查询余额
 skin_failed|保存失败，请重试。

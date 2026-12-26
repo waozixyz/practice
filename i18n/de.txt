@@ -966,6 +966,10 @@ skin_pause|Pause
 skin_play|Abspielen
 skin_save|Aussehen speichern
 skin_theme|Farbschema
+skin_background|Hintergrund
+skin_starry|Sternenhimmel
+skin_twilight|Dämmerung
+skin_sunrise|Sonnenaufgang
 skin_custom|Eigene Farbe
 skin_retry|Guthaben erneut prüfen
 skin_failed|Speichern fehlgeschlagen. Versuch es erneut.

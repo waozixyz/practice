@@ -966,6 +966,10 @@ skin_pause|Пауза
 skin_play|Воспроизвести
 skin_save|Сохранить оформление
 skin_theme|Тема
+skin_background|Фон
+skin_starry|Звёздное небо
+skin_twilight|Сумерки
+skin_sunrise|Восход солнца
 skin_custom|Свой цвет
 skin_retry|Проверить баланс ещё раз
 skin_failed|Не удалось сохранить. Попробуй ещё раз.

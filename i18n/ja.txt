@@ -966,6 +966,10 @@ skin_pause|一時停止
 skin_play|再生
 skin_save|外観を保存
 skin_theme|テーマ
+skin_background|背景
+skin_starry|星空
+skin_twilight|黄昏
+skin_sunrise|日の出
 skin_custom|カスタムカラー
 skin_retry|残高を再確認
 skin_failed|保存できませんでした。もう一度お試しください。

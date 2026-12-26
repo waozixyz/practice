@@ -966,6 +966,10 @@ skin_pause|Pozastavit
 skin_play|Přehrát
 skin_save|Uložit vzhled
 skin_theme|Motiv
+skin_background|Pozadí
+skin_starry|Hvězdná obloha
+skin_twilight|Soumrak
+skin_sunrise|Východ slunce
 skin_custom|Vlastní barva
 skin_retry|Znovu ověřit zůstatek
 skin_failed|Uložení se nezdařilo. Zkuste to znovu.

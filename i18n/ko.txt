@@ -966,6 +966,10 @@ skin_pause|일시 정지
 skin_play|재생
 skin_save|외형 저장
 skin_theme|테마
+skin_background|배경
+skin_starry|별이 빛나는 하늘
+skin_twilight|황혼
+skin_sunrise|일출
 skin_custom|사용자 지정 색상
 skin_retry|잔액 다시 확인
 skin_failed|저장하지 못했습니다. 다시 시도해 주세요.

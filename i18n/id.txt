@@ -60,6 +60,10 @@ skin_pause|Jeda
 skin_play|Putar
 skin_save|Simpan tampilan
 skin_theme|Tema
+skin_background|Latar belakang
+skin_starry|Langit berbintang
+skin_twilight|Senja
+skin_sunrise|Matahari terbit
 skin_custom|Warna khusus
 skin_retry|Periksa lagi saldo
 skin_failed|Gagal menyimpan. Coba lagi.

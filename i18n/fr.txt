@@ -966,6 +966,10 @@ skin_pause|Pause
 skin_play|Lecture
 skin_save|Enregistrer l’apparence
 skin_theme|Thème
+skin_background|Arrière-plan
+skin_starry|Ciel étoilé
+skin_twilight|Crépuscule
+skin_sunrise|Lever du soleil
 skin_custom|Couleur personnalisée
 skin_retry|Revérifier le solde
 skin_failed|Échec de l’enregistrement. Réessayez.

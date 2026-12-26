@@ -966,6 +966,10 @@ skin_pause|Pausar
 skin_play|Reproduzir
 skin_save|Salvar aparência
 skin_theme|Tema
+skin_background|Fundo
+skin_starry|Céu estrelado
+skin_twilight|Crepúsculo
+skin_sunrise|Nascer do sol
 skin_custom|Cor personalizada
 skin_retry|Verificar saldo novamente
 skin_failed|Não foi possível salvar. Tente novamente.
