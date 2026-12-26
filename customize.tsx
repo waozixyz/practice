@@ -1,3 +1,5 @@
+import { openSkins } from "./skin-shop";
+import { equippedLook, skinRevision } from "./skins";
 import { SoundPicker, closeSoundPicker, soundFrame } from "./sound-settings";
 import { PlaybackPreference } from "./runners/controls";
 import { CharacterCards } from "./runners/character-cards";
@@ -84,6 +86,11 @@ let previewRevision = -1;
 let previewStart = false;
 const startEditor = signal(false);
 let radius = 0.5;
+let previewCount = 1;
+let previewSeconds = 1;
+let previewProgress = 0;
+let previewLinear = false;
+let lastSkinRevision = -1;
 const preview = breathSessionInit();
 let previewTime = 0;
 let previewScope: string | undefined;
@@ -167,15 +174,14 @@ export function customizeFrame(time: number, reduced: boolean) {
       stopTest();
     }
   }
-  if (reduced) {
-    radius = 0.5;
-    return;
-  }
   if (configured.value !== "whm" || time === previewTime) {
     return;
   }
   previewTime = time;
-  if (previewRevision !== changed.value || previewStart !== startEditor.value) {
+  if (previewRevision !== changed.value || previewStart !== startEditor.value || lastSkinRevision !== skinRevision.value) {
+    lastSkinRevision = skinRevision.value;
+    previewLinear = equippedLook().curve === 1;
+    preview.maxBreaths = numberSetting("whm_breaths", defaultMaxBreaths, 15, 80);
     previewRevision = changed.value;
     previewStart = startEditor.value;
     const speed = numberSetting("whm_speed", defaultSpeedLevel, 1, 8);
@@ -195,7 +201,10 @@ export function customizeFrame(time: number, reduced: boolean) {
   const frame = (time * 0.06) % (2 * half);
   preview.dir = frame >= half ? 1 : 0;
   preview.breathFrame = frame % half;
-  radius = (drawRadius(preview, 0) - preview.rmin) / (preview.rmax - preview.rmin);
+  previewCount = 1 + Math.floor(time * 0.06 / (2 * half)) % preview.maxBreaths;
+  previewSeconds = Math.ceil((half - preview.breathFrame) / 60);
+  previewProgress = (previewCount - 1 + frame / (2 * half)) / preview.maxBreaths;
+  radius = reduced ? 0.5 : (drawRadius(preview, 0, previewLinear) - preview.rmin) / (preview.rmax - preview.rmin);
 }
 
 function toggle(key: string, label: string, initial: boolean) {
@@ -322,8 +331,11 @@ function Breathing(props: { locale: () => number; dark: () => boolean }) {
           <BreathCircle
             size={144}
             radius={() => radius}
-            ticks={() => 0}
-            progress={() => 0}
+            ticks={() => preview.maxBreaths}
+            value={() => previewCount}
+            seconds={() => previewSeconds}
+            textSize={44}
+            progress={() => previewProgress}
             dark={props.dark}
           />
         </div>
@@ -928,6 +940,9 @@ export function Customize(props: {
         </h1>
         <span className="custom-heading-balance" aria-hidden={true} />
       </div>
+      {!startEditor.value && (practice === "whm" || practice === "patterns") ? (
+        <button id="custom-skins" className="mui-tonal" onClick={() => openSkins(practice)}>{t(locale(),"skin_shop")}</button>
+      ) : undefined}
       {startEditor.value ? undefined : <Sound practice={practice} locale={locale} />}
       {practice === "whm" ? (
         <Breathing locale={locale} dark={props.dark} />

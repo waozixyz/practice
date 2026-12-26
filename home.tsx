@@ -1,3 +1,4 @@
+import { SkinButtons } from "./skin-shop";
 import { figureFileReady, figureRead } from "./runners/figure";
 import { PlaybackPreference } from "./runners/controls";
 import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
@@ -724,6 +725,7 @@ export function Home(props: {
             />
           )}
         />
+        <SkinButtons practice={current.entry.key} locale={locale} />
         <button
           id="practice-statistics"
           className="mui-text"

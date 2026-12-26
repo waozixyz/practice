@@ -914,3 +914,62 @@ stats_best_hold|Longest hold
 stats_duration|Duration
 stats_older|Older session
 stats_newer|Newer session
+skin_shop|Breathing skins
+skin_looks|Skins
+skin_timer|Timing ring
+skin_stars|Stars
+skin_daily|Daily chest
+skin_collect|Collect %s stars
+skin_collected|Collected today
+skin_day|Day %s of 7
+skin_more|You need %s more stars.
+skin_packs|Exchange Dew for stars
+skin_activity|Recent activity
+skin_all|All skins
+skin_mine|Owned
+skin_included|Included
+skin_active|Equipped
+skin_use|Use skin
+skin_unlock|Unlock
+skin_pay|Pay %s Dew
+skin_exclusive|Dew exclusive
+skin_spend|Spend %s stars
+skin_confirm|Confirm purchase
+skin_exchange|Exchange
+skin_balance|Balance
+skin_color|Palette
+skin_auto|Automatic
+skin_position|Ring position
+skin_inner|Follow shape
+skin_outer|Outer ring
+skin_style|Style
+skin_marks|Segments
+skin_dots|Pearls
+skin_arc|Continuous
+skin_hidden|Hidden
+skin_center|Center
+skin_count|Counter
+skin_time|Phase time
+skin_ring_color|Ring color
+skin_match|Match skin
+skin_gold|Gold
+skin_snow|Snow
+skin_motion|Motion
+skin_linear|Linear
+skin_soft|Smooth
+skin_still|Still
+skin_width|Width
+skin_size|Size
+skin_reset|Restore defaults
+skin_preview|Preview
+skin_pause|Pause
+skin_play|Play
+skin_save|Save appearance
+skin_theme|Theme
+skin_custom|Custom color
+skin_retry|Check balance again
+skin_failed|Could not save. Try again.
+skin_daily_hint|Missed days don’t reset your progress.
+skin_remaining|After purchase
+skin_next|Next reward
+skin_restore|Restore preview

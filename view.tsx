@@ -1,3 +1,4 @@
+import { closeSkins, previewMoving, shopOpen, skinFrame, SkinShop } from "./skin-shop";
 import { wakeBanner } from "./banner-clock";
 import { soundError } from "./personal-sounds";
 import type { Element } from "ziran";
@@ -153,6 +154,7 @@ function homeSleep(time: number): number | undefined {
   const wait = Math.min(1000, standaloneAccountsDue() - Date.now());
   return screen.value === "home" &&
     time - quietSince >= 2000 &&
+    !previewMoving() &&
     !homeBannerMoving() &&
     wait > 0 &&
     !packBusy.value &&
@@ -568,6 +570,7 @@ function workoutDark(): boolean {
 }
 
 export function practiceBack(): boolean {
+  if (closeSkins()) return true;
   if (screen.value === "home") {
     return closePracticePreferences();
   }
@@ -655,6 +658,7 @@ export function App(props: {
           ((!compact && !breathing) || poll) && appearance.frame(time);
         const dataChanged = poll && props.frame();
         const ownershipChanged = poll && unlockFrame();
+        const shopChanged = skinFrame(time, !hidden && (screen.value === "home" || screen.value === "customize"));
         if (poll) {
           lastDataPoll = dataChanged || ownershipChanged ? -1 : time;
           polledScreen = screen.value;
@@ -738,12 +742,13 @@ export function App(props: {
           time,
           system.state === "ready" && system.theme.reducedMotion,
           system.state === "ready" && system.theme.source === "android",
-          !hidden && screen.value === "home"
+          !hidden && !shopOpen() && screen.value === "home"
         );
         const changed =
           chromeChanged ||
           themeChanged ||
           dataChanged ||
+          shopChanged ||
           ownershipChanged ||
           packControlsChanged ||
           musicChanged ||
@@ -792,6 +797,10 @@ export function App(props: {
             />
           )}
           {practiceNotice(props.locale)}
+          {shopOpen() && (screen.value === "home" || screen.value === "customize") ? (
+            <SkinShop locale={props.locale} dark={workoutDark}
+              reduced={appearance.result.value.state === "ready" && appearance.result.value.theme.reducedMotion} />
+          ) : undefined}
           {screen.value === "home" ? (
             <Home
               android={onAndroid}

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Choose breathing skins, customize the timing ring and collect daily stars. Ember unlocks with Dew.
 - Small breathing circles keep “Hold out” and the countdown inside the colored disc.
 - The home banner pauses after 30 seconds of inactivity and resumes on input.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
