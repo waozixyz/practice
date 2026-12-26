@@ -39,6 +39,7 @@ import {
   buyStarSkin,
   purchasedStars,
   refreshSkinDew,
+  skinDewBalance,
   skinDewBusy,
   skinDewNotice,
   skinDewReady
@@ -188,6 +189,13 @@ function label(l: number, key: string, n: number): string {
 }
 function amount(l: number, n: number): string {
   return String(n) + " " + t(l, "skin_stars");
+}
+function dewBalance(): string {
+  const units = skinDewBalance.value;
+  return (units === undefined ? "—" : String(units / 1000000)) + " Dew";
+}
+function balances(w: Wallet): string {
+  return "★ " + balance(w) + "  ·  " + dewBalance();
 }
 function chestIcon(size: number) {
   return (
@@ -406,10 +414,10 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
         <button
           id="skin-balance"
           className="mui-tonal"
-          aria-label={amount(l, balance(w)) + " · " + t(l, "skin_packs")}
+          aria-label={amount(l, balance(w)) + " · " + dewBalance() + " · " + t(l, "skin_packs")}
           onClick={() => { page.value = "skin_stars"; }}
         >
-          {"★ " + balance(w) + " ＋"}
+          {balances(w) + " ＋"}
         </button>
       </div>
       <div className="skin-grid">
@@ -513,7 +521,7 @@ function walletView(l: number, w: Wallet) {
     <div className="skin-stack">
       <div className="skin-between">
         <strong>{t(l, "skin_balance")}</strong>
-        <strong>{"★ " + amount(l, balance(w))}</strong>
+        <strong>{balances(w)}</strong>
       </div>
       <strong>{t(l, "skin_packs")}</strong>
       <div className="skin-packs">
@@ -617,6 +625,7 @@ function authorize(l: number, w: Wallet) {
       <DialogBody>
         <div className="skin-stack">
           <strong>{stars ? amount(l, packStars[item - 6]) : names[item]}</strong>
+          <span>{balances(w)}</span>
           {missing ? (
             <p>{label(l, "skin_more", cost - balance(w))}</p>
           ) : !dew || stars ? (
@@ -722,7 +731,7 @@ export function SkinShop(props: {
           ) : undefined}
         </div>
       ) : undefined}
-      {tab === "skin_stars" || (editor && !have) ? (
+      {tab === "skin_stars" || (editor && !have && !skinDewBusy.value) ? (
         <DialogActions>
           {tab === "skin_stars" ? (
             <button id="skin-wallet-back" className="mui-tonal" onClick={() => { page.value = "skin_looks"; }}>
@@ -732,7 +741,6 @@ export function SkinShop(props: {
             <button
               id="skin-apply"
               className="mui-filled"
-              disabled={skinDewBusy.value}
               onClick={() => { confirm.value = id; }}
             >
               {t(l, "skin_unlock") + " · " + (id === ember ? String(emberDew) + " Dew" : "★ " + starCost[id])}
