@@ -43,7 +43,7 @@ import {
   animationLinear,
   breathEndHold,
   breathProgress,
-  effectiveHalfTicks,
+  breathCounter,
   drawRadius,
   phaseBreathe,
   phaseStarting,
@@ -252,32 +252,11 @@ export function endHold(): void {
 }
 
 function circleValue(): number {
-  if (session.phase === phaseStarting) {
-    return Math.max(0, pauseSecondsFor(session) - Math.floor(session.sectick / 60));
-  }
-  if (session.phase === phaseRecover) {
-    return session.r < session.rmax ? phaseSeconds() : Math.max(0, 15 - session.count);
-  }
-  if (session.phase === phaseBreathe) return session.count + 1;
-  return session.phase === phaseNext ? phaseSeconds() : session.count;
+  return breathCounter(session, clock.remainder, false);
 }
 
 function phaseSeconds(): number {
-  if (
-    session.phase === phaseBreathe ||
-    session.phase === phaseNext ||
-    (session.phase === phaseRecover && session.r < session.rmax)
-  ) {
-    const length =
-      session.phase === phaseBreathe
-        ? effectiveHalfTicks(session)
-        : session.breathHalfTicks;
-    return Math.max(
-      1,
-      Math.ceil((length - session.breathFrame - clock.remainder) / 60)
-    );
-  }
-  return circleValue();
+  return breathCounter(session, clock.remainder, true);
 }
 
 // Sample the remainder for display only. Session transitions, saved times and
