@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 typedef struct {
-  int seed, night;
+  int seed, night, alpine;
   uint32_t zenith, horizon, twilight, cloud_light, cloud_shade;
   double horizon_line, cloud_top, cloud_bottom, cloud_cover, cloud_scale;
   double cloud_stretch, cloud_soft, cloud_opacity, wind, disc;
@@ -38,7 +38,7 @@ typedef struct {
   double glow_strength, moon_shadow, axis_x, axis_y;
   int moon_waning;
   double stars, star_field, seconds;
-  int full_sky;
+  int full_sky, alpine;
   PracticeSkyColor cloud_light, cloud_shade, cloud_rim;
   PracticeSkyCloudLayer layers[3];
 } PracticeSky;

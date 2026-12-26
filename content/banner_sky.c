@@ -75,6 +75,7 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
                             double seconds, PracticeBannerView window) {
   PracticeSky sky = {0};
   sky.night = s->night;
+  sky.alpine = s->alpine;
   sky.seconds = seconds;
   sky.horizon_line = s->horizon_line;
   sky.star_field = s->star_field;
@@ -113,6 +114,10 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
   sky.light_y = window.top +
                 window.height *
                     (s->light_y + (1 - height) * (s->horizon_line - s->light_y) * 0.52);
+  if (sky.alpine) {
+    sky.middle = mix(rgb(s->night ? 0x494489 : 0xffe2be), twilight, 0.24 * sky.twilight);
+    sky.light_y = s->light_y + (1 - height) * 0.035;
+  }
   sky.axis_x = cos(s->tilt);
   sky.axis_y = sin(s->tilt);
   sky.light_radius = s->disc;
@@ -363,6 +368,7 @@ static const char fragment[] =
     "  float height = data[0].w;\n"
     "  float aspect = extent.x*height/extent.y;\n"
     "  vec2 p = vec2(uv.x*aspect,uv.y*height);\n"
+    "  bool alpine=data[5].w>0.;\n"
     "  float down = min(p.y/data[1].w,1.);\n"
     "  vec3 air = mix(data[0].rgb,data[1].rgb,min(down/.55,1.));\n"
     "  air = mix(air,data[2].rgb,max((down-.55)/.45,0.));\n"
@@ -374,6 +380,15 @@ static const char fragment[] =
     "smoothstep(.4,1.,down)*rim/(1.+5.*d.x*d.x);\n"
     "  air = mix(air,data[3].rgb,min(amount,1.));\n"
     "  if (data[7].w > 0.) {\n"
+    // Two scales of the periodic sky noise break up the diagonal band of starlight.
+    "    if (alpine) {\n"
+    "      vec2 q=p-vec2(.5*aspect,.16);\n"
+    "      vec2 dust=textureLod(image,q*.8,0.).rg;\n"
+    "      float mist=textureLod(image,q*3.7,0.).g;\n"
+    "      float band=q.y+.28*q.x+.12*(dust.x-.5);\n"
+    "      float haze=smoothstep(.28,.76,dust.y*.7+mist*.3)/(1.+170.*band*band);\n"
+    "      air+=vec3(.13,.15,.24)*haze;\n"
+    "    }\n"
     "    vec2 grid=vec2(uv.x,p.y*.5)*vec2(textureSize(image,0));\n"
     "    vec2 star=texelFetch(image,ivec2(grid),0).ba;\n"
     "    float code=floor(star.y*255.+.5);\n"
@@ -382,13 +397,31 @@ static const char fragment[] =
     "    float r2=dot(dist,dist)*90000.;\n"
     // Full-screen stars have a small pixel-sized core, even in portrait. Fade
     // the halo before the edge of its three-cell lookup neighbourhood.
-    "    if (data[4].w>0.) {\n"
-    "      float scale=clamp(extent.y,320.,1000.);\n"
+    "    if (alpine || data[4].w>0.) {\n"
+    "      float scale=alpine ? extent.y/height : clamp(extent.y,320.,1000.);\n"
     "      r2=dot(dist,dist)*scale*scale*2.;\n"
     "    }\n"
     "    float intensity=star.x*star.x*(2.5/(1.+r2)+.3/(1.+.12*r2));\n"
-    "    if (data[4].w>0.) intensity*=1.-smoothstep(4.,32.,r2);\n"
+    "    if (alpine || data[4].w>0.) intensity*=1.-smoothstep(4.,32.,r2);\n"
     "    air=mix(air,vec3(.933,.953,1.),min(1.,intensity));\n"
+    "  }\n"
+    // Draw the light in height units. Its terminator and edge stay circular
+    // across portrait, ultrawide and fractional display scales.
+    "  if (alpine) {\n"
+    "    bool moon=data[7].w>0.;\n"
+    "    float radius=moon ? .032 : .044;\n"
+    "    float edge=height/extent.y;\n"
+    "    float r=length(d);\n"
+    "    float disc=1.-smoothstep(radius-edge,radius+edge,r);\n"
+    "    vec3 lightColor=data[11].yzw;\n"
+    "    if (moon && disc>0.) {\n"
+    "      vec2 axis=data[15].yz;\n"
+    "      float side=dot(d,axis)*data[15].w;\n"
+    "      float depth=sqrt(max(0.,radius*radius-r*r+side*side));\n"
+    "      float lit=smoothstep(-edge,edge,side-depth*data[6].w);\n"
+    "      lightColor=mix(mix(data[0].rgb,data[3].rgb,.26),lightColor,lit);\n"
+    "    }\n"
+    "    air=mix(air,lightColor,disc);\n"
     "  }\n"
     "  for (int i=8; i<20; i+=4) {\n"
     "    vec4 band=data[i], drift=data[i+1], style=data[i+2];\n"
@@ -423,13 +456,14 @@ void practice_sky_fragment(PracticeSkyPainter *p, const PracticeSky *s,
                 (PracticeBannerCanvas){{0, 0, 1, 2}, SKY_LOOKUP, SKY_LOOKUP, pixels});
   }
   double reach = s->light_radius > 0 ? s->light_radius * (s->night ? 3.4 : 5) : 0.52;
+  if (s->alpine) reach = s->night ? .12 : .18;
   float params[20][4] = {{COLOR(s->zenith), s->horizon_line + .03},
                          {COLOR(s->middle), s->horizon_line},
                          {COLOR(s->horizon), s->twilight},
                          {COLOR(s->glow), s->glow_strength},
                          {COLOR(s->cloud_shade), s->full_sky},
-                         {COLOR(s->cloud_light), 0},
-                         {COLOR(s->cloud_rim), 0},
+                         {COLOR(s->cloud_light), s->alpine},
+                         {COLOR(s->cloud_rim), s->moon_shadow},
                          {s->light_x, s->light_y, 1 / (reach * reach), s->stars}};
   for (int i = 0; i < 3; i++) {
     PracticeSkyCloudLayer l = s->layers[i];
@@ -441,6 +475,12 @@ void practice_sky_fragment(PracticeSkyPainter *p, const PracticeSky *s,
                          {s->horizon_line * .03 + 1.5 / 96, 0, 0, 0}};
     memcpy(params + 8 + i * 4, layer, sizeof layer);
   }
+  params[11][1] = s->light.r / 255;
+  params[11][2] = s->light.g / 255;
+  params[11][3] = s->light.b / 255;
+  params[15][1] = s->axis_x;
+  params[15][2] = s->axis_y;
+  params[15][3] = s->moon_waning ? -1 : 1;
   unsigned char *extra = pixels + sizeof p->lookup;
   memcpy(extra, params, sizeof params);
   memcpy(extra + sizeof params, fragment, sizeof fragment);

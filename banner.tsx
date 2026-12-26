@@ -147,7 +147,7 @@ export function homeBannerFrame(
     const pose = bannerLayers(index, dark).pose;
     const width = Math.min(
       896,
-      sceneWidth(viewport().width, bannerHeight(), pose ? 1.65 : 2)
+      sceneWidth(viewport().width, bannerHeight(index === 2), pose ? 1.65 : 2)
     );
     const saved = snapshots[index];
     if (!saved || saved.dark !== dark || saved.width !== width || !saved.moving) {
@@ -209,10 +209,12 @@ function frameFor(index: number, dark: boolean, width: number): BannerFrame {
   );
 }
 
-export function bannerHeight() {
+export function bannerHeight(yoga = false) {
   const screen = viewport();
   const controls = screen.width >= 680 ? 210 : 218;
-  return Math.max(242, screen.height - controls - (practiceIsHosted() ? 80 : 0));
+  const hosted = practiceIsHosted();
+  const extra = hosted && yoga ? (screen.width >= 680 ? 12 : 36) : 0;
+  return Math.max(242, screen.height - controls - (hosted ? 80 : 0) + extra);
 }
 
 // Carousel slides deliberately ignore pointer input. Observe the bubbling event
@@ -231,7 +233,7 @@ export function hoverBanner(event: PointerEvent): boolean {
     swipeUntil = lastTime + 180;
     return false;
   }
-  const height = bannerHeight(),
+  const height = bannerHeight(activeBanner === 2),
     y = event.clientY;
   if (y < 0 || y > height) {
     return leaveBanner();
@@ -279,7 +281,7 @@ export function Banner(props: {
   }
   const id = props.id;
   const width = viewport().width;
-  const height = bannerHeight();
+  const height = bannerHeight(index === 2);
   const prior = scenes[id];
   if (
     prior &&
@@ -347,6 +349,12 @@ function buildScene(id: string, entry: Scene) {
   // The painted scenery is a single transparent texture. Sample it through
   // adjoining windows at its original scale, with boundaries in water or
   // on the paths behind the figure. Share the same rounded edges on all hosts.
+  // The terrace painting starts with a tree cropped at its top left. Frame
+  // the clear 79% of its width so the distant peaks can sit below open sky.
+  const yoga = illustration === 2;
+  const ridgeTop = yoga ? Math.round(height * 0.19) : 0;
+  const terrainHeight = height - ridgeTop;
+  const bleed = yoga ? Math.ceil((artWidth * 21) / 79) : 0;
   const plane = (
     name: string,
     depth: number,
@@ -356,13 +364,13 @@ function buildScene(id: string, entry: Scene) {
     right: number
   ) => {
     const x = Math.round(left * artWidth),
-      y = Math.round(top * height);
+      y = Math.round(top * terrainHeight);
     const w = Math.round(right * artWidth) - x,
-      h = Math.round(bottom * height) - y;
+      h = Math.round(bottom * terrainHeight) - y;
     return (
       <div
         className="practice-banner-window"
-        style={"left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;"}
+        style={"left:" + x + "px;top:" + (ridgeTop + y) + "px;width:" + w + "px;height:" + h + "px;"}
       >
         <img
           draggable="false"
@@ -370,13 +378,13 @@ function buildScene(id: string, entry: Scene) {
           id={"practice-banner-" + name + "-" + id}
           style={
             "left:" +
-            -x +
+            (-x - bleed) +
             "px;top:" +
             -y +
             "px;width:" +
-            artWidth +
+            (artWidth + bleed) +
             "px;height:" +
-            height +
+            terrainHeight +
             "px;"
           }
           src={scene}
@@ -454,11 +462,12 @@ function buildScene(id: string, entry: Scene) {
   const horizon = illustration === 0 ? 0.39 : 0.74;
   // Terrace edges, waterlines and trails in the source paintings.
   const ground = [0.49, 0.66, 0.59, 0.86, 0.6, 0.61, 0, 0.56][illustration];
+  const feet = pose ? height * pose.feet : height;
+  const headroom = yoga ? Math.max(100, 56 + (height - 56) * 0.17) : 0;
   const figureHeight = pose
-    ? Math.min(height * pose.height, (entry.width * 0.86) / pose.aspect)
+    ? Math.min(height * pose.height, (entry.width * 0.86) / pose.aspect, yoga ? feet - headroom : height)
     : height;
   const figureWidth = pose ? figureHeight * pose.aspect : artWidth;
-  const feet = pose ? height * pose.feet : height;
   const figureLeft = (artWidth - figureWidth) / 2;
   // Cropped breathing sprites retain the original full-canvas registration
   // without decoding and compositing the transparent margins on every slide.

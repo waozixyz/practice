@@ -686,7 +686,7 @@ export function Home(props: {
       ) : undefined}
       <div
         className="practice-home-content"
-        style={"--practice-arrow-top:" + Math.round(bannerHeight() / 2 - 24) + "px;"}
+        style={"--practice-arrow-top:" + Math.round(bannerHeight(current.entry.key === "sunsalutation") / 2 - 24) + "px;"}
         onPointerMove={hoverBanner}
         onPointerLeave={leaveBanner}
         onPointerUp={(event) => (event.pointerType === "mouse" ? false : leaveBanner())}

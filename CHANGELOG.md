@@ -2,12 +2,12 @@
 
 ## Unreleased
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.
-- Keep the daily chest separate from Star purchases. Ember costs 40 Dew.
+- Show Stars and Dew together in the shop. Ember costs 40 Dew.
 - Close the gap above the Practice navigation and hide the palette on practices without a circle.
 - Small breathing circles keep “Hold out” and the countdown inside the colored disc.
 - The home banner pauses after 30 seconds of inactivity and resumes on input.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
-- Practice skies now extend across wide windows without dark seams beside the mountains.
+- Yoga leaves more sky above the pose, with fine stars, a shaded moon and drifting clouds.
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 

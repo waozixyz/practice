@@ -36,7 +36,7 @@ export function bannerLayers(index: number, dark: boolean) {
     feet: number
   ) => ({ scene, figure, pose: { aspect, height, feet } });
   if (index === 1) return painted(lake, seated, 1, 0.55, 0.79);
-  if (index === 2) return painted(terrace, salute, 2 / 3, 0.66, 0.77);
+  if (index === 2) return painted(terrace, salute, 2 / 3, 0.61, 0.83);
   if (index === 4) return painted(courtyard, stance, 1, 0.61, 0.8);
   if (index === 5) return painted(islands, spirit, 2, 0.42, 0.75);
   return painted(cliffs, runner, 2 / 3, 0.65, 0.765);
