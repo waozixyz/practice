@@ -103,12 +103,12 @@ function watchOffer(pack: CatalogPack | undefined) {
   const progress = packProgress(pack);
   const busy = packBusy.value;
   let revision = packsChanged.value;
-  return () => {
+  return (time: number) => {
     if (status !== "installed" && busy !== packBusy.value) {
       return true;
     }
     if (revision === packsChanged.value) {
-      return false;
+      return packBusy.value ? false : { nextFrame: time + 1000 };
     }
     revision = packsChanged.value;
     return status !== packStatus(pack) || progress !== packProgress(pack);

@@ -216,7 +216,7 @@ function warmSalutation(time: number, character: number): false | { nextFrame: n
     warmCharacter = character;
     warmAfter = time + 250;
   }
-  if (character < 0 || warmAfter === 0) return false;
+  if (character < 0 || warmAfter === 0) return { nextFrame: time + 1000 };
   if (time < warmAfter) return { nextFrame: warmAfter };
   if (!figureRead(character)) return { nextFrame: time + 32 };
   warmAfter = 0;

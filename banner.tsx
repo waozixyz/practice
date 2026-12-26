@@ -328,6 +328,9 @@ function buildScene(id: string, entry: Scene) {
     pose
       ? (0.18 * Math.sin(phases[index] * 0.34) + 0.82 * shiftX) * travel
       : shiftX * travel;
+  // Every mounted callback contributes to the host deadline, including both
+  // retained neighbours. Keep their last painted offsets while resting.
+  const sleep = (time: number) => ({ nextFrame: time + 1000 });
   const offset = (depth: number, source?: ImageHandle) => {
     if (!entry.active) {
       return false;
@@ -377,7 +380,9 @@ function buildScene(id: string, entry: Scene) {
             "px;"
           }
           src={scene}
-          onFrame={depth ? () => offset(depth) : undefined}
+          onFrame={
+            depth ? (time) => (homeBannerMoving() ? offset(depth) : sleep(time)) : undefined
+          }
           alt=""
         />
       </div>
@@ -526,8 +531,8 @@ function buildScene(id: string, entry: Scene) {
           id={"practice-banner-sky-" + id}
           style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
           src={frame().sky}
-          onFrame={() =>
-            motion.value && entry.active ? offset(sky, frame().sky) : false
+          onFrame={(time) =>
+            homeBannerMoving() && entry.active ? offset(sky, frame().sky) : sleep(time)
           }
           alt=""
         />
@@ -548,9 +553,9 @@ function buildScene(id: string, entry: Scene) {
             "px;"
           }
           src={frame().disc}
-          onFrame={() => {
-            if (!entry.active || !motion.value) {
-              return false;
+          onFrame={(time) => {
+            if (!entry.active || !homeBannerMoving()) {
+              return sleep(time);
             }
             const next = frame();
             return {
@@ -622,10 +627,10 @@ function buildScene(id: string, entry: Scene) {
               id="practice-astral-cord"
               style="left:29%;top:-10%;width:20%;height:110%;"
               src={frame().cord}
-              onFrame={() =>
-                entry.active && motion.value
+              onFrame={(time) =>
+                entry.active && homeBannerMoving()
                   ? { source: frame().cord, offsetX: 0, offsetY: 0 }
-                  : false
+                  : sleep(time)
               }
             />
             <img
@@ -635,13 +640,13 @@ function buildScene(id: string, entry: Scene) {
               id="practice-astral-spirit"
               style="left:0;top:-23%;width:100%;height:54%;"
               src={astralSpirit}
-              onFrame={() =>
-                entry.active && motion.value
+              onFrame={(time) =>
+                entry.active && homeBannerMoving()
                   ? {
                       offsetX: frame().drift * figureWidth,
                       offsetY: frame().lift * figureHeight
                     }
-                  : false
+                  : sleep(time)
               }
             />
           </div>
@@ -670,8 +675,8 @@ function buildScene(id: string, entry: Scene) {
           when={frame().marker !== undefined}
           style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
           src={frame().marker}
-          onFrame={() =>
-            motion.value && entry.active ? offset(0, frame().marker) : false
+          onFrame={(time) =>
+            homeBannerMoving() && entry.active ? offset(0, frame().marker) : sleep(time)
           }
           alt=""
         />
@@ -682,8 +687,8 @@ function buildScene(id: string, entry: Scene) {
           style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
           when={frame().steam !== undefined}
           src={frame().steam}
-          onFrame={() =>
-            motion.value && entry.active ? offset(0, frame().steam) : false
+          onFrame={(time) =>
+            homeBannerMoving() && entry.active ? offset(0, frame().steam) : sleep(time)
           }
           alt=""
         />
