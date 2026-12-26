@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d rodadas / %d respirações
 breath_button|RESPIRAR
 double_tap_to_breathe_hint|Toque duas vezes na tela para respirar
 save_completed_rounds_message|Salvar rodadas concluídas antes de sair?
-completed_rounds_saved_message|Suas rodadas concluídas são salvas.
+salutation_completed_rounds|Rodadas concluídas: %d de %d
 all_progress_lost_message|Todo o progresso será perdido.
 session_round_label|RODADA %d
 round_result_label|Rodada %d  %ds

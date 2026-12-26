@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d ラウンド / %d 呼吸
 breath_button|呼吸
 double_tap_to_breathe_hint|画面をダブルタップして呼吸
 save_completed_rounds_message|完了したラウンドを保存してから終了しますか？
-completed_rounds_saved_message|完了したラウンドは保存されます。
+salutation_completed_rounds|完了したラウンド：%d / %d
 all_progress_lost_message|すべての進捗が失われます。
 session_round_label|ラウンド %d
 round_result_label|ラウンド %d  %ds

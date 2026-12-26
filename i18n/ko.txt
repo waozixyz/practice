@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d 라운드 / %d 호흡
 breath_button|호흡
 double_tap_to_breathe_hint|화면을 두 번 탭해 호흡
 save_completed_rounds_message|완료된 라운드를 저장하고 종료하시겠습니까?
-completed_rounds_saved_message|완료한 라운드는 저장됩니다.
+salutation_completed_rounds|완료한 라운드: %d / %d
 all_progress_lost_message|모든 진행 상황이 손실됩니다.
 session_round_label|%d 라운드
 round_result_label|%d 라운드  %ds

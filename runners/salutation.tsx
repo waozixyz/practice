@@ -17,6 +17,7 @@ import { now } from "ziran/time/time";
 import { filled } from "ziran/text/format";
 import { numberSetting, setNumberSetting } from "../settings";
 import { finishSession, goHome } from "../state";
+import { durationLine } from "../results";
 import { t } from "../locale";
 import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
@@ -257,6 +258,7 @@ function completedRounds(): number {
 }
 
 function salutationFinish(): void {
+  if (finished) return;
   finished = true;
   const repetitions = completedRounds();
   const details = {
@@ -299,7 +301,7 @@ function advanceSeconds(seconds: number): boolean {
   return true;
 }
 
-// Leaving early keeps the finished rounds and shows them in the results.
+// Saving and closing a minimized session both keep only finished rounds.
 export function salutationLeave(): void {
   if (completedRounds() > 0) {
     salutationFinish();
@@ -497,10 +499,11 @@ function estimatedDuration(locale: () => number): string {
 }
 
 export function salutationRunnerBack(): void {
-  if (shown === undefined) {
+  if (shown === undefined && completedRounds() === 0) {
     goHome();
     return;
   }
+  lastTime = 0;
   exitOpen.value = !exitOpen.value;
 }
 
@@ -523,6 +526,7 @@ export function SalutationRunner(props: {
       />
     );
   }
+  const completed = completedRounds();
   const rounds = state.repetitions;
   const start = state.startSeconds;
   const end = state.endSeconds;
@@ -582,21 +586,37 @@ export function SalutationRunner(props: {
           }}
         >
           <h2>{t(locale(), "exit_session_title")}</h2>
-          <p>
-            {completedRounds() > 0
-              ? t(locale(), "completed_rounds_saved_message")
-              : t(locale(), "all_progress_lost_message")}
-          </p>
+          {completed > 0 ? (
+            <div id="practice-salutation-exit-summary">
+              <p>{filled(t(locale(), "salutation_completed_rounds"), completed, rounds)}</p>
+              <p>{durationLine(locale, salutationDurationSeconds(state, completed))}</p>
+              <p>{t(locale(), "save_completed_rounds_message")}</p>
+            </div>
+          ) : (
+            <p>{t(locale(), "all_progress_lost_message")}</p>
+          )}
           <DialogActions>
             <button
-              id="practice-salutation-exit-exit"
-              className={completedRounds() > 0 ? "mui-filled" : "mui-filled mui-error"}
+              id="practice-salutation-exit-save"
+              className="mui-filled"
+              when={completed > 0}
               onClick={() => {
                 exitOpen.value = false;
                 salutationLeave();
               }}
             >
-              {t(locale(), "exit_button")}
+              {t(locale(), "save_button")}
+            </button>
+            <button
+              id="practice-salutation-exit-discard"
+              className={completed > 0 ? "mui-tonal" : "mui-filled mui-error"}
+              onClick={() => {
+                exitOpen.value = false;
+                finished = true;
+                goHome();
+              }}
+            >
+              {t(locale(), completed > 0 ? "discard_button" : "exit_button")}
             </button>
             <button
               id="practice-salutation-exit-cancel"

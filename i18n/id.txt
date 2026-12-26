@@ -1,0 +1,10 @@
+exit_session_title|Keluar dari sesi?
+salutation_completed_rounds|Putaran selesai: %d dari %d
+results_duration|Durasi %s
+save_completed_rounds_message|Simpan putaran yang selesai sebelum keluar?
+all_progress_lost_message|Semua kemajuan akan hilang.
+save_button|Simpan
+discard_button|Buang
+exit_button|Keluar
+cancel_button|Batal
+results_rounds|%d putaran

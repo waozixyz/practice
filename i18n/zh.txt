@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d 轮 / %d 次呼吸
 breath_button|呼吸
 double_tap_to_breathe_hint|双击屏幕开始呼吸
 save_completed_rounds_message|退出前保存已完成的轮次？
-completed_rounds_saved_message|已完成的轮次会被保存。
+salutation_completed_rounds|已完成轮次：%d / %d
 all_progress_lost_message|所有进度都会丢失。
 session_round_label|第%d轮
 round_result_label|第%d轮  %ds

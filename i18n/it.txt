@@ -1,0 +1,10 @@
+exit_session_title|Uscire dalla sessione?
+salutation_completed_rounds|Cicli completati: %d su %d
+results_duration|Durata %s
+save_completed_rounds_message|Salvare i cicli completati prima di uscire?
+all_progress_lost_message|Tutti i progressi andranno persi.
+save_button|Salva
+discard_button|Scarta
+exit_button|Esci
+cancel_button|Annulla
+results_rounds|%d cicli

@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d rounds / %d breaths
 breath_button|BREATH
 double_tap_to_breathe_hint|Double tap screen to breathe
 save_completed_rounds_message|Save completed rounds before exit?
-completed_rounds_saved_message|Your finished rounds are saved.
+salutation_completed_rounds|Rounds completed: %d of %d
 all_progress_lost_message|All progress will be lost.
 session_round_label|ROUND %d
 round_result_label|Round %d  %ds

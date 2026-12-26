@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d Runden / %d Atemzüge
 breath_button|ATEM
 double_tap_to_breathe_hint|Doppeltippe auf den Bildschirm, um zu atmen
 save_completed_rounds_message|Abgeschlossene Runden vor dem Beenden speichern?
-completed_rounds_saved_message|Deine abgeschlossenen Runden werden gespeichert.
+salutation_completed_rounds|Abgeschlossene Runden: %d von %d
 all_progress_lost_message|Alle Fortschritte gehen verloren.
 session_round_label|RUNDE %d
 round_result_label|Runde %d  %ds

@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d раундов / %d дыханий
 breath_button|ДЫШАТЬ
 double_tap_to_breathe_hint|Коснитесь экрана дважды, чтобы вдохнуть
 save_completed_rounds_message|Сохранить завершенные раунды перед выходом?
-completed_rounds_saved_message|Завершённые раунды сохраняются.
+salutation_completed_rounds|Завершено раундов: %d из %d
 all_progress_lost_message|Весь прогресс будет потерян.
 session_round_label|РАУНД %d
 round_result_label|Раунд %d  %dс

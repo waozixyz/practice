@@ -176,7 +176,10 @@ export function durationLine(locale: () => number, seconds: number): string {
 
 function summaryLines(locale: () => number, summary: ResultSummary): string[] {
   if (summary.activity === 2) {
-    return [filled(t(locale(), "results_repetitions"), summary.rounds[0] ?? 0)];
+    return [
+      filled(t(locale(), "results_rounds"), summary.rounds[0] ?? 0),
+      durationLine(locale, summary.details.duration_seconds)
+    ];
   }
   const lines = [durationLine(locale, summary.details.duration_seconds)];
   if (summary.activity === 3) {
@@ -388,7 +391,8 @@ export function PictureResults(props: ResultsProps) {
       secondary = filled(t(locale(), "results_best"), best(summary.rounds));
     }
   } else if (summary.activity === 2) {
-    primary = filled(t(locale(), "results_repetitions"), summary.rounds[0] ?? 0);
+    secondary = primary;
+    primary = filled(t(locale(), "results_rounds"), summary.rounds[0] ?? 0);
   } else if (summary.activity === 3 && summary.details.cycles > 0) {
     secondary = filled(t(locale(), "results_cycles"), summary.details.cycles);
   }

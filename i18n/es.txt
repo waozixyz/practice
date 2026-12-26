@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d rondas / %d respiraciones
 breath_button|RESPIRACIÓN
 double_tap_to_breathe_hint|Toca dos veces la pantalla para respirar
 save_completed_rounds_message|¿Guardar rondas completadas antes de salir?
-completed_rounds_saved_message|Tus vueltas completadas se guardan.
+salutation_completed_rounds|Vueltas completadas: %d de %d
 all_progress_lost_message|Se perderá todo el progreso.
 session_round_label|RONDA %d
 round_result_label|Ronda %d  %ds

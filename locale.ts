@@ -14,6 +14,8 @@ import catalogRu from "./i18n/ru.txt";
 import catalogJa from "./i18n/ja.txt";
 import catalogKo from "./i18n/ko.txt";
 import catalogZh from "./i18n/zh.txt";
+import catalogId from "./i18n/id.txt";
+import catalogIt from "./i18n/it.txt";
 
 const translated: Record<string, string> = {
   en: catalogEn,
@@ -25,7 +27,10 @@ const translated: Record<string, string> = {
   ru: catalogRu,
   ja: catalogJa,
   ko: catalogKo,
-  zh: catalogZh
+  zh: catalogZh,
+  // The first entry wins, so untranslated keys keep their English text.
+  id: catalogId + catalogEn,
+  it: catalogIt + catalogEn
 };
 
 export const t = createI18n(languageCodes.map((code) => translated[code] ?? catalogEn));

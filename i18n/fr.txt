@@ -37,7 +37,7 @@ practice_home_wim_hof_metadata|%d cycles / %d respirations
 breath_button|RESPIRER
 double_tap_to_breathe_hint|Touchez deux fois l'écran pour respirer
 save_completed_rounds_message|Enregistrer les cycles terminés avant de quitter ?
-completed_rounds_saved_message|Tes cycles terminés sont enregistrés.
+salutation_completed_rounds|Cycles terminés : %d sur %d
 all_progress_lost_message|Toute la progression sera perdue.
 session_round_label|CYCLE %d
 round_result_label|Cycle %d  %ds

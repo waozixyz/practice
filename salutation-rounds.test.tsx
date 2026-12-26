@@ -8,6 +8,10 @@ if (documents("practice").read("isolated-test").text !== "1") {
   throw "Run tests/minimize-button.py salutation-rounds";
 }
 const pump = startPractice();
+const exit = "practice-salutation-exit";
+const save = exit + "-save";
+const discard = exit + "-discard";
+const cancel = exit + "-cancel";
 const skip = "practice-salutation-skip";
 const open = "practice-salutation-config";
 const fewer = "practice-salutation-rounds-minus";
@@ -20,7 +24,7 @@ function skips(count: number): string[] {
 
 // The intro and the first round take 13 skips, a later round 11 and one more to
 // go on. The app starts with 2 rounds and remembers the number chosen.
-const runs = [
+const runs: { name: string; clicks: string[]; rounds: number; seconds?: number }[] = [
   { name: "2 rounds to begin with", clicks: skips(25), rounds: 2 },
   {
     name: "2 rounds chosen in the second",
@@ -34,10 +38,25 @@ const runs = [
   },
   {
     name: "left in the second round",
-    clicks: [...skips(13), "practice-salutation-exit", "practice-salutation-exit-exit"],
+    clicks: [...skips(13), exit, save],
     rounds: 1
+  },
+  {
+    name: "save two of three",
+    clicks: [open, more, done, ...skips(24), exit, save],
+    rounds: 2,
+    seconds: 188
+  },
+  { name: "discard two of three", clicks: [...skips(24), exit, discard], rounds: 0 },
+  { name: "restart with no completed rounds", clicks: [exit, discard], rounds: 0 },
+  {
+    name: "cancel at two of three and finish normally",
+    clicks: [...skips(24), exit, cancel, ...skips(12)],
+    rounds: 3,
+    seconds: 260
   }
 ];
+const saved: string[] = [];
 let run = 0;
 let at = -1;
 let since = Date.now();
@@ -79,19 +98,34 @@ function frame(): boolean {
     return true;
   }
   if (at < clicks.length) {
-    click(clicks[at]);
+    const action = clicks[at];
+    if (action === save || action === discard || action === cancel) {
+      const hasRounds = clicks.includes(skip);
+      if (!!bounds(save) !== hasRounds || !!bounds(exit + "-summary") !== hasRounds) {
+        throw name + ": wrong exit options";
+      }
+    }
+    click(action);
     at++;
     return true;
   }
-  if (screen.value !== "results") {
-    throw name + ": no results, but " + screen.value;
+  const summary = result.value;
+  const history = snapshot.value.data.days;
+  if (rounds === 0) {
+    if (screen.value !== "home" || summary) throw name + ": discard left a result";
+  } else {
+    if (screen.value !== "results" || !summary || !summary.sessionId) throw name + ": no saved result";
+    const row = history.find((item) => item.id === summary.sessionId);
+    const seconds = runs[run].seconds ?? summary.details.duration_seconds;
+    if (!row || row.rounds[0] !== rounds || row.details.repetitions !== rounds ||
+        row.details.duration_seconds !== seconds || summary.rounds[0] !== rounds ||
+        summary.details.repetitions !== rounds || summary.details.duration_seconds !== seconds) {
+      throw name + ": incorrect rounds or duration";
+    }
+    saved.push(summary.sessionId);
   }
-  const found = result.value?.rounds[0];
-  if (found !== rounds || result.value?.details.repetitions !== rounds) {
-    throw name + ": " + String(found) + " rounds";
-  }
-  if (result.value?.sessionId === "") {
-    throw name + ": not saved";
+  if (history.length !== saved.length || saved.some((id) => !history.some((row) => row.id === id))) {
+    throw name + ": history changed unexpectedly";
   }
   print("PASS " + name);
   goHome();
