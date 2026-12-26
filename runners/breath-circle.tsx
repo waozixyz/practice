@@ -25,6 +25,7 @@ export function BreathCircle(props: {
   look?: SkinLook;
   thumbnail?: boolean;
   value?: () => number;
+  valueText?: () => string;
   seconds?: () => number;
   textSize?: number;
   radius: () => number;
@@ -99,7 +100,7 @@ export function BreathCircle(props: {
   // binding only on a count boundary, including in the Android picture player.
   const counter = look.center === 1 && props.seconds ? props.seconds : props.value;
   const number = () => (counter ? counter() : 1);
-  const text = () => String(number()) + (look.center === 1 ? "s" : "");
+  const text = props.valueText ?? (() => String(number()) + (look.center === 1 ? "s" : ""));
   const font =
     Math.max(13, (Math.min(props.textSize ?? 34, look.center === 1 ? 30 : 40) * props.size) / 300);
   return (

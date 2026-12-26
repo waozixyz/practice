@@ -476,6 +476,7 @@ function Runner(props: { locale: () => number }) {
   if (configured.value === "meditation") {
     return (
       <MeditationRunner
+        dark={workoutDark}
         minimize={minimize}
         sound={sound}
         closeSound={closeSound}

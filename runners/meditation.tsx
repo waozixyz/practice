@@ -4,13 +4,13 @@ import {
   PlaybackPreference,
   SettingsBack
 } from "./controls";
-import { signal } from "ziran";
-import { viewport } from "ziran";
-import { PracticeRing } from "./controls";
+import { signal, viewport } from "ziran";
+import { equippedLook } from "../skins";
+import { BreathBackground, breathTheme } from "./breath-background";
+import { BreathCircle } from "./breath-circle";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
 import { now } from "ziran/time/time";
-import { durationText } from "ziran/time/duration";
 import {
   flagSetting,
   numberSetting,
@@ -25,7 +25,9 @@ import {
   inPicture,
   PictureFinished,
   PicturePractice,
-  PictureRing
+  pictureSize,
+  miniPlayer,
+  systemPicture
 } from "../picture-in-picture";
 import { playBell, stopCues, stopSessionSounds } from "./cues";
 import "../practice.css";
@@ -280,11 +282,15 @@ function extend(minutes: number): void {
   paint.value = paint.value + 1;
 }
 
+function circleSeconds(): number {
+  return state.completeWaiting ? state.overtimeSeconds : state.remaining;
+}
+
+// Keep seconds visible even for sessions of an hour or more.
 function circleText(): string {
-  if (state.completeWaiting) {
-    return durationText(state.overtimeSeconds);
-  }
-  return durationText(state.remaining);
+  const time = circleSeconds();
+  const seconds = time % 60;
+  return Math.floor(time / 60) + "m " + (seconds < 10 ? "0" : "") + seconds + "s";
 }
 
 function ringValue(): number {
@@ -350,6 +356,7 @@ export function meditationBack(): void {
 }
 
 export function MeditationRunner(props: {
+  dark: () => boolean;
   minimize?: () => void;
   sound: () => Element;
   closeSound: () => void;
@@ -357,31 +364,67 @@ export function MeditationRunner(props: {
 }) {
   const locale = props.locale;
   paint.value; // The runner repaints when the clock steps.
-  if (inPicture.value) {
-    const title = t(locale(), "exercise_meditation");
-    if (state.completeWaiting && !state.overtime) {
-      return (
-        <PictureFinished
-          locale={locale}
-          title={title}
-          primary={durationLine(locale, state.elapsedSeconds)}
-        />
-      );
-    }
+  const compact = inPicture.value;
+  const title = t(locale(), "exercise_meditation");
+  if (compact && state.completeWaiting && !state.overtime) {
     return (
-      <PicturePractice
+      <PictureFinished
+        locale={locale}
         title={title}
-        status={
-          state.completeWaiting ? t(locale(), "meditation_overtime_label") : undefined
-        }
-        picture={<PictureRing label={title} value={ringValue} text={circleText} />}
+        primary={durationLine(locale, state.elapsedSeconds)}
       />
+    );
+  }
+  const look = equippedLook();
+  const background = look.background;
+  const screen = viewport();
+  const size = compact
+    ? pictureSize()
+    : Math.max(96, Math.min(320, screen.width - 48, screen.height - 290));
+  const face = (
+    <div
+      id={compact ? "practice-picture-circle" : "practice-meditation-circle"}
+      role="progressbar"
+      aria-label={compact ? title : t(locale(), "meditation_title")}
+      aria-valuenow={() => Math.round(ringValue())}
+      aria-valuetext={circleText}
+      style={"width:" + size + "px;height:" + size + "px;"}
+    >
+      <BreathCircle
+        size={size}
+        look={look}
+        radius={() => 1}
+        ticks={() => 60}
+        progress={() => ringValue() / 100}
+        dark={background === 0 ? props.dark : () => background !== 3}
+        value={circleSeconds}
+        valueText={circleText}
+        textSize={30}
+      />
+    </div>
+  );
+  if (compact) {
+    return (
+      <div className={breathTheme(background)} style="position:relative;">
+        <BreathBackground
+          background={background}
+          preview={miniPlayer.value && !systemPicture.value}
+        />
+        <PicturePractice
+          title={title}
+          status={
+            state.completeWaiting ? t(locale(), "meditation_overtime_label") : undefined
+          }
+          picture={face}
+        />
+      </div>
     );
   }
   const minutes = Math.round(state.duration / 60);
   const bell = state.intervalBellMinutes;
   return (
-    <div className="practice-runner">
+    <div className={"practice-runner" + breathTheme(background)}>
+      <BreathBackground background={background} />
       <RunnerBar
         id="practice-meditation"
         title={t(locale(), "meditation_title")}
@@ -392,15 +435,17 @@ export function MeditationRunner(props: {
           configOpen.value = true;
         }}
       />
-      <div className="practice-circle">
-        <PracticeRing
-          id="practice-meditation-circle"
-          label={() => t(locale(), "meditation_title")}
-          value={ringValue}
-          valueText={circleText}
-        />
+      <div
+        className="practice-circle"
+        style={"height:" + Math.max(size, screen.height - 250) + "px;"}
+      >
+        {face}
       </div>
-      <p className="practice-hint" when={state.completeWaiting && state.overtime}>
+      <p
+        className="practice-hint"
+        style="position:relative;color:var(--mui-text-secondary);"
+        when={state.completeWaiting && state.overtime}
+      >
         {t(locale(), "meditation_overtime_label")}
       </p>
       {!state.completeWaiting || state.overtime ? (
