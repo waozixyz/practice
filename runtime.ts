@@ -51,7 +51,7 @@ interface Binding {
 export interface PracticeDataRuntime {
   host: PracticeHost;
   request: (envelope: string) => string;
-  frame: () => boolean;
+  frame: (linksOnly?: boolean) => boolean;
   links: LinkProvider;
   rows: () => PracticeRows | undefined;
 }
@@ -321,7 +321,7 @@ export function createPracticeDataRuntime(
     return { poll: () => ({ state: "done", reply }) };
   }, () => binding === undefined ? undefined : storage.changes?.());
   const clientFrame = host.frame;
-  function frame(): boolean {
+  function frame(linksOnly = false): boolean {
     const accountsChanged = frameAccounts();
     if (accountsChanged) {
       refreshAccount();
@@ -331,11 +331,11 @@ export function createPracticeDataRuntime(
     // the client first, after any prior write settles. An unsent request stays
     // in the client queue while the writer is busy, without replaying receipts.
     const ready = binding === undefined ? selected() === undefined : binding.settle();
-    const updated = ready && clientFrame(now() * 1000);
+    const updated = ready && clientFrame(now() * 1000, linksOnly);
     binding?.frame();
     return updated || accountsChanged || changed;
   }
-  host.frame = () => frame();
+  host.frame = (_time, linksOnly) => frame(linksOnly);
   const links = practiceLinkProvider(
     () => provider()?.read() ?? { status: "unavailable" },
     (change) => provider()?.edit(change) ?? { status: "unavailable", revision: "" },

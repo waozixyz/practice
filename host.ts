@@ -16,7 +16,7 @@ export interface PracticeHost {
     offerHabit?: (target: LinkTarget, name: string) => (() => HabitReceipt) | undefined;
     ledger?: AwardLedger;
   };
-  frame: (time: number) => boolean;
+  frame: (time: number, linksOnly?: boolean) => boolean;
   scope: () => PracticeDataScope | undefined;
   read: () => LinkRead;
   achievements: (locale: number, time: number) => AchievementRead;

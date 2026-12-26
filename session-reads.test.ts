@@ -77,5 +77,24 @@ export function main(): void {
   watched.frame(9000);
   watched.frame(11000);
   expect(count === 7, "unknown change count always rechecks");
+  let version = 1, alerts = false;
+  const linked = createPracticeClient(
+    () => selection,
+    () => {
+      const reply = JSON.stringify({
+        status: "ok", achievementAlerts: alerts,
+        data: { revision: String(version), targets: [], days: [] }
+      });
+      return { poll: () => ({ state: "done", reply }) };
+    }
+  );
+  expect(linked.frame(1, true), "initial selection must redraw");
+  version++;
+  expect(!linked.frame(2001, true), "awards alone do not redraw empty links");
+  expect(linked.read().data?.revision === "2", "award revision stays current");
+  version++;
+  expect(linked.frame(4001), "normal consumers observe every revision");
+  alerts = true;
+  expect(linked.frame(6001, true), "alert changes remain visible");
   print("session reads: ok");
 }

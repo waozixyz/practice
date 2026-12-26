@@ -376,7 +376,7 @@ export function createPracticeClient(
   }
 
   return {
-    frame: (time) => {
+    frame: (time, linksOnly = false) => {
       let changed = select();
       if (scope === undefined) {
         return changed;
@@ -420,10 +420,18 @@ export function createPracticeClient(
             next.data?.revision !== data.data?.revision ||
             preference !== alertPreference
           ) {
+            // Awards share the document with sessions. Keep the revision for
+            // achievement reads, but an empty history has no linked edits
+            // whose base needs refreshing. Never hide a write or scope change.
+            const unchangedLinks =
+              linksOnly && !changed && syncing === "ok" && next.status === "ok" &&
+              preference === alertPreference && data.data?.days.length === 0 &&
+              next.data?.days.length === 0 &&
+              JSON.stringify(data.data?.targets) === JSON.stringify(next.data?.targets);
             data = next;
             syncing = next.status;
             alertPreference = preference;
-            changed = true;
+            changed = !unchangedLinks;
           }
           if (alertPreference === false) {
             awardAlerts = [];

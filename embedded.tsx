@@ -88,7 +88,7 @@ export function createPracticeTab(
 export interface PracticeRuntime {
   session: PracticeTabSession;
   request: (envelope: string) => string;
-  frame: () => boolean;
+  frame: (linksOnly?: boolean) => boolean;
   links: LinkProvider;
   /** The stored records of the open account, for waozi/practice/backup. */
   rows: () => PracticeRows | undefined;
