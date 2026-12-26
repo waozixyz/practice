@@ -1,0 +1,59 @@
+.breath-sky,
+.breath-sky-preview {
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.breath-sky {
+  position: fixed;
+  width: 100vw;
+  height: 100vh;
+}
+.breath-sky-preview {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.breath-night {
+  --mui-text: #ffffff;
+  --mui-text-secondary: #e2edf9;
+  --mui-outline: #e2edf9;
+  --mui-divider: #ffffff40;
+  --mui-primary-main: #adf7ec;
+  --mui-primary-contrast: #102e2b;
+  --mui-primary-pressed: #89d8cf;
+  --mui-hover: #ffffff22;
+}
+.breath-sunrise {
+  --mui-text: #102e2b;
+  --mui-text-secondary: #274452;
+  --mui-outline: #274452;
+  --mui-divider: #102e2b40;
+  --mui-primary-main: #00564f;
+  --mui-primary-contrast: #ffffff;
+  --mui-primary-pressed: #003e3a;
+  --mui-hover: #102e2b22;
+}
+.breath-night,
+.breath-sunrise {
+  color: var(--mui-text);
+  --mui-tone-ink: var(--mui-text);
+  --mui-tone-container: var(--mui-hover);
+  --mui-selected: var(--mui-hover);
+}
+
+/* Positioned siblings paint in document order over the fixed sky. */
+.breath-night > div,
+.breath-night > section,
+.breath-sunrise > div,
+.breath-sunrise > section {
+  position: relative;
+}
+.breath-night .runner-toolbar button.mui-text,
+.breath-sunrise .runner-toolbar button.mui-text,
+.breath-night button.practice-breath-button,
+.breath-sunrise button.practice-breath-button {
+  appearance: none;
+  color: var(--mui-text);
+}

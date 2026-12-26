@@ -128,6 +128,38 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
   return sky;
 }
 
+PracticeSky practice_breath_sky(int background) {
+  int sunrise = background == 3, twilight = background == 2;
+  PracticeSkyScenery scene = practice_banner_scenery[sunrise ? 0 : 1];
+  // Fill the frame with sky. Keep the illuminated cloud bank below the face
+  // and the brightest part of the horizon away from the playback controls.
+  scene.horizon_line = 0.97;
+  scene.cloud_top = 0.59;
+  scene.cloud_bottom = 0.98;
+  scene.cloud_opacity = sunrise ? 0.76 : twilight ? 0.45 : 0.23;
+  scene.cloud_cover = 0.5;
+  scene.light_x = 0.82;
+  scene.light_y = 0.86;
+  scene.travel = 0;
+  scene.star_field = twilight ? 69 : 92;
+  scene.glow_strength = sunrise ? 0.75 : twilight ? 0.38 : 0.14;
+  scene.halo = sunrise ? 0xfff5cb : twilight ? 0xd47cab : 0x6493d8;
+  PracticeSky sky = practice_sky_at(&scene, sunrise ? 6.5 : twilight ? 19 : 0, 0, 0,
+                                    (PracticeBannerView){0, 0, 1, 1});
+  sky.full_sky = 1;
+  sky.stars = sunrise ? 0 : twilight ? 0.32 : 1;
+  sky.zenith = rgb(sunrise ? 0x86cbea : twilight ? 0x24214e : 0x040923);
+  sky.middle = rgb(sunrise ? 0xffe5cf : twilight ? 0x493d78 : 0x132852);
+  sky.horizon = rgb(sunrise ? 0xffdc94 : twilight ? 0x834571 : 0x345b86);
+  if (twilight) {
+    sky.cloud_light = rgb(0xd47cab);
+    sky.cloud_shade = rgb(0x493364);
+    sky.glow = rgb(0xd47cab);
+    sky.twilight = 0.28;
+  }
+  return sky;
+}
+
 static void paint_stars(const PracticeSky *s, PracticeBannerCanvas c) {
   double radians = 0.0174532925199433, centre = 3 * radians;
   double sin_centre = sin(centre), cos_centre = cos(centre),
@@ -147,7 +179,14 @@ static void paint_stars(const PracticeSky *s, PracticeBannerCanvas c) {
     double elevation =
         cos_centre * sin(declination) - sin_centre * cos(declination) * cos(ascension);
     double v = s->horizon_line * 0.45 - elevation / (half_width * depth);
+    if (s->full_sky) {
+      v = 0.40 + (v - 0.45 * s->horizon_line) * 1.36;
+    }
     double haze = step(s->horizon_line, s->horizon_line - 0.12, v);
+    if (s->full_sky) {
+      // Give the counter and phase label room in the star field itself.
+      haze *= step(0.08, 0.24, hypot(u - 0.5, v - 0.46));
+    }
     double px = (u - c.view.left) * scale_x - 0.5,
            py = (v - c.view.top) * scale_y - 0.5;
     if (haze <= 0 || px < -2 || py < -2 || px > c.width + 1 || py > c.height + 1) {
@@ -341,7 +380,14 @@ static const char fragment[] =
     "    vec2 offset=(vec2(mod(code,16.),floor(code/16.))-7.5)/5.;\n"
     "    vec2 dist=(fract(grid)-.5-offset)*vec2(aspect,2.)/128.;\n"
     "    float r2=dot(dist,dist)*90000.;\n"
+    // Full-screen stars have a small pixel-sized core, even in portrait. Fade
+    // the halo before the edge of its three-cell lookup neighbourhood.
+    "    if (data[4].w>0.) {\n"
+    "      float scale=clamp(extent.y,320.,1000.);\n"
+    "      r2=dot(dist,dist)*scale*scale*2.;\n"
+    "    }\n"
     "    float intensity=star.x*star.x*(2.5/(1.+r2)+.3/(1.+.12*r2));\n"
+    "    if (data[4].w>0.) intensity*=1.-smoothstep(4.,32.,r2);\n"
     "    air=mix(air,vec3(.933,.953,1.),min(1.,intensity));\n"
     "  }\n"
     "  for (int i=8; i<20; i+=4) {\n"
@@ -381,7 +427,7 @@ void practice_sky_fragment(PracticeSkyPainter *p, const PracticeSky *s,
                          {COLOR(s->middle), s->horizon_line},
                          {COLOR(s->horizon), s->twilight},
                          {COLOR(s->glow), s->glow_strength},
-                         {COLOR(s->cloud_shade), 0},
+                         {COLOR(s->cloud_shade), s->full_sky},
                          {COLOR(s->cloud_light), 0},
                          {COLOR(s->cloud_rim), 0},
                          {s->light_x, s->light_y, 1 / (reach * reach), s->stars}};

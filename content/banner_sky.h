@@ -38,6 +38,7 @@ typedef struct {
   double glow_strength, moon_shadow, axis_x, axis_y;
   int moon_waning;
   double stars, star_field, seconds;
+  int full_sky;
   PracticeSkyColor cloud_light, cloud_shade, cloud_rim;
   PracticeSkyCloudLayer layers[3];
 } PracticeSky;
@@ -62,6 +63,7 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *, double hour, double unix
 
 enum { SKY_LOOKUP = 128 };
 
+PracticeSky practice_breath_sky(int background);
 size_t practice_sky_extra(void);
 void practice_sky_fragment(PracticeSkyPainter *, const PracticeSky *, unsigned char *);
 void practice_disc_paint(const PracticeSky *, PracticeBannerCanvas);

@@ -1,5 +1,7 @@
 import { PatternAction, PatternExitActions, canSavePattern } from "./pattern-actions";
 import { PatternSession, patternDimensions } from "./pattern-session";
+import { equippedLook } from "../skins";
+import { BreathBackground, breathTheme } from "./breath-background";
 import { BreathCircle } from "./breath-circle";
 import {
   bindingFrames,
@@ -387,6 +389,8 @@ export function PatternsRunner(props: {
       ? t(locale(), "practice_home_title_patterns")
       : presetName(locale, preset);
   const compact = inPicture.value;
+  const look = equippedLook();
+  const background = look.background;
   const screen = viewport();
   const dimensions = patternDimensions(screen.width, screen.height);
   const size = compact
@@ -406,8 +410,9 @@ export function PatternsRunner(props: {
       <div id="practice-patterns-circle">
         <BreathCircle
           size={size}
+          look={look}
           radius={breathSize}
-          dark={props.dark}
+          dark={background === 0 ? props.dark : () => background !== 3}
           ticks={() => marks}
           progress={() => ringValue() / 100}
           value={remaining}
@@ -422,7 +427,8 @@ export function PatternsRunner(props: {
   );
   if (compact) {
     return (
-      <div onFrame={bindingFrames(() => ticks)}>
+      <div className={breathTheme(background)} onFrame={bindingFrames(() => ticks)}>
+        <BreathBackground background={background} />
         <PicturePractice
           title={cycle()}
           status={showTimer ? phase() + " · " + timeText() : phase()}
@@ -431,8 +437,9 @@ export function PatternsRunner(props: {
       </div>
     );
   }
-  return (
-    <div className="practice-runner">
+  const sessionView = (
+    <div className={"practice-runner" + breathTheme(background)}>
+      <BreathBackground background={background} />
       <PatternSession
         title={title}
         color="currentColor"
@@ -500,6 +507,11 @@ export function PatternsRunner(props: {
           />
         }
       />
+    </div>
+  );
+  return (
+    <div>
+      {sessionView}
       {exitOpen.value ? (
         <Dialog
           id="practice-patterns-exit-dialog"

@@ -339,6 +339,25 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return image_value(r, image);
 }
 
+// Each background owns one immutable lookup. The sky shader uses the destination
+// extent for the projection, independently of the breathing face's frame clock.
+static ZxValue draw_breath_sky(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                               size_t count) {
+  BannerPool *pool = zx_userdata_data(self.heap->items[0], &banner_class);
+  double choice = zx_check_number(args, count, 0, "practice.breathSky");
+  if (!(choice >= 1 && choice <= 3 && choice == floor(choice))) {
+    zx_error("invalid breathing sky");
+  }
+  BannerImage *image = &pool->images[(int)choice - 1];
+  if (!image->bytes) {
+    PracticeSky sky = practice_breath_sky((int)choice);
+    practice_sky_fragment(
+        &pool->painter, &sky,
+        resize_surface(pool, image, SKY_LOOKUP, SKY_LOOKUP, practice_sky_extra()));
+  }
+  return image_value(r, image);
+}
+
 static ZxValue painter_owner(ZxRuntime *r) {
   BannerPool *pool = calloc(1, sizeof *pool);
   if (!pool) {
@@ -369,6 +388,15 @@ static ZxValue create_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_native_closure(r, draw_breath, &owner, 1);
 }
 
+static ZxValue create_breath_sky(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                 size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  ZxValue owner = painter_owner(r);
+  return zx_native_closure(r, draw_breath_sky, &owner, 1);
+}
+
 static ZxValue create_pace(ZxRuntime *r, ZxValue self, const ZxValue *args,
                            size_t count) {
   (void)self;
@@ -388,5 +416,6 @@ static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
 void zx_practice_banner_register(ZxRuntime *r) {
   zx_register_native(r, "practice.banner", create);
   zx_register_native(r, "practice.breath", create_breath);
+  zx_register_native(r, "practice.breathSky", create_breath_sky);
   zx_register_native(r, "practice.pace", create_pace);
 }

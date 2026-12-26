@@ -12,6 +12,7 @@ import {
 } from "./controls";
 import { native, signal } from "ziran";
 import { equippedLook } from "../skins";
+import { BreathBackground, breathTheme } from "./breath-background";
 import { BreathCircle } from "./breath-circle";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
@@ -386,6 +387,7 @@ export function WhmRunner(props: {
         : 108
       : Math.max(96, Math.min(328, viewport().width - 48, viewport().height - 260));
   const look = equippedLook();
+  const background = look.background;
   const circleText = String(look.center === 1 ? phaseSeconds() : circleValue());
   const face = (
     <div
@@ -406,7 +408,7 @@ export function WhmRunner(props: {
         radius={() => breathSize(look.curve === 1)}
         ticks={tickCount}
         progress={() => ringValue() / 100}
-        dark={props.dark}
+        dark={configOpen.value || background === 0 ? props.dark : () => background !== 3}
       />
     </div>
   );
@@ -415,8 +417,9 @@ export function WhmRunner(props: {
     return (
       <section
         id="practice-picture"
-        className="practice-picture practice-whm practice-number-picture"
+        className={"practice-picture practice-whm practice-number-picture" + breathTheme(background)}
       >
+        <BreathBackground background={background} />
         {face}
       </section>
     );
@@ -431,8 +434,9 @@ export function WhmRunner(props: {
   const inOut = session.breathAnimation === animationInOut;
   const reminder = reminderInterval;
   const doubleTapSetting = doubleTap;
-  return (
-    <div className="practice-runner practice-whm">
+  const sessionView = (
+    <div className={"practice-runner practice-whm" + breathTheme(background)}>
+      <BreathBackground background={background} />
       <RunnerBar
         id="practice-whm"
         title={filled(t(locale(), "session_round_label"), session.round + 1)}
@@ -522,6 +526,11 @@ export function WhmRunner(props: {
         }}
         next={() => seek(true)}
       />
+    </div>
+  );
+  return (
+    <div>
+      {sessionView}
       {exitOpen.value ? (
         <Dialog
           id="practice-whm-exit-dialog"
