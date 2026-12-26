@@ -758,10 +758,15 @@ export function App(props: {
         if (changed || sessionChanged) {
           quietSince = -1;
         }
-        // A clock tick in the mounted mini player changes only its live
-        // bindings. Account, theme, media and screen changes still reconcile
-        // the application normally.
-        if (!changed && sessionChanged && compact && screen.value === "runner") {
+        // Meditation replaces its circle image once per second and may enter
+        // overtime or finish. Reconcile it with the clock, as in the full view.
+        if (
+          !changed &&
+          sessionChanged &&
+          compact &&
+          screen.value === "runner" &&
+          configured.value !== "meditation"
+        ) {
           return nextFrame === undefined
             ? { bindings: true }
             : { bindings: true, nextFrame };

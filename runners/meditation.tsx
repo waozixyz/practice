@@ -474,6 +474,7 @@ export function MeditationRunner(props: {
         <button
           id="practice-meditation-extend-1"
           className="mui-text"
+          style="color:var(--mui-text);"
           when={state.extendControls}
           onClick={() => extend(1)}
         >
@@ -482,6 +483,7 @@ export function MeditationRunner(props: {
         <button
           id="practice-meditation-extend-5"
           className="mui-text"
+          style="color:var(--mui-text);"
           when={state.extendControls}
           onClick={() => extend(5)}
         >
@@ -490,6 +492,7 @@ export function MeditationRunner(props: {
         <button
           id="practice-meditation-extend-10"
           className="mui-text"
+          style="color:var(--mui-text);"
           when={state.extendControls}
           onClick={() => extend(10)}
         >
