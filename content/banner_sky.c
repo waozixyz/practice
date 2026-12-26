@@ -8,8 +8,7 @@
 #include <string.h>
 
 #define SKY_PI 3.141592653589793
-#define NOISE_SIDE 128
-#define MAX_SKY_SIDE 448
+#define NOISE_SIDE SKY_LOOKUP
 
 typedef struct {
   int hip;
@@ -129,48 +128,6 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
   return sky;
 }
 
-static void blend(unsigned char *pixels, size_t at, PracticeSkyColor color,
-                  double amount) {
-  pixels[at] = (unsigned char)(pixels[at] + (color.r - pixels[at]) * amount + 0.5);
-  pixels[at + 1] =
-      (unsigned char)(pixels[at + 1] + (color.g - pixels[at + 1]) * amount + 0.5);
-  pixels[at + 2] =
-      (unsigned char)(pixels[at + 2] + (color.b - pixels[at + 2]) * amount + 0.5);
-}
-
-static void paint_air(const PracticeSky *s, PracticeBannerCanvas c) {
-  double step_x = c.view.width / c.width, step_y = c.view.height / c.height;
-  double reach = s->light_radius > 0 ? s->light_radius * (s->night ? 3.4 : 5) : 0.52;
-  double inverse_reach = 1 / (reach * reach);
-  for (int row = 0; row < c.height; row++) {
-    double v = c.view.top + (row + 0.5) * step_y;
-    double down = fmin(v / s->horizon_line, 1);
-    PracticeSkyColor air = down > 0.55
-                               ? mix(s->middle, s->horizon, (down - 0.55) / 0.45)
-                               : mix(s->zenith, s->middle, down / 0.55);
-    double rim = step(0.4, 1, down) * s->twilight * 0.55;
-    double dy = v - s->light_y;
-    for (int column = 0; column < c.width; column++) {
-      double u = c.view.left + (column + 0.5) * step_x;
-      double dx = (u - s->light_x) * 2;
-      double near = 1 / (1 + (dx * dx + dy * dy) * inverse_reach);
-      double amount = s->glow_strength * near * near;
-      if (rim > 0) {
-        amount += rim / (1 + dx * dx * 5);
-        if (amount > 1) {
-          amount = 1;
-        }
-      }
-      size_t at = ((size_t)row * c.width + column) * 4;
-      PracticeSkyColor color = mix(air, s->glow, amount);
-      c.pixels[at] = (unsigned char)(color.r + 0.5);
-      c.pixels[at + 1] = (unsigned char)(color.g + 0.5);
-      c.pixels[at + 2] = (unsigned char)(color.b + 0.5);
-      c.pixels[at + 3] = 255;
-    }
-  }
-}
-
 static void paint_stars(const PracticeSky *s, PracticeBannerCanvas c) {
   double radians = 0.0174532925199433, centre = 3 * radians;
   double sin_centre = sin(centre), cos_centre = cos(centre),
@@ -201,19 +158,25 @@ static void paint_stars(const PracticeSky *s, PracticeBannerCanvas c) {
         0.7 + 0.3 * sin(s->seconds * pace + hash(star->hip, 0, 8) * 2 * SKY_PI);
     double brightness =
         0.46 * pow(10, (530.0 - star->magnitude) / 640) * flicker * haze * s->stars;
-    int first_row = (int)floor(py) - 1, first_column = (int)floor(px) - 1;
-    for (int row = first_row; row <= first_row + 3; row++) {
-      for (int column = first_column; column <= first_column + 3; column++) {
+    /* Store the subcell position and brightness in BA. Adjacent cells share
+       the position so the shader can evaluate the halo with one fetch. */
+    int x = (int)floor(px + .5), y = (int)floor(py + .5);
+    for (int row = y - 1; row <= y + 1; row++) {
+      for (int column = x - 1; column <= x + 1; column++) {
         if (row < 0 || row >= c.height || column < 0 || column >= c.width) {
           continue;
         }
-        double dx = column - px, dy = row - py,
-               spread = 1 / (1 + 2.6 * (dx * dx + dy * dy));
-        double level = brightness * spread * spread;
-        if (level > 0.01) {
-          blend(c.pixels, ((size_t)row * c.width + column) * 4, rgb(0xeef3ff),
-                fmin(level, 1));
+        unsigned char *cell = c.pixels + ((size_t)row * c.width + column) * 4;
+        double dx = px - column, dy = py - row;
+        double distance = dx * dx + dy * dy;
+        if (cell[2]) {
+          double old_x = ((cell[3] & 15) - 7.5) / 5, old_y = ((cell[3] >> 4) - 7.5) / 5;
+          if (old_x * old_x + old_y * old_y <= distance) {
+            continue;
+          }
         }
+        cell[2] = (unsigned char)(255 * fmin(1, sqrt(brightness) * .6) + .5);
+        cell[3] = (unsigned char)((int)(dx * 5 + 8) | ((int)(dy * 5 + 8) << 4));
       }
     }
   }
@@ -332,126 +295,112 @@ static void noise_fill(PracticeSkyPainter *p) {
       p->noise[at] = (float)((p->noise[at] - lowest) / (highest - lowest));
     }
   }
+  for (int i = 0; i < NOISE_SIDE * NOISE_SIDE; i++) {
+    p->lookup[i * 4] = (unsigned char)(255 * p->noise[i] + 0.5);
+    p->lookup[i * 4 + 1] =
+        (unsigned char)(255 * p->noise[i + NOISE_SIDE * NOISE_SIDE] + 0.5);
+    p->lookup[i * 4 + 2] = 0;
+    p->lookup[i * 4 + 3] = 255;
+  }
   p->noise_ready = 1;
 }
 
-typedef struct {
-  int first, next;
-  double fraction;
-} NoiseAxis;
+/* RG stores periodic noise, BA the projected Hipparcos star field.
+   UV spans the entire overscanned layer independently of lookup dimensions. */
+static const char fragment[] =
+    "float cloud(vec2 p, vec4 band, vec4 drift, vec4 style) {\n"
+    "  if (p.y < band.x || p.y > band.y) return 0.;\n"
+    "  float rise = (band.y-p.y)/(band.y-band.x);\n"
+    "  vec2 q = p*band.zw;\n"
+    "  vec2 halfPixel = .5/vec2(textureSize(image,0));\n"
+    "  float broad = textureLod(image,q*vec2(1.,.3)+drift.xy+halfPixel,0.).r;\n"
+    "  float fine = textureLod(image,q*2.3+drift.zw+halfPixel,0.).g;\n"
+    "  float high = rise*rise;\n"
+    "  float edge = style.x + rise*.26 + high*high*.5;\n"
+    "  return smoothstep(edge,edge+style.y,mix(broad,fine,.28)) *\n"
+    "         smoothstep(0.,.12,rise+(fine-.5)*.1);\n"
+    "}\n"
+    "vec4 shade(vec2 uv, vec2 extent) {\n"
+    "  float height = data[0].w;\n"
+    "  float aspect = extent.x*height/extent.y;\n"
+    "  vec2 p = vec2(uv.x*aspect,uv.y*height);\n"
+    "  float down = min(p.y/data[1].w,1.);\n"
+    "  vec3 air = mix(data[0].rgb,data[1].rgb,min(down/.55,1.));\n"
+    "  air = mix(air,data[2].rgb,max((down-.55)/.45,0.));\n"
+    "  vec2 light = data[7].xy*vec2(aspect,1.);\n"
+    "  vec2 d = p-light;\n"
+    "  float glow = 1./(1.+dot(d,d)*data[7].z);\n"
+    "  float rim = data[2].w*.55;\n"
+    "  float amount = data[3].w*glow*glow + "
+    "smoothstep(.4,1.,down)*rim/(1.+5.*d.x*d.x);\n"
+    "  air = mix(air,data[3].rgb,min(amount,1.));\n"
+    "  if (data[7].w > 0.) {\n"
+    "    vec2 grid=vec2(uv.x,p.y*.5)*vec2(textureSize(image,0));\n"
+    "    vec2 star=texelFetch(image,ivec2(grid),0).ba;\n"
+    "    float code=floor(star.y*255.+.5);\n"
+    "    vec2 offset=(vec2(mod(code,16.),floor(code/16.))-7.5)/5.;\n"
+    "    vec2 dist=(fract(grid)-.5-offset)*vec2(aspect,2.)/128.;\n"
+    "    float r2=dot(dist,dist)*90000.;\n"
+    "    float intensity=star.x*star.x*(2.5/(1.+r2)+.3/(1.+.12*r2));\n"
+    "    air=mix(air,vec3(.933,.953,1.),min(1.,intensity));\n"
+    "  }\n"
+    "  for (int i=8; i<20; i+=4) {\n"
+    "    vec4 band=data[i], drift=data[i+1], style=data[i+2];\n"
+    "    float density=cloud(p,band,drift,style);\n"
+    "    if (density<=.004) continue;\n"
+    "    vec2 toward=light-vec2(.5*aspect,.5*(band.x+band.y));\n"
+    "    vec2 delta=toward/max(length(toward),.001)*data[i+3].x;\n"
+    "    float shadow=cloud(p+delta,band,drift,style);\n"
+    "    float rise=(band.y-p.y)/(band.y-band.x);\n"
+    "    float lit=clamp(.42+(density-shadow)*.9+rise*.3,0.,1.);\n"
+    "    vec3 color=mix(mix(data[4].rgb,data[5].rgb,lit),data[2].rgb,style.w);\n"
+    "    color=mix(color,data[6].rgb,(1.-density)*rim);\n"
+    "    air=mix(air,color,density*style.z);\n"
+    "  }\n"
+    "  return vec4(air,1.);\n"
+    "}\n";
 
-static NoiseAxis noise_axis(double x) {
-  double px = (x - floor(x)) * NOISE_SIDE;
-  int first = (int)px;
-  return (NoiseAxis){first % NOISE_SIDE, (first + 1) % NOISE_SIDE, px - first};
+size_t practice_sky_extra(void) {
+  return 20 * 4 * sizeof(float) + sizeof fragment;
 }
 
-static double noise_at(const float *field, NoiseAxis x, NoiseAxis y) {
-  const float *upper = field + y.first * NOISE_SIDE;
-  const float *lower = field + y.next * NOISE_SIDE;
-  double a = upper[x.first], b = upper[x.next];
-  double c = lower[x.first], d = lower[x.next];
-  double top = a + (b - a) * x.fraction, bottom = c + (d - c) * x.fraction;
-  return top + (bottom - top) * y.fraction;
-}
+#define COLOR(c) (c).r / 255, (c).g / 255, (c).b / 255
 
-static void paint_clouds(PracticeSkyPainter *p, const PracticeSky *s,
-                         PracticeSkyCloudLayer layer, PracticeBannerCanvas c) {
-  double step_u = c.view.width / c.width, step_v = c.view.height / c.height;
-  int first_row = (int)fmax(floor((layer.top - c.view.top) / step_v), 0);
-  int last_row = (int)fmin(floor((layer.bottom - c.view.top) / step_v), c.height - 1);
-  if (last_row < first_row || layer.bottom <= layer.top) {
-    return;
-  }
-  /* Drift and scale are separable. Wrap each coordinate once per layer,
-     not once for every pixel in the cloud band. */
-  NoiseAxis broad_x[MAX_SKY_SIDE], fine_x[MAX_SKY_SIDE];
-  for (int column = 0; column < c.width; column++) {
-    double x = (c.view.left + (column + 0.5) * step_u) * 2;
-    broad_x[column] = noise_axis(x * layer.scale_x + layer.drift_x);
-    fine_x[column] = noise_axis(x * layer.scale_x * 2.3 + layer.detail_x);
-  }
-  double band = layer.bottom - layer.top;
-  for (int row = first_row; row <= last_row; row++) {
-    double v = c.view.top + (row + 0.5) * step_v, rise = (layer.bottom - v) / band;
-    double high = rise * rise,
-           threshold = layer.threshold + rise * 0.26 + high * high * 0.5;
-    NoiseAxis broad_y = noise_axis(v * layer.scale_y * 0.3 + layer.drift_y);
-    NoiseAxis fine_y = noise_axis(v * layer.scale_y * 2.3 + layer.detail_y);
-    for (int column = 0; column < c.width; column++) {
-      double broad = noise_at(p->noise, broad_x[column], broad_y);
-      double density = 0;
-      if (0.72 * broad + 0.28 > threshold) {
-        double fine =
-            noise_at(p->noise + NOISE_SIDE * NOISE_SIDE, fine_x[column], fine_y);
-        double base = step(0, 0.12, rise + (fine - 0.5) * 0.1);
-        density =
-            step(threshold, threshold + layer.soft, 0.72 * broad + 0.28 * fine) * base;
-      }
-      p->density[(size_t)(row - first_row) * c.width + column] = (float)density;
-    }
-  }
-  double towards_x = (s->light_x - (c.view.left + c.view.width * 0.5)) * 2;
-  double towards_y = s->light_y - (layer.top + layer.bottom) * 0.5;
-  double length = sqrt(towards_x * towards_x + towards_y * towards_y);
-  double reach = c.height * 0.03 + 1.5;
-  int dx = 0, dy = (int)-reach;
-  if (length > 0.001) {
-    dx = (int)floor(towards_x / length * reach + 0.5);
-    dy = (int)floor(towards_y / length * reach + 0.5);
-  }
-  PracticeSkyColor lit_color = mix(s->cloud_light, s->horizon, layer.haze);
-  PracticeSkyColor shade_color = mix(s->cloud_shade, s->horizon, layer.haze);
-  for (int row = first_row; row <= last_row; row++) {
-    double v = c.view.top + (row + 0.5) * step_v, rise = (layer.bottom - v) / band;
-    int lit_row = row + dy;
-    for (int column = 0; column < c.width; column++) {
-      double density = p->density[(size_t)(row - first_row) * c.width + column];
-      if (density <= 0.004) {
-        continue;
-      }
-      int lit_column = column + dx;
-      double towards = 0;
-      if (lit_row >= first_row && lit_row <= last_row && lit_column >= 0 &&
-          lit_column < c.width) {
-        towards = p->density[(size_t)(lit_row - first_row) * c.width + lit_column];
-      }
-      double lit = fmax(0, fmin(0.42 + (density - towards) * 0.9 + rise * 0.3, 1));
-      PracticeSkyColor color = mix(shade_color, lit_color, lit);
-      color = mix(color, s->cloud_rim, (1 - density) * s->twilight * 0.55);
-      blend(c.pixels, ((size_t)row * c.width + column) * 4, color,
-            density * layer.opacity);
-    }
-  }
-}
-
-int practice_sky_paint(PracticeSkyPainter *p, const PracticeSky *s,
-                       PracticeBannerCanvas c) {
-  if (!c.pixels || c.width <= 0 || c.height <= 0 || c.width > MAX_SKY_SIDE ||
-      c.height > MAX_SKY_SIDE || c.view.width <= 0 || c.view.height <= 0) {
-    return 0;
-  }
-  size_t needed = (size_t)c.width * c.height;
-  if (needed > p->density_capacity) {
-    float *density = realloc(p->density, needed * sizeof *density);
-    if (!density) {
-      return 0;
-    }
-    p->density = density;
-    p->density_capacity = needed;
-  }
+void practice_sky_fragment(PracticeSkyPainter *p, const PracticeSky *s,
+                           unsigned char *pixels) {
   if (!p->noise_ready) {
     noise_fill(p);
   }
-  paint_air(s, c);
+  memcpy(pixels, p->lookup, sizeof p->lookup);
   if (s->night) {
-    paint_stars(s, c);
+    paint_stars(s,
+                (PracticeBannerCanvas){{0, 0, 1, 2}, SKY_LOOKUP, SKY_LOOKUP, pixels});
   }
-  for (int index = 0; index < 3; index++) {
-    paint_clouds(p, s, s->layers[index], c);
+  double reach = s->light_radius > 0 ? s->light_radius * (s->night ? 3.4 : 5) : 0.52;
+  float params[20][4] = {{COLOR(s->zenith), s->horizon_line + .03},
+                         {COLOR(s->middle), s->horizon_line},
+                         {COLOR(s->horizon), s->twilight},
+                         {COLOR(s->glow), s->glow_strength},
+                         {COLOR(s->cloud_shade), 0},
+                         {COLOR(s->cloud_light), 0},
+                         {COLOR(s->cloud_rim), 0},
+                         {s->light_x, s->light_y, 1 / (reach * reach), s->stars}};
+  for (int i = 0; i < 3; i++) {
+    PracticeSkyCloudLayer l = s->layers[i];
+    float layer[4][4] = {{l.top, l.bottom, l.scale_x, l.scale_y},
+                         {l.drift_x - floor(l.drift_x), l.drift_y - floor(l.drift_y),
+                          l.detail_x - floor(l.detail_x),
+                          l.detail_y - floor(l.detail_y)},
+                         {l.threshold, l.soft, l.opacity, l.haze},
+                         {s->horizon_line * .03 + 1.5 / 96, 0, 0, 0}};
+    memcpy(params + 8 + i * 4, layer, sizeof layer);
   }
-  return 1;
+  unsigned char *extra = pixels + sizeof p->lookup;
+  memcpy(extra, params, sizeof params);
+  memcpy(extra + sizeof params, fragment, sizeof fragment);
 }
+
+#undef COLOR
 
 void practice_steam_paint(int night, double seconds, PracticeBannerCanvas c) {
   PracticeSkyColor color = rgb(night ? 0xb6d6ed : 0xf4fbff);

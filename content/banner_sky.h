@@ -51,8 +51,7 @@ typedef struct {
 typedef struct {
   float noise[128 * 128 * 2];
   int noise_ready;
-  float *density;
-  size_t density_capacity;
+  unsigned char lookup[128 * 128 * 4];
 } PracticeSkyPainter;
 
 #define PRACTICE_SKY_COUNT 9
@@ -60,7 +59,11 @@ extern const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2];
 
 PracticeSky practice_sky_at(const PracticeSkyScenery *, double hour, double unix_time,
                             double seconds, PracticeBannerView);
-int practice_sky_paint(PracticeSkyPainter *, const PracticeSky *, PracticeBannerCanvas);
+
+enum { SKY_LOOKUP = 128 };
+
+size_t practice_sky_extra(void);
+void practice_sky_fragment(PracticeSkyPainter *, const PracticeSky *, unsigned char *);
 void practice_disc_paint(const PracticeSky *, PracticeBannerCanvas);
 void practice_steam_paint(int night, double seconds, PracticeBannerCanvas);
 

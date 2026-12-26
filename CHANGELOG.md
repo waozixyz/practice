@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Practice skies now extend across wide windows without dark seams beside the mountains.
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 

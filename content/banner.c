@@ -45,7 +45,6 @@ static void dispose(void *data) {
   for (int i = 0; i < IMAGE_COUNT; i++) {
     free(pool->images[i].bytes);
   }
-  free(pool->painter.density);
   free(pool);
 }
 
@@ -68,10 +67,10 @@ static int image_load(void *data, int id, const unsigned char **bytes, size_t *l
   return 0;
 }
 
-static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int width,
-                                   int height) {
-  image->mime = "image/x-ziran-rgba";
-  size_t size = 8 + (size_t)width * height * 4;
+static unsigned char *resize_surface(BannerPool *pool, BannerImage *image, int width,
+                                     int height, size_t extra) {
+  image->mime = extra ? "image/x-ziran-fragment" : "image/x-ziran-rgba";
+  size_t size = 8 + (size_t)width * height * 4 + extra;
   if (size != image->length) {
     unsigned char *bytes = realloc(image->bytes, size);
     if (!bytes) {
@@ -90,6 +89,11 @@ static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int wid
   pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
   image->id = pool->base + pool->next;
   return image->bytes + 8;
+}
+
+static unsigned char *resize_image(BannerPool *pool, BannerImage *image, int width,
+                                   int height) {
+  return resize_surface(pool, image, width, height, 0);
 }
 
 static ZxValue image_value(ZxRuntime *r, const BannerImage *image) {
@@ -141,9 +145,6 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   const PracticeSkyScenery *scene =
       &practice_banner_scenery[(int)index * 2 + (int)night];
   PracticeBannerView view = {0, 0, 1, scene->horizon_line + 0.03};
-  // Render the soft atmosphere independently of the crisp disc and guide.
-  int sky_width = width < 192 ? width : 192;
-  int height = (int)fmax(floor(sky_width * view.height / 2 + 0.5), 8);
   BannerImage *sky_image = &pool->images[(int)index * 2];
   int resized = pool->widths[slot] != width || pool->nights[slot] != (int)night;
   int changed =
@@ -151,15 +152,11 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   BannerImage *disc = &pool->images[DISC_LAYER + slot];
   PracticeBannerView *bounds = &pool->discs[slot];
   if (changed) {
-    PracticeBannerCanvas sky_canvas = {view, sky_width, height,
-                                       resize_image(pool, sky_image, sky_width, height)};
     PracticeSky sky = practice_sky_at(scene, hour, unix_time, sky_seconds,
                                       (PracticeBannerView){0, 0, 1, 1});
-    if (!practice_sky_paint(&pool->painter, &sky, sky_canvas)) {
-      zx_error("cannot paint the Practice sky");
-    }
-    /* The cloud buffer is deliberately small. Sample the curved limb and
-       lunar terminator separately, only when their lighting changes. */
+    practice_sky_fragment(
+        &pool->painter, &sky,
+        resize_surface(pool, sky_image, SKY_LOOKUP, SKY_LOOKUP, practice_sky_extra()));
     if (scene->disc > 0 && (resized || pool->hours[slot] != hour)) {
       double span = sky.light_radius * 1.025;
       *bounds = (PracticeBannerView){sky.light_x - span / 2, sky.light_y - span,
