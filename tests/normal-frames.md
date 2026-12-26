@@ -31,3 +31,36 @@ native-draw diagnostic; `PRACTICE_HEAP=1` records VM allocations (excluding nati
 provider allocations); `PRACTICE_ENTRIES=1` records actual compiled/interpreted
 body entries. Keep these measurements in separate runs. These desktop checks
 do not verify phone painting, installation or user-visible latency on a phone.
+
+## First opens and swipes
+
+Run `ZIRAN_ZX01_AOT_CACHE=0 nice -n 10 sh tests/check-first-opens.sh` from
+Practice. Each case uses a private Xvfb display and new data directories. The
+harness drives `app.tsx` at 390×780. The dwell is the test frame clock interval
+after the first Yoga frame. It does not measure the start of model loading,
+which can also depend on pending settings writes. Timings below are two local
+Linux runs on a shared machine on 2026-12-26. The repeat used new storage in
+all cases. These are individual observations, not device acceptance results.
+
+| Yoga dwell (ms) | Pause control (ms) | Scene with draws (ms) |
+| --- | --- | --- |
+| 0 | 71, 47 | 190, 185 |
+| 249 | 47, 79 | 152, 221 |
+| 251 | 26, 61 | 137, 185 |
+| 2000 | 114, 138 | 114, 138 |
+| 0 after selecting the second character | 43, 90 | 146, 200 |
+
+The tap uses the center of the actual Start button. Wall time ends when the
+UI tree first contains the control or a stage with draw commands. Neither
+proves a visible pose, identity, narration timing or display continuity.
+The two-second case missed 100 ms even for the control. Both Customize
+models had draw commands after 145 and 737 ms respectively.
+
+The first vertical pan on a visible Tai Chi lesson moved its enclosing scroll
+box. The pan and first frame cost 5.33 and 3.40 ms of UI thread CPU. In a
+separate process nine horizontal drags on the Meditation category carousel
+selected the expected next card on frame nine after release. The first
+selection frame used 4.92 and 5.06 ms of UI thread CPU, against repeat medians
+of 2.67 and 2.24 ms. The measured frame includes the Start ID lookup and UI
+work. Pointer release merely starts snapping. Neither interval isolates the
+callback, GPU draw, image readiness or the first visible movement on Moto.

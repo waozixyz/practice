@@ -63,7 +63,90 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 4; i++) {
     frame();
   }
+  if (getenv("PRACTICE_CAROUSEL")) {
+    const char *starts[] = {"practice-start-whm", "practice-start-meditation",
+                            "practice-start-patterns", "practice-start-astral_projection"};
+    click("practice-kinds-tab-1");
+    for (int i = 0; i < 4; ++i) frame();
+    int card = 0;
+    while (card < 4 && find(starts[card]) < 0) ++card;
+    assert(card < 4);
+    for (int trial = 0; trial < 9; ++trial) {
+      int index = find("practice-home-carousel-stage");
+      assert(index >= 0);
+      const Node *stage = &zx_ui.bundle->node[index];
+      int x = stage->x + stage->w * 3 / 4, y = stage->y + stage->h / 2;
+      int step = stage->w / 12;
+      zx_ui_pointer_down(x, y, "touch");
+      for (int move = 1; move <= 6; ++move) {
+        zx_ui_pointer_move(x - step * move, y);
+        frame();
+      }
+      uint64_t start = thread_ns();
+      zx_ui_pointer_up(x - step * 6, y, 0);
+      uint64_t release = thread_ns() - start;
+      stamp = zx_frame_clock();
+      uint64_t selection_frame = 0;
+      card = (card + 1) % 4;
+      int changed = 0;
+      for (int i = 1; i <= 45; ++i) {
+        start = thread_ns();
+        frame();
+        if (!changed && find(starts[card]) >= 0) {
+          changed = i;
+          selection_frame = thread_ns() - start;
+        }
+        usleep(16000);
+      }
+      printf("carousel release %d to %s cpu_ns=%llu selected_frame=%d selection_cpu_ns=%llu\n", trial,
+             starts[card], (unsigned long long)release, changed, (unsigned long long)selection_frame);
+      assert(changed && find(starts[card]) >= 0);
+    }
+    zx_ui_close();
+    zx_dispose(&r);
+    zx_run_providers_dispose(providers);
+    return 0;
+  }
   click("practice-kinds-tab-2");
+  if (getenv("PRACTICE_DWELL_MS")) {
+    int dwell = atoi(getenv("PRACTICE_DWELL_MS"));
+    if (getenv("PRACTICE_SWITCH")) {
+      click("practice-customize-sunsalutation");
+      click("custom-sun_character-1");
+      click("custom-back");
+    }
+    frame();
+    for (int elapsed = 0; elapsed < dwell;) {
+      int delta = dwell - elapsed > 16 ? 16 : dwell - elapsed;
+      usleep(delta * 1000);
+      elapsed += delta;
+      zx_ui_frame(stamp += delta);
+    }
+    int button = find("practice-start-sunsalutation");
+    assert(button >= 0);
+    const Node *start = &zx_ui.bundle->node[button];
+    int x = start->x + start->w / 2, y = start->y + start->h / 2;
+    uint64_t tapped = real_ms();
+    zx_ui_pointer_down(x, y, "touch");
+    zx_ui_pointer_tap(x, y);
+    const char *stage[] = {"practice-salutation-stage"};
+    int mask = 0, controls = -1;
+    while (real_ms() - tapped < 5000) {
+      frame();
+      if (controls < 0 && find("practice-salutation-pause") >= 0)
+        controls = (int)(real_ms() - tapped);
+      if (posed(stage, 1, &mask)) break;
+      usleep(16000);
+    }
+    printf("dwell_ms=%d switched=%d controls_ms=%d scene_ms=%llu mask=%d\n", dwell,
+           getenv("PRACTICE_SWITCH") != NULL, controls,
+           (unsigned long long)(real_ms() - tapped), mask);
+    assert(controls >= 0 && mask == 1);
+    zx_ui_close();
+    zx_dispose(&r);
+    zx_run_providers_dispose(providers);
+    return 0;
+  }
   for (int i = 0; i < 4; i++) {
     frame();
   }
