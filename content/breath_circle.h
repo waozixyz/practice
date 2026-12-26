@@ -92,26 +92,7 @@ static float breath_random(uint32_t *seed) {
 }
 static void breath_layer(BreathInk *p, int n, int skin, int rear) {
   int steps = 3 * n;
-  if (skin == 0) {
-    for (int k = 0; k < 8; k++) {
-      float a = BREATH_TAU * (k + .5f * rear) / 8, u = cosf(a), v = sinf(a);
-      for (int j = 0; j < 49; j++) {
-        float t = j / 48.f, r = 418 - 155 * t, w = 167 - 74 * t;
-        float power =
-            (j ? 36 : 102) * (1 - .65f * t) * (rear ? .5f : 1) * n / 320;
-        for (int i = 0; i <= n; i++) {
-          float f = (float)i / n, g = 1 - f;
-          float x = 3 * g * f * w * (1.5f * g + .61f * f),
-                y = 24 * g * g * g + 405 * g * g * f +
-                    3 * g * f * f * (r - 34) + r * f * f * f;
-          for (int side = -1; side <= 1; side += 2)
-            breath_point(p, n, side * x * u - y * v, side * x * v + y * u, t,
-                         power);
-        }
-      }
-      breath_seed(p, n, -416 * v, 416 * u, 0, 28, 28, 0, 240, 1);
-    }
-  } else if (skin == 1) {
+  if (skin == 1) {
     for (int i = 0; i < steps; i++) {
       float a = BREATH_TAU * i / steps, u = cosf(a), v = sinf(a);
       for (int j = 0; j < 88; j++) {
@@ -173,11 +154,6 @@ static void breath_layer(BreathInk *p, int n, int skin, int rear) {
                 (52 + 70 * light + 98 * breath_limit(1 - fabsf(.33f - d) * n)));
       }
   }
-  if (!rear && skin != 5)
-    for (int i = 0; i < 64; i++) {
-      float a = i * 2.4f, r = 420 + 46 * sinf(i * 19.f), s = i % 4 ? 2 : 4;
-      breath_seed(p, n, r * cosf(a), r * sinf(a), 0, s, s, .25f, 155, 0);
-    }
 }
 
 static inline BreathInk breath_sample(const BreathInk *p, int n, float x,
@@ -274,15 +250,69 @@ static void breath_ring(unsigned char *out, int n, float r, float width,
     breath_dot(out, n, mid + r * u, mid - r * v, radius, track, 1);
   }
 }
-// Inverse-map the two counter-rotating layers. Transparent pixels leave the
-// runner's own surface visible, including through the centre of the artwork.
-static int breath_circle(BreathArt *art, unsigned char *out, int n,
-                         float amount, int ticks, float progress, int dark,
+// Draw the projected petals back to front. Each tier opens at a different
+// angle. A curled lip catches the light above the recessed central fold.
+static void breath_lotus(unsigned char *out, int n, float size, float amount,
+                         int a, int b, int thumbnail) {
+  float mid = n * .5f, phase = amount * amount * (3 - 2 * amount);
+  for (int tier = 0; tier < 3; tier++) {
+    float angle = tier == 1 ? BREATH_TAU / 16 - .15f * phase
+                            : (.06f + .09f * tier) * phase;
+    float length = size * (.432f - tier * (.107f - .026f * phase));
+    float breadth = size * (.133f - .018f * tier) * (.84f + .16f * phase);
+    for (int k = 0; k < 8; k++) {
+      float direction = angle + k * BREATH_TAU / 8;
+      float u = sinf(direction), v = -cosf(direction);
+      float cx = mid + .5f * length * u, cy = mid + .5f * length * v;
+      float dx = fabsf(u) * length * .5f + fabsf(v) * breadth + 1;
+      float dy = fabsf(v) * length * .5f + fabsf(u) * breadth + 1;
+      int left = (int)fmaxf(0, cx - dx), right = (int)fminf(n, cx + dx + 1);
+      int top = (int)fmaxf(0, cy - dy), bottom = (int)fminf(n, cy + dy + 1);
+      for (int j = top; j < bottom; j++) {
+        float y = j + .5f - mid;
+        for (int i = left; i < right; i++) {
+          float x = i + .5f - mid, t = (x * u + y * v) / length;
+          if (t <= 0 || t >= 1)
+            continue;
+          float w = breadth * 4 * t * (1 - t) * (.78f + .4f * t);
+          float offset = y * u - x * v, edge = w - fabsf(offset);
+          if (edge <= -.65f)
+            continue;
+          float side = offset / fmaxf(w, 1), fold = fabsf(side);
+          float rim = breath_limit(1 - edge / (1 + .06f * w));
+          float light = .56f + .38f * t + .27f * fold - .18f * side -
+                        .12f * (u + v) + .08f * tier;
+          float tint = breath_limit(.66f * t + .26f * fold + .1f * tier);
+          float shine = .42f * rim + .38f * breath_limit(light - 1);
+          int color = 0;
+          for (int shift = 16; shift >= 0; shift -= 8) {
+            float channel =
+                ((a >> shift) & 255) * tint + ((b >> shift) & 255) * (1 - tint);
+            channel *= breath_limit(light) * (.68f + .15f * tier);
+            color =
+                (color << 8) | breath_byte(channel + (255 - channel) * shine);
+          }
+          breath_over(out + 4 * (j * n + i), color,
+                      .94f * breath_limit(.5f + .8f * edge));
+        }
+      }
+    }
+  }
+  // Fade once after compositing so overlapping petals don't obscure the label.
+  if (!thumbnail)
+    for (int j = 0; j < n; j++)
+      for (int i = 0; i < n; i++) {
+        float x = i + .5f - mid, y = j + .5f - mid;
+        float fade = breath_limit(((x * x + y * y) / (n * n) - .004f) * 50);
+        out[4 * (j * n + i) + 3] *= .16f + .84f * fade;
+      }
+}
+
+// Inverse-map the cached layers of the other designs.
+static int breath_design(BreathArt *art, unsigned char *out, int n, float size,
+                         float amount, int a, int b, int dark,
                          BreathLook look) {
-  int skin = look.skin, classic = skin == 5,
-      follow = look.placement == 1 || (!look.placement && classic);
-  int a = look.color < 0 ? (dark ? 0x66efdc : 0x00796b) : look.color;
-  int b = look.accent < 0 ? (dark ? 0x739fff : 0x355ab4) : look.accent;
+  int skin = look.skin, classic = skin == 5;
   int edge = look.thumbnail ? n : 320;
   if (art->edge != edge || art->skin != skin) {
     size_t count = (size_t)edge * edge * (classic ? 1 : 2);
@@ -298,19 +328,13 @@ static int breath_circle(BreathArt *art, unsigned char *out, int n,
       breath_layer(layers + edge * edge, edge, skin, 1);
   }
   float mid = n * .5f, origin = (edge - 1) * .5f;
-  float size = n *
-               (look.thumbnail ? 1.f
-                               : (classic ? (follow ? 1.34f : 1.13f) : .78f) *
-                                     look.size * .01f) *
-               (.5f + .5f * amount);
   float front = .15f * amount, rear = -.14f * amount - (skin == 1 ? .28f : 0),
         ratio = edge / size;
   float u = cosf(front) * ratio, v = sinf(front) * ratio;
-  ratio /= skin == 0 ? .83f : .94f;
+  ratio /= .94f;
   float s = cosf(rear) * ratio, t = sinf(rear) * ratio,
         opacity = skin == 4 ? .33f : .74f;
   int half = (int)fminf(mid, ceilf(size * (classic ? .34f : .49f)));
-  memset(out, 0, (size_t)n * n * 4);
   for (int j = n / 2 - half; j < n / 2 + half; j++) {
     float y = j + .5f - mid;
     for (int i = n / 2 - half; i < n / 2 + half; i++) {
@@ -348,8 +372,29 @@ static int breath_circle(BreathArt *art, unsigned char *out, int n,
   }
   if (look.thumbnail && !classic)
     breath_dot(out, n, mid, mid, size * .014f, dark ? 0xffffff : a, 1);
+  return 1;
+}
+
+static int breath_circle(BreathArt *art, unsigned char *out, int n,
+                         float amount, int ticks, float progress, int dark,
+                         BreathLook look) {
+  int skin = look.skin, classic = skin == 5,
+      follow = look.placement == 1 || (!look.placement && classic);
+  int a = look.color < 0 ? (dark ? 0x66efdc : 0x00796b) : look.color;
+  int b = look.accent < 0 ? (dark ? 0x739fff : 0x355ab4) : look.accent;
+  float size = n *
+               (look.thumbnail ? 1.f
+                               : (classic ? (follow ? 1.34f : 1.13f) : .78f) *
+                                     look.size * .01f) *
+               (.5f + .5f * amount);
+  memset(out, 0, (size_t)n * n * 4);
+  if (skin == 0)
+    breath_lotus(out, n, size, amount, a, b, look.thumbnail);
+  else if (!breath_design(art, out, n, size, amount, a, b, dark, look))
+    return 0;
   if (!look.thumbnail && ticks > 0 && look.style != 3) {
-    float line = fmaxf(.9f, fminf(look.width * n / 300.f, size * .04f));
+    // The selected stroke is independent of the animated artwork scale.
+    float line = fmaxf(.9f, look.width * n / 300.f);
     float radius = follow ? (classic ? size * .315f - line * .5f : size * .477f)
                           : n * .459f;
     // Leave room for a three-digit counter at minimum size and empty lungs.

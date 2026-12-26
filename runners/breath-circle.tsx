@@ -96,8 +96,8 @@ export function BreathCircle(props: {
     />
   );
   if (thumbnail) return art;
-  // Keep the system font separate from the changing image. Refresh the text
-  // binding only on a count boundary, including in the Android picture player.
+  // Refresh only the label. Rebinding the whole grid would restore the initial
+  // image handle after the native painter has already advanced to a new frame.
   const counter = look.center === 1 && props.seconds ? props.seconds : props.value;
   const number = () => (counter ? counter() : 1);
   const text = props.valueText ?? (() => String(number()) + (look.center === 1 ? "s" : ""));
@@ -107,13 +107,13 @@ export function BreathCircle(props: {
     <div
       className="practice-ring"
       style={"width:" + props.size + "px;height:" + props.size + "px;"}
-      onFrame={bindingFrames(number)}
     >
       {art}
-      <p
+      <span
         className="practice-ring-value"
+        onFrame={bindingFrames(number)}
         style={
-          "color:" +
+          "width:100%;color:" +
           (props.dark() ? "#ffffff" : "#102e2b") +
           ";font-size:" +
           font +
@@ -121,7 +121,7 @@ export function BreathCircle(props: {
         }
       >
         {text}
-      </p>
+      </span>
     </div>
   );
 }
