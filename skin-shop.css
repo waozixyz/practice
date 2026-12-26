@@ -155,6 +155,17 @@
   gap: 12px;
   text-align: center;
 }
+.skin-treasure {
+  background: #0b1f42;
+}
+.skin-treasure svg {
+  position: relative;
+}
+.skin-reward p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mui-text-secondary);
+}
 .skin-days {
   width: 100%;
   gap: 3px;
@@ -166,6 +177,10 @@
   gap: 4px;
 }
 .skin-current {
+  background: #143858;
+  color: #ffe197;
+}
+.skin-earned {
   background: var(--mui-primary-container);
   color: var(--mui-primary-on-container);
 }
@@ -173,6 +188,7 @@
   flex-grow: 2;
 }
 #skin-claim {
+  width: 100%;
   align-self: stretch;
 }
 @media (max-width: 370px) {

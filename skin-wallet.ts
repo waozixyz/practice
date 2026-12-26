@@ -5,7 +5,8 @@ export const ember = 2;
 export const classic = 5;
 export const rewards = [10, 10, 15, 15, 20, 20, 30];
 export const packStars = [40, 110, 240];
-export const packDew = [2, 5, 10];
+export const emberDew = 40;
+export const packDew = [20, 50, 100];
 
 export interface Wallet {
   claims: number;

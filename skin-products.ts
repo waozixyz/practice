@@ -1,3 +1,4 @@
+import { emberDew, packDew } from "./skin-wallet";
 import { isObject } from "ziran/json/json";
 import type { PracticeEntitlements } from "waozi/grants/grants";
 import type { PurchaseConfirmation } from "waozi/grants/node";
@@ -11,11 +12,9 @@ export const emberProduct = "practice.ember";
 export const starPacks = ["practice.stars.40", "practice.stars.110", "practice.stars.240"];
 
 export function dewUnits(product: string): number {
-  if (product === emberProduct) return 4000000;
-  if (product === starPacks[0]) return 2000000;
-  if (product === starPacks[1]) return 5000000;
-  if (product === starPacks[2]) return 10000000;
-  return 0;
+  const pack = starPacks.indexOf(product);
+  const dew = product === emberProduct ? emberDew : pack >= 0 ? packDew[pack] : 0;
+  return dew * 1000000;
 }
 
 function whole(value: unknown, maximum: number): value is number {

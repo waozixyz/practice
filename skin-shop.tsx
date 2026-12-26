@@ -3,6 +3,7 @@ import { today } from "ziran/time/time";
 import { Slider } from "ziran/mui/slider";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { t } from "./locale";
+import { DailyChest } from "./daily-chest";
 import { BreathBackground } from "./runners/breath-background";
 import { BreathCircle } from "./runners/breath-circle";
 import {
@@ -24,6 +25,7 @@ import {
 } from "./skins";
 import {
   ember,
+  emberDew,
   names,
   packDew,
   packStars,
@@ -61,6 +63,8 @@ let pendingPack = 0;
 let priorBalance = 0;
 let previousDay = 0;
 let checkedAt = -1;
+let rewardStart = -1;
+let rewardRise = 1;
 
 export function shopOpen(): boolean {
   return page.value >= 0;
@@ -70,6 +74,7 @@ export function previewMoving(): boolean {
 }
 export function openSkins(key: string, tab = 0): void {
   scope = skinScope();
+  rewardRise = 1;
   editing.value = 0;
   pattern = key === "patterns";
   clock = previewClock(pattern);
@@ -118,6 +123,11 @@ export function skinFrame(time: number, visible: boolean): boolean {
     return true;
   }
   if (!shopOpen()) return false;
+  if (rewardRise < 1) {
+    if (rewardStart < 0 || time < rewardStart) rewardStart = time;
+    rewardRise = Math.min(1, (time - rewardStart) / 460);
+    return true;
+  }
   clock?.step(time, !previewMoving());
   if (checkedAt < 0 || time < checkedAt || time - checkedAt >= 1000) {
     checkedAt = time;
@@ -129,9 +139,13 @@ export function skinFrame(time: number, visible: boolean): boolean {
   }
   return false;
 }
-function claimToday() {
-  if (scope === skinScope() && !collectStars() && wallet().lastDay < today())
-    notice.value = "skin_failed";
+function claimToday(animate: boolean) {
+  if (scope !== skinScope()) return;
+  if (collectStars()) {
+    notice.value = "";
+    rewardRise = animate ? 0 : 1;
+    rewardStart = -1;
+  } else if (wallet().lastDay < today()) notice.value = "skin_failed";
 }
 function purchase() {
   const item = confirm.value;
@@ -400,7 +414,7 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
               : have
                 ? t(l, i === 0 || i === 5 ? "skin_included" : "skin_mine")
                 : i === ember
-                  ? "4 Dew"
+                  ? String(emberDew) + " Dew"
                   : "★ " + starCost[i];
           return (
             <button
@@ -470,22 +484,22 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
     </div>
   );
 }
-function reward(l: number, w: Wallet) {
+function reward(l: number, w: Wallet, illustrated = false, reduced = true) {
   const claimed = w.lastDay >= today();
   const day = Math.max(0, w.claims - (claimed ? 1 : 0)) % 7;
   return (
     <div className="skin-reward">
-      {chestIcon(42)}
+      {illustrated ? <DailyChest open={claimed} rise={rewardRise} /> : undefined}
       <strong>{label(l, "skin_day", day + 1)}</strong>
       <div className="skin-days">
         {rewards.map((n, i) => (
-          <div key={String(i)} className={i === day ? "skin-day skin-current" : "skin-day"}>
-            <span>★</span>
+          <div key={String(i)} className={i === day ? "skin-day skin-current" : i < day ? "skin-day skin-earned" : "skin-day"}>
+            <span>{i <= day ? "★" : "☆"}</span>
             <strong>{String(n)}</strong>
           </div>
         ))}
       </div>
-      <button id="skin-claim" className="mui-filled" disabled={claimed} onClick={claimToday}>
+      <button id="skin-claim" className="mui-filled" disabled={claimed} onClick={() => claimToday(illustrated && !reduced)}>
         {claimed ? t(l, "skin_collected") : label(l, "skin_collect", rewards[day])}
       </button>
       <p>
@@ -527,7 +541,7 @@ function walletView(l: number, w: Wallet) {
             {n > 0 ? t(l, packStars.includes(n) ? "skin_exchange" : "skin_daily") : names[-n]}
           </span>
           <strong>
-            {n > 0 ? "+" + n + " ★" : n === -ember ? "−4 Dew" : "−" + starCost[-n] + " ★"}
+            {n > 0 ? "+" + n + " ★" : n === -ember ? "−" + emberDew + " Dew" : "−" + starCost[-n] + " ★"}
           </strong>
         </div>
       ))}
@@ -590,7 +604,7 @@ function authorize(l: number, w: Wallet) {
   const item = confirm.value;
   const stars = item >= 6;
   const dew = stars || item === ember;
-  const cost = stars ? packDew[item - 6] : dew ? 4 : starCost[item];
+  const cost = stars ? packDew[item - 6] : dew ? emberDew : starCost[item];
   const price = dew ? label(l, "skin_pay", cost) : label(l, "skin_spend", cost);
   const missing = !dew && balance(w) < cost;
   return (
@@ -658,7 +672,7 @@ export function SkinShop(props: {
   const have = owns(id, w);
   const button = have
     ? t(l, "skin_use") + " · " + names[id]
-    : t(l, "skin_unlock") + " · " + (id === ember ? "4 Dew" : "★ " + starCost[id]);
+    : t(l, "skin_unlock") + " · " + (id === ember ? String(emberDew) + " Dew" : "★ " + starCost[id]);
   const error = notice.value || (tab === 2 || (!have && !daily) ? skinDewNotice.value : "");
   return (
     <Dialog
@@ -692,7 +706,7 @@ export function SkinShop(props: {
       )}
       <DialogBody>
         {daily ? (
-          reward(l, w)
+          reward(l, w, true, props.reduced)
         ) : tab === 2 ? (
           walletView(l, w)
         ) : (
@@ -733,7 +747,7 @@ export function SkinShop(props: {
             id="skin-wallet"
             className="mui-tonal"
             onClick={() => {
-              page.value = 2;
+              page.value = 0;
             }}
           >
             {t(l, "skin_shop")}

@@ -39,7 +39,7 @@ export function main(): void {
     reads = 0;
   let ember = false,
     offline = false,
-    price = 4000000;
+    price = 40000000;
   let outcome: UnlockOutcome = { state: "unlocked" };
   let last = "";
   let lastBuy = "";
@@ -66,9 +66,9 @@ export function main(): void {
               practice: { ember, purchasedStars: total, tidal, orbit: 0, bloom: 0 },
               prices: [
                 quote("practice.ember", price),
-                quote("practice.stars.40", 2000000),
-                quote("practice.stars.110", 5000000),
-                quote("practice.stars.240", 10000000)
+                quote("practice.stars.40", 20000000),
+                quote("practice.stars.110", 50000000),
+                quote("practice.stars.240", 100000000)
               ]
             };
       } else {
@@ -96,7 +96,7 @@ export function main(): void {
   buyEmber();
   buyStars(40);
   check(
-    charges === 1 && skinDewBusy.value && !emberOwned.value && last.includes("4000000"),
+    charges === 1 && skinDewBusy.value && !emberOwned.value && last.includes("40000000"),
     "guard duplicate taps"
   );
   serve(lastBuy);
@@ -153,12 +153,12 @@ export function main(): void {
     charges === 5 && purchasedStars.value === 45 && skinDewNotice.value === "practice_unlock_funds",
     "insufficient Dew"
   );
-  price = 5000000;
+  price = 4000000;
   refreshSkinDew();
   unlockFrame();
   buyStars(110);
   check(charges === 5 && !skinDewReady.value, "unconfirmed prices block purchases");
-  price = 4000000;
+  price = 40000000;
   refreshSkinDew();
   unlockFrame();
   buyStars(110);
@@ -190,6 +190,11 @@ export function main(): void {
     skinPurchase({ product: "inbe.practice.taichi", confirmation: { expectedUnits: 1 } }) ===
       undefined,
     "reject unrelated product"
+  );
+  check(
+    skinPurchase({ product: "practice.ember", confirmation: { expectedUnits: 4000000 } }) === undefined &&
+      skinPurchase({ product: "practice.stars.40", confirmation: { expectedUnits: 2000000, expectedStars: 0 } }) === undefined,
+    "reject previous Dew prices"
   );
   print("PASS Practice skin purchases and account reconciliation");
 }
