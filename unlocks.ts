@@ -8,6 +8,7 @@ import {
 } from "waozi/grants/grants";
 import type { ProductPrice, ShownPrice } from "waozi/grants/grants";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
+import { readSkinDew, selectSkinDew, skinDewFrame } from "./skin-dew";
 import { practiceUnlockContext, practiceUnlockOwner, startPracticeUnlock } from "./state";
 
 export const taiChiProduct = "inbe.practice.taichi";
@@ -74,6 +75,7 @@ function select(): boolean {
   }
   operation = undefined;
   context = selected;
+  selectSkinDew(selected);
   taiChiOwned.value = false;
   taiChiShownOwned.value = cached();
   taiChiPrice.value = undefined;
@@ -143,10 +145,22 @@ export function unlockFrame(): boolean {
   if (context === undefined) {
     return changed;
   }
+  if (skinDewFrame()) {
+    // An older read could predate the charge. Never cancel another purchase.
+    if (operation !== undefined && action === "read") {
+      operation.cancel();
+      operation = undefined;
+      unlockBusy.value = false;
+    }
+    nextRead = 0;
+    changed = true;
+  }
   if (operation === undefined && now() >= nextRead) {
     nextRead = now() + 1;
     if (begin("read")) {
       changed = true;
+    } else {
+      readSkinDew({ state: "offline" });
     }
   }
   if (operation === undefined) {
@@ -158,7 +172,8 @@ export function unlockFrame(): boolean {
   }
   operation = undefined;
   unlockBusy.value = false;
-  nextRead = now() + ownedRefreshSeconds;
+  nextRead = action === "buy" ? 0 : now() + ownedRefreshSeconds;
+  if (action === "read") readSkinDew(result);
   if (result.state === "owned") {
     settleOwned(result.owned);
     taiChiPrice.value = undefined;

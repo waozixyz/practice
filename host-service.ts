@@ -1,3 +1,4 @@
+import { skinPurchase, type SkinPurchase } from "./skin-products";
 import { parseJson } from "ziran";
 import { isObject } from "ziran/json/json";
 import { validId } from "waozi/entity/inbe-cursor";
@@ -29,7 +30,7 @@ export interface PracticeProvider {
   ) => LinkReceipt;
   mood: (id: string, value: number) => LinkReceipt;
   discard: (id: string) => LinkReceipt;
-  unlock: (action: UnlockAction) => UnlockOperation | undefined;
+  unlock: (action: UnlockAction, purchase?: SkinPurchase) => UnlockOperation | undefined;
 }
 
 interface Write {
@@ -41,7 +42,7 @@ interface Write {
 
 interface Unlock {
   id: string;
-  action: UnlockAction;
+  request: string;
   operation: UnlockOperation;
 }
 
@@ -303,7 +304,7 @@ export function createPracticeService(
       if (entry.id === value.id) {
         if (
           envelope.endpoint === practiceEndpoints.unlock &&
-          entry.action !== value.action
+          entry.request !== envelope.request
         ) {
           return invalid;
         }
@@ -319,9 +320,14 @@ export function createPracticeService(
         return invalid;
       }
     }
+    const purchase = value.action === "skin-buy" ? skinPurchase(value.purchase) : undefined;
+    if ((value.action === "skin-buy" && purchase === undefined) ||
+        (value.action !== "skin-buy" && value.purchase !== undefined)) {
+      return invalid;
+    }
     if (
       envelope.endpoint !== practiceEndpoints.unlock ||
-      (value.action !== "read" && value.action !== "buy" && value.action !== "grant")
+      (purchase === undefined && value.action !== "read" && value.action !== "buy" && value.action !== "grant")
     ) {
       return unavailable;
     }
@@ -337,12 +343,12 @@ export function createPracticeService(
       unlocks = retained;
     }
     const action: UnlockAction =
-      value.action === "buy" ? "buy" : value.action === "grant" ? "grant" : "read";
-    const operation = provider.unlock(action);
+      purchase !== undefined || value.action === "buy" ? "buy" : value.action === "grant" ? "grant" : "read";
+    const operation = provider.unlock(action, purchase);
     if (operation === undefined) {
       return unavailable;
     }
-    unlocks.push({ id: value.id, action, operation });
+    unlocks.push({ id: value.id, request: envelope.request, operation });
     return JSON.stringify(operation.poll());
   };
 }

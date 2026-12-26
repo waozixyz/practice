@@ -1,3 +1,4 @@
+import type { SkinPurchase } from "./skin-products";
 import type { AwardLedger } from "waozi/entity/profile";
 import type { AccountScope } from "ziran/storage/accounts";
 import type { Status } from "ziran/rpc/reply";
@@ -36,6 +37,7 @@ export interface PracticeHost {
   mood: (id: string, value: number) => Status;
   discard: (id: string) => Status;
   unlockContext: () => { key: string; current: () => boolean } | undefined;
+  purchaseSkin?: (purchase: SkinPurchase) => UnlockOperation | undefined;
   unlock: (action: UnlockAction) => UnlockOperation | undefined;
 }
 

@@ -1,3 +1,4 @@
+import type { SkinPurchase } from "./skin-products";
 import { randomId, signal } from "ziran";
 import type { AccountScope } from "ziran/storage/accounts";
 import { documents } from "ziran/storage/documents";
@@ -383,10 +384,16 @@ export function practiceUnlockOwner(): string | undefined {
   return host !== undefined ? host.scope()?.owner : activeAccount.value?.owner;
 }
 
+export function practiceUnlockScope(): ActiveAccount | undefined {
+  if (host === undefined) return activeAccount.value;
+  const scope = host.scope();
+  return scope?.localUser === undefined ? scope : undefined;
+}
+
 /** Use the same bound Mesh session and identity as Practice's signed sync. */
-export function startPracticeUnlock(action: UnlockAction): UnlockOperation | undefined {
+export function startPracticeUnlock(action: UnlockAction, purchase?: SkinPurchase): UnlockOperation | undefined {
   if (host !== undefined) {
-    return host.unlock(action);
+    return purchase === undefined ? host.unlock(action) : host.purchaseSkin?.(purchase);
   }
   const account = accountSession();
   const scope = activeAccount.value;
@@ -419,9 +426,10 @@ export function startPracticeUnlock(action: UnlockAction): UnlockOperation | und
       now
     },
     action,
-    "inbe.practice.taichi",
+    purchase?.product ?? "inbe.practice.taichi",
     practiceGrants,
-    { start, poll, cancel }
+    { start, poll, cancel },
+    purchase?.confirmation
   );
   if (operation === undefined) {
     return undefined;

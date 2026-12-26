@@ -170,7 +170,7 @@ export function createPracticeDataRuntime(
         track(practice.create(id, activity, startedAt, rounds, details, 0, onAwards)),
       mood: (id, value) => track(practice.mood(id, value)),
       discard: (id) => track(practice.discard(id)),
-      unlock: (action) => {
+      unlock: (action, purchase) => {
         if (
           local ||
           !current() ||
@@ -203,9 +203,10 @@ export function createPracticeDataRuntime(
             now
           },
           action,
-          "inbe.practice.taichi",
+          purchase?.product ?? "inbe.practice.taichi",
           practiceGrants,
-          { start, poll, cancel }
+          { start, poll, cancel },
+          purchase?.confirmation
         );
         return operation === undefined
           ? undefined

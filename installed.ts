@@ -1,3 +1,4 @@
+import { skinEntitlements, type SkinPurchase } from "./skin-products";
 import { parseJson, randomId } from "ziran";
 import { invokeInstalledContract, listInstalledApps } from "ziran/app/installed";
 import type { InstalledInvocation } from "ziran/app/installed";
@@ -6,7 +7,7 @@ import type { Status } from "ziran/rpc/reply";
 import { decodeLinkRead } from "ziran/app/links";
 import type { LinkRead } from "ziran/app/links";
 import { parsePrices } from "waozi/grants/grants";
-import type { UnlockAction, UnlockOutcome } from "waozi/grants/node";
+import type { UnlockAction, UnlockOperation, UnlockOutcome } from "waozi/grants/node";
 import { practiceContract, practiceEndpoints } from "./host";
 import type { PracticeDataScope } from "./host";
 import type { AchievementRead, AchievementProgress } from "./achievements";
@@ -131,7 +132,7 @@ function unlockOutcome(text: string | undefined): UnlockOutcome {
     );
     return prices === undefined
       ? { state: "failed" }
-      : { state: "owned", owned: value.owned, prices };
+      : { state: "owned", owned: value.owned, prices, practice: skinEntitlements(value.practice) };
   }
   if (
     value.state === "granted" &&
@@ -375,6 +376,55 @@ export function createPracticeClient(
     return true;
   }
 
+  function unlock(action: UnlockAction, purchase?: SkinPurchase): UnlockOperation | undefined {
+    select();
+    if (scope === undefined || scope.localUser !== undefined) {
+      return undefined;
+    }
+    const at = generation;
+    const id = "practice-unlock-" + randomId();
+    const request = purchase === undefined ? { id, action } : { id, action: "skin-buy", purchase };
+    let invocation = call(practiceEndpoints.unlock, JSON.stringify(request));
+    let final: UnlockOutcome | undefined;
+    if (invocation === undefined) {
+      return undefined;
+    }
+    return {
+      poll: () => {
+        if (at !== generation || !matches()) {
+          final = { state: "cancelled" };
+        }
+        if (final !== undefined) {
+          return final;
+        }
+        if (invocation === undefined) {
+          invocation = call(practiceEndpoints.unlockResult, JSON.stringify({ id }));
+        }
+        if (invocation === undefined) {
+          final = { state: "offline" };
+          return final;
+        }
+        const result = invocation.poll();
+        if (result.state === "pending") {
+          return { state: "pending" };
+        }
+        invocation = undefined;
+        const outcome = unlockOutcome(result.reply);
+        if (outcome.state !== "pending") {
+          final = outcome;
+        }
+        return outcome;
+      },
+      cancel: () => {
+        if (final === undefined && at === generation && matches()) {
+          call(practiceEndpoints.cancelUnlock, JSON.stringify({ id }));
+        }
+        final = { state: "cancelled" };
+        return final;
+      }
+    };
+  }
+
   return {
     frame: (time, linksOnly = false) => {
       let changed = select();
@@ -510,52 +560,7 @@ export function createPracticeClient(
       const at = generation;
       return { key: String(at), current: () => at === generation && matches() };
     },
-    unlock: (action: UnlockAction) => {
-      select();
-      if (scope === undefined || scope.localUser !== undefined) {
-        return undefined;
-      }
-      const at = generation;
-      const id = "practice-unlock-" + randomId();
-      let invocation = call(practiceEndpoints.unlock, JSON.stringify({ id, action }));
-      let final: UnlockOutcome | undefined;
-      if (invocation === undefined) {
-        return undefined;
-      }
-      return {
-        poll: () => {
-          if (at !== generation || !matches()) {
-            final = { state: "cancelled" };
-          }
-          if (final !== undefined) {
-            return final;
-          }
-          if (invocation === undefined) {
-            invocation = call(practiceEndpoints.unlockResult, JSON.stringify({ id }));
-          }
-          if (invocation === undefined) {
-            final = { state: "offline" };
-            return final;
-          }
-          const result = invocation.poll();
-          if (result.state === "pending") {
-            return { state: "pending" };
-          }
-          invocation = undefined;
-          const outcome = unlockOutcome(result.reply);
-          if (outcome.state !== "pending") {
-            final = outcome;
-          }
-          return outcome;
-        },
-        cancel: () => {
-          if (final === undefined && at === generation && matches()) {
-            call(practiceEndpoints.cancelUnlock, JSON.stringify({ id }));
-          }
-          final = { state: "cancelled" };
-          return final;
-        }
-      };
-    }
+    unlock,
+    purchaseSkin: (purchase) => unlock("buy", purchase)
   };
 }
