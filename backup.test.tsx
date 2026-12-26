@@ -1,3 +1,26 @@
+import { activeAccount } from "./state";
+import {
+  emberOwned,
+  purchasedStars,
+  readSkinDew,
+  selectSkinDew,
+  starSkinOwned
+} from "./skin-dew";
+import { claim, classic, ember, newWallet } from "./skin-wallet";
+import {
+  appearanceKey,
+  balance,
+  defaultLook,
+  equip,
+  equippedLook,
+  importWallet,
+  owns,
+  savedLook,
+  spendEarned,
+  wallet,
+  walletKey
+} from "./skins";
+
 import { languageCodes } from "ziran/i18n/languages";
 import {
   placeSound,
@@ -31,7 +54,7 @@ import {
 } from "./sessions";
 // Export and import of everything Practice keeps, with made-up data only:
 // ziran-compile build backup.test.tsx --target native, then run it with an empty HOME.
-import { print } from "ziran";
+import { close, print } from "ziran";
 import { workspace, fileLibrary } from "ziran/files/workspace";
 import { documents } from "ziran/storage/documents";
 import { create, open } from "ziran/zip/zip";
@@ -55,10 +78,6 @@ import { sha256 } from "ziran/crypto/sha256";
 
 let user = "one";
 let ended = false;
-connectPracticeSettings({
-  scope: () => ({ owner: "", node: "", localUser: user })
-} as unknown as PracticeHost);
-
 function check(what: string, value: boolean): void {
   if (!value) {
     throw new Error(what);
@@ -321,8 +340,117 @@ async function cueBackup() {
   print("Custom sound backup OK");
 }
 
+// For just this round trip, run the native backup test under tools/private-app
+// with a file containing 1 at $XDG_DATA_HOME/ziran/practice/skin-backup-only.
+async function skinBackup() {
+  function profile(owner: string) {
+    user = owner;
+    activeAccount.value = { owner, node: "http://127.0.0.1:18080" };
+    selectSkinDew({ key: owner, current: () => user === owner });
+    return rowsOf(owner);
+  }
+  const source = profile("a".repeat(64));
+  let week = newWallet();
+  for (let day = 1; day <= 7; day++) week = claim(week, 20261000 + day);
+  importWallet(JSON.stringify(week));
+  check("unlock Tidal with daily stars", spendEarned(1));
+  const look = defaultLook(1);
+  look.color = 0x123456;
+  look.style = 3;
+  look.size = 82;
+  check("customize Tidal", equip(look));
+  readSkinDew({
+    state: "owned",
+    owned: false,
+    prices: [],
+    practice: { ember: true, purchasedStars: 240, tidal: 0, orbit: 100, bloom: 0 }
+  });
+  check(
+    "paid source",
+    emberOwned.value && purchasedStars.value === 140 && starSkinOwned(3)
+  );
+  async function archive(name: string) {
+    const zip = await pack(user, name, false);
+    const saved = source.backup.read(zip, "practice/");
+    zip.close();
+    if (!saved) throw new Error("read " + name);
+    return saved;
+  }
+  const local = await archive("daily.zip");
+  check("equip purchased Ember", equip(defaultLook(ember)));
+  const paid = await archive("ember.zip");
+  const target = profile("b".repeat(64));
+  check("separate profile", wallet().claims === 0 && equippedLook().skin === classic);
+  async function restore(again: boolean) {
+    const job = target.backup.add(local, { restore: again });
+    check(
+      "import daily stars",
+      (await finish(job.step, target.account.settle)) === "done"
+    );
+  }
+  await restore(false);
+  const restored = wallet();
+  check(
+    "daily rewards",
+    restored.claims === 7 &&
+      restored.lastDay === week.lastDay &&
+      claim(restored, week.lastDay) === restored &&
+      balance(restored) === 60
+  );
+  check(
+    "restore custom appearance",
+    JSON.stringify(equippedLook()) === JSON.stringify(look)
+  );
+  await restore(true);
+  check(
+    "no replay",
+    JSON.stringify(wallet()) === JSON.stringify(restored) && !spendEarned(1)
+  );
+  importWallet(JSON.stringify(claim(restored, 20261008)));
+  check("change local appearance", equip(defaultLook(0)));
+  await restore(false);
+  check(
+    "keep newer rewards and local appearance",
+    wallet().claims === 8 &&
+      wallet().lastDay === 20261008 &&
+      balance(wallet()) === 70 &&
+      equippedLook().skin === 0
+  );
+
+  const fresh = profile("c".repeat(64));
+  check(
+    "portable skin settings",
+    paid.settings[appearanceKey] !== undefined && paid.settings[walletKey] !== undefined
+  );
+  const job = fresh.backup.add(paid, { restore: true });
+  check("restore paid look", (await finish(job.step, fresh.account.settle)) === "done");
+  check(
+    "Ember stays locked",
+    !emberOwned.value &&
+      !owns(ember, wallet()) &&
+      !equip(defaultLook(ember)) &&
+      equippedLook().skin === classic &&
+      savedLook(1).color === look.color
+  );
+  check(
+    "no paid stars or Orbit",
+    purchasedStars.value === 0 && !owns(3, wallet()) && balance(wallet()) === 60
+  );
+  print("PASS skin backup: daily rewards, replay, appearance and paid ownership");
+  selectSkinDew(undefined);
+  activeAccount.value = undefined;
+  user = "one";
+}
+
+const skinsOnly = storage.read("skin-backup-only").text === "1";
 async function main() {
   await wait(() => storage.ready());
+  await skinBackup();
+  if (skinsOnly) return;
+  connectPracticeSettings({
+    scope: () => ({ owner: "", node: "", localUser: user })
+  } as unknown as PracticeHost);
+
   await lateUpload();
   await cueBackup();
   const one = rowsOf("one");
@@ -570,10 +698,14 @@ async function main() {
 }
 
 main().then(
-  () => (ended = true),
+  () => {
+    ended = true;
+    if (skinsOnly) close();
+  },
   (error: unknown) => {
     ended = true;
     print("FAIL " + (error instanceof Error ? error.message : String(error)));
+    if (skinsOnly) close();
   }
 );
 

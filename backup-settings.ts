@@ -10,6 +10,13 @@ import { musicPreferenceChanged } from "./music";
 import { trackFiles, type TrackFile } from "./personal-music";
 import { decodePlan, planSlots } from "./runners/workout_rules";
 import { savedWorkouts, workoutKey } from "./runners/workout_plans";
+import {
+  appearanceKey,
+  walletKey,
+  importWallet,
+  readSkinSetting,
+  saveSkinSetting
+} from "./skins";
 import { setTextSetting, textSetting } from "./settings";
 
 /** The own tracks and their names inside the backup. */
@@ -35,7 +42,10 @@ export function backupChoices(): Pick<
 > {
   const settings: Record<string, string> = {};
   for (const key of [...backupSettings, musicMask, ...musicChoices]) {
-    const value = textSetting(key, "");
+    const value =
+      key === appearanceKey || key === walletKey
+        ? readSkinSetting(key)
+        : textSetting(key, "");
     if (value !== "") {
       settings[key] = value;
     }
@@ -57,7 +67,12 @@ export function addBackupChoices(
 ): number {
   for (const key of backupSettings) {
     const value = backup.settings[key];
-    if (value !== undefined && textSetting(key, "") === "") {
+    if (key === walletKey && value !== undefined) {
+      importWallet(value);
+    } else if (key === appearanceKey) {
+      if (value !== undefined && readSkinSetting(key) === "")
+        saveSkinSetting(key, value);
+    } else if (value !== undefined && textSetting(key, "") === "") {
       setTextSetting(key, value);
     }
   }
