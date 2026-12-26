@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The home banner pauses after 30 seconds of inactivity and resumes on input.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
 - Practice skies now extend across wide windows without dark seams beside the mountains.
 - Embedded Practice skips repeated history reads when its documents are unchanged.

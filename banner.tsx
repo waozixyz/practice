@@ -1,3 +1,4 @@
+import { bannerDelta, bannerResting, wakeBanner } from "./banner-clock";
 import { native, signal, viewport } from "ziran";
 import type { Element, ImageHandle, Resource, PointerEvent } from "ziran";
 import { now, localMinute } from "ziran/time/time";
@@ -102,7 +103,7 @@ function moveLayers(delta: number, time: number, android: boolean) {
 
 /** Whether the scenery moves and needs every frame. */
 export function homeBannerMoving(): boolean {
-  return motion.value;
+  return motion.value && !bannerResting();
 }
 
 export function homeBannerFrame(
@@ -114,7 +115,7 @@ export function homeBannerFrame(
   const enabled = visible && !reducedMotion;
   const changed = motion.value !== enabled;
   motion.value = enabled;
-  const delta = lastTime < 0 ? 0 : time - lastTime;
+  const delta = bannerDelta(time, enabled);
   lastTime = time;
   if (!enabled) {
     swipeUntil = lastTilt = -1;
@@ -123,7 +124,7 @@ export function homeBannerFrame(
   }
   // Slide the retained images while dragging. Avoid sensor round trips and
   // fresh sky, steam and marker textures until the swipe has settled.
-  if (time < swipeUntil) return changed;
+  if (bannerResting() || time < swipeUntil) return changed;
   moveLayers(delta, time, android);
   if (activeBanner === 6) return changed;
   if (activeBanner < 0 || delta <= 0 || delta > 500) {
@@ -222,6 +223,7 @@ export function leaveBanner(): boolean {
 }
 
 export function hoverBanner(event: PointerEvent): boolean {
+  wakeBanner();
   if (!motion.value) {
     return false;
   }

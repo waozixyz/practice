@@ -1,3 +1,4 @@
+import { wakeBanner } from "./banner-clock";
 import { soundError } from "./personal-sounds";
 import type { Element } from "ziran";
 import "ziran/mui/palette.css";
@@ -631,7 +632,11 @@ export function App(props: {
           ? "position:absolute;width:0;height:0;min-height:0;overflow:hidden"
           : appearance.style()
       }
-      onKeyDown={(event) => event.key === "Escape" && practiceBack()}
+      onPointerDown={wakeBanner}
+      onKeyDown={(event) => {
+        wakeBanner();
+        return event.key === "Escape" && practiceBack();
+      }}
       onFrame={(time) => {
         const compact = inPicture.value && screen.value === "runner";
         const breathing = screen.value === "runner" && configured.value === "whm";
@@ -733,7 +738,7 @@ export function App(props: {
           time,
           system.state === "ready" && system.theme.reducedMotion,
           system.state === "ready" && system.theme.source === "android",
-          screen.value === "home"
+          !hidden && screen.value === "home"
         );
         const changed =
           chromeChanged ||
