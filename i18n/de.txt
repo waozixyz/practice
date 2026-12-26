@@ -914,3 +914,62 @@ stats_best_hold|Längste Atemhaltezeit
 stats_duration|Dauer
 stats_older|Ältere Einheit
 stats_newer|Neuere Einheit
+skin_shop|Designs für Atemübungen
+skin_looks|Designs
+skin_timer|Zeitring
+skin_stars|Sterne
+skin_daily|Tägliche Truhe
+skin_collect|%s Sterne abholen
+skin_collected|Heute abgeholt
+skin_day|Tag %s von 7
+skin_more|Dir fehlen noch %s Sterne.
+skin_packs|Dew gegen Sterne tauschen
+skin_activity|Letzte Aktivitäten
+skin_all|Alle Designs
+skin_mine|Meine Designs
+skin_included|Inklusive
+skin_active|Aktiv
+skin_use|Design verwenden
+skin_unlock|Freischalten
+skin_pay|%s Dew zahlen
+skin_exclusive|Nur für Dew
+skin_spend|%s Sterne ausgeben
+skin_confirm|Kauf bestätigen
+skin_exchange|Tauschen
+skin_balance|Guthaben
+skin_color|Farbpalette
+skin_auto|Automatisch
+skin_position|Ringposition
+skin_inner|Der Form folgen
+skin_outer|Äußerer Ring
+skin_style|Stil
+skin_marks|Segmente
+skin_dots|Perlen
+skin_arc|Durchgehend
+skin_hidden|Ausgeblendet
+skin_center|Mitte
+skin_count|Zähler
+skin_time|Phasenzeit
+skin_ring_color|Ringfarbe
+skin_match|Wie im Design
+skin_gold|Gold
+skin_snow|Schneeweiß
+skin_motion|Bewegung
+skin_linear|Linear
+skin_soft|Sanft
+skin_still|Unbewegt
+skin_width|Breite
+skin_size|Größe
+skin_reset|Standardwerte wiederherstellen
+skin_preview|Vorschau
+skin_pause|Pause
+skin_play|Abspielen
+skin_save|Aussehen speichern
+skin_theme|Farbschema
+skin_custom|Eigene Farbe
+skin_retry|Guthaben erneut prüfen
+skin_failed|Speichern fehlgeschlagen. Versuch es erneut.
+skin_daily_hint|Dein Fortschritt bleibt auch bei Pausentagen erhalten.
+skin_remaining|Nach dem Kauf
+skin_next|Nächste Belohnung
+skin_restore|Vorschau wiederherstellen

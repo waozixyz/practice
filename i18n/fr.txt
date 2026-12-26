@@ -914,3 +914,62 @@ stats_best_hold|Rétention la plus longue
 stats_duration|Durée
 stats_older|Séance précédente
 stats_newer|Séance suivante
+skin_shop|Habillages de respiration
+skin_looks|Habillages
+skin_timer|Anneau de temps
+skin_stars|Étoiles
+skin_daily|Coffre du jour
+skin_collect|Récupérer %s étoiles
+skin_collected|Déjà récupéré aujourd’hui
+skin_day|Jour %s sur 7
+skin_more|Il vous manque %s étoiles.
+skin_packs|Échanger des Dew contre des étoiles
+skin_activity|Activité récente
+skin_all|Tous les habillages
+skin_mine|Mes habillages
+skin_included|Inclus
+skin_active|Actif
+skin_use|Appliquer cet habillage
+skin_unlock|Débloquer
+skin_pay|Payer %s Dew
+skin_exclusive|Uniquement en Dew
+skin_spend|Dépenser %s étoiles
+skin_confirm|Confirmer l’achat
+skin_exchange|Échanger
+skin_balance|Solde
+skin_color|Palette
+skin_auto|Automatique
+skin_position|Position de l’anneau
+skin_inner|Suivre le contour
+skin_outer|Anneau extérieur
+skin_style|Style
+skin_marks|Segments
+skin_dots|Perles
+skin_arc|Continu
+skin_hidden|Masqué
+skin_center|Centre
+skin_count|Compteur
+skin_time|Temps de la phase
+skin_ring_color|Couleur de l’anneau
+skin_match|Assortie à l’habillage
+skin_gold|Or
+skin_snow|Blanc neige
+skin_motion|Mouvement
+skin_linear|Linéaire
+skin_soft|Fluide
+skin_still|Immobile
+skin_width|Largeur
+skin_size|Taille
+skin_reset|Rétablir les valeurs par défaut
+skin_preview|Aperçu
+skin_pause|Pause
+skin_play|Lecture
+skin_save|Enregistrer l’apparence
+skin_theme|Thème
+skin_custom|Couleur personnalisée
+skin_retry|Revérifier le solde
+skin_failed|Échec de l’enregistrement. Réessayez.
+skin_daily_hint|Vous conservez votre progression même si vous manquez un jour.
+skin_remaining|Après l’achat
+skin_next|Prochaine récompense
+skin_restore|Rétablir l’aperçu

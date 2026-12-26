@@ -914,3 +914,62 @@ stats_best_hold|最长屏息时间
 stats_duration|时长
 stats_older|上一次练习
 stats_newer|下一次练习
+skin_shop|呼吸皮肤
+skin_looks|皮肤
+skin_timer|计时环
+skin_stars|星星
+skin_daily|每日宝箱
+skin_collect|领取 %s 颗星星
+skin_collected|今日已领取
+skin_day|第 %s 天，共 7 天
+skin_more|还需要 %s 颗星星。
+skin_packs|用 Dew 兑换星星
+skin_activity|近期动态
+skin_all|全部皮肤
+skin_mine|已拥有
+skin_included|已包含
+skin_active|使用中
+skin_use|使用皮肤
+skin_unlock|解锁
+skin_pay|支付 %s Dew
+skin_exclusive|仅限 Dew 购买
+skin_spend|花费 %s 颗星星
+skin_confirm|确认购买
+skin_exchange|兑换
+skin_balance|余额
+skin_color|调色板
+skin_auto|自动
+skin_position|圆环位置
+skin_inner|沿图形轮廓
+skin_outer|外环
+skin_style|样式
+skin_marks|分段
+skin_dots|珍珠
+skin_arc|连续
+skin_hidden|隐藏
+skin_center|中央
+skin_count|计数器
+skin_time|阶段时间
+skin_ring_color|圆环颜色
+skin_match|与皮肤一致
+skin_gold|金色
+skin_snow|雪白
+skin_motion|动效
+skin_linear|匀速
+skin_soft|平滑
+skin_still|静止
+skin_width|宽度
+skin_size|大小
+skin_reset|恢复默认设置
+skin_preview|预览
+skin_pause|暂停
+skin_play|播放
+skin_save|保存外观
+skin_theme|主题
+skin_custom|自定义颜色
+skin_retry|重新查询余额
+skin_failed|保存失败，请重试。
+skin_daily_hint|漏领不会重置进度。
+skin_remaining|购买后
+skin_next|下一份奖励
+skin_restore|恢复预览

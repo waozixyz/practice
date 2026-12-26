@@ -914,3 +914,62 @@ stats_best_hold|최장 숨 참기
 stats_duration|시간
 stats_older|이전 세션
 stats_newer|다음 세션
+skin_shop|호흡 스킨
+skin_looks|스킨
+skin_timer|타이머 링
+skin_stars|별
+skin_daily|일일 상자
+skin_collect|별 %s개 받기
+skin_collected|오늘 수령 완료
+skin_day|7일 중 %s일째
+skin_more|별이 %s개 더 필요해요.
+skin_packs|Dew를 별로 교환
+skin_activity|최근 활동
+skin_all|모든 스킨
+skin_mine|보유 중
+skin_included|기본 제공
+skin_active|사용 중
+skin_use|스킨 적용
+skin_unlock|잠금 해제
+skin_pay|%s Dew 결제
+skin_exclusive|Dew 전용
+skin_spend|별 %s개 사용
+skin_confirm|구매 확정
+skin_exchange|교환
+skin_balance|잔액
+skin_color|팔레트
+skin_auto|자동
+skin_position|링 위치
+skin_inner|윤곽 따라가기
+skin_outer|바깥쪽 링
+skin_style|스타일
+skin_marks|분할선
+skin_dots|진주
+skin_arc|실선
+skin_hidden|숨김
+skin_center|중앙
+skin_count|카운터
+skin_time|단계별 시간
+skin_ring_color|링 색상
+skin_match|스킨에 맞추기
+skin_gold|금색
+skin_snow|눈처럼 하얀색
+skin_motion|움직임
+skin_linear|일정하게
+skin_soft|부드럽게
+skin_still|정지
+skin_width|너비
+skin_size|크기
+skin_reset|기본값으로 복원
+skin_preview|미리보기
+skin_pause|일시 정지
+skin_play|재생
+skin_save|외형 저장
+skin_theme|테마
+skin_custom|사용자 지정 색상
+skin_retry|잔액 다시 확인
+skin_failed|저장하지 못했습니다. 다시 시도해 주세요.
+skin_daily_hint|하루를 건너뛰어도 진행 상황은 유지됩니다.
+skin_remaining|구매 후
+skin_next|다음 보상
+skin_restore|미리보기 복원

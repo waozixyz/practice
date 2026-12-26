@@ -914,3 +914,62 @@ stats_best_hold|Nejdelší zadržení dechu
 stats_duration|Délka
 stats_older|Starší cvičení
 stats_newer|Novější cvičení
+skin_shop|Vzhledy pro dýchání
+skin_looks|Vzhledy
+skin_timer|Časový prstenec
+skin_stars|Hvězdy
+skin_daily|Denní truhla
+skin_collect|Vyzvednout %s hvězd
+skin_collected|Dnes vyzvednuto
+skin_day|Den %s ze 7
+skin_more|Ještě vám chybí %s hvězd.
+skin_packs|Směnit Dew za hvězdy
+skin_activity|Nedávná aktivita
+skin_all|Všechny vzhledy
+skin_mine|Moje vzhledy
+skin_included|V ceně
+skin_active|Aktivní
+skin_use|Použít vzhled
+skin_unlock|Odemknout
+skin_pay|Zaplatit %s Dew
+skin_exclusive|Jen za Dew
+skin_spend|Utratit %s hvězd
+skin_confirm|Potvrdit nákup
+skin_exchange|Směnit
+skin_balance|Zůstatek
+skin_color|Paleta
+skin_auto|Automaticky
+skin_position|Poloha prstence
+skin_inner|Kopírovat tvar
+skin_outer|Vnější prstenec
+skin_style|Styl
+skin_marks|Úseky
+skin_dots|Perly
+skin_arc|Souvislý
+skin_hidden|Skrytý
+skin_center|Střed
+skin_count|Počítadlo
+skin_time|Čas fáze
+skin_ring_color|Barva prstence
+skin_match|Podle vzhledu
+skin_gold|Zlatá
+skin_snow|Sněhově bílá
+skin_motion|Pohyb
+skin_linear|Lineární
+skin_soft|Plynulý
+skin_still|Bez pohybu
+skin_width|Šířka
+skin_size|Velikost
+skin_reset|Obnovit výchozí nastavení
+skin_preview|Náhled
+skin_pause|Pozastavit
+skin_play|Přehrát
+skin_save|Uložit vzhled
+skin_theme|Motiv
+skin_custom|Vlastní barva
+skin_retry|Znovu ověřit zůstatek
+skin_failed|Uložení se nezdařilo. Zkuste to znovu.
+skin_daily_hint|Vynecháním dne o svůj postup nepřijdete.
+skin_remaining|Po nákupu
+skin_next|Další odměna
+skin_restore|Obnovit náhled

@@ -8,3 +8,62 @@ discard_button|Scarta
 exit_button|Esci
 cancel_button|Annulla
 results_rounds|%d cicli
+skin_shop|Stili di respirazione
+skin_looks|Stili
+skin_timer|Anello del tempo
+skin_stars|Stelle
+skin_daily|Scrigno giornaliero
+skin_collect|Ritira %s stelle
+skin_collected|Già ritirato oggi
+skin_day|Giorno %s di 7
+skin_more|Ti mancano %s stelle.
+skin_packs|Scambia Dew con stelle
+skin_activity|Attività recente
+skin_all|Tutti gli stili
+skin_mine|I miei stili
+skin_included|Incluso
+skin_active|In uso
+skin_use|Usa stile
+skin_unlock|Sblocca
+skin_pay|Paga %s Dew
+skin_exclusive|Solo con Dew
+skin_spend|Spendi %s stelle
+skin_confirm|Conferma acquisto
+skin_exchange|Scambia
+skin_balance|Saldo
+skin_color|Tavolozza
+skin_auto|Automatica
+skin_position|Posizione dell’anello
+skin_inner|Segui il contorno
+skin_outer|Anello esterno
+skin_style|Stile
+skin_marks|Segmenti
+skin_dots|Perle
+skin_arc|Continuo
+skin_hidden|Nascosto
+skin_center|Centro
+skin_count|Contatore
+skin_time|Tempo della fase
+skin_ring_color|Colore dell’anello
+skin_match|Abbina allo stile
+skin_gold|Oro
+skin_snow|Bianco neve
+skin_motion|Movimento
+skin_linear|Lineare
+skin_soft|Fluido
+skin_still|Fermo
+skin_width|Larghezza
+skin_size|Dimensione
+skin_reset|Ripristina impostazioni predefinite
+skin_preview|Anteprima
+skin_pause|Pausa
+skin_play|Riproduci
+skin_save|Salva aspetto
+skin_theme|Tema
+skin_custom|Colore personalizzato
+skin_retry|Ricontrolla il saldo
+skin_failed|Salvataggio non riuscito. Riprova.
+skin_daily_hint|Se salti un giorno, mantieni i tuoi progressi.
+skin_remaining|Dopo l’acquisto
+skin_next|Prossima ricompensa
+skin_restore|Ripristina anteprima

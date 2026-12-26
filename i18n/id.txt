@@ -8,3 +8,62 @@ discard_button|Buang
 exit_button|Keluar
 cancel_button|Batal
 results_rounds|%d putaran
+skin_shop|Tampilan latihan napas
+skin_looks|Tampilan
+skin_timer|Cincin waktu
+skin_stars|Bintang
+skin_daily|Peti harian
+skin_collect|Ambil %s bintang
+skin_collected|Sudah diambil hari ini
+skin_day|Hari ke-%s dari 7
+skin_more|Masih kurang %s bintang.
+skin_packs|Tukar Dew dengan bintang
+skin_activity|Aktivitas terbaru
+skin_all|Semua tampilan
+skin_mine|Milik saya
+skin_included|Sudah termasuk
+skin_active|Sedang dipakai
+skin_use|Gunakan tampilan
+skin_unlock|Buka kunci
+skin_pay|Bayar %s Dew
+skin_exclusive|Hanya dengan Dew
+skin_spend|Gunakan %s bintang
+skin_confirm|Konfirmasi pembelian
+skin_exchange|Tukar
+skin_balance|Saldo
+skin_color|Palet
+skin_auto|Otomatis
+skin_position|Posisi cincin
+skin_inner|Ikuti bentuk
+skin_outer|Cincin luar
+skin_style|Gaya
+skin_marks|Segmen
+skin_dots|Mutiara
+skin_arc|Garis utuh
+skin_hidden|Tersembunyi
+skin_center|Tengah
+skin_count|Penghitung
+skin_time|Waktu fase
+skin_ring_color|Warna cincin
+skin_match|Sesuaikan dengan tampilan
+skin_gold|Emas
+skin_snow|Putih salju
+skin_motion|Gerakan
+skin_linear|Linear
+skin_soft|Halus
+skin_still|Diam
+skin_width|Lebar
+skin_size|Ukuran
+skin_reset|Pulihkan pengaturan awal
+skin_preview|Pratinjau
+skin_pause|Jeda
+skin_play|Putar
+skin_save|Simpan tampilan
+skin_theme|Tema
+skin_custom|Warna khusus
+skin_retry|Periksa lagi saldo
+skin_failed|Gagal menyimpan. Coba lagi.
+skin_daily_hint|Kemajuan tetap tersimpan meski ada hari yang terlewat.
+skin_remaining|Setelah pembelian
+skin_next|Hadiah berikutnya
+skin_restore|Pulihkan pratinjau

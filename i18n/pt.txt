@@ -914,3 +914,62 @@ stats_best_hold|Maior retenção
 stats_duration|Duração
 stats_older|Sessão anterior
 stats_newer|Próxima sessão
+skin_shop|Visuais de respiração
+skin_looks|Visuais
+skin_timer|Anel de tempo
+skin_stars|Estrelas
+skin_daily|Baú diário
+skin_collect|Resgatar %s estrelas
+skin_collected|Já resgatado hoje
+skin_day|Dia %s de 7
+skin_more|Faltam %s estrelas.
+skin_packs|Trocar Dew por estrelas
+skin_activity|Atividade recente
+skin_all|Todos os visuais
+skin_mine|Meus visuais
+skin_included|Incluído
+skin_active|Em uso
+skin_use|Usar visual
+skin_unlock|Desbloquear
+skin_pay|Pagar %s Dew
+skin_exclusive|Exclusivo com Dew
+skin_spend|Gastar %s estrelas
+skin_confirm|Confirmar compra
+skin_exchange|Trocar
+skin_balance|Saldo
+skin_color|Paleta
+skin_auto|Automática
+skin_position|Posição do anel
+skin_inner|Seguir o contorno
+skin_outer|Anel externo
+skin_style|Estilo
+skin_marks|Segmentos
+skin_dots|Pérolas
+skin_arc|Contínuo
+skin_hidden|Oculto
+skin_center|Centro
+skin_count|Contador
+skin_time|Tempo da fase
+skin_ring_color|Cor do anel
+skin_match|Combinar com o visual
+skin_gold|Dourado
+skin_snow|Branco neve
+skin_motion|Movimento
+skin_linear|Linear
+skin_soft|Suave
+skin_still|Sem movimento
+skin_width|Largura
+skin_size|Tamanho
+skin_reset|Restaurar padrões
+skin_preview|Prévia
+skin_pause|Pausar
+skin_play|Reproduzir
+skin_save|Salvar aparência
+skin_theme|Tema
+skin_custom|Cor personalizada
+skin_retry|Verificar saldo novamente
+skin_failed|Não foi possível salvar. Tente novamente.
+skin_daily_hint|Você mantém seu progresso mesmo se pular um dia.
+skin_remaining|Após a compra
+skin_next|Próxima recompensa
+skin_restore|Restaurar prévia
