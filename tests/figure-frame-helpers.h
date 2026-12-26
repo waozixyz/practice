@@ -15,11 +15,11 @@ void zx_host_prepare(ZxRuntime *);
 void zx_view_prepare(ZxRuntime *);
 
 static unsigned long root_builds;
-void __real_zx_ui_tree_refresh(void);
+void __real_zx_ui_tree_build(int remeasure);
 
-void __wrap_zx_ui_tree_refresh(void) {
+void __wrap_zx_ui_tree_build(int remeasure) {
   root_builds++;
-  __real_zx_ui_tree_refresh();
+  __real_zx_ui_tree_build(remeasure);
 }
 
 static uint64_t thread_ns(void) {
