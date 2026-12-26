@@ -8,7 +8,7 @@ import {
 } from "waozi/grants/grants";
 import type { ProductPrice, ShownPrice } from "waozi/grants/grants";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
-import { readSkinDew, selectSkinDew, skinDewFrame } from "./skin-dew";
+import { pollSkinBalance, readSkinDew, selectSkinDew, skinDewFrame } from "./skin-dew";
 import { practiceUnlockContext, practiceUnlockOwner, startPracticeUnlock } from "./state";
 
 export const taiChiProduct = "inbe.practice.taichi";
@@ -155,6 +155,7 @@ export function unlockFrame(): boolean {
     nextRead = 0;
     changed = true;
   }
+  if (pollSkinBalance()) changed = true;
   if (operation === undefined && now() >= nextRead) {
     nextRead = now() + 1;
     if (begin("read")) {

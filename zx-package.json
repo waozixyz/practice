@@ -19,7 +19,7 @@
   "dependencies": {
     "ziran/react": "44690c5a9ef87dba42aaec753a24449500dad9f5",
     "waozi/entity": "ba2defdc959a747c2a441af221bf0263a5845403",
-    "waozi/grants": "0a443bc181100e12be303db54f4dac9aabb76670",
+    "waozi/grants": "0d2cf0bcf8cf5050ad223597c095df5b19953e22",
     "ziran/http": "5f042e63f73f25003b0478ba94a3f977cdcd84ed",
     "ziran/mldsa44": "be7b4002f85901f4d4bd545508b84ff19c422ace",
     "ziran/assets": "b91ff939121afd0f97533dbc67273d918c2bbd8f",

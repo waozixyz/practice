@@ -327,7 +327,8 @@ export function createPracticeService(
     }
     if (
       envelope.endpoint !== practiceEndpoints.unlock ||
-      (purchase === undefined && value.action !== "read" && value.action !== "buy" && value.action !== "grant")
+      (purchase === undefined && value.action !== "read" && value.action !== "balance" &&
+        value.action !== "buy" && value.action !== "grant")
     ) {
       return unavailable;
     }
@@ -343,7 +344,8 @@ export function createPracticeService(
       unlocks = retained;
     }
     const action: UnlockAction =
-      purchase !== undefined || value.action === "buy" ? "buy" : value.action === "grant" ? "grant" : "read";
+      purchase !== undefined || value.action === "buy" ? "buy" :
+      value.action === "grant" ? "grant" : value.action === "balance" ? "balance" : "read";
     const operation = provider.unlock(action, purchase);
     if (operation === undefined) {
       return unavailable;

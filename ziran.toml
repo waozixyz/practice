@@ -16,7 +16,7 @@ xyz.waozi.practice.sessions = 1
 
 [dependencies]
 "waozi/entity" = "ffab1cf992db8552a94e98a10eede4886abaa90d"
-"waozi/grants" = "0a443bc181100e12be303db54f4dac9aabb76670"
+"waozi/grants" = "0d2cf0bcf8cf5050ad223597c095df5b19953e22"
 "ziran/app" = "3bdeacced203c5457c2e40cb97b7bf3c39714ae7"
 "ziran/argon2id" = "032ed20c925e0836704fc2611726568c75d1378f"
 "ziran/assets" = "b91ff939121afd0f97533dbc67273d918c2bbd8f"

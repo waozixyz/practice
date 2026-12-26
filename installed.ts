@@ -109,6 +109,10 @@ function unlockOutcome(text: string | undefined): UnlockOutcome {
   if (!isObject(value)) {
     return { state: "failed" };
   }
+  if (value.state === "balance" && typeof value.units === "number" &&
+      value.units >= 0 && value.units <= 1e15 && Math.floor(value.units) === value.units) {
+    return { state: "balance", units: value.units };
+  }
   if (
     value.state === "owned" &&
     typeof value.owned === "boolean" &&
@@ -132,7 +136,8 @@ function unlockOutcome(text: string | undefined): UnlockOutcome {
     );
     return prices === undefined
       ? { state: "failed" }
-      : { state: "owned", owned: value.owned, prices, practice: skinEntitlements(value.practice) };
+      : { state: "owned", owned: value.owned, prices, practice: skinEntitlements(value.practice),
+          emberOwned: value.emberOwned === true };
   }
   if (
     value.state === "granted" &&

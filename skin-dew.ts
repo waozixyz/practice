@@ -3,6 +3,7 @@ import { ownerValid, type PracticeEntitlements, type ProductPrice } from "waozi/
 import type { UnlockOperation, UnlockOutcome } from "waozi/grants/node";
 import { practiceUnlockScope, startPracticeUnlock } from "./state";
 import {
+  confirmedPurchase,
   dewUnits,
   emberProduct,
   skinEntitlements,
@@ -14,6 +15,8 @@ import {
 export const emberOwned = signal(false);
 /** Net purchased balance. The node keeps the lifetime total as the pack retry key. */
 export const purchasedStars = signal(0);
+/** Account balance in millionths of Dew. Unknown until this account's GET succeeds. */
+export const skinDewBalance = signal<number | undefined>(undefined);
 export const skinDewReady = signal(false);
 export const skinDewBusy = signal(false);
 export const skinDewNotice = signal("");
@@ -21,6 +24,8 @@ const account = signal<PracticeEntitlements | undefined>(undefined);
 let context: { key: string; current: () => boolean } | undefined;
 let cacheKey = "";
 let purchase: UnlockOperation | undefined;
+let balanceRead: UnlockOperation | undefined;
+let prices: ProductPrice[] = [];
 let refresh = false;
 let pending: SkinPurchase | undefined;
 
@@ -56,6 +61,10 @@ function scopeKey(): string {
 export function selectSkinDew(selected: { key: string; current: () => boolean } | undefined): void {
   purchase?.cancel();
   purchase = undefined;
+  balanceRead?.cancel();
+  balanceRead = undefined;
+  skinDewBalance.value = undefined;
+  prices = [];
   context = selected;
   pending = undefined;
   refresh = false;
@@ -65,6 +74,7 @@ export function selectSkinDew(selected: { key: string; current: () => boolean } 
   cacheKey = selected === undefined ? "" : scopeKey();
   const saved = cacheKey === "" ? undefined : parseJson(readData("practice", cacheKey, ""));
   show(saved?.ok ? skinEntitlements(saved.value) : undefined);
+  if (saved?.ok && saved.value === emberProduct) emberOwned.value = true;
 }
 
 function quoted(prices: ProductPrice[], product: string): boolean {
@@ -77,19 +87,54 @@ function quoted(prices: ProductPrice[], product: string): boolean {
   return found;
 }
 
-function reconciled(request: SkinPurchase, value: PracticeEntitlements): boolean {
-  const product = request.product;
-  if (product === emberProduct) return value.ember;
-  if (product === "practice.tidal") return value.tidal > 0;
-  if (product === "practice.orbit") return value.orbit > 0;
-  if (product === "practice.bloom") return value.bloom > 0;
-  const before = account.value?.purchasedStars;
-  const count = product === starPacks[0] ? 40 : product === starPacks[1] ? 110 : 240;
-  return before !== undefined && value.purchasedStars >= before + count;
+function remember(value: PracticeEntitlements | undefined): void {
+  // An older node can report an Ember unlock without a star ledger.
+  if (value === undefined) emberOwned.value = true;
+  else show(value);
+  const text = JSON.stringify(value ?? emberProduct);
+  if (readData("practice", cacheKey, "") !== text) writeData("practice", cacheKey, text);
 }
 
-/** Share the regular authenticated ownership read with Tai Chi. Replacing
-    the whole snapshot makes duplicate replies and uncertain POSTs safe. */
+function reconciled(request: SkinPurchase, value: PracticeEntitlements): boolean {
+  if (request.product === emberProduct) return value.ember;
+  if (request.product === "practice.tidal") return value.tidal > 0;
+  if (request.product === "practice.orbit") return value.orbit > 0;
+  if (request.product === "practice.bloom") return value.bloom > 0;
+  const before = account.value;
+  return before !== undefined && value.purchasedStars >= confirmedPurchase(before, request).purchasedStars;
+}
+
+/** A snapshot can lag a settled receipt. The lifetime total only increases,
+    and the purchased portion of a permanent skin is recorded exactly once. */
+function reconcile(value: PracticeEntitlements): void {
+  const before = account.value;
+  const merged = {
+    ember: emberOwned.value || value.ember,
+    purchasedStars: Math.max(before?.purchasedStars ?? 0, value.purchasedStars),
+    tidal: before?.tidal || value.tidal,
+    orbit: before?.orbit || value.orbit,
+    bloom: before?.bloom || value.bloom
+  };
+  if (skinEntitlements(merged) === undefined) return;
+  remember(merged);
+  // A stale ledger can display ownership but cannot authorize another spend.
+  skinDewReady.value = merged.purchasedStars === value.purchasedStars &&
+    merged.tidal === value.tidal && merged.orbit === value.orbit && merged.bloom === value.bloom;
+}
+
+export function pollSkinBalance(): boolean {
+  if (balanceRead === undefined) return false;
+  const result = balanceRead.poll();
+  if (result.state === "pending") return false;
+  balanceRead = undefined;
+  if (context?.current() && cacheKey === scopeKey()) {
+    skinDewBalance.value = result.state === "balance" ? result.units : undefined;
+  }
+  return true;
+}
+
+/** Share Tai Chi's ownership GET. The balance has its own authenticated path
+    and never delays the shop's ownership or purchase completion. */
 export function readSkinDew(result: UnlockOutcome): void {
   if (purchase !== undefined || !context?.current() || cacheKey === "" || cacheKey !== scopeKey())
     return;
@@ -97,25 +142,21 @@ export function readSkinDew(result: UnlockOutcome): void {
   pending = undefined;
   skinDewBusy.value = false;
   skinDewReady.value = false;
-  if (result.state === "owned" && result.practice !== undefined) {
+  prices = [];
+  balanceRead?.cancel();
+  balanceRead = startPracticeUnlock("balance");
+  if (balanceRead === undefined) skinDewBalance.value = undefined;
+  if (result.state === "owned") {
     const value = skinEntitlements(result.practice);
     if (value !== undefined) {
-      if (request !== undefined) {
-        if (reconciled(request, value)) skinDewNotice.value = "";
-        else if (skinDewNotice.value === "") skinDewNotice.value = "practice_unlock_error";
-      }
-      show(value);
-      const text = JSON.stringify(value);
-      if (readData("practice", cacheKey, "") !== text) writeData("practice", cacheKey, text);
-      skinDewReady.value =
-        quoted(result.prices, emberProduct) &&
-        quoted(result.prices, starPacks[0]) &&
-        quoted(result.prices, starPacks[1]) &&
-        quoted(result.prices, starPacks[2]);
+      if (request !== undefined && reconciled(request, value)) skinDewNotice.value = "";
+      prices = result.prices;
+      reconcile(value);
+    } else if (result.emberOwned === true) {
+      const before = account.value;
+      remember(before === undefined ? undefined : { ...before, ember: true });
+      if (request?.product === emberProduct) skinDewNotice.value = "";
     }
-  }
-  if (!skinDewReady.value && request !== undefined && skinDewNotice.value === "") {
-    skinDewNotice.value = "practice_unlock_error";
   }
 }
 
@@ -126,10 +167,13 @@ function begin(request: SkinPurchase): void {
     return;
   }
   const valid = skinPurchase(request);
-  if (!skinDewReady.value || valid === undefined) {
+  if (!skinDewReady.value || valid === undefined ||
+      (dewUnits(valid.product) > 0 && !quoted(prices, valid.product))) {
     skinDewNotice.value = "practice_unlock_error";
     return;
   }
+  balanceRead?.cancel();
+  balanceRead = undefined;
   purchase = startPracticeUnlock("buy", valid);
   skinDewReady.value = false;
   pending = purchase === undefined ? undefined : valid;
@@ -178,7 +222,16 @@ export function skinDewFrame(): boolean {
     const result = purchase.poll();
     if (result.state === "pending") return false;
     purchase = undefined;
-    if (result.state !== "unlocked") {
+    const before = account.value;
+    const request = pending;
+    if (!context?.current() || cacheKey === "" || cacheKey !== scopeKey()) return false;
+    if (request !== undefined && dewUnits(request.product) > 0) skinDewBalance.value = undefined;
+    if (result.state === "unlocked" && request !== undefined && before !== undefined) {
+      remember(confirmedPurchase(before, request));
+      pending = undefined;
+      skinDewBusy.value = false;
+      skinDewNotice.value = "";
+    } else {
       skinDewNotice.value =
         result.state === "insufficient"
           ? "practice_unlock_funds"

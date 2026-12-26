@@ -1,4 +1,4 @@
-import { emberDew, packDew } from "./skin-wallet";
+import { emberDew, packDew, packStars } from "./skin-wallet";
 import { isObject } from "ziran/json/json";
 import type { PracticeEntitlements } from "waozi/grants/grants";
 import type { PurchaseConfirmation } from "waozi/grants/node";
@@ -77,4 +77,22 @@ export function skinPurchase(value: unknown): SkinPurchase | undefined {
     quote.expectedUnits === undefined
     ? { product, confirmation: { spendStars: quote.spendStars } }
     : undefined;
+}
+
+/** Only for an authenticated, product-matched success. Pack slots are keyed by
+    the lifetime total in the confirmation, so re-reading a receipt is idempotent. */
+export function confirmedPurchase(before: PracticeEntitlements, request: SkinPurchase): PracticeEntitlements {
+  const value = { ...before };
+  const quote = request.confirmation;
+  if (request.product === emberProduct) {
+    value.ember = true;
+  } else if ("spendStars" in quote) {
+    if (request.product === "practice.tidal") value.tidal = quote.spendStars;
+    if (request.product === "practice.orbit") value.orbit = quote.spendStars;
+    if (request.product === "practice.bloom") value.bloom = quote.spendStars;
+  } else if (quote.expectedStars !== undefined) {
+    const pack = starPacks.indexOf(request.product);
+    if (pack >= 0) value.purchasedStars = Math.max(before.purchasedStars, quote.expectedStars + packStars[pack]);
+  }
+  return value;
 }
