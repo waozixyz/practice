@@ -184,6 +184,9 @@ function readAppearance(): Appearance {
     }
     result.looks.push(look);
   }
+  // Older profiles stored a sky for every skin. Keep the one currently on screen.
+  const background = result.looks[result.active].background;
+  for (const look of result.looks) look.background = background;
   return result;
 }
 export function savedLook(id: number): SkinLook {

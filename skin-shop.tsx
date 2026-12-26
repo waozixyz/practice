@@ -46,11 +46,11 @@ import {
 import { previewClock } from "./skin-preview";
 import "./skin-shop.css";
 
-// The draft is confined to the preview. A session always reads equippedLook().
-const page = signal(-1);
+// Locked skins stay in preview until the purchase is confirmed.
+const page = signal("");
+const tabs = ["skin_looks", "skin_background", "skin_timer"];
 const draft = signal(defaultLook(5));
 const mine = signal(false);
-const backgroundsOpen = signal(false);
 const paused = signal(false);
 const notice = signal("");
 const confirm = signal(-1); // 0..5 skin, 6..8 pack
@@ -67,12 +67,12 @@ let rewardStart = -1;
 let rewardRise = 1;
 
 export function shopOpen(): boolean {
-  return page.value >= 0;
+  return page.value !== "";
 }
 export function previewMoving(): boolean {
-  return shopOpen() && page.value < 2 && !paused.value && confirm.value < 0;
+  return tabs.includes(page.value) && !paused.value && confirm.value < 0;
 }
-export function openSkins(key: string, tab = 0): void {
+export function openSkins(key: string, tab = "skin_looks"): void {
   scope = skinScope();
   rewardRise = 1;
   editing.value = 0;
@@ -81,7 +81,6 @@ export function openSkins(key: string, tab = 0): void {
   draft.value = equippedLook();
   paused.value = false;
   mine.value = false;
-  backgroundsOpen.value = false;
   notice.value = "";
   confirm.value = -1;
   page.value = tab;
@@ -90,7 +89,7 @@ export function closeSkins(): boolean {
   if (!shopOpen()) return false;
   if (confirm.value >= 0) confirm.value = -1;
   else {
-    page.value = -1;
+    page.value = "";
     clock = undefined;
   }
   notice.value = "";
@@ -199,6 +198,9 @@ function chestIcon(size: number) {
     </svg>
   );
 }
+export function usesBreathingCircle(practice: string): boolean {
+  return practice === "whm" || practice === "patterns" || practice === "meditation";
+}
 export function SkinButtons(props: { practice: string; locale: () => number }) {
   const l = props.locale();
   return (
@@ -207,34 +209,42 @@ export function SkinButtons(props: { practice: string; locale: () => number }) {
         id="skin-chest"
         title={t(l, "skin_daily")}
         aria-label={t(l, "skin_daily")}
-        onClick={() => openSkins(props.practice, 3)}
+        onClick={() => openSkins(props.practice, "skin_daily")}
       >
         {chestIcon(25)}
       </button>
-      <button
-        id="skin-shop"
-        title={t(l, "skin_shop")}
-        aria-label={t(l, "skin_shop")}
-        onClick={() => openSkins(props.practice)}
-      >
-        <svg width={25} height={25} viewBox="0 0 24 24" aria-hidden={true}>
-          <path
-            d="M12 2a10 10 0 1 0 0 20c2 0 2.8-1.8 1.8-3.4-1-1.6.1-3.6 2-3.6H18c2.5 0 4-1.8 4-4C22 6 17.5 2 12 2Z"
-            fill="none"
-            stroke="currentColor"
-            stroke-width={1.7}
-          />
-          <circle cx={6.5} cy={12.5} r={1.7} fill="#64e5cf" />
-          <circle cx={9} cy={7.5} r={1.7} fill="#89bdff" />
-          <circle cx={14.5} cy={6.7} r={1.7} fill="#ffacbb" />
-          <circle cx={18} cy={10.5} r={1.7} fill="#ffce73" />
-        </svg>
-      </button>
+      {usesBreathingCircle(props.practice) ? (
+        <button
+          id="skin-shop"
+          title={t(l, "skin_shop")}
+          aria-label={t(l, "skin_shop")}
+          onClick={() => openSkins(props.practice)}
+        >
+          <svg width={25} height={25} viewBox="0 0 24 24" aria-hidden={true}>
+            <path
+              d="M12 2a10 10 0 1 0 0 20c2 0 2.8-1.8 1.8-3.4-1-1.6.1-3.6 2-3.6H18c2.5 0 4-1.8 4-4C22 6 17.5 2 12 2Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width={1.7}
+            />
+            <circle cx={6.5} cy={12.5} r={1.7} fill="#64e5cf" />
+            <circle cx={9} cy={7.5} r={1.7} fill="#89bdff" />
+            <circle cx={14.5} cy={6.7} r={1.7} fill="#ffacbb" />
+            <circle cx={18} cy={10.5} r={1.7} fill="#ffce73" />
+          </svg>
+        </button>
+      ) : undefined}
     </div>
   );
 }
 function update(patch: Partial<SkinLook>) {
-  draft.value = { ...draft.value, ...patch };
+  const look = { ...draft.value, ...patch };
+  if (scope !== skinScope() || (owns(look.skin, wallet()) && !equip(look))) {
+    notice.value = "skin_failed";
+    return;
+  }
+  notice.value = "";
+  draft.value = look;
 }
 function choices(
   l: number,
@@ -347,11 +357,30 @@ function timing(l: number) {
         id="skin-reset"
         className="mui-text"
         onClick={() => {
-          draft.value = defaultLook(a.skin);
+          update({ ...defaultLook(a.skin), background: a.background });
         }}
       >
         {t(l, "skin_reset")}
       </button>
+    </div>
+  );
+}
+function backgrounds(l: number) {
+  const look = draft.value;
+  return (
+    <div className="skin-backgrounds">
+      {["skin_theme", "skin_starry", "skin_twilight", "skin_sunrise"].map((key, i) => (
+        <button
+          key={key}
+          id={"skin-background-" + i}
+          aria-pressed={look.background === i}
+          className={look.background === i ? "skin-tile skin-selected" : "skin-tile"}
+          onClick={() => save({ ...look, background: i })}
+        >
+          <div className="skin-scene"><BreathBackground background={i} preview={true} /></div>
+          {t(l, key)}
+        </button>
+      ))}
     </div>
   );
 }
@@ -367,7 +396,6 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
             key={key}
             className={mine.value === (i === 1) ? "mui-tonal" : "mui-text"}
             onClick={() => {
-              backgroundsOpen.value = false;
               mine.value = i === 1;
               if (mine.value && !owns(a.skin, w)) draft.value = equippedLook();
             }}
@@ -376,32 +404,14 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
           </button>
         ))}
         <button
-          id="skin-backdrop"
-          className={backgroundsOpen.value ? "mui-tonal" : "mui-text"}
-          aria-expanded={backgroundsOpen.value}
-          onClick={() => {
-            backgroundsOpen.value = !backgroundsOpen.value;
-          }}
+          id="skin-balance"
+          className="mui-tonal"
+          aria-label={amount(l, balance(w)) + " · " + t(l, "skin_packs")}
+          onClick={() => { page.value = "skin_stars"; }}
         >
-          {t(l, "skin_background")}
+          {"★ " + balance(w) + " ＋"}
         </button>
       </div>
-      {backgroundsOpen.value ? (
-        <div className="skin-backgrounds">
-          {["skin_theme", "skin_starry", "skin_twilight", "skin_sunrise"].map((key, i) => (
-            <button
-              key={key}
-              id={"skin-background-" + i}
-              aria-pressed={a.background === i}
-              className={a.background === i ? "mui-tonal" : "mui-text"}
-              onClick={() => update({ background: i })}
-            >
-              <span className={"skin-sky-sample sky-" + i} aria-hidden={true} />
-              {t(l, key)}
-            </button>
-          ))}
-        </div>
-      ) : undefined}
       <div className="skin-grid">
         {names.map((name, i) => {
           const have = owns(i, w);
@@ -423,9 +433,11 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
               className={selected ? "skin-tile skin-selected" : "skin-tile"}
               aria-pressed={selected}
               onClick={() => {
-                draft.value = look;
-                backgroundsOpen.value = false;
-                notice.value = "";
+                if (have) save(look);
+                else {
+                  draft.value = look;
+                  notice.value = "";
+                }
               }}
             >
               <BreathCircle
@@ -472,24 +484,15 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
         })}
       </div>
       {custom(l, false)}
-      <button
-        id="skin-restore"
-        className="mui-text"
-        onClick={() => {
-          draft.value = equippedLook();
-        }}
-      >
-        {t(l, "skin_restore")}
-      </button>
     </div>
   );
 }
-function reward(l: number, w: Wallet, illustrated = false, reduced = true) {
+function reward(l: number, w: Wallet, reduced: boolean) {
   const claimed = w.lastDay >= today();
   const day = Math.max(0, w.claims - (claimed ? 1 : 0)) % 7;
   return (
     <div className="skin-reward">
-      {illustrated ? <DailyChest open={claimed} rise={rewardRise} /> : undefined}
+      <DailyChest open={claimed} rise={rewardRise} />
       <strong>{label(l, "skin_day", day + 1)}</strong>
       <div className="skin-days">
         {rewards.map((n, i) => (
@@ -499,14 +502,9 @@ function reward(l: number, w: Wallet, illustrated = false, reduced = true) {
           </div>
         ))}
       </div>
-      <button id="skin-claim" className="mui-filled" disabled={claimed} onClick={() => claimToday(illustrated && !reduced)}>
+      <button id="skin-claim" className="mui-filled" disabled={claimed} onClick={() => claimToday(!reduced)}>
         {claimed ? t(l, "skin_collected") : label(l, "skin_collect", rewards[day])}
       </button>
-      <p>
-        {claimed
-          ? t(l, "skin_next") + " · " + amount(l, rewards[(day + 1) % 7])
-          : t(l, "skin_daily_hint")}
-      </p>
     </div>
   );
 }
@@ -517,7 +515,6 @@ function walletView(l: number, w: Wallet) {
         <strong>{t(l, "skin_balance")}</strong>
         <strong>{"★ " + amount(l, balance(w))}</strong>
       </div>
-      {reward(l, w)}
       <strong>{t(l, "skin_packs")}</strong>
       <div className="skin-packs">
         {packStars.map((n, i) => (
@@ -620,7 +617,6 @@ function authorize(l: number, w: Wallet) {
       <DialogBody>
         <div className="skin-stack">
           <strong>{stars ? amount(l, packStars[item - 6]) : names[item]}</strong>
-          <p>{price}</p>
           {missing ? (
             <p>{label(l, "skin_more", cost - balance(w))}</p>
           ) : !dew || stars ? (
@@ -645,7 +641,7 @@ function authorize(l: number, w: Wallet) {
           onClick={() => {
             if (missing) {
               confirm.value = -1;
-              page.value = 2;
+              page.value = "skin_stars";
             } else purchase();
           }}
         >
@@ -667,52 +663,52 @@ export function SkinShop(props: {
   const look = draft.value;
   const id = look.skin;
   const tab = page.value;
-  const daily = tab === 3;
-  const title = t(l, daily ? "skin_daily" : "skin_shop");
+  const editor = tabs.includes(tab);
+  const title = t(l, editor ? "skin_shop" : tab);
   const have = owns(id, w);
-  const button = have
-    ? t(l, "skin_use") + " · " + names[id]
-    : t(l, "skin_unlock") + " · " + (id === ember ? String(emberDew) + " Dew" : "★ " + starCost[id]);
-  const error = notice.value || (tab === 2 || (!have && !daily) ? skinDewNotice.value : "");
+  const error = notice.value || (tab === "skin_stars" || (editor && !have) ? skinDewNotice.value : "");
   return (
     <Dialog
       id="skin-dialog"
       open={shopOpen}
       label={() => title}
       closeLabel={() => t(l, "close_button")}
-      width={() => Math.min(viewport().width - 16, daily ? 396 : tab === 2 ? 490 : 900)}
+      width={() => Math.min(viewport().width - 16, editor ? 900 : tab === "skin_daily" ? 396 : 490)}
       onCancel={closeSkins}
       scrollable={true}
     >
       <h2>{title}</h2>
-      {daily ? undefined : (
+      {editor ? (
         <div className="skin-tabs">
-          {["skin_looks", "skin_timer", "skin_stars"].map((key, i) => (
+          {tabs.map((key) => (
             <button
               key={key}
-              className={tab === i ? "mui-tonal" : "mui-text"}
-              aria-pressed={tab === i}
-              id={"skin-tab-" + i}
+              className={tab === key ? "mui-tonal" : "mui-text"}
+              aria-pressed={tab === key}
+              id={key}
               onClick={() => {
-                page.value = i;
+                if (!have && key !== tab) draft.value = equippedLook();
+                page.value = key;
                 editing.value = 0;
                 notice.value = "";
               }}
             >
-              {t(l, key) + (i === 2 ? " · " + balance(w) : "")}
+              {t(l, key)}
             </button>
           ))}
         </div>
-      )}
+      ) : undefined}
       <DialogBody>
-        {daily ? (
-          reward(l, w, true, props.reduced)
-        ) : tab === 2 ? (
+        {tab === "skin_daily" ? (
+          reward(l, w, props.reduced)
+        ) : tab === "skin_stars" ? (
           walletView(l, w)
         ) : (
           <div className={viewport().width >= 760 ? "skin-wide" : "skin-stack"}>
             {preview(l, props.dark, props.reduced)}
-            <div className="skin-editor">{tab === 0 ? looks(l, w, props.dark) : timing(l)}</div>
+            <div className="skin-editor">
+              {tab === "skin_looks" ? looks(l, w, props.dark) : tab === "skin_background" ? backgrounds(l) : timing(l)}
+            </div>
           </div>
         )}
       </DialogBody>
@@ -730,27 +726,18 @@ export function SkinShop(props: {
         <button id="skin-done" className="mui-text" onClick={closeSkins}>
           {t(l, "done_button")}
         </button>
-        {tab < 2 ? (
+        {tab === "skin_stars" ? (
+          <button id="skin-wallet-back" className="mui-tonal" onClick={() => { page.value = "skin_looks"; }}>
+            {t(l, "back_button")}
+          </button>
+        ) : editor && !have ? (
           <button
             id="skin-apply"
             className="mui-filled"
-            disabled={!have && skinDewBusy.value}
-            onClick={() => {
-              if (have) save(look);
-              else confirm.value = id;
-            }}
+            disabled={skinDewBusy.value}
+            onClick={() => { confirm.value = id; }}
           >
-            {button}
-          </button>
-        ) : daily ? (
-          <button
-            id="skin-wallet"
-            className="mui-tonal"
-            onClick={() => {
-              page.value = 0;
-            }}
-          >
-            {t(l, "skin_shop")}
+            {t(l, "skin_unlock") + " · " + (id === ember ? String(emberDew) + " Dew" : "★ " + starCost[id])}
           </button>
         ) : undefined}
       </DialogActions>

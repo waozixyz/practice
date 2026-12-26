@@ -205,29 +205,11 @@
   grid-template-columns: repeat(2, 1fr);
   gap: 6px;
 }
-.skin-backgrounds button {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  min-width: 0;
-  padding: 6px 8px;
-  gap: 8px;
-}
-.skin-sky-sample {
-  display: block;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 13px;
-  border: 1px solid var(--mui-divider);
+.skin-backgrounds .skin-scene {
+  height: 68px;
+  border-radius: 10px;
   background: var(--mui-surface-raised);
 }
-.skin-sky-sample.sky-1 {
-  background: linear-gradient(155deg, #040923, #345b86);
-}
-.skin-sky-sample.sky-2 {
-  background: linear-gradient(155deg, #24214e, #d47cab);
-}
-.skin-sky-sample.sky-3 {
-  background: linear-gradient(155deg, #86cbea, #ffdc94);
+#skin-balance {
+  margin-left: auto;
 }

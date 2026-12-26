@@ -3,7 +3,7 @@ import { bounds, print } from "ziran";
 import { documents } from "ziran/storage/documents";
 import { App } from "./view";
 import { startPractice } from "./state";
-import { openSkins } from "./skin-shop";
+import { openSkins, usesBreathingCircle } from "./skin-shop";
 import {
   claim,
   earned,
@@ -13,7 +13,7 @@ import {
   newWallet,
   unlock
 } from "./skin-wallet";
-import { defaultLook, equip, equippedLook, importWallet, spendEarned, wallet } from "./skins";
+import { defaultLook, savedLook, equip, equippedLook, importWallet, spendEarned, wallet } from "./skins";
 import { previewClock } from "./skin-preview";
 
 if (documents("practice").read("isolated-test").text !== "1") throw "Private profile required";
@@ -21,6 +21,12 @@ const pump = startPractice();
 let opened = false;
 let ready = false;
 function verify() {
+  for (const key of ["whm", "patterns", "meditation"]) {
+    if (!usesBreathingCircle(key)) throw "Missing palette";
+  }
+  for (const key of ["astral_projection", "sunsalutation", "taichi", "workout"]) {
+    if (usesBreathingCircle(key)) throw "Unexpected palette";
+  }
   let w = newWallet();
   for (let d = 1; d <= 7; d++) w = claim(w, 20261000 + d);
   if (earned(w) !== 120 || claim(w, w.lastDay) !== w || claim(w, w.lastDay - 1) !== w)
@@ -49,6 +55,8 @@ function verify() {
   }
   flower.background = 1;
   if (!equip(flower)) throw "Preview starry Lotus";
+  if (!equip(savedLook(5)) || equippedLook().background !== 1 || !equip(savedLook(0)))
+    throw "Sky lost when changing skins";
   for (const pattern of [false, true]) {
     const clock = previewClock(pattern);
     for (let i = 0; i <= 1500; i++) {
@@ -78,9 +86,10 @@ function frame(): boolean {
   }
   if (
     !ready &&
-    bounds("skin-backdrop") &&
+    bounds("skin_background") &&
     bounds("skin-preview") &&
-    bounds("skin-apply") &&
+    bounds("skin-balance") &&
+    !bounds("skin-apply") &&
     bounds("skin-tile-5")
   ) {
     ready = true;

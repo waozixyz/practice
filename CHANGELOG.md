@@ -1,7 +1,9 @@
 # Changelog
 
 ## Unreleased
-- Use the palette to customize breathing skins, skies and timing rings. Open the daily chest for stars. Ember costs 40 Dew.
+- Save breathing skins and backgrounds on selection. Meditation uses the same sky and circle.
+- Keep the daily chest separate from Star purchases. Ember costs 40 Dew.
+- Close the gap above the Practice navigation and hide the palette on practices without a circle.
 - Small breathing circles keep “Hold out” and the countdown inside the colored disc.
 - The home banner pauses after 30 seconds of inactivity and resumes on input.
 - Avoid refreshing linked habits when awards change with no Practice sessions.

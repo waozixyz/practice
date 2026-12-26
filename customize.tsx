@@ -1,4 +1,4 @@
-import { openSkins } from "./skin-shop";
+import { openSkins, usesBreathingCircle } from "./skin-shop";
 import { equippedLook, skinRevision } from "./skins";
 import { SoundPicker, closeSoundPicker, soundFrame } from "./sound-settings";
 import { PlaybackPreference } from "./runners/controls";
@@ -940,7 +940,7 @@ export function Customize(props: {
         </h1>
         <span className="custom-heading-balance" aria-hidden={true} />
       </div>
-      {!startEditor.value && (practice === "whm" || practice === "patterns") ? (
+      {!startEditor.value && usesBreathingCircle(practice) ? (
         <button id="custom-skins" className="mui-tonal" onClick={() => openSkins(practice)}>{t(locale(),"skin_shop")}</button>
       ) : undefined}
       {startEditor.value ? undefined : <Sound practice={practice} locale={locale} />}
