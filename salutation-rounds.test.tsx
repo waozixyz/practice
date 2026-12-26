@@ -1,7 +1,7 @@
 import { bounds, print } from "ziran";
 import { documents } from "ziran/storage/documents";
 import { App, startAhead } from "./view";
-import { goHome, result, screen, snapshot, startPractice } from "./state";
+import { goHome, result, screen, snapshot, startPractice, writeStatus } from "./state";
 
 // "tests/minimize-button.py salutation-rounds" clicks what each CLICK line names.
 if (documents("practice").read("isolated-test").text !== "1") {
@@ -60,6 +60,7 @@ const saved: string[] = [];
 let run = 0;
 let at = -1;
 let since = Date.now();
+let savingSince = 0;
 
 function click(id: string): void {
   const box = bounds(id);
@@ -115,12 +116,24 @@ function frame(): boolean {
     if (screen.value !== "home" || summary) throw name + ": discard left a result";
   } else {
     if (screen.value !== "results" || !summary || !summary.sessionId) throw name + ": no saved result";
+    // A session ID is allocated before the asynchronous receipt is settled.
+    if (writeStatus.value === "unavailable") {
+      if (savingSince === 0) savingSince = Date.now();
+      if (Date.now() - savingSince > 5000) throw name + ": save still pending";
+      return changed;
+    }
+    savingSince = 0;
+    if (writeStatus.value !== "ok") throw name + ": save failed";
     const row = history.find((item) => item.id === summary.sessionId);
     const seconds = runs[run].seconds ?? summary.details.duration_seconds;
-    if (!row || row.rounds[0] !== rounds || row.details.repetitions !== rounds ||
+    if (!row) throw name + ": saved session missing from history";
+    if (row.rounds[0] !== rounds || row.details.repetitions !== rounds ||
         row.details.duration_seconds !== seconds || summary.rounds[0] !== rounds ||
         summary.details.repetitions !== rounds || summary.details.duration_seconds !== seconds) {
-      throw name + ": incorrect rounds or duration";
+      throw name + " incorrect rounds or duration " + JSON.stringify({
+        rounds, seconds, stored: row.details, result: summary.details,
+        storedRounds: row.rounds, resultRounds: summary.rounds
+      });
     }
     saved.push(summary.sessionId);
   }
