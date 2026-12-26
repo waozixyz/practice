@@ -57,13 +57,17 @@ export function figureModel(
   return built;
 }
 
+/** Start just the background file read, without copying or parsing the model. */
+export function figureFileReady(character: number): boolean {
+  return assetReady(files[character]);
+}
+
 /** Whether the figure can be shown at once; the first calls load and read its file. */
 export function figureRead(character: number): boolean {
-  const path = files[character];
-  if (!assetReady(path)) {
+  if (!figureFileReady(character)) {
     return false;
   }
-  const bytes = asset(path);
+  const bytes = asset(files[character]);
   return bytes === undefined || modelReady(bytes);
 }
 

@@ -1,4 +1,4 @@
-import { figureRead } from "./runners/figure";
+import { figureFileReady, figureRead } from "./runners/figure";
 import { PlaybackPreference } from "./runners/controls";
 import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
@@ -207,13 +207,14 @@ function restoreHome(): boolean {
   return true;
 }
 
-// Give a swipe time to settle before requesting the selected 3D model. The
-// runner shares the native model cache and still works on an immediate Start.
+// Read only the selected figure while the card settles. Leave the model copy
+// and parse until the dwell expires or the runner requests it on Start.
 let warmCharacter = -1;
 let warmAfter = 0;
 function warmSalutation(time: number, character: number): false | { nextFrame: number } {
   if (character !== warmCharacter) {
     warmCharacter = character;
+    if (character >= 0) figureFileReady(character);
     warmAfter = time + 250;
   }
   if (character < 0 || warmAfter === 0) return { nextFrame: time + 1000 };
@@ -230,13 +231,14 @@ function homeFrame(time: number, character: number): boolean | { nextFrame: numb
     }
     return restoreHome();
   }
+  // Saving the card and preparing its figure are independent. Keep polling
+  // the receipt every frame even when the figure has a later deadline.
+  const warm = warmSalutation(time, character);
   const pending = homeWrite;
-  if (pending === undefined) {
-    return warmSalutation(time, character);
-  }
+  if (pending === undefined) return warm;
   if (pending.done()) {
     homeWrite = undefined;
-    return warmSalutation(time, character);
+    return warm;
   } else if (pending.failed()) {
     homeWrite = undefined;
     homeSaveFailed = true;

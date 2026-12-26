@@ -8,7 +8,7 @@
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 
-- Sun Salutation keeps controls responsive while the selected figure loads, even on an immediate start.
+- Sun Salutation starts reading the selected figure while the Yoga card settles, even while preferences are saving.
 
 - Drag the Practice banner with a mouse to switch exercises on desktop.
 - The practice carousel reuses banner layers, captions and tabs, and prepares the fourth banner when a frame is free.
