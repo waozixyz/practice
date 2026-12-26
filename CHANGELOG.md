@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 
 - Sun Salutation keeps controls responsive while the selected figure loads, even on an immediate start.

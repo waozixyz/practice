@@ -44,5 +44,38 @@ export function main(): void {
   setSessionRunning(false);
   client.frame(20001);
   expect(reads === 4, "reading resumes after the session");
+  let count = 0, revision: number | undefined = 1;
+  let owner = "first";
+  const watched = createPracticeClient(
+    () => ({ ...selection, owner }),
+    (_contract, _version, envelope) => {
+      let reply = '{"status":"ok"}';
+      if (envelope.includes('"practice.v1.read"')) {
+        count++;
+        reply = '{"status":"ok","achievementAlerts":false,"data":{"revision":"1","targets":[],"days":[]}}';
+        if (count === 2) revision = 3; // A concurrent write while reading.
+      }
+      return { poll: () => ({ state: "done", reply }) };
+    },
+    () => revision
+  );
+  watched.frame(1);
+  watched.frame(2001);
+  expect(count === 1, "unchanged watched history needs no transport");
+  revision = 2;
+  watched.frame(4001);
+  watched.frame(6001);
+  expect(count === 3, "including changes during a read");
+  watched.discard("session");
+  watched.frame(6002);
+  watched.frame(6003);
+  expect(count === 4, "read after write before watcher notification");
+  owner = "second";
+  watched.frame(6004);
+  expect(count === 5, "account changes bypass an equal document counter");
+  revision = undefined;
+  watched.frame(9000);
+  watched.frame(11000);
+  expect(count === 7, "unknown change count always rechecks");
   print("session reads: ok");
 }

@@ -209,7 +209,8 @@ export function createPracticeClient(
     contract: string,
     version: number,
     request: string
-  ) => InstalledInvocation | undefined
+  ) => InstalledInvocation | undefined,
+  documentChanges?: () => number | undefined
 ): PracticeHost {
   let scope: PracticeScope | undefined;
   let generation = 0;
@@ -218,6 +219,7 @@ export function createPracticeClient(
   let syncing: Status = "unavailable";
   let reading: InstalledInvocation | undefined;
   let nextRead = 0;
+  let readChanges: number | undefined;
   let awardLocale = -1;
   let awardReading: InstalledInvocation | undefined;
   let awardData: AchievementRead = { status: "unavailable" };
@@ -383,7 +385,15 @@ export function createPracticeClient(
       // nextRead is zero after a write or a new selection, which still reads.
       const waiting = sessionRunning && nextRead !== 0 && data.data !== undefined;
       if (reading === undefined && time >= nextRead && !waiting) {
+        // Embedded hosts watch this account's documents. Sample before the
+        // read so a write racing its reply always triggers the next poll.
+        // A selection or write resets nextRead and must bypass this cache.
+        const changes = documentChanges?.();
+        const reuse = nextRead !== 0 && changes !== undefined && changes === readChanges &&
+          syncing === "ok" && data.data !== undefined && alertPreference !== undefined;
         nextRead = time + 2000;
+        if (reuse) return changed;
+        readChanges = changes;
         reading = call(practiceEndpoints.read, "{}");
         if (reading === undefined) {
           changed = syncing !== "unavailable" || changed;

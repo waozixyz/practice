@@ -319,7 +319,7 @@ export function createPracticeDataRuntime(
     }
     const reply = request(envelope);
     return { poll: () => ({ state: "done", reply }) };
-  });
+  }, () => binding === undefined ? undefined : storage.changes?.());
   const clientFrame = host.frame;
   function frame(): boolean {
     const accountsChanged = frameAccounts();
