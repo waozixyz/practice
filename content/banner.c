@@ -1,9 +1,8 @@
 #include "banner.h"
 #ifdef __ANDROID__
 #include "ui/radial_gauge.h"
-#else
-#include "breath_circle.h"
 #endif
+#include "breath_circle.h"
 #include "banner_box.h"
 #include "banner_sky.h"
 
@@ -31,6 +30,7 @@ typedef struct {
   ZxRuntime *runtime;
   PracticeSkyPainter painter;
   BannerImage images[IMAGE_COUNT];
+  BreathArt art[7]; // live face and one independent thumbnail per design
   double seconds[PRACTICE_SKY_COUNT], hours[PRACTICE_SKY_COUNT];
   PracticeBannerView discs[PRACTICE_SKY_COUNT];
   int widths[PRACTICE_SKY_COUNT], nights[PRACTICE_SKY_COUNT];
@@ -45,6 +45,7 @@ static void dispose(void *data) {
   for (int i = 0; i < IMAGE_COUNT; i++) {
     free(pool->images[i].bytes);
   }
+  for (int i = 0; i < 7; i++) free(pool->art[i].layers);
   free(pool);
 }
 
@@ -316,29 +317,26 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
         progress <= 1 && (dark == 0 || dark == 1))) {
     zx_error("invalid breathing circle");
   }
-  int size = (int)edge;
-#ifdef __ANDROID__
-  double value = zx_check_number(args, count, 5, "practice.breath");
-  double text_size = zx_check_number(args, count, 6, "practice.breath");
-  if (!(value >= -1 && value <= INT_MAX && value == floor(value) && text_size >= 0 &&
-        text_size <= 300)) {
-    zx_error("invalid breathing counter");
+  int options[9];
+  const int low[] = {0, -1, -1, 0, 0, -1, 1, 60, 0};
+  const int high[] = {5, 0xffffff, 0xffffff, 2, 3, 0xffffff, 9, 100, 1};
+  for (int i = 0; i < 9; i++) {
+    double v = zx_check_number(args, count, 5 + i, "practice.breath");
+    if (!(v >= low[i] && v <= high[i] && v == floor(v))) {
+      zx_error("invalid breathing design");
+    }
+    options[i] = (int)v;
   }
-  RadialGauge gauge = {.radius = (150.f - 300.f / size) * (.5f + .5f * (float)amount),
-                       .progress = (float)progress,
-                       .ticks = (int)ticks,
-                       .face = dark ? 0xff80cbc4u : 0xff00796bu,
-                       .ink = dark ? 0xff000000u : 0xffffffffu,
-                       .value = (int)value,
-                       .text_size = (float)text_size,
-                       .text_color = dark ? 0xff102e2bu : 0xffffffffu};
-  return publish_gauge(r, self, pool, &gauge);
-#else
-  BannerImage *image = &pool->images[0];
-  breath_circle(resize_image(pool, image, size, size), size, (float)amount, (int)ticks,
-                (float)progress, (int)dark);
+  BreathLook look = {options[0], options[1], options[2], options[3], options[4],
+                     options[5], options[6], options[7], options[8]};
+  int slot = look.thumbnail ? 1 + look.skin : 0;
+  BannerImage *image = &pool->images[slot];
+  int size = (int)edge;
+  if (!breath_circle(&pool->art[slot], resize_image(pool, image, size, size), size,
+                     (float)amount, (int)ticks, (float)progress, (int)dark, look)) {
+    zx_error("cannot allocate breathing artwork");
+  }
   return image_value(r, image);
-#endif
 }
 
 static ZxValue painter_owner(ZxRuntime *r) {
@@ -367,7 +365,8 @@ static ZxValue create_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   (void)self;
   (void)args;
   (void)count;
-  return gauge_painter(r, draw_breath);
+  ZxValue owner = painter_owner(r);
+  return zx_native_closure(r, draw_breath, &owner, 1);
 }
 
 static ZxValue create_pace(ZxRuntime *r, ZxValue self, const ZxValue *args,

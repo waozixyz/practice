@@ -1,4 +1,6 @@
 import { native, type ImageHandle } from "ziran";
+import { equippedLook, type SkinLook } from "../skins";
+import { bindingFrames } from "./controls";
 
 const createCircle: () => (
   radius: number,
@@ -6,39 +8,68 @@ const createCircle: () => (
   progress: number,
   dark: number,
   edge: number,
-  counter: number,
-  textSize: number
+  skin: number,
+  color: number,
+  accent: number,
+  placement: number,
+  style: number,
+  ringColor: number,
+  width: number,
+  size: number,
+  thumbnail: number
 ) => ImageHandle = native("practice.breath");
 const draw = createCircle();
 
-// The preview and the running session are mutually exclusive. Change only the
-// image handle between count changes, leaving the surrounding controls mounted.
 export function BreathCircle(props: {
   size: number;
+  look?: SkinLook;
+  thumbnail?: boolean;
   value?: () => number;
+  seconds?: () => number;
   textSize?: number;
   radius: () => number;
   ticks: () => number;
   progress: () => number;
   dark: () => boolean;
 }) {
-  // Use an even pixel grid for the symmetric scanlines. Small PiP windows
-  // should not allocate and upload a full-size 320px bitmap on every frame.
+  const look = props.look ?? equippedLook();
+  const thumbnail = props.thumbnail === true;
   const edge = Math.max(96, Math.min(320, 2 * Math.ceil(props.size / 2)));
-  let value = props.value === undefined ? -1 : props.value();
-  const textSize = props.textSize ?? 0;
-  let radius = Math.max(0, Math.min(1, props.radius()));
+  function amount() {
+    if (look.curve === 2 && !thumbnail) return 0.87;
+    const x = Math.max(0, Math.min(1, props.radius()));
+    return look.curve === 1 && !thumbnail ? x * x * (3 - 2 * x) : x;
+  }
+  const fraction = () =>
+    look.style === 3 ? 0 : Math.max(0, Math.min(1, props.progress()));
+  let radius = amount();
   let ticks = props.ticks();
-  let progress = Math.max(0, Math.min(1, props.progress()));
+  let progress = fraction();
   let night = props.dark() ? 1 : 0;
+  function image() {
+    return draw(
+      radius,
+      ticks,
+      progress,
+      night,
+      edge,
+      look.skin,
+      look.color,
+      look.accent,
+      look.placement,
+      look.style,
+      look.ringColor,
+      look.width,
+      look.size,
+      thumbnail ? 1 : 0
+    );
+  }
   function update(): ImageHandle | false {
-    const nextValue = props.value === undefined ? -1 : props.value();
-    const nextRadius = Math.max(0, Math.min(1, props.radius()));
+    const nextRadius = amount();
     const nextTicks = props.ticks();
-    const nextProgress = Math.max(0, Math.min(1, props.progress()));
+    const nextProgress = fraction();
     const nextNight = props.dark() ? 1 : 0;
     if (
-      value === nextValue &&
       radius === nextRadius &&
       ticks === nextTicks &&
       progress === nextProgress &&
@@ -46,22 +77,50 @@ export function BreathCircle(props: {
     ) {
       return false;
     }
-    value = nextValue;
     radius = nextRadius;
     ticks = nextTicks;
     progress = nextProgress;
     night = nextNight;
-    return draw(radius, ticks, progress, night, edge, value, textSize);
+    return image();
   }
-  return (
+  const art = (
     <img
       className="practice-breath-face"
       width={props.size}
       height={props.size}
       alt=""
       aria-hidden={true}
-      src={draw(radius, ticks, progress, night, edge, value, textSize)}
-      onFrame={update}
+      src={image()}
+      onFrame={thumbnail ? undefined : update}
     />
+  );
+  if (thumbnail) return art;
+  // Keep the system font separate from the changing image. Refresh the text
+  // binding only on a count boundary, including in the Android picture player.
+  const counter = look.center === 1 && props.seconds ? props.seconds : props.value;
+  const number = () => (counter ? counter() : 1);
+  const text = () => String(number()) + (look.center === 1 ? "s" : "");
+  const font =
+    Math.max(13, (Math.min(props.textSize ?? 34, look.center === 1 ? 30 : 40) * props.size) / 300);
+  return (
+    <div
+      className="practice-ring"
+      style={"width:" + props.size + "px;height:" + props.size + "px;"}
+      onFrame={bindingFrames(number)}
+    >
+      {art}
+      <p
+        className="practice-ring-value"
+        style={
+          "color:" +
+          (props.dark() ? "#ffffff" : "#102e2b") +
+          ";font-size:" +
+          font +
+          "px;"
+        }
+      >
+        {text}
+      </p>
+    </div>
   );
 }

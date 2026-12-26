@@ -172,7 +172,11 @@ function animatedSpan(
 
 // The continuous circle radius the view paints; the machine keeps integer
 // layout units while the eased curve is sampled for drawing.
-export function drawRadius(session: BreathSession, fraction: number): number {
+export function drawRadius(
+  session: BreathSession,
+  fraction: number,
+  linear = false
+): number {
   const span = session.rmax - session.rmin;
   let ticks = session.breathHalfTicks;
   let shrinking = session.phase === phaseNext;
@@ -195,7 +199,7 @@ export function drawRadius(session: BreathSession, fraction: number): number {
   if (amount > 1) {
     amount = 1;
   }
-  if (session.breathAnimation !== animationLinear) {
+  if (!linear && session.breathAnimation !== animationLinear) {
     amount = smoothstep(amount);
   }
   if (shrinking) {

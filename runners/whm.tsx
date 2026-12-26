@@ -11,6 +11,7 @@ import {
   SettingsBack
 } from "./controls";
 import { native, signal } from "ziran";
+import { equippedLook } from "../skins";
 import { BreathCircle } from "./breath-circle";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
@@ -42,6 +43,7 @@ import {
   animationLinear,
   breathEndHold,
   breathProgress,
+  effectiveHalfTicks,
   drawRadius,
   phaseBreathe,
   phaseStarting,
@@ -199,7 +201,7 @@ export function whmFrame(time: number, android: boolean): boolean {
   ) {
     return false;
   }
-  // Android paints the counter with the gauge. Refresh the semantic tree for
+  // The face refreshes its counter independently. Refresh the semantic tree for
   // assistive services, and always rebuild when controls or the round change.
   if (
     android &&
@@ -254,9 +256,28 @@ function circleValue(): number {
     return Math.max(0, pauseSecondsFor(session) - Math.floor(session.sectick / 60));
   }
   if (session.phase === phaseRecover) {
-    return session.r < session.rmax ? 0 : Math.max(0, 15 - session.count);
+    return session.r < session.rmax ? phaseSeconds() : Math.max(0, 15 - session.count);
   }
-  return session.phase === phaseNext ? 0 : session.count;
+  if (session.phase === phaseBreathe) return session.count + 1;
+  return session.phase === phaseNext ? phaseSeconds() : session.count;
+}
+
+function phaseSeconds(): number {
+  if (
+    session.phase === phaseBreathe ||
+    session.phase === phaseNext ||
+    (session.phase === phaseRecover && session.r < session.rmax)
+  ) {
+    const length =
+      session.phase === phaseBreathe
+        ? effectiveHalfTicks(session)
+        : session.breathHalfTicks;
+    return Math.max(
+      1,
+      Math.ceil((length - session.breathFrame - clock.remainder) / 60)
+    );
+  }
+  return circleValue();
 }
 
 // Sample the remainder for display only. Session transitions, saved times and
@@ -287,9 +308,9 @@ function ringValue(): number {
   return 0;
 }
 
-function breathSize(): number {
+function breathSize(linear: boolean): number {
   return (
-    (drawRadius(session, clock.remainder) - session.rmin) /
+    (drawRadius(session, clock.remainder, linear) - session.rmin) /
     (session.rmax - session.rmin)
   );
 }
@@ -385,7 +406,8 @@ export function WhmRunner(props: {
         ? 164
         : 108
       : Math.max(96, Math.min(328, viewport().width - 48, viewport().height - 260));
-  const circleText = String(circleValue());
+  const look = equippedLook();
+  const circleText = String(look.center === 1 ? phaseSeconds() : circleValue());
   const face = (
     <div
       className="practice-ring"
@@ -398,33 +420,15 @@ export function WhmRunner(props: {
     >
       <BreathCircle
         size={size}
-        value={props.android ? circleValue : undefined}
+        look={look}
+        value={circleValue}
+        seconds={phaseSeconds}
         textSize={Math.min(48 / size, compact ? 0.21 : 0.14) * 300}
-        radius={breathSize}
+        radius={() => breathSize(look.curve === 1)}
         ticks={tickCount}
         progress={() => ringValue() / 100}
         dark={props.dark}
       />
-      {props.android ? null : (
-        <p
-          className="practice-ring-value"
-          style={
-            "color:" +
-            (props.dark() ? "#102e2b" : "#ffffff") +
-            ";font-size:" +
-            String(
-              Math.min(
-                48,
-                size * (compact ? 0.21 : 0.14),
-                (size * 0.63) / Math.max(1, circleText.length)
-              )
-            ) +
-            "px;"
-          }
-        >
-          {circleText}
-        </p>
-      )}
     </div>
   );
   if (compact) {

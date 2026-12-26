@@ -1,6 +1,6 @@
 import { PatternAction, PatternExitActions, canSavePattern } from "./pattern-actions";
 import { PatternSession, patternDimensions } from "./pattern-session";
-import { PaceDisc } from "./pace-disc";
+import { BreathCircle } from "./breath-circle";
 import {
   bindingFrames,
   PlaybackControls,
@@ -9,7 +9,7 @@ import {
 } from "./controls";
 import { signal } from "ziran";
 import { PatternSettings } from "./pattern-settings";
-import { PatternFace, PatternProgress } from "./pattern-face";
+import { PatternProgress } from "./pattern-face";
 import { viewport } from "ziran";
 
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
@@ -389,7 +389,12 @@ export function PatternsRunner(props: {
   const compact = inPicture.value;
   const screen = viewport();
   const dimensions = patternDimensions(screen.width, screen.height);
-  const size = compact ? pictureSize() : dimensions.size;
+  const size = compact
+    ? pictureSize()
+    : Math.min(dimensions.size, dimensions.stage - 24);
+  const remaining = () =>
+    patternPhaseCountdown(state.phaseSecond, ratioPart(state.phase));
+  const marks = state.parts[0] + state.parts[1] + state.parts[2] + state.parts[3];
   const face = (
     <div
       onFrame={bindingFrames(() => ticks)}
@@ -398,18 +403,21 @@ export function PatternsRunner(props: {
       aria-valuenow={() => Math.round(ringValue())}
       aria-valuetext={() => cycle() + " · " + phase() + " " + circleText()}
     >
-      <PatternFace
-        size={size}
-        compact={compact}
-        dark={props.dark()}
-        title={title}
-        hostAccessibility={true}
-        ringValue={ringValue()}
-        valueText={circleText()}
-        phaseLabel={phase}
-        countText={circleText}
-        disc={<PaceDisc size={size} compact={compact} radius={breathSize} dark={props.dark} />}
-      />
+      <div id="practice-patterns-circle">
+        <BreathCircle
+          size={size}
+          radius={breathSize}
+          dark={props.dark}
+          ticks={() => marks}
+          progress={() => ringValue() / 100}
+          value={remaining}
+          seconds={remaining}
+          textSize={compact ? 40 : 36}
+        />
+      </div>
+      {compact ? null : (
+        <p style="margin:0;text-align:center;font-size:16px;">{phase}</p>
+      )}
     </div>
   );
   if (compact) {
