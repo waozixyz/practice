@@ -37,6 +37,12 @@ export interface PatternFaceProps {
   testID?: string;
 }
 
+// Keep the phase and count on the accent background even at empty lungs.
+// The picture player shows only a count and can keep the full excursion.
+export function minimumDiscScale(size: number, compact: boolean): number {
+  return compact ? 0.5 : Math.max(0.5, Math.min(0.85, 82 / size));
+}
+
 /** The count font for a face of SIZE: larger when compact. */
 export function countFontSize(size: number, compact: boolean): number {
   return Math.min(40, Math.floor(size * (compact ? 0.21 : 0.15)));
@@ -65,10 +71,12 @@ export function PatternFace(props: PatternFaceProps) {
       {props.disc}
       <View
         pointerEvents="none"
-        style={[styles.cue, { width: Math.floor(props.size * 0.48) }]}
+        style={[styles.cue, { width: Math.max(68, Math.floor(props.size * 0.48)) }]}
       >
         {props.compact ? undefined : (
-          <Text style={[styles.label, { color: ink }]}>{props.phaseLabel}</Text>
+          <Text style={[styles.label, { color: ink, fontSize: props.size < 168 ? 14 : 16 }]}>
+            {props.phaseLabel}
+          </Text>
         )}
         <Text
           style={[
@@ -203,7 +211,6 @@ const styles = StyleSheet.create({
     gap: 3
   },
   label: {
-    fontSize: 16,
     textAlign: "center",
     fontWeight: "600",
     letterSpacing: 0

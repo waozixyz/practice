@@ -408,7 +408,7 @@ export function PatternsRunner(props: {
         valueText={circleText()}
         phaseLabel={phase}
         countText={circleText}
-        disc={<PaceDisc size={size} radius={breathSize} dark={props.dark} />}
+        disc={<PaceDisc size={size} compact={compact} radius={breathSize} dark={props.dark} />}
       />
     </div>
   );
