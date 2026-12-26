@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Save breathing skins and backgrounds on selection. Meditation uses the same sky and circle.
+- Save each choice in the open skin picker. Meditation uses the selected sky and circle.
 - Keep the daily chest separate from Star purchases. Ember costs 40 Dew.
 - Close the gap above the Practice navigation and hide the palette on practices without a circle.
 - Small breathing circles keep “Hold out” and the countdown inside the colored disc.

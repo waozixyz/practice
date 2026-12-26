@@ -90,6 +90,7 @@ function frame(): boolean {
     bounds("skin-preview") &&
     bounds("skin-balance") &&
     !bounds("skin-apply") &&
+    !bounds("skin-done") &&
     bounds("skin-tile-5")
   ) {
     ready = true;

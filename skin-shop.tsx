@@ -96,8 +96,12 @@ export function closeSkins(): boolean {
   return true;
 }
 function save(look: SkinLook): void {
-  if (scope !== skinScope() || !equip(look)) notice.value = "skin_failed";
-  else closeSkins();
+  if (scope !== skinScope() || !equip(look)) {
+    notice.value = "skin_failed";
+    return;
+  }
+  notice.value = "";
+  draft.value = look;
 }
 export function skinFrame(time: number, visible: boolean): boolean {
   if (!shopOpen() && !pending && !pendingPack) return false;
@@ -239,12 +243,8 @@ export function SkinButtons(props: { practice: string; locale: () => number }) {
 }
 function update(patch: Partial<SkinLook>) {
   const look = { ...draft.value, ...patch };
-  if (scope !== skinScope() || (owns(look.skin, wallet()) && !equip(look))) {
-    notice.value = "skin_failed";
-    return;
-  }
-  notice.value = "";
-  draft.value = look;
+  if (owns(look.skin, wallet())) save(look);
+  else draft.value = look;
 }
 function choices(
   l: number,
@@ -722,25 +722,24 @@ export function SkinShop(props: {
           ) : undefined}
         </div>
       ) : undefined}
-      <DialogActions>
-        <button id="skin-done" className="mui-text" onClick={closeSkins}>
-          {t(l, "done_button")}
-        </button>
-        {tab === "skin_stars" ? (
-          <button id="skin-wallet-back" className="mui-tonal" onClick={() => { page.value = "skin_looks"; }}>
-            {t(l, "back_button")}
-          </button>
-        ) : editor && !have ? (
-          <button
-            id="skin-apply"
-            className="mui-filled"
-            disabled={skinDewBusy.value}
-            onClick={() => { confirm.value = id; }}
-          >
-            {t(l, "skin_unlock") + " · " + (id === ember ? String(emberDew) + " Dew" : "★ " + starCost[id])}
-          </button>
-        ) : undefined}
-      </DialogActions>
+      {tab === "skin_stars" || (editor && !have) ? (
+        <DialogActions>
+          {tab === "skin_stars" ? (
+            <button id="skin-wallet-back" className="mui-tonal" onClick={() => { page.value = "skin_looks"; }}>
+              {t(l, "back_button")}
+            </button>
+          ) : (
+            <button
+              id="skin-apply"
+              className="mui-filled"
+              disabled={skinDewBusy.value}
+              onClick={() => { confirm.value = id; }}
+            >
+              {t(l, "skin_unlock") + " · " + (id === ember ? String(emberDew) + " Dew" : "★ " + starCost[id])}
+            </button>
+          )}
+        </DialogActions>
+      ) : undefined}
     </Dialog>
   );
 }
