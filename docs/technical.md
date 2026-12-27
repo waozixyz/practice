@@ -306,7 +306,7 @@ In Sound, add up to eight recordings in the same formats, preview them and
 select separate inhale, exhale and bell cues. Removing a recording returns
 its cues to their built-in sounds. The hold cue always uses the bundled clip.
 
-Home banners compose independent landscape and figure layers. The 4-Minute
+Home banners compose independent landscape and figure layers. The 3-Minute
 Workout, Tai Chi, Sun Salutation, Meditation and Astral Projection cards fit
 the entire pose to the visible width. The active landscape pans gently with
 time and pointer movement while the subject and contact shadow stay planted. The GLES fragment shader

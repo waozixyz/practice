@@ -7,6 +7,10 @@ static double eased(double u) {
   return taichi_smoothstep(taichi_clamp(u, 0, 1));
 }
 
+static int move_ticks(SalutationTime time) {
+  return (int)taichi_min(360, time.breath_ticks * 3 / 4);
+}
+
 static void joint_planes(WorkoutPose *pose, TaiChiRig *rig, int leading, double u) {
   WorkoutTrunk trunk = workout_trunk_for(pose, rig);
   for (int side = 0; side < 2; side++) {
@@ -124,7 +128,7 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
     return workout_blend(&start, &rest, eased((double)time.ticks / prayer), rig);
   }
   int step = time.step;
-  int move = step == 0 ? prayer : (int)taichi_min(360, time.breath_ticks * 3 / 4);
+  int move = step == 0 ? prayer : move_ticks(time);
   WorkoutPose to = posture(step, time.other_side, rig, male);
   if (time.ticks >= move) {
     // Let the chest rise during a hold without moving the contact points.
@@ -166,11 +170,13 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
     pose.lean += 14 * rise;
     pose.curl += 13 * rise;
     pose.pelvis.y += 0.16 * rise;
-    pose.pelvis.z -= 0.07 * rise;
+    // Move onto the supporting toes gradually, keeping the hip over the
+    // stepping ankle as it swings back rather than folding the thigh up.
+    pose.pelvis.z = from.pelvis.z + (to.pelvis.z - from.pelvis.z) * eased(u) - 0.04 * rise;
     // Rolling onto the ball already raises the ankle. Add only toe clearance.
     leading = from.feet[0].z > 0 ? 0 : 1;
     pose.feet[leading].pitch = to.feet[leading].pitch * taichi_step_travel(u, 1, 1);
-    pose.feet[leading].lift = 0.028 * taichi_step_raise(u) * eased(u / 0.35);
+    pose.feet[leading].lift = 0.022 * taichi_step_raise(u) * eased(u / 0.35);
   } else if (step == 6) {
     // Extend the legs while rolling off the balls of the feet. Otherwise
     // the intermediate ankle targets drive bent knees through the mat.
@@ -202,15 +208,22 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
   rig->ankle_height = male ? 0.112 : 0.084;
   rig->ball = male ? 0.154 : 0.127;
   WorkoutPose pose = sequence(time, rig, male);
-  if (time.phase == 1 && time.step >= 8 && time.step <= 10) {
-    // The ankle is still behind the pelvis when the thigh reaches the belly.
-    // Open the knee as the foot advances, then unwind as the torso rises.
-    // Local X is outward on both sides and leaves the foot targets fixed.
-    double opening = 1.2 * taichi_smooth_ramp(pose.lean, 43, 63);
+  if (time.phase == 1 && ((time.step >= 2 && time.step <= 4) ||
+                          (time.step >= 8 && time.step <= 10))) {
+    // Keep the thigh outside the ribs in both directions. The stepping
+    // foot already has a lateral knee guide on the way into plank.
+    double swing = time.step == 4 ? 0.52 : 1.2;
+    double opening = swing * taichi_smooth_ramp(pose.lean, 43, 63);
     if (male) {
-      // Allow for the wider trouser mesh in the lunge and deep fold.
-      opening += 0.55 * taichi_smooth_ramp(pose.lean, 0, 43) +
-                 (time.step == 8 ? 0 : 2.0) * taichi_smooth_ramp(pose.lean, 63, 88);
+      // The wider trousers need extra clearance in a deep fold. The first
+      // lunge folds over the front leg before the trailing knee settles.
+      opening += 0.55 * taichi_smooth_ramp(pose.lean, 0, 43);
+      if (time.step != 8 && time.step != 4)
+        opening += 2.0 * taichi_smooth_ramp(pose.lean, 63, 88);
+      if (time.step == 3) {
+        double travel = eased((double)time.ticks / move_ticks(time));
+        opening += 3.5 * sin(TAICHI_PI * travel);
+      }
     }
     for (int side = 0; side < 2; ++side) {
       double advance = taichi_smooth_ramp(pose.feet[side].z, -0.75, -0.12);
@@ -245,7 +258,7 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
   // Keep the angle fixed through both lunges, plank, cobra and downward dog.
   double floor_view = 0;
   if (time.phase == 1 && time.step >= 2 && time.step <= 10) {
-    double move = taichi_min(360, time.breath_ticks * 3 / 4);
+    double move = move_ticks(time);
     double progress = eased(time.ticks / move);
     floor_view = time.step == 2 ? progress : time.step == 10 ? 1 - progress : 1;
   }
@@ -253,7 +266,7 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
   framing->camera.tilt = 7 * TAICHI_DEGREE;
   double extended = 0;
   if (time.phase == 1 && time.step >= 3 && time.step <= 9) {
-    double progress = eased(time.ticks / taichi_min(360, time.breath_ticks * 3 / 4));
+    double progress = eased((double)time.ticks / move_ticks(time));
     extended = time.step == 3 ? progress : time.step == 9 ? 1 - progress : 1;
   }
   framing->camera.center =

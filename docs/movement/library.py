@@ -45,17 +45,18 @@ def export(course, old_squat, baseline, capture):
         clips.append((1, int(index), float(duration), labels[group], name))
     for index, title in enumerate(exercises):
         clips.append((4, index, 30, 'Exercises', title))
-    clips.extend([(3, 0, 480, 'Routines', '8-minute workout'), (3, 1, 240, 'Routines', '4-minute workout')])
+    clips.extend([(3, 0, 480, 'Routines', labels['exercise_workout']),
+                  (3, 1, 180, 'Routines', workouts['exercise_workout_short'])])
     manifest = []
     for kind, item, duration, group, title in clips:
         frames = round(duration * 30)
         key = f'move-{kind}-{item}'
         if kind == 3:
-            # Each 40-second block begins with preparation or recovery. Jump
+            # Each block begins with preparation or recovery. Jump
             # straight to the work interval, retaining the entire timeline.
-            rest = 15 if item else 10
+            rest = 5 if item else 10
             titles = exercises[12:] if item else exercises[:12]
-            chapters = [[0, 'Setup']] + [[40*i + rest, name] for i, name in enumerate(titles)]
+            chapters = [[0, 'Setup']] + [[duration // len(titles) * i + rest, name] for i, name in enumerate(titles)]
             manifest.append(dict(key=key, group=group, title=title, frames=frames, tai=False,
                                  video=f'{key}.mp4', chapters=chapters, start=rest))
             if not capture:

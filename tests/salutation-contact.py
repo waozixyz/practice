@@ -1,4 +1,4 @@
-"""Check skinned VRM hand contact and return-lunge clearance.
+"""Check skinned VRM hand contact and leg clearance in both lunges.
 
 Run from Practice with python3 tests/salutation-contact.py (NumPy and SciPy).
 """
@@ -25,8 +25,10 @@ def check(exe, model, item):
         assert proc.wait() == 0 and len(frames) == 66 * 60
     nodes, parent, bones, primitives, origins, array, parts_for, dominant = surfaces(model)
     transform = transforms(nodes, parent, bones, names, frames)
-    # Last two seconds of downward dog, return lunge (72-80 s), and fold.
-    samples = frames[(70 - 22) * 60:]
+    # Include the approach to each lunge and the entire step out of it.
+    # In particular the stepping thigh used to cross the torso at 34 s.
+    times = np.r_[22*60:39*60, 70*60:88*60]
+    samples = frames[times - 22*60]
     world = transforms(nodes, parent, bones, names, samples)
     hip = origins['leftUpperLeg'][1]
     length = hip - origins['leftLowerLeg'][1]
@@ -52,9 +54,12 @@ def check(exe, model, item):
         gaps.append([max(gap(planes, part), gap(ConvexHull(part).equations, t))
                      for part in parts])
     gaps = np.array(gaps) * samples[:, 3:4] * 1000
-    print(f'{model} round {1 + item // 2} left/right thigh and knee clearance (mm) '
-          f'at 75 s {gaps[5 * 60].round(1)}, minima {gaps.min(axis=0).round(1)}', flush=True)
-    assert gaps.min() > 2, 70 + gaps.min(axis=1).argmin() / 60
+    for label, selected in [('step back', times < 39*60), ('return', times >= 70*60)]:
+        clearance = gaps[selected].min(axis=1)
+        worst = times[selected][clearance.argmin()] / 60
+        print(model, item // 2 + 1, label, 'thigh and knee clearance (mm)',
+              gaps[selected].min(axis=0).round(1), 'closest at', worst, flush=True)
+        assert clearance.min() > 2, (model, item, label, worst)
 
     for side, sign in [('leftHand', -1), ('rightHand', 1)]:
         wrist = next(i for i in bones if bones.get(i) == side)

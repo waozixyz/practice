@@ -1,8 +1,8 @@
 # Changelog
 
 ## Unreleased
-- Pick a Sun Salutation guide and sky with the palette before or during a session.
-- Keep hands planted in lunges, straighten push-ups and planks and keep hair clear of the wall and mat. Workout reviews in `inner-breeze/Movement` jump to each first rep.
+- Choose a Sun Salutation guide and sky before or during practice. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
+- The 8-Minute and 3-Minute Workouts match their timers. Reviews in `inner-breeze/Movement` jump to each first rep.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.

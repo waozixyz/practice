@@ -109,11 +109,12 @@ int main(int argc, char **argv) {
       int ms = (int)round(seconds * 1000);
       // Kind 3 samples a whole preset, including contact transitions and rest.
       int preset = kind == 3, short_set = preset ? item : item >= 12;
-      int index = ms / 40000, ready = short_set ? 15000 : 10000;
-      int work = preset ? 40000 - ready : 30000;
+      int interval = short_set ? 30000 : 40000;
+      int index = ms / interval, ready = short_set ? 5000 : 10000;
+      int work = preset ? interval - ready : 30000;
       WorkoutBlock block = {preset ? index + (short_set ? 12 : 0) : item, 0, work / 1000};
       WorkoutBlock prior = {preset ? (index ? block.exercise - 1 : -1) : item, 0, work / 1000};
-      int within = preset ? ms % 40000 - ready : ms;
+      int within = preset ? ms % interval - ready : ms;
       WorkoutPhase phase = within >= 0 ? WORKOUT_PHASE_WORK :
                            index ? WORKOUT_PHASE_REST : WORKOUT_PHASE_PREPARE;
       workout_playback_scene(&player, &scene, block, prior, phase,
