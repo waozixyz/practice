@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Keep Sun Salutation previews visible and dialog colors consistent when switching guides and skies. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
+- Keep the Sun Salutation figure and mat above every sky and both previews visible when switching guides. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
 - Start the 7- and 3-minute workouts directly with the woman from the workout artwork. Only Custom Workout opens the editor. An optional voice download no longer covers the exercise heading.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
