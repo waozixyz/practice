@@ -661,10 +661,13 @@ static void workout_lift(WorkoutPose *pose, double height) {
 }
 
 // A held pose breathes: the chest rises a little every four seconds.
-static void workout_breathe(WorkoutPose *pose, int64_t time_ms) {
+// Ease the breath out before either support changes. Keep the pelvis and
+// planted hand fixed in side plank, and the feet fixed during recovery.
+static void workout_breathe(WorkoutPose *pose, int64_t time_ms, double amount, bool lift) {
   double phase = (double)(time_ms % 4000) / 4000.0 * TAICHI_PI * 2.0;
-  pose->curl -= sin(phase) * 1.2;
-  pose->pelvis.y += sin(phase) * 0.003;
+  double breath = sin(phase) * amount;
+  pose->curl -= breath * 1.2;
+  if (lift) pose->pelvis.y += breath * 0.003;
 }
 
 // Set the feet hip-width apart, shift weight onto the wall and slide down.
@@ -1271,6 +1274,7 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
     double amount = workout_ease_range((double)(t - start), 0, 1200) *
                     workout_ease_range((double)(end - t), 0, 1200);
     WorkoutPose pose = workout_path_pose(&low, &high, amount, rig, false);
+    workout_breathe(&pose, time_ms, amount, false);
     return second ? workout_rolled(pose) : pose;
   }
   int count = cache ? cache->count : workout_custom_cycle_count(block);
@@ -1281,13 +1285,11 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
     WorkoutPose first = cache ? cache->keys[0].pose : workout_custom_key(block, 0).pose;
     // Breathe while holding the contact points. The envelope brings the
     // pose back to the same position and velocity at the end of the hold.
-    WorkoutPose breathing = first;
-    workout_breathe(&breathing, time_ms);
     double amount = workout_ease_range((double)time_ms, 0.0, 700.0) *
                     workout_ease_range((double)(length - time_ms), 0.0, 700.0);
-    WorkoutPose hold = workout_blend(&first, &breathing, amount, rig);
-    if (block.exercise == WORKOUT_PLANK) workout_push_alignment(&hold, rig);
-    return hold;
+    workout_breathe(&first, time_ms, amount, true);
+    if (block.exercise == WORKOUT_PLANK) workout_push_alignment(&first, rig);
+    return first;
   }
   int period = cache ? cache->period_ms : 0;
   if (!cache) for (int index = 0; index < count; index++) {
@@ -1308,7 +1310,12 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
     if (cache) key = &cache->keys[index];
     else {storage = workout_custom_key(block, index);key = &storage;}
     if (t < (double)key->hold_ms) {
-      return key->pose;
+      WorkoutPose hold = key->pose;
+      if (block.exercise == WORKOUT_SIDE_PLANK) {
+        double amount = workout_ease_range(t, 0, 500) * workout_ease_range(key->hold_ms - t, 0, 500);
+        workout_breathe(&hold, time_ms, amount, false);
+      }
+      return hold;
     }
     t -= (double)key->hold_ms;
     if (t < (double)key->move_ms) {
@@ -1718,7 +1725,13 @@ static WorkoutCustomFrame workout_sequence_frame(WorkoutBlock next, WorkoutBlock
   int prop = (blend < 0.5 ? prior.exercise : next.exercise);
   double opacity = (blend < 0.5 ? 1.0 - workout_ease(blend * 2.0)
                                 : workout_ease((blend - 0.5) * 2.0));
-  return (WorkoutCustomFrame){.pose = workout_standing(),
+  WorkoutPose standing = workout_standing();
+  if (arrival - departure > 1500) {
+    double amount = workout_ease_range(time - departure, 0, 700) *
+                    workout_ease_range(arrival - time, 0, 700);
+    workout_breathe(&standing, time - departure, amount, false);
+  }
+  return (WorkoutCustomFrame){.pose = standing,
                               .framing = workout_custom_framing(
                                   prior.exercise, next.exercise, workout_ease(blend)),
                               .prop = prop,

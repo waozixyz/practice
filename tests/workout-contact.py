@@ -14,6 +14,11 @@ def check(exe, kind, item, seconds, fps):
     names = labels.decode().split()
     frames = np.loadtxt(io.BytesIO(raw), usecols=range(114))
     assert np.isfinite(frames).all()
+    # Ignore camera and hair. A held exercise should still show breathing.
+    body = frames[:, 10:-16]
+    changes = np.flatnonzero(np.any(np.diff(body, axis=0), axis=1)) + 1
+    still = np.diff(np.r_[0, changes, len(body)]).max() / fps
+    assert still < 2, (kind, item, 'frozen body', still)
     wall = np.array([float(r[7]) if len(r) == 9 and float(r[6]) > 1.7 else -np.inf
                      for row in raw.splitlines() for r in [row.split(maxsplit=114)[114].split()]])
     transform = transforms(nodes, parent, bones, names, frames)

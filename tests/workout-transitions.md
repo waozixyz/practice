@@ -16,6 +16,14 @@ Expected picture changes:
   the supporting foot on the bench while the other foot moves.
 - Wall-sit equipment fades in while standing, followed by stepping into position
   and lowering against the wall. It remains until the figure has stood and left.
+- Push-ups and planks pivot about the toes. The workout rig caps elbow and
+  knee flexion at 155° to prevent the meshes folding into each other. This is
+  a model constraint. [Measured joint ranges](https://pubmed.ncbi.nlm.nih.gov/21070485/)
+  vary between people.
+- In long holds and standing rests, look for chest movement without the
+  supporting hand or feet drifting. The ponytail settles clear of the wall
+  and mat. `python3 tests/workout-contact.py` checks both preset timelines
+  and all 18 exercises against the shipped guide mesh.
 - The side-plank switch rolls through a supported face-down position, with a
   continuous body rotation and a supported return at the end of the block.
 - Repetitions fit whole cycles into the block so that the last pose matches the
