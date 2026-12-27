@@ -148,6 +148,38 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 4; i++) {
     frame();
   }
+  if (getenv("PRACTICE_SWITCH")) {
+    click("skin-shop");
+    frame();
+    int tile = find("skin-tile-1");
+    assert(tile >= 0);
+    ScrollBox *box = ui_scroll_owner(zx_ui.bundle, tile, 1);
+    assert(box && box->max_y > 0);
+    int x = 195, y = 450;
+    zx_ui_pointer_down(x, y, "touch");
+    for (int i = 0; i < 4; ++i) {
+      zx_ui_pan_finger(0, x, y - i * 24);
+      zx_ui_pan(0, 24);
+      frame();
+    }
+    zx_ui_pan_end(0, 0, 0, 1);
+    zx_ui_pointer_up(x, y - 96, 0);
+    for (int i = 0; i < 8; ++i) frame();
+    int offset = ui_scroll_owner(zx_ui.bundle, find("skin-tile-1"), 1)->y;
+    assert(offset > 0);
+    click("skin-tile-1");
+    for (int i = 0; i < 20; ++i) frame();
+    assert(ui_scroll_owner(zx_ui.bundle, find("skin-tile-1"), 1)->y == offset);
+    click("skin-apply");
+    assert(find("skin-pack-0") >= 0 && find("skin-confirm") < 0);
+    click("skin-wallet-back");
+    click("skin-tile-2");
+    click("skin-apply");
+    assert(find("skin-confirm") >= 0);
+    click("skin-cancel");
+    click("skin-dialog-close");
+    puts("PASS stable touch scroll, insufficient Stars and Ember confirmation");
+  }
   if (getenv("PRACTICE_CAROUSEL")) {
     const char *starts[] = {"practice-start-whm", "practice-start-meditation",
                             "practice-start-patterns", "practice-start-astral_projection"};
@@ -214,10 +246,23 @@ int main(int argc, char **argv) {
     frame();
     if (getenv("PRACTICE_SWITCH")) {
       click("practice-salutation-skins");
+      const char *cards[] = {"custom-sun_character-model-0", "custom-sun_character-model-1"};
+      int cards_mask = 0;
+      for (int i = 0; i < 300 && posed(cards, 2, &cards_mask) < 2; ++i) {
+        frame();
+        usleep(16000);
+      }
+      assert(cards_mask == 3);
+      zx_ui_resize(350, 780);
+      frame();
+      assert(posed(cards, 2, &cards_mask) == 2);
       click("skin_background");
       click("skin-background-2");
       click("sun-guide");
+      assert(posed(cards, 2, &cards_mask) == 2);
       click("custom-sun_character-0");
+      assert(posed(cards, 2, &cards_mask) == 2);
+      puts("PASS both guide previews survive resize, sky selection and character change");
       click("skin-dialog-close");
       const char *stage[] = {"practice-salutation-stage"};
       int mask = 0;

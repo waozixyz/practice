@@ -45,6 +45,10 @@ export function BackgroundChoices(props: { locale: number; selected: number; sel
 const skyTab = signal(false);
 const selection = signal(0);
 
+export function resetSunAppearance(): void {
+  skyTab.value = false;
+}
+
 export function sunBackground(): number {
   selection.value;
   return numberSetting("sun_background", 0, 0, 3);
@@ -62,10 +66,7 @@ export function SunAppearance(props: {
     <Dialog id="skin-dialog" open={() => true} label={() => t(l, "skin_looks")}
       closeLabel={() => t(l, "close_button")} scrollable={true}
       width={() => Math.min(460, viewport().width - 16)}
-      onCancel={() => {
-        skyTab.value = false;
-        props.close();
-      }}>
+      onCancel={props.close}>
       <h2>{t(l, "skin_looks")}</h2>
       <div className="skin-tabs">
         <button id="sun-guide" className={skyTab.value ? "mui-text" : "mui-tonal"}

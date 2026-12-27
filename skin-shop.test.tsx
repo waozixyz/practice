@@ -13,7 +13,7 @@ import {
   newWallet,
   unlock
 } from "./skin-wallet";
-import { defaultLook, savedLook, equip, equippedLook, importWallet, spendEarned, wallet } from "./skins";
+import { defaultLook, savedLook, savePalette, equip, equippedLook, importWallet, spendEarned, wallet } from "./skins";
 import { previewClock } from "./skin-preview";
 
 if (documents("practice").read("isolated-test").text !== "1") throw "Private profile required";
@@ -55,6 +55,14 @@ function verify() {
   if (!equip(flower)) throw "Preview starry Lotus";
   if (!equip(savedLook(5)) || equippedLook().background !== 1 || !equip(savedLook(0)))
     throw "Sky lost when changing skins";
+  if (!savePalette(0x654321, 0x123456)) throw "Save palette";
+  for (let i = 0; i < 6; i++) {
+    const saved = savedLook(i);
+    if (saved.color !== 0x654321 || saved.accent !== 0x123456 || saved.background !== 1)
+      throw "Palette must reach every skin without changing the sky";
+  }
+  if (equippedLook().skin !== 0 || savedLook(1).style !== 3 || equip(savedLook(ember)))
+    throw "Palette changed the active skin, timing or ownership";
   for (const pattern of [false, true]) {
     const clock = previewClock(pattern);
     for (let i = 0; i <= 1500; i++) {

@@ -12,6 +12,8 @@ const createGuide = new Function("events", `
 let state = {character:0}, shown = {}, lastTime = 100, startedAt = 1, finished = false, paused = false;
 const exitOpen = {value:false}, paint = {value:0};
 const appearanceOpen = {value:false}, configOpen = {value:false}, inPicture = {value:false};
+let pendingCharacter = -1, ready = true;
+function figureRead() {return ready;}
 let shownPaint = -1, shownWidth = 0, shownHeight = 0;
 const phaseIntro = 0, phaseRounds = 1, phaseClosing = 2;
 let spoken = "", guide = {phase: phaseIntro, ticks: 0};
@@ -35,6 +37,7 @@ function goHome() {throw Error("lost active session");}
 ${js}
 return {salutationStart, stepBack, stepForward, figureFrame, appearanceOpen, guide, repaint, setCharacter, salutationPackControlsVisible, configOpen, inPicture, salutationFrame, salutationCanPicture, salutationRunnerBack, pauseToggle, exitOpen,
   start() {shown = undefined; startedAt = lastTime = 0;},
+  ready(value) {ready = value;}, current: () => state.character,
   pose() {shown = {};}, lastTime: () => lastTime};`);
 const coldEvents = [];
 const cold = createGuide(coldEvents);
@@ -112,3 +115,20 @@ picker.salutationRunnerBack();
 assert(!picker.appearanceOpen.value && !picker.exitOpen.value);
 assert.equal(picker.salutationFrame(6000), false);
 assert.equal(picker.lastTime(), 6000);
+
+const delayed = createGuide([]);
+delayed.ready(false);
+delayed.setCharacter(1);
+assert.equal(delayed.salutationFrame(200), false);
+assert.equal(delayed.current(), 0, "keep the original guide visible during a read");
+assert(!delayed.salutationCanPicture());
+delayed.setCharacter(0);
+assert(delayed.salutationCanPicture(), "reselecting the visible guide cancels a pending switch");
+delayed.setCharacter(1);
+delayed.ready(true);
+assert(delayed.salutationFrame(400));
+assert.equal(delayed.current(), 1);
+assert(!delayed.salutationCanPicture());
+delayed.pose();
+assert(delayed.salutationCanPicture());
+console.log("PASS delayed and cancelled guide switches");

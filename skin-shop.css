@@ -210,6 +210,43 @@
   border-radius: 10px;
   background: var(--mui-surface-raised);
 }
+.skin-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 48px;
+  gap: 6px;
+  margin-top: 8px;
+}
 #skin-balance {
-  margin-left: auto;
+  min-width: 0;
+  padding: 2px;
+  background: transparent;
+}
+.skin-balances,
+.skin-dew,
+.skin-stars {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.skin-balances .skin-stars,
+.skin-balances .skin-dew {
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.skin-balances .skin-stars {
+  background: #fff0c5;
+  color: #714600;
+}
+.skin-balances .skin-dew {
+  background: #d8f3fc;
+  color: #104f68;
 }

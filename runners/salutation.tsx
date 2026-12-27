@@ -1,4 +1,4 @@
-import { PaletteIcon, SunAppearance, sunBackground } from "../appearance";
+import { PaletteIcon, SunAppearance, resetSunAppearance, sunBackground } from "../appearance";
 import { BreathBackground, breathTheme } from "./breath-background";
 import {
   RunnerBar,
@@ -80,6 +80,7 @@ const poseAt = native("practice.salutationFrame") as (
   height: number
 ) => NativeViewFrame;
 let shown: FigureFrame | undefined;
+let pendingCharacter = -1;
 let shownPaint = -1;
 let shownWidth = 0;
 let shownHeight = 0;
@@ -236,6 +237,7 @@ export function salutationSettings(): SalutationState {
 
 export function salutationStart(): void {
   state = salutationSettings();
+  pendingCharacter = -1;
   // Shortcuts can bypass the home prefetch. Overlap file I/O with layout,
   // leaving model preparation to the stage, which also handles pending reads.
   figureFileReady(state.character);
@@ -324,19 +326,27 @@ export function salutationLeave(): void {
 }
 
 export function salutationCanPicture(): boolean {
-  return shown !== undefined && !finished && !paused && !exitOpen.value && !appearanceOpen.value;
+  return pendingCharacter < 0 && shown !== undefined && !finished && !paused && !exitOpen.value && !appearanceOpen.value;
 }
 
 export function salutationFrame(time: number): boolean {
+  // Keep drawing the current rig until the selected one is ready to mount.
+  if (pendingCharacter >= 0 && figureRead(pendingCharacter)) {
+    state.character = pendingCharacter;
+    pendingCharacter = -1;
+    shown = undefined;
+    repaint();
+    return true;
+  }
   // Pose evaluation is the first readiness signal available to the runner.
   if (startedAt === 0) {
-    if (shown === undefined || paused || exitOpen.value || appearanceOpen.value) {
+    if (pendingCharacter >= 0 || shown === undefined || paused || exitOpen.value || appearanceOpen.value) {
       return false;
     }
     startedAt = now();
     narrate();
   }
-  const held = paused || exitOpen.value || appearanceOpen.value || shown === undefined;
+  const held = pendingCharacter >= 0 || paused || exitOpen.value || appearanceOpen.value || shown === undefined;
   sessionMusic("sunsalutation", !finished, held);
   if (held) {
     pauseNarration();
@@ -438,7 +448,7 @@ function afterSeek(): void {
 }
 
 function stepBack(): void {
-  if (shown === undefined) return;
+  if (pendingCharacter >= 0 || shown === undefined) return;
   if (guide.phase === phaseClosing) {
     guide = { phase: phaseRounds, ticks: 0, tickFraction: 0 };
     state.stepTicks = 0;
@@ -449,7 +459,7 @@ function stepBack(): void {
 }
 
 function stepForward(): void {
-  if (shown === undefined) return;
+  if (pendingCharacter >= 0 || shown === undefined) return;
   if (guide.phase === phaseIntro) {
     guide = salutationGuideNext(guide);
   } else if (guide.phase !== phaseRounds) {
@@ -469,7 +479,7 @@ function pauseToggle(): void {
   paused = !paused;
   if (paused) {
     pauseNarration();
-  } else if (shown !== undefined) {
+  } else if (pendingCharacter < 0 && shown !== undefined) {
     resumeNarration();
     narrate();
   }
@@ -495,12 +505,15 @@ function setEnd(value: number): void {
 }
 
 function setCharacter(value: number): void {
-  if (state.character === value) return;
-  // A pose cached for the previous rig cannot authorize the new guide's
-  // clock, narration or picture controls while its model is being read.
-  shown = undefined;
+  if (pendingCharacter < 0 && state.character === value) return;
+  pendingCharacter = -1;
+  if (state.character !== value) {
+    if (figureRead(value)) {
+      state.character = value;
+      shown = undefined;
+    } else pendingCharacter = value;
+  }
   lastTime = 0;
-  state.character = value;
   setNumberSetting("sun_character", value, 0, 1);
   repaint();
 }
@@ -561,51 +574,54 @@ export function SalutationRunner(props: {
     Math.min(560, viewport().height - 362, artWidth * 1.45)
   );
   return (
-    <div className={"practice-runner salutation-runner" + breathTheme(background)}>
-      <BreathBackground background={background} />
-      <RunnerBar
-        id="practice-salutation"
-        title={
-          guide.phase === phaseRounds
-            ? filled(t(locale(), "sun_salutation_step_number"), state.step + 1)
-            : title
-        }
-        locale={locale}
-        back={salutationRunnerBack}
-        minimize={props.minimize}
-        appearance={
-          <button id="practice-salutation-skins" className="mui-text"
-            aria-label={t(locale(), "skin_looks")} title={t(locale(), "skin_looks")}
-            onClick={() => { appearanceOpen.value = true; }}>
-            <PaletteIcon />
-          </button>
-        }
-        settings={() => {
-          configOpen.value = true;
-        }}
-      />
-      <h2 className="practice-pose">{headingText(locale)}</h2>
-      <div className="salutation-breath" onFrame={bindingFrames(() => paint.value)}>
-        <span>{() => breathText(locale)}</span>
-        <LinearProgress
-          id="practice-salutation-breath"
-          label={() => breathText(locale)}
-          value={() => currentBreath().progress / 10}
+    <div>
+      {/* Sky colors belong to the stage. Dialogs inherit the app surface and ink. */}
+      <div className={"practice-runner salutation-runner" + breathTheme(background)}>
+        <BreathBackground background={background} />
+        <RunnerBar
+          id="practice-salutation"
+          title={
+            guide.phase === phaseRounds
+              ? filled(t(locale(), "sun_salutation_step_number"), state.step + 1)
+              : title
+          }
+          locale={locale}
+          back={salutationRunnerBack}
+          minimize={props.minimize}
+          appearance={
+            <button id="practice-salutation-skins" className="mui-text"
+              aria-label={t(locale(), "skin_looks")} title={t(locale(), "skin_looks")}
+              onClick={() => { resetSunAppearance(); appearanceOpen.value = true; }}>
+              <PaletteIcon />
+            </button>
+          }
+          settings={() => {
+            configOpen.value = true;
+          }}
+        />
+        <h2 className="practice-pose">{headingText(locale)}</h2>
+        <div className="salutation-breath" onFrame={bindingFrames(() => paint.value)}>
+          <span>{() => breathText(locale)}</span>
+          <LinearProgress
+            id="practice-salutation-breath"
+            label={() => breathText(locale)}
+            value={() => currentBreath().progress / 10}
+          />
+        </div>
+        {figure(artWidth, artHeight)}
+        <p className="practice-hint">{cueText(locale)}</p>
+        <PlaybackControls
+          locale={locale()}
+          previousId="practice-salutation-back"
+          pauseId="practice-salutation-pause"
+          nextId="practice-salutation-skip"
+          paused={paused}
+          previous={stepBack}
+          toggle={pauseToggle}
+          next={stepForward}
+          disablePrevious={!backEnabled}
         />
       </div>
-      {figure(artWidth, artHeight)}
-      <p className="practice-hint">{cueText(locale)}</p>
-      <PlaybackControls
-        locale={locale()}
-        previousId="practice-salutation-back"
-        pauseId="practice-salutation-pause"
-        nextId="practice-salutation-skip"
-        paused={paused}
-        previous={stepBack}
-        toggle={pauseToggle}
-        next={stepForward}
-        disablePrevious={!backEnabled}
-      />
       {appearanceOpen.value ? (
         <SunAppearance locale={locale} close={() => { appearanceOpen.value = false; }} changeGuide={setCharacter} />
       ) : undefined}

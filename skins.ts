@@ -186,6 +186,9 @@ function readAppearance(): Appearance {
   for (const look of result.looks) look.background = background;
   return result;
 }
+export function savedLooks(): SkinLook[] {
+  return readAppearance().looks;
+}
 export function savedLook(id: number): SkinLook {
   return readAppearance().looks[id];
 }
@@ -193,6 +196,16 @@ export function equippedLook(): SkinLook {
   const appearance = readAppearance();
   const id = appearance.active;
   return appearance.looks[id === classic || owns(id, wallet()) ? id : classic];
+}
+// Palette is a shared preference. Keep each skin's independent timing settings
+// and the active skin even when a locked design is being previewed.
+export function savePalette(color: number, accent: number): boolean {
+  const appearance = readAppearance();
+  for (const look of appearance.looks) {
+    look.color = color;
+    look.accent = accent;
+  }
+  return saveSkinSetting(appearanceKey, JSON.stringify(appearance));
 }
 export function equip(look: SkinLook): boolean {
   if (!owns(look.skin, wallet())) return false;

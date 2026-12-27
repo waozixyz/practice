@@ -1,4 +1,4 @@
-import { BackgroundChoices, PaletteIcon, SunAppearance } from "./appearance";
+import { BackgroundChoices, PaletteIcon, SunAppearance, resetSunAppearance } from "./appearance";
 import { signal, viewport } from "ziran";
 import { today } from "ziran/time/time";
 import { Slider } from "ziran/mui/slider";
@@ -17,7 +17,8 @@ import {
   palettes,
   recordPurchase,
   remainingEarned,
-  savedLook,
+  savedLooks,
+  savePalette,
   skinScope,
   skinRevision,
   spendEarned,
@@ -79,6 +80,7 @@ export function openSkins(key: string, tab = "skin_looks"): void {
   rewardRise = 1;
   editing.value = 0;
   if (key === "sunsalutation" && tab === "skin_looks") {
+    resetSunAppearance();
     page.value = "sun";
     return;
   }
@@ -197,10 +199,27 @@ function amount(l: number, n: number): string {
 }
 function dewBalance(): string {
   const units = skinDewBalance.value;
-  return (units === undefined ? "—" : String(units / 1000000)) + " Dew";
+  return units === undefined ? "—" : String(units / 1000000);
 }
-function balances(w: Wallet): string {
-  return "★ " + balance(w) + "  ·  " + dewBalance();
+function dewAmount(text: string, confirmation = false) {
+  return (
+    <span className="skin-dew" aria-label={confirmation ? text : text + " Dew"}>
+      <svg width={16} height={16} viewBox="0 0 64 64" aria-hidden={true}>
+        <circle cx={32} cy={32} r={32} fill="#2f9fc4" />
+        <path d="M32 12c-5 8-15 18-15 26a15 15 0 0 0 30 0c0-8-10-18-15-26Z" fill="#fff" />
+        <path d="M24 38c0 5 3.5 8 8 8" fill="none" stroke="#2f9fc4" stroke-width={3} stroke-linecap="round" />
+      </svg>
+      <span>{text}</span>
+    </span>
+  );
+}
+function balances(l: number, w: Wallet) {
+  return (
+    <span className="skin-balances">
+      <span className="skin-stars" aria-label={amount(l, balance(w))}>{"★ " + balance(w)}</span>
+      {dewAmount(dewBalance())}
+    </span>
+  );
 }
 function chestIcon(size: number) {
   return (
@@ -246,7 +265,14 @@ export function SkinButtons(props: { practice: string; locale: () => number }) {
 }
 function update(patch: Partial<SkinLook>) {
   const look = { ...draft.value, ...patch };
-  if (owns(look.skin, wallet())) save(look);
+  if (patch.color !== undefined) {
+    if (scope !== skinScope() || !savePalette(look.color, look.accent)) {
+      notice.value = "skin_failed";
+      return;
+    }
+    notice.value = "";
+    draft.value = look;
+  } else if (owns(look.skin, wallet())) save(look);
   else draft.value = look;
 }
 function choices(
@@ -359,7 +385,8 @@ function timing(l: number) {
         id="skin-reset"
         className="mui-text"
         onClick={() => {
-          update({ ...defaultLook(a.skin), background: a.background });
+          const { placement, style, ringColor, curve, width, size } = defaultLook(a.skin);
+          update({ placement, style, ringColor, curve, width, size });
         }}
       >
         {t(l, "skin_reset")}
@@ -370,6 +397,7 @@ function timing(l: number) {
 function looks(l: number, w: Wallet, dark: () => boolean) {
   const a = draft.value;
   const equipped = equippedLook().skin;
+  const looks = savedLooks();
   return (
     <div className="skin-stack">
       <div className="skin-row">
@@ -386,28 +414,20 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
             {t(l, key)}
           </button>
         ))}
-        <button
-          id="skin-balance"
-          className="mui-tonal"
-          aria-label={amount(l, balance(w)) + " · " + dewBalance() + " · " + t(l, "skin_packs")}
-          onClick={() => { page.value = "skin_stars"; }}
-        >
-          {balances(w) + " ＋"}
-        </button>
       </div>
       <div className="skin-grid">
         {names.map((name, i) => {
           const have = owns(i, w);
           if (mine.value && !have) return undefined;
           const selected = a.skin === i;
-          const look = selected ? a : savedLook(i);
+          const look = selected ? a : looks[i];
           const price =
             i === equipped
               ? t(l, "skin_active")
               : have
                 ? t(l, i === 0 || i === 5 ? "skin_included" : "skin_mine")
                 : i === ember
-                  ? String(emberDew) + " Dew"
+                  ? dewAmount(String(emberDew))
                   : "★ " + starCost[i];
           return (
             <button
@@ -496,7 +516,7 @@ function walletView(l: number, w: Wallet) {
     <div className="skin-stack">
       <div className="skin-between">
         <strong>{t(l, "skin_balance")}</strong>
-        <strong>{balances(w)}</strong>
+        {balances(l, w)}
       </div>
       <strong>{t(l, "skin_packs")}</strong>
       <div className="skin-packs">
@@ -504,13 +524,14 @@ function walletView(l: number, w: Wallet) {
           <button
             key={String(n)}
             id={"skin-pack-" + i}
+            aria-label={amount(l, n) + " · " + packDew[i] + " Dew"}
             disabled={skinDewBusy.value}
             onClick={() => {
               confirm.value = 6 + i;
             }}
           >
             <strong>{"★ " + n}</strong>
-            <span>{String(packDew[i]) + " Dew"}</span>
+            {dewAmount(String(packDew[i]))}
           </button>
         ))}
       </div>
@@ -521,7 +542,7 @@ function walletView(l: number, w: Wallet) {
             {n > 0 ? t(l, packStars.includes(n) ? "skin_exchange" : "skin_daily") : names[-n]}
           </span>
           <strong>
-            {n > 0 ? "+" + n + " ★" : n === -ember ? "−" + emberDew + " Dew" : "−" + starCost[-n] + " ★"}
+            {n > 0 ? "+" + n + " ★" : n === -ember ? dewAmount("−" + emberDew) : "−" + starCost[-n] + " ★"}
           </strong>
         </div>
       ))}
@@ -585,7 +606,6 @@ function authorize(l: number, w: Wallet) {
   const dew = stars || item === ember;
   const cost = stars ? packDew[item - 6] : dew ? emberDew : starCost[item];
   const price = dew ? label(l, "skin_pay", cost) : label(l, "skin_spend", cost);
-  const missing = !dew && balance(w) < cost;
   return (
     <Dialog
       id="skin-purchase"
@@ -599,10 +619,8 @@ function authorize(l: number, w: Wallet) {
       <DialogBody>
         <div className="skin-stack">
           <strong>{stars ? amount(l, packStars[item - 6]) : names[item]}</strong>
-          <span>{balances(w)}</span>
-          {missing ? (
-            <p>{label(l, "skin_more", cost - balance(w))}</p>
-          ) : !dew || stars ? (
+          {balances(l, w)}
+          {!dew || stars ? (
             <p>
               {t(l, "skin_remaining") +
                 " · " +
@@ -621,14 +639,9 @@ function authorize(l: number, w: Wallet) {
           className="mui-filled"
           id="skin-confirm"
           disabled={skinDewBusy.value}
-          onClick={() => {
-            if (missing) {
-              confirm.value = -1;
-              page.value = "skin_stars";
-            } else purchase();
-          }}
+          onClick={purchase}
         >
-          {missing ? t(l, "skin_stars") : price}
+          {dew ? dewAmount(price, true) : price}
         </button>
       </DialogActions>
     </Dialog>
@@ -711,21 +724,37 @@ export function SkinShop(props: {
           ) : undefined}
         </div>
       ) : undefined}
-      {tab === "skin_stars" || (editor && !have && !skinDewBusy.value) ? (
-        <DialogActions>
-          {tab === "skin_stars" ? (
-            <button id="skin-wallet-back" className="mui-tonal" onClick={() => { page.value = "skin_looks"; }}>
-              {t(l, "back_button")}
-            </button>
-          ) : (
+      {tab === "skin_looks" ? (
+        <div className="skin-footer">
+          <button
+            id="skin-balance"
+            className="mui-tonal"
+            aria-label={amount(l, balance(w)) + " · " + dewBalance() + " Dew · " + t(l, "skin_packs")}
+            onClick={() => { page.value = "skin_stars"; }}
+          >
+            {balances(l, w)}
+          </button>
+          {!have ? (
             <button
               id="skin-apply"
+              aria-label={t(l, "skin_unlock") + " · " + (id === ember ? emberDew + " Dew" : amount(l, starCost[id]))}
               className="mui-filled"
-              onClick={() => { confirm.value = id; }}
+              disabled={skinDewBusy.value}
+              onClick={() => {
+                if (id !== ember && balance(wallet()) < starCost[id]) page.value = "skin_stars";
+                else confirm.value = id;
+              }}
             >
-              {t(l, "skin_unlock") + " · " + (id === ember ? String(emberDew) + " Dew" : "★ " + starCost[id])}
+              <span>{t(l, "skin_unlock") + " · "}</span>
+              {id === ember ? dewAmount(String(emberDew)) : <span>{"★ " + starCost[id]}</span>}
             </button>
-          )}
+          ) : undefined}
+        </div>
+      ) : tab === "skin_stars" ? (
+        <DialogActions>
+          <button id="skin-wallet-back" className="mui-tonal" onClick={() => { page.value = "skin_looks"; }}>
+            {t(l, "back_button")}
+          </button>
         </DialogActions>
       ) : undefined}
     </Dialog>

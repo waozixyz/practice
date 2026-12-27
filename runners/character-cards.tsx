@@ -1,5 +1,5 @@
 import { native, viewport, type Element } from "ziran";
-import { figureRead, loadFigure, type FigureFrame, type Wardrobe } from "./figure";
+import { figureFileReady, figureRead, loadFigure, type FigureFrame, type Wardrobe } from "./figure";
 import { FigureScene } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
 import { phaseIntro } from "./salutation_rules";
@@ -45,12 +45,12 @@ function portrait(index: number, wardrobe: Wardrobe, id: string) {
     outfit = wardrobe;
   }
   if (previewWidth !== width) {
-    previews = [];
-    allowed = 0;
+    // The pose changes with framing. A resize must not unload either model.
     poses = [];
     previewWidth = width;
   }
   if (previews[index] === undefined && index >= allowed) {
+    figureFileReady(index);
     return <div style={{ width, height }} />;
   }
   if (poses[index] === undefined) {
@@ -61,7 +61,7 @@ function portrait(index: number, wardrobe: Wardrobe, id: string) {
   }
   const frame = poses[index];
   if (previews[index] === undefined) {
-    previews[index] = loadFigure(index, wardrobe, () => frame);
+    previews[index] = loadFigure(index, wardrobe, () => poses[index]);
   }
   return (
     <FigureScene

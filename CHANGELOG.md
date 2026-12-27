@@ -1,12 +1,12 @@
 # Changelog
 
 ## Unreleased
-- Choose a Sun Salutation guide and sky before or during practice. Load the guide earlier and hold both skip controls during guide changes. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
-- The 7-Minute Workout runs 12 exercises with 10 seconds of setup and 25 seconds of work each. Reviews in `inner-breeze/Movement` jump to each first rep.
+- Keep Sun Salutation previews visible and dialog colors consistent when switching guides and skies. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
+- Start the 7- and 3-minute workouts directly with the woman from the workout artwork. Only Custom Workout opens the editor.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
-- Save each choice in the open skin picker. Meditation uses the selected sky and circle.
-- Keep confirmed skins unlocked after a refresh or restart. Show Stars and Dew side by side.
+- Apply palette changes to all breathing skins immediately and keep the picker in place. Meditation uses the selected sky and circle.
+- Keep confirmed skins unlocked, show separate Stars and Dew icons and open Star packs when the balance is too low.
 - Animate layered Lotus petals, Tidal waves, Ember trails, Orbit lights and Bloom spirals around the count. Classic stays unchanged.
 - Close the gap above the Practice navigation and show the palette only where appearance options are available.
 - Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
