@@ -315,7 +315,7 @@ export function salutationCanPicture(): boolean {
 }
 
 export function salutationFrame(time: number): boolean {
-  // Start the clock and audio only after the first pose is rendered.
+  // Pose evaluation is the first readiness signal available to the runner.
   if (startedAt === 0) {
     if (shown === undefined || paused || exitOpen.value) {
       return false;
@@ -323,7 +323,7 @@ export function salutationFrame(time: number): boolean {
     startedAt = now();
     narrate();
   }
-  const held = paused || exitOpen.value;
+  const held = paused || exitOpen.value || shown === undefined;
   sessionMusic("sunsalutation", !finished, held);
   if (held) {
     pauseNarration();
@@ -454,7 +454,7 @@ function pauseToggle(): void {
   paused = !paused;
   if (paused) {
     pauseNarration();
-  } else {
+  } else if (shown !== undefined) {
     resumeNarration();
     narrate();
   }
@@ -480,6 +480,11 @@ function setEnd(value: number): void {
 }
 
 function setCharacter(value: number): void {
+  if (state.character === value) return;
+  // A pose cached for the previous rig cannot authorize the new guide's
+  // clock, narration or picture controls while its model is being read.
+  shown = undefined;
+  lastTime = 0;
   state.character = value;
   setNumberSetting("sun_character", value, 0, 1);
   repaint();
@@ -499,7 +504,7 @@ function estimatedDuration(locale: () => number): string {
 }
 
 export function salutationRunnerBack(): void {
-  if (shown === undefined && completedRounds() === 0) {
+  if (shown === undefined && startedAt === 0 && completedRounds() === 0) {
     goHome();
     return;
   }
