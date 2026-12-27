@@ -44,6 +44,8 @@ const services = {
   "../settings": settings,
   "./settings": settings,
   "../locale": { t: (_, key) => key },
+  "../skins": { equippedLook: () => ({ background: 0, center: 0, curve: 0 }) },
+  "./breath-background": { breathTheme: () => "" },
   "../picture-in-picture": { inPicture: { value: false } },
   "./controls": { stepper: noop },
   "./cues": {
