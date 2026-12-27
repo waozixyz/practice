@@ -38,7 +38,7 @@ def choreography(kind, item, duration, speed):
         start[start == 5 * step] = 4 * step
         phase = (x - start) / step
         phase = np.where(phase < .875, phase * .75 / .875, .75 + 2 * (phase - .875))
-        x = np.where((start == 0) | (start == 4 * step), x, start + step * phase)
+        x = np.where((start == 0) | (start == 4 * step) | (start == 9 * step) | (start == 10 * step), x, start + step * phase)
     elif kind == 1:
         x -= .22 * 30 * np.sin(2 * np.pi * x / frames * (3 if item == 21 else 1))
     else:
@@ -198,6 +198,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--stills',action='store_true')
     parser.add_argument('--sun-baseline', type=Path)
+    parser.add_argument('--squat-baseline', type=Path)
     parser.add_argument('--device',type=int,default=0)
     parser.add_argument('clips',nargs='*')
     args = parser.parse_args()
@@ -215,6 +216,9 @@ def main():
             # Loop within the standing hold, keeping both hands in prayer.
             hold = np.rint(50 + 93 * (1 - np.cos(np.arange(len(poses)) * 2*np.pi/len(poses)))).astype(int)
             poses, improved = poses[hold], improved[hold]
+        if name == 'squat' and args.squat_baseline:
+            poses = np.loadtxt(args.squat_baseline, skiprows=1, max_rows=len(poses))
+            assert poses.shape == improved.shape
         if name == 'sun' and args.sun_baseline:
             baseline = np.loadtxt(args.sun_baseline, skiprows=1)
             assert baseline.shape == poses.shape

@@ -9,6 +9,39 @@ static TaiChiCourse course;
 static TaiChiTimeline timeline;
 static unsigned char bytes[512 * 1024];
 
+static void course_label(int key) {
+  int n = 0;
+  const char *label = key < 0 ? NULL : taichi_course_string(&course, key, &n);
+  printf("\t%.*s", n, label ? label : "");
+}
+
+// Stream the actual course labels and durations so private reviews can include
+// a full studio export without putting that content in the public repository.
+static void catalog(void) {
+  for (int l = 0; l < course.lesson_count; ++l) {
+    const TaiChiLesson *lesson = &course.lessons[l];
+    for (int j = 0; j < lesson->item_count; ++j) {
+      int i = lesson->item_first + j;
+      TaiChiItem *item = &course.items[i];
+      if (!taichi_timeline_for_item(&timeline, &course, item, NULL, NULL)) continue;
+      printf("%d\t%.6f", i, timeline.duration);
+      course_label(lesson->title);
+      course_label(item->title);
+      course_label(item->version);
+      putchar('\n');
+    }
+  }
+}
+
+static void equipment(const WorkoutScene *scene) {
+  printf(" %.5f %d", scene->box_opacity, scene->box_count);
+  for (int j = 0; j < scene->box_count; ++j) {
+    WorkoutBox b = scene->boxes[j];
+    printf(" %g %g %g %g %g %g %u", b.low.x, b.low.y, b.low.z,
+           b.high.x, b.high.y, b.high.z, b.color);
+  }
+}
+
 int main(int argc, char **argv) {
   if (argc != 5)
     return 1;
@@ -21,6 +54,10 @@ int main(int argc, char **argv) {
     size_t len = fread(bytes, 1, sizeof bytes, stdin);
     if (!taichi_course_parse(&course, bytes, len))
       return 2;
+    if (item == -2) {
+      catalog();
+      return 0;
+    }
     if (item < 0) {
       for (int i = 0; i < course.item_count; i++) {
         int n;
@@ -47,6 +84,7 @@ int main(int argc, char **argv) {
     TaiChiRig rig;
     TaiChiSolved solved;
     TaiChiFraming camera = {0};
+    WorkoutScene scene;
     if (kind == 0) {
       int tick = (int)round(seconds * 60), step = tick / 480;
       if (step > 4)
@@ -69,10 +107,18 @@ int main(int argc, char **argv) {
       camera.view_center = .88;
     } else {
       int ms = (int)round(seconds * 1000);
-      WorkoutScene scene;
-      WorkoutBlock block = {item, 0, 30};
-      workout_playback_scene(&player, &scene, block, block, WORKOUT_PHASE_WORK,
-                             ms, 30000, ms, 0, 0, aspect, ms, false);
+      // Kind 3 samples a whole preset, including contact transitions and rest.
+      int preset = kind == 3, short_set = preset ? item : item >= 12;
+      int index = ms / 40000, ready = short_set ? 15000 : 10000;
+      int work = preset ? 40000 - ready : 30000;
+      WorkoutBlock block = {preset ? index + (short_set ? 12 : 0) : item, 0, work / 1000};
+      WorkoutBlock prior = {preset ? (index ? block.exercise - 1 : -1) : item, 0, work / 1000};
+      int within = preset ? ms % 40000 - ready : ms;
+      WorkoutPhase phase = within >= 0 ? WORKOUT_PHASE_WORK :
+                           index ? WORKOUT_PHASE_REST : WORKOUT_PHASE_PREPARE;
+      workout_playback_scene(&player, &scene, block, prior, phase,
+                             within >= 0 ? within : within + ready,
+                             within >= 0 ? work : ready, ms, 0, 0, aspect, ms, false);
       rig = scene.rig;
       solved = scene.solved;
       camera = scene.framing;
@@ -86,6 +132,7 @@ int main(int argc, char **argv) {
       TaiChiQuat q = p.rotation[b];
       printf(" %.8f %.8f %.8f %.8f", q.x, q.y, q.z, q.w);
     }
+    if (kind >= 3) equipment(&scene);
     puts("");
   }
 }

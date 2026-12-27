@@ -2,12 +2,12 @@
 const practices = [
   {
     title: 'Sun Salutation',
-    clips: [['plank', 'Lunge into plank'], ['sun', 'Full round']],
+    clips: [['return', 'Return lunge · 1:15'], ['plank', 'Lunge into plank'], ['sun', 'Full round']],
     chapters: [[0, 'Mountain'], [8, 'Upward salute'], [16, 'Forward fold'], [24, 'Low lunge'],
       [32, 'Plank'], [48, 'Eight-point pose'], [56, 'Cobra'], [64, 'Downward dog'],
       [72, 'Return lunge'], [80, 'Forward fold'], [88, 'Rise'], [96, 'Prayer']],
-    timing: 'Keeping the palms down',
-    motion: 'Watch the gap under the hands in Before. In After, the upper back rounds as the hips rise, keeping the palms and fingertips on the mat while the foot steps back.',
+    timing: 'Room for the returning knee',
+    motion: 'At 1:15 the knee now travels beside the ribs as the foot steps forward. Compare the palms in the plank replay, too. Both stay on the mat.',
     surface: 'Light across the mat',
     texture: 'The jade top catches light along the shoulders. Look for the shadows beneath the hands as they settle onto the woven mat.'
   },
@@ -23,7 +23,7 @@ const practices = [
     title: 'Workouts',
     clips: [['squat', 'Squats'], ['jacks', 'Jumping jacks'], ['push', 'Push-ups']],
     timing: 'Control the descent',
-    motion: 'Squats and push-ups spend more time lowering, then come up faster. Jumping jacks open more gradually. Each repetition keeps its original duration.',
+    motion: 'In the squat, the chest tilts slightly as the hips lower. Watch the heels stay down and the arms stay level. Pick a complete routine to review the transitions between exercises.',
     surface: 'A clearer silhouette',
     texture: 'A narrow band separates the top and leggings. Soft shadows under the feet and palms make it easier to see when they touch the floor.'
   },
@@ -46,69 +46,139 @@ const chapters = find('#chapters');
 const tabs = [...document.querySelectorAll('nav button')];
 const views = [...document.querySelectorAll('button[data-view]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let activeChapter;
-let poseButtons = [];
+const library = find('#library');
+const canvas = find('canvas');
+const entries = window.motionLibrary.clips;
+let current, activeChapter, draw, request, lastTime, ticket = 0;
+let seconds = 0, playing = false, lastFrame = -1;
 
-function clock(seconds) {
-  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+function clock(s) {
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
+function time() { return current ? seconds : video.currentTime; }
+function duration() { return current ? current.frames / 30 : video.duration; }
 function refresh() {
-  if (!Number.isFinite(video.duration)) return;
-  seek.value = video.currentTime;
-  find('output').value = `${clock(video.currentTime)} / ${clock(Math.round(video.duration))}`;
-  const current = [...chapters.children].findLast(button => Number(button.dataset.start) <= video.currentTime);
-  if (current !== activeChapter) {
+  if (!Number.isFinite(duration())) return;
+  seek.max = duration();
+  seek.value = time();
+  find('output').value = `${clock(time())} / ${clock(Math.round(duration()))}`;
+  const chapter = [...chapters.children].findLast(button => Number(button.dataset.start) <= time());
+  if (chapter !== activeChapter) {
     activeChapter?.removeAttribute('aria-current');
-    current?.setAttribute('aria-current', 'true');
-    activeChapter = current;
+    chapter?.setAttribute('aria-current', 'true');
+    activeChapter = chapter;
+  }
+  const index = Math.min(Math.floor(seconds * 30 + 1e-6), (current?.frames || 1)-1);
+  if (draw && index !== lastFrame) {
+    draw(index);
+    lastFrame = index;
   }
 }
-function start() {
-  video.play().catch(() => updatePlayButton());
-}
-function toggle() {
-  if (video.paused) start();
-  else video.pause();
+function tick(now) {
+  if (!playing || !current) return;
+  seconds = (seconds + (now-lastTime) * Number(rate.value) / 1000) % duration();
+  lastTime = now;
+  refresh();
+  request = requestAnimationFrame(tick);
 }
 function updatePlayButton() {
-  play.setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
-  find('#play path').setAttribute('d', video.paused ? 'M6 4L20 12L6 20Z' : 'M6 5H10V19H6Z M14 5H18V19H14Z');
+  const paused = current ? !playing : video.paused;
+  play.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+  find('#play path').setAttribute('d', paused ? 'M6 4L20 12L6 20Z' : 'M6 5H10V19H6Z M14 5H18V19H14Z');
+}
+function start() {
+  if (!current) return video.play().catch(updatePlayButton);
+  if (!draw || playing) return;
+  playing = true;
+  lastTime = performance.now();
+  request = requestAnimationFrame(tick);
+  updatePlayButton();
+}
+function pause() {
+  video.pause();
+  playing = false;
+  cancelAnimationFrame(request);
+  updatePlayButton();
+}
+function toggle() { if (current ? playing : !video.paused) pause(); else start(); }
+function jump(value) {
+  if (current) seconds = value;
+  else video.currentTime = value;
+  refresh();
 }
 function frame(direction) {
-  if (!Number.isFinite(video.duration)) return;
-  video.pause();
-  const index = Math.round(video.currentTime * 30) + direction;
-  video.currentTime = Math.max(0, Math.min(index, Math.round(video.duration * 30) - 1)) / 30;
+  if (!Number.isFinite(duration())) return;
+  pause();
+  const index = Math.round(time() * 30) + direction;
+  jump(Math.max(0, Math.min(index, Math.round(duration() * 30) - 1)) / 30);
 }
-function loadClip() {
-  video.pause();
-  chapters.replaceChildren(...(clip.value === 'sun' ? poseButtons : []));
-  video.onloadedmetadata = () => {
-    seek.max = video.duration;
-    video.currentTime = clip.value === 'sun' ? 10 : 0;
-    video.playbackRate = Number(rate.value);
+async function loadClip() {
+  const id = ++ticket;
+  pause();
+  video.onloadedmetadata = null;
+  current = entries.find(entry => entry.key === clip.value);
+  canvas.hidden = !current;
+  video.hidden = !!current;
+  draw = null;
+  lastFrame = -1;
+  seconds = 0;
+  const marks = current?.chapters || (clip.value === 'sun' ? practices[0].chapters : []);
+  chapters.replaceChildren(...marks.map(([at, title]) => {
+    const button = document.createElement('button');
+    button.textContent = title;
+    button.dataset.start = at;
+    button.onclick = () => { jump(at); if (!reducedMotion.matches) start(); };
+    return button;
+  }));
+  if (current) {
     refresh();
+    canvas.style.visibility = 'hidden';
+    try {
+      const loaded = await window.loadMotion(canvas, current);
+      if (id !== ticket) return;
+      draw = loaded;
+      canvas.style.visibility = '';
+      refresh();
+    } catch(error) {
+      if (id === ticket) find('output').value = error.message;
+      return;
+    }
     if (!reducedMotion.matches) start();
-  };
-  video.src = `${clip.value}.mp4`;
+  } else {
+    video.onloadedmetadata = () => {
+      if (id !== ticket) return;
+      video.playbackRate = Number(rate.value);
+      refresh();
+      if (!reducedMotion.matches) start();
+    };
+    video.src = `${clip.value}.mp4`;
+  }
+}
+function options(list) {
+  clip.replaceChildren(...list.map(([id,title]) => new Option(title,id)));
+  clip.hidden = list.length === 1;
+  loadClip();
 }
 function selectPractice(practice, index) {
   tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', i === index));
   find('h1').textContent = practice.title;
-  for (const key of ['timing', 'motion', 'surface', 'texture']) find(`#${key}`).textContent = practice[key];
-  clip.replaceChildren(...practice.clips.map(([id, title]) => new Option(title, id)));
-  clip.hidden = practice.clips.length === 1;
-  poseButtons = (practice.chapters || []).map(([startTime, title]) => {
-    const button = document.createElement('button');
-    button.textContent = title;
-    button.dataset.start = startTime;
-    button.onclick = () => {
-      video.currentTime = startTime;
-      if (!reducedMotion.matches) start();
-    };
-    return button;
-  });
-  loadClip();
+  for (const key of ['timing','motion','surface','texture']) find(`#${key}`).textContent = practice[key];
+  library.replaceChildren();
+  if (index === 1 || index === 2) {
+    const list = entries.filter(entry=>entry.tai === (index === 1));
+    const groups = ['Highlights', ...new Set(list.map(entry=>entry.group))];
+    for (const group of groups) {
+      const button = document.createElement('button');
+      button.textContent = group;
+      button.setAttribute('aria-pressed',group === 'Highlights');
+      button.onclick = () => {
+        for (const b of library.children) b.setAttribute('aria-pressed',b===button);
+        options(group === 'Highlights' ? practice.clips : list.filter(entry=>entry.group===group).map(e=>[e.key,e.title]));
+      };
+      library.append(button);
+    }
+  }
+  options(practice.clips);
 }
 for (const view of views) view.onclick = () => {
   find('.stage').dataset.view = view.dataset.view;
@@ -116,13 +186,13 @@ for (const view of views) view.onclick = () => {
 };
 tabs.forEach((tab, i) => tab.onclick = () => selectPractice(practices[i], i));
 clip.onchange = loadClip;
-play.onclick = video.onclick = toggle;
+play.onclick = video.onclick = canvas.onclick = toggle;
 video.onplay = video.onpause = updatePlayButton;
 video.ontimeupdate = video.onseeked = refresh;
 rate.onchange = () => video.playbackRate = Number(rate.value);
 seek.oninput = () => {
-  video.pause();
-  video.currentTime = Number(seek.value);
+  pause();
+  jump(Number(seek.value));
 };
 find('#back').onclick = () => frame(-1);
 find('#next').onclick = () => frame(1);
