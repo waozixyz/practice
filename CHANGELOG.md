@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Start the selected guide voice after a slow cache check and report failed downloads.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.
 - Keep confirmed skins unlocked after a refresh or restart. Show Stars and Dew side by side.
 - Center the count, steady the timing ring and give Lotus layered petals without sparkles.
@@ -11,7 +12,6 @@
 - Yoga leaves more sky above the pose, with fine stars, a shaded moon and drifting clouds.
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
-
 - Sun Salutation starts reading the selected figure while the Yoga card settles, even while preferences are saving.
 
 - Drag the Practice banner with a mouse to switch exercises on desktop.

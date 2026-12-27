@@ -1,0 +1,83 @@
+// Drive the production cue state machine across asynchronous pack and audio boundaries.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const ts = createRequire(new URL("../../../ziran/package.json", import.meta.url))("typescript");
+const js = ts.transpileModule(readFileSync(new URL("../narration.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+}).outputText;
+const pack = { sha256: "slice" };
+let status = "pending", starts = 0, reads = 0, closed = 0, busy = false;
+const played = [];
+const services = {
+  ziran: { signal: value => ({ value }) },
+  "ziran/i18n/languages": { languageCodes: ["ja", "en"] },
+  "./settings": { textSetting: () => "", numberSetting: () => 100, flagSetting: () => true },
+  "./packs": { packsChanged: { value: 0 } },
+  "./content/preview": { previewVoice: (_, lang, voice, key) => key, previewClip: (_, lang, voice, key) => key },
+  "./content/preview-pack": {
+    previewPack: () => pack,
+    previewStatus: () => status,
+    previewBusy: { get value() { return busy; } },
+    startPreviewDownload() {
+      if (busy) return;
+      starts++;
+      status = "downloading";
+    },
+    readPreview() {
+      reads++;
+      return { cancel() {}, poll: () => ({ state: "ready", handle: { close() { closed++; } } }) };
+    }
+  },
+  "ziran/audio/audio": {
+    load: sound => ({ poll: () => ({ state: "ready", sound }), cancel() {} }),
+    play: sound => played.push(sound), isPlaying: () => true,
+    setVolume() {}, stop() {}, release() {}, pause() {}, resume() {}
+  }
+};
+const n = {};
+new Function("exports", "require", js)(n, name => services[name] ?? {});
+const cue = key => n.say("sunsalutation", key);
+const tick = () => n.narrationFrame(0);
+cue("intro");
+tick();
+assert.equal(starts, 0);
+status = "missing";
+busy = true;
+tick();
+assert.equal(starts, 0);
+busy = false;
+tick();
+tick();
+assert.equal(starts, 1, "a pending cache scan must not lose the first cue");
+cue("next");
+status = "installed";
+// A new cue on the same frame as the install must not start a second read.
+cue("latest");
+tick();
+assert.equal(reads, 1);
+assert.deepEqual(played, ["latest"]);
+n.stopNarration();
+assert.equal(closed, 1);
+status = "missing";
+cue("offline");
+status = "failed";
+tick();
+tick();
+assert.equal(starts, 2, "no download loop on failure");
+assert.equal(n.narrationFramePending(), false);
+assert.equal(n.narrationNotice.value, "practice_pack_failed");
+status = "installed";
+tick();
+assert.deepEqual(played, ["latest"]);
+cue("retry");
+tick();
+assert.deepEqual(played, ["latest", "retry"]);
+n.stopNarration();
+status = "downloading";
+cue("cancelled");
+n.stopNarration();
+status = "installed";
+tick();
+assert.equal(reads, 2);
+console.log("PASS pending, busy, superseded, failed, retried and cancelled voice cues");

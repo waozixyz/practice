@@ -336,7 +336,11 @@ export function previewPacksFrame(): boolean {
   }
   if (finished) {
     const store = cache();
-    if (store.failed() || !store.ready()) {
+    if (store.failed()) {
+      failDownload();
+      return true;
+    }
+    if (!store.ready()) {
       return changed;
     }
     if (write === undefined && marker === undefined) {

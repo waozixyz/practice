@@ -32,6 +32,7 @@ import {
 } from "./settings";
 import { previewClip, previewVoice } from "./content/preview";
 import {
+  previewBusy,
   previewPack,
   previewStatus,
   readPreview,
@@ -220,6 +221,10 @@ export function say(
   freeTaiChiItem = false
 ): void {
   stopClip();
+  // A newer instruction supersedes any outstanding preview, even if its
+  // download finished between the last frame and this cue.
+  sliceWaiting = undefined;
+  sliceKey = "";
   requested = "";
   if (!flagSetting("voice_narration_enabled", true)) {
     return;
@@ -277,7 +282,7 @@ export function say(
           narrationNotice.value = "";
           return;
         }
-        if (status === "missing" || status === "failed") {
+        if (status === "missing" && !previewBusy.value) {
           startPreviewDownload(pack);
         }
         narrationNotice.value = "";
@@ -339,13 +344,24 @@ export function narrationFrame(language: number): boolean {
     stopNarration();
     return true;
   }
-  // A slice finished downloading: start reading it into C.
-  if (sliceWaiting !== undefined && previewStatus(sliceWaiting) === "installed") {
+  // The cache scan or another download may still have been pending at Start.
+  // Retry only a missing slice. A failed transfer needs an explicit retry.
+  if (sliceWaiting !== undefined) {
     const pack = sliceWaiting;
-    sliceWaiting = undefined;
-    sliceReading?.cancel();
-    sliceReading = readPreview(pack);
-    narrationNotice.value = "";
+    const status = previewStatus(pack);
+    if (status === "failed") {
+      stopNarration();
+      narrationNotice.value = "practice_pack_failed";
+      return true;
+    }
+    if (status === "missing" && !previewBusy.value) {
+      startPreviewDownload(pack);
+    } else if (status === "installed") {
+      sliceWaiting = undefined;
+      sliceReading?.cancel();
+      sliceReading = readPreview(pack);
+      narrationNotice.value = "";
+    }
   }
   if (sliceReading !== undefined) {
     const result = sliceReading.poll();
