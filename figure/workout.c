@@ -158,38 +158,54 @@ static int workout_key_count(int exercise) {
   return 2;
 }
 
-// Push-ups: hands under the shoulders, the body straight from heels to head.
+static PlacedFoot workout_placed_foot(WorkoutPose *pose, int side, TaiChiRig *rig);
+
+// Pivot the whole plank about the ankles. During a roll the hip sockets
+// rotate around that axis while both toe pads stay planted. Subtract the
+// lateral part of each leg's reach before solving the centreline length.
+static void workout_push_alignment(WorkoutPose *pose, TaiChiRig *rig) {
+  TaiChiVec3 ankle = workout_placed_foot(pose, 0, rig).ankle;
+  double roll = pose->twist * 0.35 * TAICHI_DEGREE;
+  double dx = rig->hip_half_width * cos(roll) - ankle.x;
+  double across = rig->hip_half_width * sin(roll);
+  double leg = rig->leg_length * 0.9994; // small, forward knee bend
+  double span = rig->hip_drop + sqrt(leg * leg - dx * dx - across * across);
+  double rise = pose->pelvis.y - ankle.y;
+  double run = sqrt(span * span - rise * rise);
+  pose->pelvis.z = ankle.z + run;
+  pose->lean = atan2(run, rise) / TAICHI_DEGREE;
+}
+
 static WorkoutPose workout_push_up(bool down) {
   WorkoutPose pose = workout_standing();
-  // The VRM's arms are shorter than the motion rig's. Keep both keyed
-  // shoulder heights within the avatar's reach of the planted wrists.
-  if (down) {
-    workout_body(&pose, 0.0, 0.215, 0.0, 0.0, 85.0, 0.0, 0.0, 0.0, -8.0);
-  } else {
-    workout_body(&pose, 0.0, 0.345, 0.0, 0.0, 74.0, 0.0, 0.0, 0.0, -12.0);
-  }
+  TaiChiRig rig = workout_rig();
+  pose.pelvis.y = down ? 0.215 : 0.345;
+  pose.head = down ? -5.0 : -8.0;
   workout_hands_at(&pose, WORKOUT_AT_WORLD, 0.2, 0.035, 0.43);
-  workout_elbows(&pose, 0.55, -0.7, -0.35);
+  workout_elbows(&pose, 0.42, -0.85, -0.25);
   workout_flat_hands(&pose, 1.0);
-  // Keep the toes behind the hips so the knees stay clear of the floor.
   workout_feet(&pose, 0.09, -0.985, 0.0, -75.0, 0.0);
+  workout_push_alignment(&pose, &rig);
   return pose;
 }
 
-// Turned from the top of a push-up onto one hand, the other arm raised to
-// the ceiling: `side` is the hand she stays on.
-static WorkoutPose workout_rotation(int side) {
+// The supporting palm stays fixed. Sweep the other hand outside the ribs
+// as the chest opens, keeping the elbow on the trailing side of the arc.
+static WorkoutPose workout_rotation(int side, double turn, TaiChiRig *rig) {
   WorkoutPose pose = workout_push_up(false);
-  // Stack the supporting shoulder above the same palm as the body rolls.
-  workout_body(&pose, 0.08, 0.464, -0.02, 0.0, 74.0, 0.0, -90.0, 0.0, -6.0);
-  workout_hand_at(&pose, 1, WORKOUT_AT_ARM, 180.0, 90.0, 0.99);
-  pose.hands[1].flat = 0.0;
-  workout_foot(&pose, 0, 0.0, -0.98, 0.0, -20.0, 0.0);
-  workout_foot(&pose, 1, -0.02, -0.96, 0.0, -20.0, 0.1);
-  if (side == 0) {
-    return pose;
-  }
-  return workout_mirror(pose);
+  pose.twist = -80.0 * turn;
+  pose.pelvis.y += 0.075 * turn;
+  pose.head += 6.0 * turn;
+  workout_push_alignment(&pose, rig);
+  WorkoutHand *hand = &pose.hands[1];
+  WorkoutTrunk trunk = workout_trunk_for(&pose, rig);
+  double angle = TAICHI_PI * turn;
+  double reach = rig->arm_length * 1.04;
+  hand->at.x = hand->at.x * (1 - turn) + trunk.shoulders[1].x * turn - reach * sin(angle);
+  hand->at.y += (trunk.shoulders[1].y + reach - hand->at.y) * (1 - cos(angle)) * 0.5;
+  hand->at.z += (trunk.shoulders[1].z - hand->at.z) * turn;
+  hand->flat = 1 - turn;
+  return side == 0 ? pose : workout_mirror(pose);
 }
 
 // The side plank on her right hand, raised, or with her hips let down.
@@ -423,11 +439,9 @@ static WorkoutKey workout_keyframe(int exercise, int index) {
   if (exercise == WORKOUT_PUSH_UP_ROTATION) {
     // Down and up, turn onto the left hand, back, down and up, turn onto
     // the right hand.
-    if (index == 3) {
-      return workout_key_of(workout_rotation(0), 450, 850);
-    }
-    if (index == 7) {
-      return workout_key_of(workout_rotation(1), 450, 850);
+    if (index == 3 || index == 7) {
+      TaiChiRig rig = workout_rig();
+      return workout_key_of(workout_rotation(index == 7, 1, &rig), 450, 850);
     }
     int down = index == 1 || index == 5;
     return workout_key_of(workout_push_up(down), (down ? 100 : 150), 800);
@@ -1268,6 +1282,19 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
       double u = t / (double)key->move_ms;
       int jump = block.exercise == WORKOUT_JUMPING_JACKS;
       WorkoutPose pose;
+      if (block.exercise == WORKOUT_PUSH_UPS || block.exercise == WORKOUT_PUSH_UP_ROTATION) {
+        double twist = key->pose.twist + next->pose.twist;
+        if (twist != 0) {
+          double turn = key->pose.twist == 0 ? u : 1 - u;
+          return workout_rotation(twist > 0, turn * turn * (3 - 2 * turn), rig);
+        }
+        // Controlled descent, quicker drive off the bottom. Keep both holds.
+        double t = u * u * (3 - 2 * u);
+        if (key->pose.pelvis.y < next->pose.pelvis.y) t += 0.32 * t * (1 - t);
+        pose = workout_blend(&key->pose, &next->pose, t, rig);
+        workout_push_alignment(&pose, rig);
+        return pose;
+      }
       if (block.exercise == WORKOUT_LUNGES) {
         // Step into and out of a split stance one foot at a time. The
         // other foot bears weight while the moving foot clears the floor.
@@ -1339,8 +1366,10 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
       return *anchor;
     }
     // Step forward, squat, place both hands, then step each foot back.
+    bool push = block.exercise != WORKOUT_PLANK;
     double crouch_z = anchor->hands[0].at.z - 0.27;
     pose.pelvis.z = crouch_z * 0.5;
+    if (push) pose.pelvis.y = 0.88;
     workout_foot(&pose, 0, 0.10, crouch_z, 7.0, 0.0, 0.0);
     if (index == 1) {
       return pose;
@@ -1355,12 +1384,28 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
     pose.pelvis = taichi_v3(0.0, 0.38, crouch_z - 0.19);
     pose.lean = 72.0;
     workout_knees(&pose, 0.55, 0.0, 0.80);
+    if (push) {
+      pose.pelvis.y = 0.45;
+      pose.lean = 83.0;
+      workout_knees(&pose, 0.72, 0.0, 0.80);
+    }
     pose.hands[0] = anchor->hands[0];
     pose.hands[1] = anchor->hands[1];
     if (index == 3) {
       return pose;
     }
     workout_access_feet(&pose, anchor, 1);
+    if (push) {
+      // Keep room under the hips for the trailing knee. Once the second
+      // foot lands, transfer weight forward without dragging either toe.
+      pose.pelvis.z = -0.085;
+      if (index == 4) return pose;
+      pose = *anchor;
+      pose.pelvis.y = index == 5 ? 0.382 : 0.355;
+      TaiChiRig rig = workout_rig();
+      workout_push_alignment(&pose, &rig);
+      return pose;
+    }
     pose.pelvis.z = -0.19;
     pose.lean = 72.0;
     if (index == 4) {
@@ -1532,6 +1577,26 @@ static WorkoutPose workout_access_pose(WorkoutBlock block, int64_t time_ms,
   }
   double u = (double)time_ms / duration;
   WorkoutPose pose = workout_path_pose(from, to, u, rig, true);
+  if (block.exercise == WORKOUT_PUSH_UPS || block.exercise == WORKOUT_PUSH_UP_ROTATION) {
+    if (index == 3 || index == 4) {
+      // Keep the stepping ankle low and give it more time to pass the hip.
+      int side = index == 3 ? 1 : 0;
+      FootPose a = from->feet[side], b = to->feet[side];
+      double step = taichi_clamp((u - 0.10) / 0.68, 0, 1);
+      FootPose foot = workout_lerp_foot(a, b, step * step * (3 - 2 * step));
+      foot.pitch = b.pitch * workout_ease_range(u, 0.49, 0.80);
+      foot.lift = 0.10 * (workout_ease_range(u, 0, 0.35) - workout_ease_range(u, 0.78, 1));
+      pose.feet[side] = foot;
+      if (u > 0.78) {
+        // As the toes uncurl, land on the final toe tip before the ball.
+        PlacedFoot placed = workout_placed_foot(&pose, side, rig);
+        double contact = 1 - workout_ease_range(placed.toe_tip.y, 0.001, 0.035);
+        pose.feet[side].z += (b.z + rig->toe_tip - placed.toe_tip.z) * contact;
+      }
+    } else if (index >= 5) {
+      workout_push_alignment(&pose, rig);
+    }
+  }
   if (support == WORKOUT_SUPPORT_SIDE)
     workout_path_bend(&pose, from, to, workout_ease(u), rig);
   // Access motions keep the kneecaps facing forward with the pelvis.

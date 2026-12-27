@@ -719,6 +719,61 @@ static int report(void) {
   return failures?1:0;
 }
 #ifndef WORKOUT_TEST_BASELINE
+static void push_up_tests(void) {
+  mode=1;
+  WorkoutBlock blocks[]={{2,0,9},{10,0,9},{10,1,9},{10,2,9}};
+  for(int n=0;n<4;n++) {
+    from=to=blocks[n];
+    WorkoutScene top=sample(to,from,WORKOUT_PHASE_WORK,0,9000);
+    for(int phase=0;phase<=WORKOUT_PHASE_FINISH;phase++) {
+      if(phase==WORKOUT_PHASE_REST)continue;
+      current_phase=phase;length=phase==WORKOUT_PHASE_WORK?9000:10000;cases++;
+      WorkoutBlock prior=phase==WORKOUT_PHASE_PREPARE?(WorkoutBlock){-1,0,0}:from;
+      WorkoutScene prev=sample(to,prior,phase,0,length);
+      int raised[2]={0};double low=1;
+      for(ms=0;ms<=length;ms+=10) {
+        WorkoutScene s=sample(to,prior,phase,ms,length);
+        valid(&s);support(&s);avatars(&s);adjacent(&prev,&s,0.075);prev=s;
+        const TaiChiSolved *b=&s.solved;
+        int work=phase==WORKOUT_PHASE_WORK;
+        int entry=phase==WORKOUT_PHASE_PREPARE?ms-3000:7000-ms;
+        if(work)low=fmin(low,b->pelvis.y);
+        int planted=0;
+        for(int side=0;side<2;side++) {
+          check(b->knees[side].y>0.045,"knee floor clearance",b->knees[side].y,0.045);
+          check(b->elbows[side].y>0.04,"elbow floor clearance",b->elbows[side].y,0.04);
+          double slip=taichi_distance3(b->wrists[side],top.solved.wrists[side]);
+          planted+=slip<0.002;
+          if(work&&b->wrists[side].y>b->shoulders[side].y+0.45)raised[side]=1;
+          if(work||entry>=(side?3300:5200)) {
+            double drift=taichi_distance3(b->balls[side],top.solved.balls[side]);
+            check(drift<1e-5&&fabs(b->balls[side].y)<1e-5,"push-up toe anchor",drift,1e-5);
+          }
+          if(work||entry>=5200) {
+            double leg=taichi_distance3(b->hips[side],b->ankles[side])/s.rig.leg_length;
+            check(leg>0.998&&leg<0.99999,"push-up knee extension",leg,0.998);
+          }
+        }
+        if(work||entry>=1800) {
+          int required=work&&to.exercise==10?1:2;
+          check(planted>=required,"push-up palm anchor",planted,required);
+        }
+        if(work||entry>=5200) {
+          TaiChiVec3 ankles=taichi_lerp3(b->ankles[0],b->ankles[1],0.5);
+          TaiChiVec3 line=taichi_normalize3(taichi_sub3(b->pelvis,ankles));
+          double straight=taichi_dot3(line,taichi_normalize3(taichi_sub3(b->neck_base,b->pelvis)));
+          check(straight>0.999,"push-up trunk alignment",straight,0.999);
+        }
+      }
+      if(phase==WORKOUT_PHASE_WORK) {
+        check(low<0.22,"push-up depth",low,0.22);
+        if(to.exercise==10)for(int side=0;side<2;side++)
+          check(raised[side]==(to.variant==0||to.variant==2-side),"rotation arm reach",raised[side],side);
+      }
+    }
+  }
+}
+
 static void squat_tests(void) {
   // 22 seconds fits ten unscaled reps, including both 150 ms holds.
   mode=1;length=22000;current_phase=WORKOUT_PHASE_WORK;
@@ -754,6 +809,7 @@ static void squat_tests(void) {
 #endif
 int main(int argc,char **argv) {
 #ifndef WORKOUT_TEST_BASELINE
+  if(argc==1||(argc==2&&!strcmp(argv[1],"--push-ups"))) {push_up_tests();if(argc==2)return report();}
   if(argc==1||(argc==2&&!strcmp(argv[1],"--squats"))) {squat_tests();if(argc==2)return report();}
   if(argc==2&&!strcmp(argv[1],"--moving")) {moving_skip_tests();consecutive_custom_tests();frozen_work_skip_tests();camera_rate_tests();late_side_arrival_tests();return report();}
   if(argc==2&&!strcmp(argv[1],"--presets")) {preset_tests();return report();}
