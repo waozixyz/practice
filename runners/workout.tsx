@@ -1,4 +1,3 @@
-import { CharacterCards } from "./character-cards";
 import { native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
@@ -10,12 +9,10 @@ import { t } from "../locale";
 import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { sessionMusic } from "../music";
 import { pauseNarration, resumeNarration, say, stopNarration } from "../narration";
-import { numberSetting, practiceSettingsScope, setNumberSetting } from "../settings";
+import { practiceSettingsScope } from "../settings";
 import { activeAccount, finishSession, goHome, saveSession } from "../state";
 import { playBell } from "./cues";
 import { PlaybackControls, bindingFrames } from "./controls";
-import { LessonTile, Segments } from "./lessons";
-import { workoutExerciseArt } from "../content/lessons";
 import { figureModel, type FigureFrame } from "./figure";
 import {
   backFromWorkoutDraft,
@@ -110,7 +107,7 @@ let spoken = "";
 const repaint = signal(0);
 const library = signal(false);
 const homeRoutine = signal(0);
-const model = signal(0);
+let preparing = false;
 const paused = signal(false);
 const exit = signal(false);
 let identityScope: string | undefined;
@@ -132,23 +129,32 @@ function identity(): string {
   return identityText;
 }
 
-export function workoutStart(routine: number = 0): void {
-  if (run !== undefined) {
+function resetWorkout(): void {
+  if (run !== undefined && !preparing) {
     sessionMusic("workout", false, false);
   }
   run = undefined;
-  homeRoutine.value = routine;
-  library.value =
-    routine === 2 &&
-    readWorkoutCheckpoint(workoutCheckpointText(identity())) === undefined;
-  model.value = numberSetting("workout_character", 0, 0, 1);
+  preparing = false;
+  library.value = false;
   exit.value = false;
   paused.value = false;
-  if (library.value) {
-    openWorkoutLibrary();
-  } else {
-    resetWorkoutEditor();
+  resetWorkoutEditor();
+}
+
+export function workoutStart(routine = 0, locale = 0, ahead = false): void {
+  resetWorkout();
+  preparing = ahead;
+  homeRoutine.value = routine;
+  if (routine === 2) {
+    if (practiceSettingsScope() === undefined ||
+        readWorkoutCheckpoint(workoutCheckpointText(identity())) === undefined) {
+      openWorkoutLibrary();
+      library.value = true;
+    }
+    return;
   }
+  const short = routine === 1;
+  begin(presetTimeline(short), routine, routineTitle(locale), short ? shortDefinition : longDefinition);
 }
 
 function sayPosition(value: Run, position: WorkoutPosition): void {
@@ -233,7 +239,7 @@ function startRun(
     identity: scope,
     id: data.id,
     definition: data.definition,
-    character: data.character,
+    character: 0,
     openedAt: data.openedAt,
     elapsed: data.elapsed,
     spoken: data.spoken,
@@ -249,13 +255,12 @@ function startRun(
   exit.value = false;
   library.value = false;
   resetWorkoutEditor();
-  checkpoint(current, true);
+  // A host can render a card ahead of Start without creating a draft.
+  if (!preparing) {
+    checkpoint(current, true);
+  }
   repaint.value++;
 }
-
-// The interrupted workout whose question was closed without an answer. It is
-// asked again when the app is opened again, or when Start is pressed.
-let closedQuestion = "";
 
 function begin(
   timeline: WorkoutTimeline,
@@ -267,7 +272,6 @@ function begin(
   const text =
     practiceSettingsScope() === undefined ? "" : workoutCheckpointText(scope);
   if (readWorkoutCheckpoint(text) !== undefined) {
-    closedQuestion = "";
     library.value = false;
     repaint.value++;
     return;
@@ -278,7 +282,7 @@ function begin(
       id: "practice-" + randomId(),
       definition,
       title,
-      character: model.value,
+      character: 0,
       mode,
       coverage: startCoverage(timeline),
       openedAt: Math.floor(now()),
@@ -343,6 +347,7 @@ function finishWorkout(current: Run): void {
 export function workoutCanPicture(allowPaused = false): boolean {
   const current = run;
   return (
+    !preparing &&
     current !== undefined &&
     current.identity === identity() &&
     !current.finishing &&
@@ -360,7 +365,7 @@ export function workoutDismissPicture(): void {
 
 export function workoutFrame(time: number): boolean {
   const current = run;
-  if (current === undefined) {
+  if (preparing || current === undefined) {
     return false;
   }
   if (current.identity !== identity()) {
@@ -546,7 +551,7 @@ function leave(current: Run, keep: boolean): void {
       clearCheckpoint(current);
     }
   }
-  workoutStart();
+  resetWorkout();
   goHome();
 }
 
@@ -565,148 +570,64 @@ export function workoutTitle(locale: number): string {
   if (run !== undefined) {
     return run.title;
   }
-  return library.value ? w(locale, "workout_custom_entry") : routineTitle(locale);
+  return homeRoutine.value === 2 ? w(locale, "workout_custom_entry") : routineTitle(locale);
 }
 
-function Setup(props: { locale: number }) {
+function Recovery(props: { locale: number }) {
   const locale = props.locale;
   const scope = identity();
   const text =
     practiceSettingsScope() === undefined ? "" : workoutCheckpointText(scope);
   const recovery = readWorkoutCheckpoint(text);
-  const short = homeRoutine.value === 1;
-  const timeline = presetTimeline(short);
+  if (recovery === undefined) {
+    return null;
+  }
   return (
-    <section className="practice-runner practice-setup">
-      <div className="lesson-list">
-        <Segments
-          id="workout-routine"
-          label={t(locale, "practice_home_title_workout")}
-          options={[
-            t(locale, "exercise_workout"),
-            w(locale, "exercise_workout_short")
-          ]}
-          selected={short ? 1 : 0}
-          onSelect={(index) => {
-            homeRoutine.value = index;
-          }}
-        />
-        <p className="practice-muted practice-setup-summary">
-          {t(
-            locale,
-            short
-              ? "practice_home_subtitle_workout_short"
-              : "practice_home_subtitle_workout"
-          )}
+    <Dialog
+      id="workout-recovery"
+      open={() => true}
+      onCancel={goHome}
+      label={() => recoveryQuestion(locale, recovery.data.finishing)}
+      width={() => Math.min(360, viewport().width - 32)}
+    >
+      <DialogBody>
+        <h2>{recoveryQuestion(locale, recovery.data.finishing)}</h2>
+        <p>
+          {recovery.data.title +
+            " \u00b7 " +
+            workoutFormat(locale, "workout_exercise_number", [
+              String(
+                positionAt(recovery.timeline, recovery.data.elapsed).index + 1
+              ),
+              String(recovery.timeline.steps.length)
+            ])}
         </p>
-        <div className="lesson-strip" id="workout-exercises">
-          {timeline.steps.map((step) => (
-            <LessonTile
-              art={workoutExerciseArt(step.exercise)}
-              title={w(locale, "workout_name_" + exerciseNames[step.exercise])}
-              detail={durationText(Math.floor(step.work / 1000))}
-            />
-          ))}
-        </div>
-        <h3 className="lesson-section-title">
-          {t(locale, "tai_chi_character_label")}
-        </h3>
-        <CharacterCards
-          wardrobe="workout"
-          id="workout-character"
-          label={t(locale, "tai_chi_character_label")}
-          options={[
-            w(locale, "workout_character_woman"),
-            w(locale, "workout_character_man")
-          ]}
-          selected={model.value}
-          onSelect={(index) => {
-            model.value = index;
-            setNumberSetting("workout_character", index, 0, 1);
-          }}
-        />
+      </DialogBody>
+      <DialogActions>
         <button
-          id="workout-begin"
-          className="mui-filled practice-setup-start"
-          onClick={() =>
-            begin(timeline, short ? 1 : 0, routineTitle(locale), short ? shortDefinition : longDefinition)
-          }
+          id="workout-recovery-discard"
+          className="mui-text"
+          onClick={() => {
+            if (scope === identity() && changeWorkoutCheckpoint(scope, text, undefined) === "") {
+              workoutStart(homeRoutine.value, locale);
+              repaint.value++;
+            }
+          }}
         >
-          {t(locale, "practice_start_button")}
+          {t(locale, "discard_button")}
         </button>
         <button
-          id="workout-resume-offer"
-          className="mui-tonal practice-setup-start"
-          when={recovery !== undefined}
+          id="workout-resume"
+          className="mui-filled"
           onClick={() => resumeWorkout(scope, text)}
         >
           {t(
             locale,
-            recovery?.data.finishing ? "save_button" : "patterns_resume_button"
+            recovery.data.finishing ? "save_button" : "patterns_resume_button"
           )}
         </button>
-        <button
-          id="workout-library"
-          className="mui-text"
-          onClick={() => {
-            openWorkoutLibrary();
-            library.value = true;
-          }}
-        >
-          {w(locale, "workout_custom_manage")}
-        </button>
-      </div>
-      {recovery !== undefined && recovery.data.id !== closedQuestion ? (
-        <Dialog
-          id="workout-recovery"
-          open={() => true}
-          onCancel={() => {
-            closedQuestion = recovery.data.id;
-            repaint.value++;
-          }}
-          label={() => recoveryQuestion(locale, recovery.data.finishing)}
-          width={() => Math.min(360, viewport().width - 32)}
-        >
-          <DialogBody>
-            <h2>{recoveryQuestion(locale, recovery.data.finishing)}</h2>
-            <p>
-              {recovery.data.title +
-                " \u00b7 " +
-                workoutFormat(locale, "workout_exercise_number", [
-                  String(
-                    positionAt(recovery.timeline, recovery.data.elapsed).index + 1
-                  ),
-                  String(recovery.timeline.steps.length)
-                ])}
-            </p>
-          </DialogBody>
-          <DialogActions>
-            <button
-              id="workout-recovery-discard"
-              className="mui-text"
-              onClick={() => {
-                if (scope === identity()) {
-                  changeWorkoutCheckpoint(scope, text, undefined);
-                  repaint.value++;
-                }
-              }}
-            >
-              {t(locale, "discard_button")}
-            </button>
-            <button
-              id="workout-resume"
-              className="mui-filled"
-              onClick={() => resumeWorkout(scope, text)}
-            >
-              {t(
-                locale,
-                recovery.data.finishing ? "save_button" : "patterns_resume_button"
-              )}
-            </button>
-          </DialogActions>
-        </Dialog>
-      ) : undefined}
-    </section>
+      </DialogActions>
+    </Dialog>
   );
 }
 
@@ -812,9 +733,7 @@ export function workoutBack(): void {
     }
     resetWorkoutEditor();
     library.value = false;
-    if (homeRoutine.value === 2) {
-      goHome();
-    }
+    goHome();
   } else {
     goHome();
   }
@@ -855,7 +774,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
     if (library.value) {
       return <WorkoutEditor locale={props.locale} onPlay={playCustom} />;
     }
-    return <Setup locale={locale} />;
+    return <Recovery locale={locale} />;
   }
   const position = positionAt(current.timeline, current.elapsed);
   const step = current.timeline.steps[position.index];

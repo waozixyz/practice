@@ -48,6 +48,15 @@ export default (
         Workout
       </button>
       <button
+        id="workout-short"
+        onClick={() => {
+          workoutStart(1);
+          runner.value = 3;
+        }}
+      >
+        Short
+      </button>
+      <button
         id="picture"
         onClick={() => {
           inPicture.value = !inPicture.value;

@@ -22,8 +22,8 @@ const plans = [
   usual,
   usual,
   usual,
-  // Setup, countdown, exercise, rest, paused, resumed, floating switched off.
-  ["tap", "workout-begin", "3", "tap", "18", "tap", "43", "tap", "pause", "tap", "pause", "tap",
+  // Countdown, exercise, rest, paused, resumed, floating switched off.
+  ["tap", "3", "tap", "18", "tap", "43", "tap", "pause", "tap", "pause", "tap",
    "off", "tap"],
   // Tai Chi and astral projection first ask what to play, in a dialog.
   ["practice-taichi-item-0", "tap", "3", "tap", "off", "tap"],
@@ -82,7 +82,7 @@ function frame(): boolean {
   } else if (action === "pause") {
     const id = key === "workout" ? "workout-pause" : "practice-" + prefixes[at] + "-pause";
     if (!click(id)) print("NOTE " + key + " has no pause button here");
-  } else if (action === "workout-begin" || action.startsWith("practice-")) {
+  } else if (action.startsWith("practice-")) {
     if (!click(action)) throw key + ": no " + action;
     started = Date.now();
   } else if (Date.now() - started < 1000 * Number(action)) {

@@ -184,13 +184,8 @@ int main(int argc, char **argv) {
           "registered_natives=%zu\n",
           runtime.program.module_count, runtime.program.function_count, native_bodies,
           runtime.native_count);
-  click(runner);
+  click(short_workout && !strcmp(runner, "workout") ? "workout-short" : runner);
   double time = 1000;
-  if (!strcmp(runner, "workout")) {
-    if (short_workout) click("workout-routine-1");
-    if (getenv("PRACTICE_FIGURE_MAN")) click("workout-character-1");
-    click("workout-begin");
-  }
   if (!strcmp(runner, "taichi")) {
     click("practice-taichi-item-0");
   }
@@ -344,7 +339,7 @@ int main(int argc, char **argv) {
       int finished = 0;
       for (int i = 0; i < 720; ++i) {
         zx_ui_frame(time += 1000.0 / 60);
-        if (ui_node_find(zx_ui.bundle, "workout-begin") >= 0) {
+        if (ui_node_find(zx_ui.bundle, "workout-pause") < 0) {
           finished = 1;
           break;
         }

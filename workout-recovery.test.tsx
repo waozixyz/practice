@@ -34,36 +34,36 @@ function frame(): boolean {
   const changed = pump();
   if (!snapshot.value.data) return changed;
   if (phase === 0) {
-    expect(startExercise("workout"), "Workout did not open");
+    expect(startExercise(mode === "short" ? "workout-short" : "workout"), "Workout did not open");
     phase = 1;
     return true;
   }
   // Let the new layout settle before reading it.
   if (++waited < 30) return true;
   const asked = !!bounds("workout-resume");
-  const page = !!bounds("workout-begin");
-  if (mode === "start" && phase === 1) {
+  const playing = !!bounds("workout-pause");
+  if ((mode === "start" || mode === "short") && phase === 1) {
     expect(!asked, "Asked without an interrupted workout");
-    if (click("workout-begin")) phase = 9;
-  } else if (mode === "start" && phase === 9 && !page) {
-    print("DONE started");
+    expect(playing && !bounds("workout-begin"), "Preset did not start directly");
+    print("DONE started " + mode);
     phase = 10;
   } else if (mode === "close" && phase === 1 && asked) {
-    expect(page, "The question replaced the workout page");
+    expect(!playing, "Started over an interrupted workout");
     print("KEY Escape");
     phase = 2;
   } else if (mode === "close" && phase === 2 && !asked) {
-    expect(!!bounds("workout-resume-offer"), "Closing lost the workout");
-    if (click("workout-begin")) phase = 3;
+    expect(screen.value === "home", "Closing did not return home");
+    expect(startExercise("workout-custom"), "Custom did not open");
+    phase = 3;
   } else if (mode === "close" && phase === 3 && asked) {
     if (click("workout-recovery-discard")) phase = 4;
   } else if (mode === "close" && phase === 4 && !asked) {
-    expect(page && !bounds("workout-resume-offer"), "Discard kept the workout");
+    expect(!!bounds("workout-builder") && !!bounds("workout-save"), "No custom editor after discard");
     print("DONE closed and discarded");
     phase = 10;
   } else if (mode === "resume" && phase === 1 && asked) {
     if (click("workout-resume")) phase = 5;
-  } else if (mode === "resume" && phase === 5 && !page) {
+  } else if (mode === "resume" && phase === 5 && playing) {
     expect(!asked, "Question left over the running workout");
     expect(!!bounds("practice-minimize"), "No minimize button while running");
     if (click("workout-pause")) phase = 6;
@@ -77,9 +77,11 @@ function frame(): boolean {
   } else if (mode === "customize" && phase === 7) {
     const back = bounds("custom-back");
     if (!back) return true;
+    expect(!!bounds("custom-sound_volume"), "Workout sound controls missing");
+    expect(!bounds("custom-workout_character-0"), "Workout guide picker still visible");
     top = back.y;
     bottom = bounds("custom-done")?.y ?? 0;
-    print("SCROLL 195 500");
+    print("SCROLL 195 350");
     phase = 8;
   } else if (mode === "customize" && phase === 8) {
     const back = bounds("custom-back");
@@ -96,7 +98,7 @@ function frame(): boolean {
 }
 
 export default (
-  <window title="Practice workout recovery test" w={390} h={760}>
+  <window title="Practice workout recovery test" w={390} h={mode === "customize" ? 480 : 760}>
     <App frame={frame} locale={() => 0} />
   </window>
 );

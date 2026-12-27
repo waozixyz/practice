@@ -88,7 +88,7 @@ function player(timeline, elapsed) {
   };
   rules.credit(timeline, state.current.coverage, 0, elapsed);
   const context = {
-    ...rules, state, identity: () => "test", sessionMusic: () => {}, goHome: () => {},
+    ...rules, state, preparing: false, identity: () => "test", sessionMusic: () => {}, goHome: () => {},
     workoutInstruction: () => "", playBell: () => state.bells++,
     sayPosition: (_, p) => state.spoken.push(p.phase),
     checkpoint: () => state.checkpoints++, finishWorkout: () => state.result++,

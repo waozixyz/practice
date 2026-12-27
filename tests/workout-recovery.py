@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_err
                           env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             display_env = dict(env, DISPLAY=':' + display.stdout.readline().strip())
-            for mode in ('start', 'close', 'start', 'resume', 'customize'):
+            for mode in ('start', 'close', 'short', 'resume', 'customize'):
                 run(image, data, display_env, mode)
             print('PASS interrupted workout: close keeps, discard removes, resume continues')
         finally:

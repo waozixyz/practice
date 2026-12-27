@@ -74,7 +74,6 @@ import {
   secondsMax,
   salutationDurationSeconds
 } from "./runners/salutation_rules";
-import { workoutText } from "./runners/workout_locale";
 import { stepper } from "./runners/controls";
 
 // Reuse the runner settings and timing rules. The preview has its own clock
@@ -557,13 +556,11 @@ function Patterns(props: { locale: () => number }) {
 function Movement(props: {
   locale: () => number;
   practice: string;
-  onStart: (id: string) => boolean;
 }) {
   changed.value;
   const l = props.locale();
   const sun = props.practice === "sunsalutation";
-  const workout = props.practice === "workout";
-  const key = workout ? "workout_character" : "taichi_character";
+  const key = "taichi_character";
   const state = salutationSettings();
   const total = salutationDurationSeconds(state);
   return (
@@ -611,27 +608,14 @@ function Movement(props: {
           <strong>{t(l, "tai_chi_character_label")}</strong>
           <CharacterCards
             id={"custom-" + key}
-            wardrobe={workout ? "workout" : "taichi"}
+            wardrobe="taichi"
             label={t(l, "tai_chi_character_label")}
-            options={workout
-              ? [workoutText(l, "workout_character_woman"), workoutText(l, "workout_character_man")]
-              : [t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")]}
+            options={[t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")]}
             selected={numberSetting(key, 0, 0, 1)}
             onSelect={(v) => put(key, v, 0, 1)}
           />
         </div>
       )}
-      {workout ? (
-        <button
-          className="mui-tonal"
-          onClick={() => {
-            stopTest();
-            props.onStart("workout-custom");
-          }}
-        >
-          {workoutText(l, "workout_custom_manage")}
-        </button>
-      ) : undefined}
     </section>
   );
 }
@@ -894,7 +878,6 @@ export function Sound(props: {
 export function Customize(props: {
   dark: () => boolean;
   locale: () => number;
-  onStart: (id: string) => boolean;
 }) {
   const locale = props.locale;
   const practice = configured.value;
@@ -938,8 +921,8 @@ export function Customize(props: {
         <Meditation locale={locale} />
       ) : practice === "patterns" ? (
         <Patterns locale={locale} />
-      ) : practice === "astral_projection" ? undefined : (
-        <Movement practice={practice} locale={locale} onStart={props.onStart} />
+      ) : practice === "astral_projection" || practice === "workout" ? undefined : (
+        <Movement practice={practice} locale={locale} />
       )}
       {startEditor.value ? undefined : (
         <PlaybackPreference id="custom-playback-controls" locale={locale} />

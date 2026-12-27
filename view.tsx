@@ -216,7 +216,9 @@ export function startExercise(key: string): boolean {
   return practiceReady(key) && openRunner(key);
 }
 
-function openRunner(key: string): boolean {
+let appLocale = () => 0;
+
+function openRunner(key: string, ahead = false): boolean {
   if (key === "whm") {
     whmStart();
   } else if (key === "meditation") {
@@ -230,7 +232,7 @@ function openRunner(key: string): boolean {
   } else if (key === "astral_projection") {
     astralStart();
   } else if (key === "workout" || key === "workout-short" || key === "workout-custom") {
-    workoutStart(key === "workout-short" ? 1 : key === "workout-custom" ? 2 : 0);
+    workoutStart(key === "workout-short" ? 1 : key === "workout-custom" ? 2 : 0, appLocale(), ahead);
     key = "workout";
   } else {
     return false;
@@ -262,7 +264,7 @@ export function startAhead(): { id: string; show: () => () => void } | undefined
         patternsPrepare();
         openPractice(card.id);
       } else {
-        openRunner(card.id);
+        openRunner(card.id, true);
       }
       return () => {
         configured.value = "";
@@ -616,6 +618,7 @@ export function App(props: {
   locale: () => number;
   externalAchievementAlerts?: boolean;
 }) {
+  appLocale = props.locale;
   // A disabled picture preference still allows playback on another tab.
   const hidden = miniHidden.value && !systemPicture.value;
   return (
@@ -829,7 +832,7 @@ export function App(props: {
               }}
             />
           ) : screen.value === "customize" ? (
-            <Customize locale={props.locale} onStart={openRunner} dark={workoutDark} />
+            <Customize locale={props.locale} dark={workoutDark} />
           ) : screen.value === "profile" ? (
             <PracticeProfile locale={props.locale} />
           ) : screen.value === "runner" ? (

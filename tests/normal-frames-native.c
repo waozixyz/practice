@@ -96,7 +96,7 @@ int main(int argc, char **argv) {
   free(text);
   zx_ui_update();
   if (!strcmp(runner, "workout")) {
-    click("workout-begin");
+    assert(ui_node_find(zx_ui.bundle, "workout-pause") >= 0);
   }
   if (!strcmp(runner, "taichi")) {
     click("practice-taichi-item-0");
