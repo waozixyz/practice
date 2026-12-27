@@ -16,6 +16,7 @@ function fields(row: RemoteWrite) {
   if (!session || !isObject(data)) return undefined;
   return {
     data,
+    moodValue: session.mood,
     mood: fieldClock(data.mood_updated, session.updated_at),
     rounds: fieldClock(data.rounds_updated, session.updated_at)
   };
@@ -43,8 +44,15 @@ export function mergeSession(local: RemoteWrite, remote: RemoteWrite,
   if (local.document === remote.document) return newer;
   const a = fields(local), b = fields(remote);
   if (!a || !b) return newer;
-  const mood = a.mood > b.mood ? a : b.mood > a.mood ? b : undefined;
-  const rounds = a.rounds > b.rounds ? a : b.rounds > a.rounds ? b : undefined;
+  // A later edit to the other field must not decide a same-second tie.
+  // Compare only the competing values, keeping each rounds list and hash paired.
+  const mood = a.mood !== b.mood ? (a.mood > b.mood ? a : b) :
+    a.moodValue > b.moodValue ? a : b.moodValue > a.moodValue ? b : undefined;
+  let rounds = a.rounds > b.rounds ? a : b.rounds > a.rounds ? b : undefined;
+  if (!rounds) {
+    const left = JSON.stringify(a.data.rounds), right = JSON.stringify(b.data.rounds);
+    rounds = left > right ? a : right > left ? b : undefined;
+  }
   const base = newer === local ? a : b;
   if ((!mood || mood === base) && (!rounds || rounds === base)) return newer;
   const data = copyObject(base.data);
