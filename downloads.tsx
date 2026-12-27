@@ -187,7 +187,7 @@ function voicePack(
   language: string,
   voice: string
 ): CatalogPack | undefined {
-  if (practice === "sunsalutation") {
+  if (practice === "sunsalutation" || practice === "workout") {
     return undefined;
   }
   for (let i = 0; i < catalog.length; i++) {

@@ -1,3 +1,4 @@
+import { exerciseNames } from "./runners/workout_rules";
 import { print } from "ziran";
 import { native } from "ziran";
 import jaSlice from "./content/preview/taichi-ja-default.bin";
@@ -38,6 +39,16 @@ function same(a: number[] | undefined, b: number[], message: string): void {
     expect(a[i] === b[i], message + " byte " + String(i));
   }
 }
+
+const cues = ["start", "jumping_jacks", "go", "switch", "count_1", "count_2", "count_3"];
+for (let i = 1; i < exerciseNames.length; i++) cues.push("next_" + exerciseNames[i]);
+for (const lang of ["de", "en", "es", "ja"]) {
+  for (const cue of cues) {
+    const clip = previewVoice("workout", lang, "", "workout_say_" + cue);
+    same(bytesAt(clip, [0, 1, 2, 3], cue), [79, 103, 103, 83], lang + " " + cue);
+  }
+}
+expect(previewVoice("workout", "fr", "", "workout_say_go") === undefined, "unavailable workout language");
 
 // Golden values captured from the released packs at split time. The C reader
 // must answer the same bytes from the embedded default slice, from a whole

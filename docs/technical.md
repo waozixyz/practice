@@ -274,6 +274,16 @@ Regenerate the resource with
 `python3 content/pack-preview.py ORIGINAL_PREVIEW_DIRECTORY`. The browser native
 bridge maps resources separately for each main or embedded program.
 
+Workout bundles 24 cues each in English, German, Spanish and Japanese in
+`content/preview/workout-default.bin`. The native PVO1 reader retrieves each
+Opus clip by language and cue, bypassing older downloaded Workout archives.
+The recordings use the same Bright Teacher reference as English Sun Salutation
+with Qwen3-TTS-12Hz-1.7B-Base, revision `fd4b254389122332181a7c3db7f27e918eec64e3`.
+Match active speech levels to Sun Salutation before encoding at 24 kHz mono.
+Check decoded countdowns under one second and short exercise names under two
+seconds to leave room for the countdown. `preview-slices.test.tsx` checks all
+cue names against the workout exercise list.
+
 Sun Salutation uses the twelve original 3D poses and transitions in
 `figure/salutation.c`, with alternating lunges, a camera that turns into profile for floor poses, and breath-timed
 holds. The session clock starts after the figure appears. Both character models

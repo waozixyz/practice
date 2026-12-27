@@ -16,7 +16,7 @@ const services = {
   "./pack-cache": {
     readCachedPack: () => ({ cancel() {}, poll: () => ({ state: "failed" }) })
   },
-  "./packs": { packsChanged: { value: 0 } },
+  "./packs": { packBusy: { value: false }, packsChanged: { value: 0 } },
   "./content/preview": { previewVoice: (_, lang, voice, key) => key, previewClip: (_, lang, voice, key) => key },
   "./content/preview-pack": {
     previewPack: () => pack,
@@ -110,31 +110,38 @@ assert.equal(n.narrationNotice.value, "practice_voice_failed");
 n.stopNarration();
 console.log("PASS voice retries, switch, cancellation, held playback and redraw only on failure");
 
-// Fresh guests get automatic voice downloads. An offline download is not a
-// request to show a reminder on top of a timed workout's exercise heading.
+// Bundled workout speech must take precedence over every legacy cache state.
 const workout = { practice: "workout", language: "ja", voice: "", sha256: "workout" };
 services["./packs"].catalog = [workout];
+services["./packs"].downloadPack = () => assert.fail("obsolete Workout pack download");
 services["./packs"].packAllowed = () => true;
 services["./packs"].packStatus = () => status;
+services["./settings"].practiceSettingsScope = () => "guest";
 services["./settings"].textSetting = (_, fallback) => fallback;
-for (status of ["pending", "missing", "downloading", "failed"]) {
+services["ziran/audio/audio"].play = sound => played.push(sound);
+services["./content/preview"].previewVoice = (practice, lang, voice, key) =>
+  practice === "workout" && lang === "ja" && voice === "" ? "ja/" + key : undefined;
+for (status of ["pending", "missing", "downloading", "failed", "installed"]) {
+  n.prepareNarration(0, 5000);
   for (const key of ["workout_say_start", "workout_say_count_3", "workout_say_go"]) {
     n.say("workout", key);
-    assert.equal(n.narrationNotice.value, "", `unselected ${status} voice, ${key}`);
+    tick();
+    assert.equal(played.at(-1), "ja/" + key);
+    assert.equal(n.narrationNotice.value, "");
   }
 }
-for (const choice of ["", "male"]) {
-  services["./settings"].textSetting = () => choice;
-  n.say("workout", "workout_say_start");
-  assert.equal(n.narrationNotice.value, "practice_voice_missing", "explicit voice choice");
-}
-services["./settings"].textSetting = (_, fallback) => fallback;
-status = "installed";
-services["./packs"].markPackUnreadable = () => { status = "failed"; };
-n.say("workout", "workout_say_start");
-tick();
-assert.equal(n.narrationNotice.value, "practice_pack_failed", "installed voice read failed");
+assert.equal(n.narrationFrame(1), true, "language change stops current speech");
+const count = played.length;
 n.say("workout", "workout_say_go");
-assert.equal(n.narrationNotice.value, "practice_pack_failed", "keep the actionable error");
+assert.equal(n.narrationNotice.value, "", "no reminder over the exercise heading");
+services["./settings"].textSetting = () => "male";
+n.say("workout", "workout_say_go");
+assert.equal(n.narrationNotice.value, "practice_voice_missing");
 n.stopNarration();
-console.log("PASS quiet default Workout voice and actionable selected or installed pack failures");
+tick();
+services["./settings"].textSetting = () => "";
+services["./settings"].flagSetting = () => false;
+n.say("workout", "workout_say_go");
+tick();
+assert.equal(played.length, count, "no wrong voice or speech while disabled");
+console.log("PASS offline workout cues, cache precedence, language changes and mute");

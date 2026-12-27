@@ -101,12 +101,9 @@ export function prepareNarration(language: number, time: number): boolean {
     voiceLanguage = code;
     voices = [];
     for (const pack of catalog) {
-      if (code !== "" && pack.language === code && pack.practice !== "sunsalutation") {
-        if (pack.practice === "workout") {
-          voices.unshift(pack);
-        } else {
-          voices.push(pack);
-        }
+      if (code !== "" && pack.language === code &&
+          pack.practice !== "sunsalutation" && pack.practice !== "workout") {
+        voices.push(pack);
       }
     }
     nextVoiceCheck = 0;
@@ -245,10 +242,10 @@ export function say(
     narrationNotice.value = "practice_pack_failed";
     return;
   }
-  if (practice === "sunsalutation" || (practice === "taichi" && freeTaiChiItem)) {
+  if (practice === "workout" || practice === "sunsalutation" || (practice === "taichi" && freeTaiChiItem)) {
     const language = languageCodes[locale] ?? "";
     const choice = textSetting("voice_" + practice, "");
-    const bundled = language === "en" && choice === "";
+    const bundled = practice === "workout" || (language === "en" && choice === "");
     if (bundled) {
       const clip = previewVoice(practice, language, choice, key);
       if (clip !== undefined) {
@@ -291,8 +288,10 @@ export function say(
         return;
       }
     }
-    if (practice === "sunsalutation") {
-      narrationNotice.value = "practice_voice_missing";
+    if (practice === "workout" || practice === "sunsalutation") {
+      // Keep the exercise heading clear for languages without a guide.
+      const unselected = practice === "workout" && textSetting("voice_workout", "unset") === "unset";
+      narrationNotice.value = unselected ? "" : "practice_voice_missing";
       return;
     }
   }
@@ -301,12 +300,6 @@ export function say(
   previewChoice = "";
   const pack = narrationPack(practice);
   if (pack === undefined || !packAllowed(pack) || packStatus(pack) !== "installed") {
-    // The automatic Workout download can be pending or offline. Only an
-    // explicit choice (including the empty default voice) needs a reminder.
-    // Leave any error from reading an installed pack available to the user.
-    if (practice === "workout" && textSetting("voice_workout", "unset") === "unset") {
-      return;
-    }
     narrationNotice.value = "practice_voice_missing";
     return;
   }
