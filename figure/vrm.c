@@ -187,8 +187,7 @@ static void limb(TaiChiVrmPose *pose, const TaiChiVec3 *rest, int first,
   rotate_bone(pose, first + 2, lower, last);
 }
 
-TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *solved, const TaiChiRig *rig,
-                              int male) {
+static TaiChiVrmPose body_pose(const TaiChiSolved *solved, const TaiChiRig *rig, int male) {
   const TaiChiVec3 *rest = bind[male != 0];
   TaiChiVrmPose pose;
   for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
@@ -210,9 +209,6 @@ TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *solved, const TaiChiRig *rig,
   rotate_bone(&pose, UPPER_CHEST, upper, chest);
   rotate_bone(&pose, NECK, chest, neck);
   rotate_bone(&pose, HEAD, neck, head);
-  if (!male) {
-    ponytail(&pose, head);
-  }
   TaiChiVec3 spine = joint_at(pelvis, rest[SPINE], hips, pose.scale);
   TaiChiVec3 rib = joint_at(spine, rest[CHEST], lower, pose.scale);
   TaiChiVec3 upper_chest = joint_at(rib, rest[UPPER_CHEST], upper, pose.scale);
@@ -240,5 +236,135 @@ TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *solved, const TaiChiRig *rig,
          model_axes(solved->ankles[side]), hips, foot);
     rotate_bone(&pose, leg + 3, foot, model_turn(solved->toes_quats[side]));
   }
+  return pose;
+}
+
+TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *solved, const TaiChiRig *rig, int male) {
+  TaiChiVrmPose pose = body_pose(solved, rig, male);
+  if (!male) ponytail(&pose, model_turn(solved->head_quat));
+  return pose;
+}
+
+// Work in unscaled model axes (+Z behind the guide). The ponytail base is
+// fixed to the skull. Leave room for the tie before solving the free locks.
+static const TaiChiVec3 hair_bind[] = {
+    {-0.000338, 0.204121, 0.163104}, {0, -0.066, 0.025},
+    {0, -0.085, 0.008}, {0, -0.082, 0.017}, {0, -0.098, 0}};
+
+static TaiChiVec3 hair_anchor(const TaiChiVrmPose *pose, TaiChiQuat *head) {
+  TaiChiVec3 p = {0};
+  *head = taichi_identity();
+  for (int i = HIPS; i <= HEAD; i++) {
+    p = joint_at(p, bind[0][i], *head, 1);
+    *head = taichi_multiply(*head, pose->rotation[i]);
+  }
+  return joint_at(p, hair_bind[0], *head, 1);
+}
+
+// Constrain each lock to its bind length. Project the bend onto the support
+// plane, preserving length instead of stretching or clipping the hair.
+static TaiChiVec3 hair_direction(TaiChiVec3 direction, TaiChiVec3 normal, double limit) {
+  double d = taichi_dot3(direction, normal);
+  if (d >= limit) return direction;
+  TaiChiVec3 tangent = taichi_add_scaled3(direction, normal, -d);
+  if (taichi_length_squared3(tangent) < 1e-9) tangent = taichi_v3(1, 0, 0);
+  limit = taichi_min(1, limit);
+  return taichi_add_scaled3(taichi_scale3(normal, limit), taichi_normalize3(tangent),
+                            sqrt(1 - limit * limit));
+}
+
+static void workout_hair(TaiChiVrmPose *pose, WorkoutHair *hair, double dt,
+                         TaiChiVec3 anchor, TaiChiQuat head, double floor, double wall) {
+  TaiChiVec3 gravity = taichi_v3(0, -1, 0);
+  TaiChiVec3 back = taichi_axis(head, 0, 0, 1);
+  TaiChiVec3 across = taichi_axis(head, 1, 0, 0);
+  TaiChiVec3 nape = taichi_axis(head, 0, -1, 0);
+  double prone = taichi_smooth_ramp(back.y, 0.12, 0.85);
+  double resting = taichi_smooth_ramp(-back.y, 0.35, 0.9);
+  double near_wall = taichi_smooth_ramp(wall - anchor.z, 0.18, 0.065);
+  // A lateral sweep routes the lock around the skull under gravity. Against
+  // the mat it fans out beside the crown rather than folding into the neck.
+  double sweep = taichi_max(prone, taichi_max(resting, near_wall));
+  TaiChiQuat parent = head;
+  TaiChiVec3 point = anchor;
+  bool reset = !hair->initialized || dt > 0.15 || dt < 0;
+  TaiChiVec3 world = taichi_add_scaled3(anchor, model_axes(pose->position), 1 / pose->scale);
+  if (reset) hair->drift = taichi_v3(0, 0, 0);
+  else if (dt > 0) {
+    // Filter the tie's velocity before applying drag. A fast reversal
+    // should reach the tip after the base, without a discontinuity.
+    TaiChiVec3 motion = taichi_scale3(taichi_sub3(hair->anchor, world), 1 / dt);
+    hair->drift = taichi_lerp3(hair->drift, motion, 1 - exp(-12 * dt));
+  }
+  hair->anchor = world;
+  for (int i = 0; i < 4; i++) {
+    double length = taichi_length3(hair_bind[i + 1]);
+    double radius = i < 2 ? 0.058 : 0.045;
+    double guide = (4 - i) * 0.25;
+    TaiChiVec3 target = taichi_add_scaled3(gravity, across, 1.6 * sweep * guide);
+    target = taichi_add_scaled3(target, back, (0.25 + 0.85 * prone) * guide * guide);
+    target = taichi_add_scaled3(target, nape, 1.45 * prone * guide);
+    double drag = (0.12 + 0.04 * i) / taichi_max(1, taichi_length3(hair->drift));
+    // The curved tie deflects vertical motion out from the back on landing.
+    double swing = drag * hair->drift.y * (1 - sweep);
+    target = taichi_add_scaled3(target, back, swing);
+    target = taichi_normalize3(taichi_add_scaled3(target, hair->drift, drag));
+    TaiChiVec3 old = hair->direction[i];
+    TaiChiVec3 direction = target;
+    if (!reset) {
+      // Implicit damped spring with a softer tip. A forced pause retains
+      // both the shape and velocity, even if the host clock keeps ticking.
+      double omega = 28 - 4 * i;
+      double a = 1 + 1.6 * omega * dt;
+      double k = omega * omega * dt * dt;
+      TaiChiVec3 delta = taichi_add_scaled3(taichi_scale3(old, a),
+                                           hair->velocity[i], dt);
+      direction = taichi_normalize3(taichi_add_scaled3(delta, target, k));
+    }
+    direction = hair_direction(direction, taichi_v3(0, 1, 0), (floor + radius - point.y) / length);
+    direction = hair_direction(direction, taichi_v3(0, 0, -1), (point.z + radius - wall) / length);
+    point = taichi_add_scaled3(point, direction, length);
+    if (reset) hair->velocity[i] = taichi_v3(0, 0, 0);
+    else if (dt > 0) hair->velocity[i] = taichi_scale3(taichi_sub3(direction, old), 1 / dt);
+    hair->direction[i] = direction;
+    TaiChiQuat turn = aim(hair_bind[i + 1], direction, head);
+    rotate_bone(pose, TIE + i, parent, turn);
+    parent = turn;
+  }
+  hair->initialized = true;
+}
+
+TaiChiVrmPose workout_vrm_pose(WorkoutPlayback *player, const WorkoutScene *scene,
+                              int male, bool paused) {
+  TaiChiVrmPose pose = body_pose(&scene->solved, &scene->rig, male);
+  WorkoutHair *hair = &player->hair;
+  if (male) {
+    hair->initialized = false;
+    return pose;
+  }
+  double floor = -pose.position.y / pose.scale;
+  double wall = INFINITY;
+  for (int i = 0; i < scene->box_count; i++) {
+    const WorkoutBox *box = &scene->boxes[i];
+    if (box->high.y > scene->rig.height)
+      wall = (pose.position.z - box->high.z) / pose.scale;
+  }
+  TaiChiQuat head;
+  TaiChiVec3 anchor = hair_anchor(&pose, &head);
+  // Distribute a small tuck between upper back and neck, leaving the
+  // pelvis and hand targets alone. Only needed with the back on a support.
+  double gap = taichi_min(wall - anchor.z, anchor.y - floor);
+  if (gap < 0.075 && taichi_axis(head, 0, 0, 1).y < 0.5) {
+    TaiChiSolved adjusted = scene->solved;
+    double tuck = taichi_min(0.48, (0.075 - gap) / 0.39);
+    TaiChiVec3 right = taichi_v3(1, 0, 0);
+    adjusted.chest_quat = taichi_multiply(adjusted.chest_quat, taichi_axis_angle(right, 0.45 * tuck));
+    adjusted.head_quat = taichi_multiply(adjusted.head_quat, taichi_axis_angle(right, tuck));
+    pose = body_pose(&adjusted, &scene->rig, male);
+    anchor = hair_anchor(&pose, &head);
+  }
+  double dt = paused ? 0 : (player->clock_ms - hair->clock_ms) * 0.001;
+  hair->clock_ms = player->clock_ms;
+  workout_hair(&pose, hair, dt, anchor, head, floor, wall);
   return pose;
 }

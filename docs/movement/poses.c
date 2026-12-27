@@ -123,7 +123,8 @@ int main(int argc, char **argv) {
       solved = scene.solved;
       camera = scene.framing;
     }
-    TaiChiVrmPose p = taichi_vrm_pose(&solved, &rig, male);
+    TaiChiVrmPose p = kind >= 2 ? workout_vrm_pose(&player, &scene, male, false)
+                                : taichi_vrm_pose(&solved, &rig, male);
     printf("%.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f", p.position.x,
            p.position.y, p.position.z, p.scale, camera.camera.yaw,
            camera.camera.tilt, camera.camera.center.x, camera.camera.center.z,

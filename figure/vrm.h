@@ -1,7 +1,7 @@
 #ifndef PRACTICE_TAICHI_VRM_H
 #define PRACTICE_TAICHI_VRM_H
 
-#include "taichi.h"
+#include "workout.h"
 
 #define TAI_CHI_VRM_BONES 26
 
@@ -13,5 +13,7 @@ typedef struct {
 
 extern const char *const taichi_vrm_bone_names[TAI_CHI_VRM_BONES];
 TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *, const TaiChiRig *, int male);
+
+TaiChiVrmPose workout_vrm_pose(WorkoutPlayback *, const WorkoutScene *, int male, bool paused);
 
 #endif

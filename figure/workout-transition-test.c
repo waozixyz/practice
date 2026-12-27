@@ -1,5 +1,6 @@
 /* Standalone C99 regression. See workout-transition-check.py for invocation. */
 #include "workout.h"
+#include "movement.h"
 #include "vrm.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -719,7 +720,24 @@ static int report(void) {
   return failures?1:0;
 }
 #ifndef WORKOUT_TEST_BASELINE
+static void flexion_test(void) {
+  TaiChiRig rig=workout_rig();
+  WorkoutPose pose=workout_standing();
+  WorkoutTrunk trunk=workout_trunk_for(&pose,&rig);
+  pose.hands[0].mode=WORKOUT_AT_WORLD;
+  pose.hands[0].at=trunk.shoulders[0];
+  TaiChiVec3 hip=taichi_add3(pose.pelvis,taichi_hip_offset(0,trunk.pelvis_quat,&rig));
+  workout_foot(&pose,0,hip.x,hip.z,0,0,hip.y-rig.ankle_height);
+  TaiChiSolved b=workout_solve(&pose,&rig);
+  double arm=taichi_distance3(b.shoulders[0],b.wrists[0]);
+  double leg=taichi_distance3(b.hips[0],b.ankles[0]);
+  double min_arm=hypot(rig.upper_arm+rig.fore_arm*cos(155*TAICHI_DEGREE),rig.fore_arm*sin(155*TAICHI_DEGREE));
+  double min_leg=hypot(rig.thigh+rig.shin*cos(155*TAICHI_DEGREE),rig.shin*sin(155*TAICHI_DEGREE));
+  check(fabs(arm-min_arm)<1e-6,"elbow flexion limit",arm,min_arm);
+  check(fabs(leg-min_leg)<1e-6,"knee flexion limit",leg,min_leg);
+}
 static void push_up_tests(void) {
+  flexion_test();
   mode=1;
   WorkoutBlock blocks[]={{2,0,9},{10,0,9},{10,1,9},{10,2,9}};
   for(int n=0;n<4;n++) {

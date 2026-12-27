@@ -2,7 +2,7 @@
 
 ## Unreleased
 - Pick a Sun Salutation guide and sky with the palette before or during a session.
-- Keep palms planted and knees clear of the torso in both lunges. Squats have a gentler hip hinge.
+- Keep palms planted and knees clear of the torso in both lunges. Smooth workout transitions, straighten push-ups and planks and keep hair clear of the wall and mat.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.

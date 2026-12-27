@@ -218,7 +218,7 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
       pose.knees[side].x += tan(advance * atan(opening));
     }
   }
-  *solved = workout_solve(&pose, rig);
+  *solved = salutation_solve(&pose, rig);
   // The model's fingers rise away from the heel of the palm in the bind
   // pose. Roll the hands into contact as the fold settles onto the mat.
   double flat = pose.hands[0].flat;

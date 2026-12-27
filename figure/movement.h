@@ -53,6 +53,7 @@ TaiChiQuat workout_conjugate(TaiChiQuat q);
 WorkoutPose workout_blend(WorkoutPose *a, WorkoutPose *b, double u, TaiChiRig *rig);
 TaiChiRig workout_rig(void);
 TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig);
+TaiChiSolved salutation_solve(WorkoutPose *pose, TaiChiRig *rig);
 FootPose workout_step_foot(FootPose from, FootPose to, double u, const TaiChiRig *rig);
 
 #endif

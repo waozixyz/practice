@@ -457,7 +457,7 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   workout_playback_scene(p, &scene, next, previous, (WorkoutPhase)phase,
                         (int)elapsed, (int)length, (int)total, (int)custom,
                         (int)dark, width / height, args[2].number, args[3].number != 0);
-  TaiChiVrmPose pose = taichi_vrm_pose(&scene.solved, &scene.rig, (int)man);
+  TaiChiVrmPose pose = workout_vrm_pose(p, &scene, (int)man, args[3].number != 0);
   ZxValue frame = pose_record(r, pose);
   zx_set(r, frame, zx_utf8(r, "view"), view_value(r, &scene.framing));
   ZxValue boxes[WORKOUT_BOX_CAPACITY];

@@ -40,6 +40,14 @@ typedef struct {
 } WorkoutScene;
 
 
+/* World-space strand positions live with their player, including in PiP. */
+typedef struct {
+  TaiChiVec3 anchor, drift;
+  TaiChiVec3 direction[4], velocity[4];
+  double clock_ms;
+  bool initialized;
+} WorkoutHair;
+
 /* Per playback, allocated once by the host. Rendering never allocates. */
 typedef struct {
   WorkoutPose pose;
@@ -80,6 +88,7 @@ typedef struct {
 } WorkoutCursor;
 
 typedef struct {
+  WorkoutHair hair;
   WorkoutPicture shown, origin;
   WorkoutActiveCache active;
   WorkoutAccessCache access;

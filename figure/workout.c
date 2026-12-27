@@ -212,7 +212,7 @@ static WorkoutPose workout_rotation(int side, double turn, TaiChiRig *rig) {
 static WorkoutPose workout_side_plank(bool raised) {
   WorkoutPose pose = workout_standing();
   if (raised) {
-    workout_body(&pose, -0.13, 0.5, 0.0, 0.0, 0.0, -66.0, 0.0, 0.0, 0.0);
+    workout_body(&pose, -0.165, 0.430, 0.0, 0.0, 0.0, -70.0, 0.0, 0.0, 0.0);
     workout_hand_at(&pose, 0, WORKOUT_AT_WORLD, -0.47, 1.35, 0.0);
   } else {
     workout_body(&pose, -0.16, 0.33, 0.0, 0.0, 0.0, -76.0, 0.0, 0.0, 6.0);
@@ -402,11 +402,14 @@ static WorkoutKey workout_keyframe(int exercise, int index) {
     return workout_key_of(pose, 200, 850);
   }
   if (exercise == WORKOUT_PLANK) {
-    workout_body(&pose, 0.0, 0.256, 0.0, 0.0, 83.0, 0.0, 0.0, 0.0, -14.0);
-    workout_hands_at(&pose, WORKOUT_AT_WORLD, 0.11, 0.045, 0.66);
-    workout_elbows(&pose, 0.1, -0.3, 1.0);
+    TaiChiRig rig = workout_rig();
+    pose.pelvis.y = 0.226;
+    pose.head = -6;
+    workout_hands_at(&pose, WORKOUT_AT_WORLD, 0.115, 0.036, 0.648);
+    workout_elbows(&pose, 0.0, -0.6, 1.0);
     workout_flat_hands(&pose, 1.0);
-    workout_feet(&pose, 0.09, -0.995, 0.0, -75.0, 0.0);
+    workout_feet(&pose, 0.09, -0.985, 0.0, -75.0, 0.0);
+    workout_push_alignment(&pose, &rig);
     return workout_key_of(pose, 4000, 0);
   }
   if (exercise == WORKOUT_HIGH_KNEES) {
@@ -727,7 +730,19 @@ TaiChiRig workout_rig(void) {
   return rig;
 }
 
-TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig) {
+// Limit flexion to 155 degrees for this guide. A target closer than the
+// cosine-rule distance would fold the forearm or calf into the upper limb.
+static TaiChiVec3 workout_reach(TaiChiVec3 root, TaiChiVec3 target, double a, double b,
+                               TaiChiVec3 fallback) {
+  TaiChiVec3 offset = taichi_sub3(target, root);
+  double min2 = a * a + b * b + 2 * a * b * cos(155 * TAICHI_DEGREE);
+  double d2 = taichi_length_squared3(offset);
+  if (d2 >= min2) return target;
+  TaiChiVec3 axis = taichi_normalize3(d2 < 1e-12 ? fallback : offset);
+  return taichi_add_scaled3(root, axis, sqrt(min2));
+}
+
+static TaiChiSolved solve_limbs(WorkoutPose *pose, TaiChiRig *rig, bool limit_flexion) {
   TaiChiSolved solved = {0};
   WorkoutTrunk trunk = workout_trunk_for(pose, rig);
   solved.pelvis = pose->pelvis;
@@ -754,6 +769,7 @@ TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig) {
     double sign = taichi_side_sign(side);
     TaiChiVec3 pole = taichi_rotate(
         taichi_v3(sign * hand.pole.x, hand.pole.y, hand.pole.z), trunk.chest_quat);
+    if (limit_flexion) target = workout_reach(shoulder, target, rig->upper_arm, rig->fore_arm, pole);
     TwoBone arm = taichi_solve_two_bone(shoulder, target, rig->upper_arm, rig->fore_arm,
                                         pole, 1.0);
     solved.shoulders[side] = shoulder;
@@ -793,7 +809,9 @@ TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig) {
     TaiChiVec3 knee = pose->knees[side];
     TaiChiVec3 pole = taichi_rotate(
         taichi_v3(taichi_side_sign(side) * knee.x, knee.y, knee.z), trunk.pelvis_quat);
-    TwoBone leg = taichi_solve_two_bone(hip, foot.ankle, rig->thigh, rig->shin, pole,
+    TaiChiVec3 ankle = foot.ankle;
+    if (limit_flexion) ankle = workout_reach(hip, ankle, rig->thigh, rig->shin, pole);
+    TwoBone leg = taichi_solve_two_bone(hip, ankle, rig->thigh, rig->shin, pole,
                                         taichi_smooth_ramp(foot_pose.lift, 0.0, 0.03));
     // If the leg could not reach, the foot hangs from the real ankle.
     TaiChiVec3 offset = taichi_sub3(leg.end, foot.ankle);
@@ -809,6 +827,15 @@ TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig) {
   solved.com = taichi_lerp3(pose->pelvis, trunk.shoulder_center, 0.35);
   solved.balance_target = solved.com;
   return solved;
+}
+
+TaiChiSolved workout_solve(WorkoutPose *pose, TaiChiRig *rig) {
+  return solve_limbs(pose, rig, true);
+}
+
+// Yoga supplies its own reach and planted-hand constraints during deep folds.
+TaiChiSolved salutation_solve(WorkoutPose *pose, TaiChiRig *rig) {
+  return solve_limbs(pose, rig, false);
 }
 
 // --- Looking at her ----------------------------------------------------------------
@@ -933,11 +960,12 @@ static WorkoutKey workout_custom_key(WorkoutBlock block, int index) {
   int exercise = block.exercise;
   if (exercise == WORKOUT_HIGH_KNEES) {
     if (index % 2 == 0) {
-      return workout_key_of(workout_standing(), 30, 330);
+      return workout_key_of(workout_standing(), 0, 360);
     }
     WorkoutKey key = workout_keyframe(
         exercise, (index == 3 || workout_custom_mirror_lead(block) ? 1 : 0));
-    return workout_key_of(key.pose, 40, 330);
+    key.pose.twist = -6 * taichi_clamp((key.pose.feet[0].z - key.pose.feet[1].z) / 0.24, -1, 1);
+    return workout_key_of(key.pose, 0, 370);
   }
   if (exercise == WORKOUT_SIDE_PLANK) {
     WorkoutPose pose = workout_side_plank(index == 1);
@@ -952,13 +980,20 @@ static WorkoutKey workout_custom_key(WorkoutBlock block, int index) {
     frame = 3;
   }
   WorkoutKey key = workout_keyframe(exercise, frame);
+  // Spend the old dead time moving through each turnaround. Preserve the
+  // authored cadence, deliberate strength holds and changes of support.
+  if (workout_gentle_exercise(exercise) || exercise == WORKOUT_JUMPING_JACKS ||
+      exercise == WORKOUT_STEP_UPS || exercise == WORKOUT_LUNGES ||
+      exercise == WORKOUT_TRICEPS_DIPS || exercise == WORKOUT_CRUNCHES) {
+    int settle = key.hold_ms / 5;
+    key.move_ms += key.hold_ms - settle;
+    key.hold_ms = settle;
+  }
   if (workout_custom_mirror_lead(block)) {
     key.pose = workout_mirror(key.pose);
   }
-  if (exercise == WORKOUT_PLANK) {
-    workout_hands_at(&key.pose, WORKOUT_AT_WORLD, 0.11, 0.045, 0.595);
-    workout_feet(&key.pose, 0.09, -0.935, 0.0, -75.0, 0.0);
-  }
+  if (exercise == WORKOUT_EASY_MARCH || exercise == WORKOUT_BACK_TAPS || exercise == WORKOUT_STEP_UPS)
+    key.pose.twist = -6 * taichi_clamp((key.pose.feet[0].z - key.pose.feet[1].z) / 0.24, -1, 1);
   if (block.variant == WORKOUT_CUSTOM_SHALLOW && index == 1) {
     WorkoutKey upright = workout_keyframe(exercise, 0);
     TaiChiRig rig = workout_rig();
@@ -1250,7 +1285,9 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
     workout_breathe(&breathing, time_ms);
     double amount = workout_ease_range((double)time_ms, 0.0, 700.0) *
                     workout_ease_range((double)(length - time_ms), 0.0, 700.0);
-    return workout_blend(&first, &breathing, amount, rig);
+    WorkoutPose hold = workout_blend(&first, &breathing, amount, rig);
+    if (block.exercise == WORKOUT_PLANK) workout_push_alignment(&hold, rig);
+    return hold;
   }
   int period = cache ? cache->period_ms : 0;
   if (!cache) for (int index = 0; index < count; index++) {
@@ -1312,6 +1349,17 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
       } else {
         pose = workout_path_pose(&key->pose, &next->pose, u, rig, !jump);
       }
+      // Keep the planted limb on its original path. On free swings the
+      // shoulder starts after weight transfer, then the elbow softens.
+      double arc = 16 * u * u * (1 - u) * (1 - u);
+      for (int side = 0; side < 2; side++) {
+        WorkoutHand a = key->pose.hands[side], b = next->pose.hands[side];
+        if (a.mode != WORKOUT_AT_ARM || b.mode != WORKOUT_AT_ARM || a.at.x == b.at.x ||
+            block.exercise == WORKOUT_SQUATS) continue;
+        double follow = workout_ease(u - 0.045 * arc);
+        pose.hands[side].at = taichi_lerp3(a.at, b.at, follow);
+        pose.hands[side].at.z -= 0.025 * arc;
+      }
       if (block.exercise == WORKOUT_SQUATS) {
         // Let the chest tip forward slightly before full depth, then
         // straighten near the top. Keep the gaze and reach steady.
@@ -1366,10 +1414,9 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
       return *anchor;
     }
     // Step forward, squat, place both hands, then step each foot back.
-    bool push = block.exercise != WORKOUT_PLANK;
-    double crouch_z = anchor->hands[0].at.z - 0.27;
+    const double crouch_z = 0.16;
     pose.pelvis.z = crouch_z * 0.5;
-    if (push) pose.pelvis.y = 0.88;
+    pose.pelvis.y = 0.88;
     workout_foot(&pose, 0, 0.10, crouch_z, 7.0, 0.0, 0.0);
     if (index == 1) {
       return pose;
@@ -1381,45 +1428,24 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
     if (index == 2) {
       return pose;
     }
-    pose.pelvis = taichi_v3(0.0, 0.38, crouch_z - 0.19);
-    pose.lean = 72.0;
-    workout_knees(&pose, 0.55, 0.0, 0.80);
-    if (push) {
-      pose.pelvis.y = 0.45;
-      pose.lean = 83.0;
-      workout_knees(&pose, 0.72, 0.0, 0.80);
-    }
+    pose.pelvis = taichi_v3(0.0, 0.45, crouch_z - 0.19);
+    pose.lean = 83.0;
+    workout_knees(&pose, 0.72, 0.0, 0.80);
     pose.hands[0] = anchor->hands[0];
     pose.hands[1] = anchor->hands[1];
     if (index == 3) {
       return pose;
     }
     workout_access_feet(&pose, anchor, 1);
-    if (push) {
-      // Keep room under the hips for the trailing knee. Once the second
-      // foot lands, transfer weight forward without dragging either toe.
-      pose.pelvis.z = -0.085;
-      if (index == 4) return pose;
-      pose = *anchor;
-      pose.pelvis.y = index == 5 ? 0.382 : 0.355;
-      TaiChiRig rig = workout_rig();
-      workout_push_alignment(&pose, &rig);
-      return pose;
-    }
-    pose.pelvis.z = -0.19;
-    pose.lean = 72.0;
-    if (index == 4) {
-      return pose;
-    }
-    workout_access_feet(&pose, anchor, 0);
-    pose.pelvis.y = 0.40;
-    pose.pelvis.z = anchor->pelvis.z;
-    pose.lean = 72.0;
-    if (index == 5) {
-      return pose;
-    }
+    // Give the trailing knee room, then load both toes while lowering
+    // into the press or the forearm hold. Neither foot slides on the mat.
+    pose.pelvis.z = -0.085;
+    if (index == 4) return pose;
+    pose = *anchor;
+    pose.pelvis.y = index == 5 ? 0.382 : (0.382 + anchor->pelvis.y) * 0.5;
     TaiChiRig rig = workout_rig();
-    return workout_blend(&pose, anchor, 0.64, &rig);
+    workout_push_alignment(&pose, &rig);
+    return pose;
   }
   if (support == WORKOUT_SUPPORT_BACK || support == WORKOUT_SUPPORT_BENCH) {
     int last = (support == WORKOUT_SUPPORT_BACK ? 8 : 6);
@@ -1548,13 +1574,16 @@ static WorkoutPose workout_access_pose(WorkoutBlock block, int64_t time_ms,
   // Spend more of the route on the supported steps under a low pelvis.
   // The former equal one-second keys rushed the knees through these arcs.
   static const int hands_ms[] = {500, 600, 700, 1500, 1900, 900, 900};
+  static const int wall_ms[] = {900, 1400, 1400, 1850, 2450};
   static const int side_ms[] = {700, 900, 1000, 1200, 1300, 1300, 1200, 1000, 800, 600};
   int support = workout_block_support(block.exercise);
   const int *durations = support == WORKOUT_SUPPORT_HANDS ? hands_ms :
-                         support == WORKOUT_SUPPORT_SIDE ? side_ms : NULL;
+                         support == WORKOUT_SUPPORT_SIDE ? side_ms :
+                         support == WORKOUT_SUPPORT_WALL ? wall_ms : NULL;
+  int segments = support == WORKOUT_SUPPORT_WALL ? 5 : seconds;
   int index = 0;
   int duration = durations ? durations[0] : 1000;
-  while (time_ms >= duration && index + 1 < seconds) {
+  while (time_ms >= duration && index + 1 < segments) {
     time_ms -= duration;
     index++;
     duration = durations ? durations[index] : 1000;
@@ -1577,7 +1606,7 @@ static WorkoutPose workout_access_pose(WorkoutBlock block, int64_t time_ms,
   }
   double u = (double)time_ms / duration;
   WorkoutPose pose = workout_path_pose(from, to, u, rig, true);
-  if (block.exercise == WORKOUT_PUSH_UPS || block.exercise == WORKOUT_PUSH_UP_ROTATION) {
+  if (support == WORKOUT_SUPPORT_HANDS) {
     if (index == 3 || index == 4) {
       // Keep the stepping ankle low and give it more time to pass the hip.
       int side = index == 3 ? 1 : 0;
