@@ -26,6 +26,7 @@ import {
 import { workoutFormat, workoutText as w } from "./workout_locale";
 import {
   changeWorkoutCheckpoint,
+  longDefinition,
   readWorkoutCheckpoint,
   shortDefinition,
   workoutCheckpointText,
@@ -162,7 +163,7 @@ function sayPosition(value: Run, position: WorkoutPosition): void {
       value.mode === 2 && step.exercise === 0
         ? "workout_say_jumping_jacks"
         : "workout_say_go";
-    if (value.mode === 0 && step.exercise === 11 && position.elapsed >= 15000) {
+    if (value.mode === 0 && step.exercise === 11 && position.elapsed >= step.work / 2) {
       key = "workout_say_switch";
     }
   } else if (remaining <= 3) {
@@ -290,13 +291,12 @@ function begin(
   );
 }
 
-function resumeWorkout(scope: string, text: string, locale: number): void {
+function resumeWorkout(scope: string, text: string): void {
   if (scope !== identity() || workoutCheckpointText(scope) !== text) {
     return;
   }
   const recovery = readWorkoutCheckpoint(text);
   if (recovery !== undefined) {
-    if (recovery.data.mode === 0) recovery.data.title = t(locale, "exercise_workout");
     startRun(recovery.timeline, recovery.data, scope, text);
   }
 }
@@ -629,7 +629,7 @@ function Setup(props: { locale: number }) {
           id="workout-begin"
           className="mui-filled practice-setup-start"
           onClick={() =>
-            begin(timeline, short ? 1 : 0, routineTitle(locale), short ? shortDefinition : "")
+            begin(timeline, short ? 1 : 0, routineTitle(locale), short ? shortDefinition : longDefinition)
           }
         >
           {t(locale, "practice_start_button")}
@@ -638,7 +638,7 @@ function Setup(props: { locale: number }) {
           id="workout-resume-offer"
           className="mui-tonal practice-setup-start"
           when={recovery !== undefined}
-          onClick={() => resumeWorkout(scope, text, locale)}
+          onClick={() => resumeWorkout(scope, text)}
         >
           {t(
             locale,
@@ -670,7 +670,7 @@ function Setup(props: { locale: number }) {
           <DialogBody>
             <h2>{recoveryQuestion(locale, recovery.data.finishing)}</h2>
             <p>
-              {(recovery.data.mode === 0 ? t(locale, "exercise_workout") : recovery.data.title) +
+              {recovery.data.title +
                 " \u00b7 " +
                 workoutFormat(locale, "workout_exercise_number", [
                   String(
@@ -696,7 +696,7 @@ function Setup(props: { locale: number }) {
             <button
               id="workout-resume"
               className="mui-filled"
-              onClick={() => resumeWorkout(scope, text, locale)}
+              onClick={() => resumeWorkout(scope, text)}
             >
               {t(
                 locale,
@@ -829,8 +829,8 @@ function workoutInstruction(current: Run, position: WorkoutPosition): string {
     if (
       current.mode === 0 &&
       step.exercise === 11 &&
-      position.elapsed >= 15000 &&
-      position.elapsed < 18000
+      position.elapsed >= step.work / 2 &&
+      position.elapsed < step.work * 0.6
     ) {
       instruction = "workout_switch_sides";
     } else if (current.mode === 2 && step.variant > 0) {

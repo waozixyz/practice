@@ -41,6 +41,13 @@ assert.equal(draft.data.coverage.played, 213000);
 assert.equal(rules.positionAt(draft.timeline, draft.data.elapsed).phase, "rest");
 assert.equal(restore(1, recovery.shortDefinition, legacy, 213000), undefined);
 
+const oldLong = rules.presetTimeline(false, true);
+const longDraft = restore(0, "", oldLong, 475000);
+assert.equal(longDraft.timeline.duration, 480000);
+assert.equal(longDraft.data.coverage.played, 475000);
+assert.equal(longDraft.timeline.steps[11].work, 30000);
+assert.equal(restore(0, recovery.longDefinition, oldLong, 475000), undefined);
+
 const text = readFileSync(new URL("../runners/workout.tsx", import.meta.url), "utf8");
 const file = ts.createSourceFile("workout.tsx", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const names = ["workoutFrame", "figureFrame", "seek", "setPause"];
@@ -48,6 +55,28 @@ const code = file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).map((n) => n.getText(file)).join("\n");
 assert.equal(file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).length, names.length);
+
+// Check the on-screen and spoken cue against the native roll's midpoint.
+const cues = file.statements.filter(n => ts.isFunctionDeclaration(n) &&
+  ["workoutInstruction", "sayPosition"].includes(n.name?.text))
+  .map(n => n.getText(file)).join("\n");
+for (const timeline of [rules.presetTimeline(false), oldLong]) {
+  const said = [];
+  const guide = new Function("say", "exerciseNames", `
+    let spoken = "";
+    ${ts.transpileModule(cues, { compilerOptions: options }).outputText}
+    return { workoutInstruction, sayPosition };
+  `)((_, key) => said.push(key), {11: "side_plank"});
+  const current = {mode: 0, timeline};
+  const halfway = timeline.duration - timeline.steps[11].work / 2;
+  for (const offset of [-1, 0, 1]) {
+    const position = rules.positionAt(timeline, halfway + offset);
+    guide.sayPosition(current, position);
+    assert.equal(guide.workoutInstruction(current, position),
+      offset < 0 ? "workout_tip_side_plank" : "workout_switch_sides");
+  }
+  assert.deepEqual(said, ["workout_say_go", "workout_say_switch"]);
+}
 
 function player(timeline, elapsed) {
   const state = { moments: [], finished: false, transitioning: false,
@@ -94,16 +123,16 @@ function player(timeline, elapsed) {
 
 for (const short of [false, true]) {
   const timeline = rules.presetTimeline(short);
-  assert.equal(timeline.duration, short ? 180000 : 480000);
+  assert.equal(timeline.duration, short ? 180000 : 420000);
   assert.equal(timeline.steps.length, short ? 6 : 12);
   for (const [i, step] of timeline.steps.entries()) {
     assert.equal(step.exercise, (short ? 12 : 0) + i);
     assert.equal(step.ready, short ? 5000 : 10000);
-    assert.equal(step.work, short ? 25000 : 30000);
+    assert.equal(step.work, 25000);
     assert.equal(rules.positionAt(timeline, step.start).phase, i ? "rest" : "prepare");
     assert.equal(rules.positionAt(timeline, step.start + step.ready).phase, "work");
   }
-  const resumed = restore(short ? 1 : 0, short ? recovery.shortDefinition : "",
+  const resumed = restore(short ? 1 : 0, short ? recovery.shortDefinition : recovery.longDefinition,
     timeline, timeline.duration - 100);
   assert.deepEqual(resumed.timeline, timeline);
   assert.equal(resumed.data.coverage.played, timeline.duration - 100);

@@ -4,7 +4,7 @@ exercise_sun_salutation|태양 경배
 exercise_patterns|호흡 패턴
 exercise_tai_chi|태극권
 exercise_astral_projection|유체이탈 명상
-exercise_workout|8분 운동
+exercise_workout|7분 운동
 practice_kind_meditation|명상
 practice_kind_yoga|요가
 practice_kind_martial_arts|무술
@@ -26,7 +26,7 @@ practice_home_subtitle_patterns|차분한 집중을 위한 5분
 practice_home_subtitle_sun_salutation|호흡에 맞춰 각 자세로 이동
 practice_home_subtitle_tai_chi|24식을 한 단계씩 배우기
 practice_home_subtitle_astral_projection|안내에 따라 이완하며 떠오르는 느낌을 상상하세요.
-practice_home_subtitle_workout|의자와 벽을 활용한 12개의 짧은 운동. 각 동작마다 10초 준비 후 30초 운동합니다.
+practice_home_subtitle_workout|의자와 벽을 활용한 12개의 짧은 운동. 각 동작마다 10초 준비 후 25초 운동합니다.
 practice_home_subtitle_workout_short|서서 하는 6가지 운동. 도구 없이. 각 동작마다 5초 준비 후 25초 운동합니다.
 practice_home_exercises|운동 %d개
 practice_home_chair_wall|의자와 벽

@@ -1258,6 +1258,7 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
     WorkoutPose high = cache ? cache->keys[1].pose : workout_side_plank(true);
     WorkoutPose middle = workout_side_plank_roll(rig);
     WorkoutPose other = workout_rolled(low);
+    // The authored 30-second clock maps 25 s to rolls at 12.5–14.5 and 23–25 s.
     int64_t t = time_ms * 30000 / length;
     int64_t roll_start = t >= 27600 ? 27600 : 15000;
     if ((t >= 15000 && t < 17400) || t >= 27600) {
@@ -1929,9 +1930,9 @@ static WorkoutPicture workout_seek_picture(WorkoutPlayback *p, WorkoutPicture ta
     }
   } else if (p->stage == WORKOUT_SEEK_SIDE_RETURN) {
     double direction = p->motion_end_ms > p->motion_ms ? 1 : -1;
-    p->motion_ms += direction * taichi_min(dt, fabs(p->motion_end_ms - p->motion_ms));
+    p->motion_ms += direction * taichi_min(dt * 30.0 / p->motion_block.seconds, fabs(p->motion_end_ms - p->motion_ms));
     double time = p->motion_ms / 30000 * p->motion_block.seconds * 1000;
-    picture.pose = workout_custom_active_pose(p->motion_block, (int64_t)time, rig, &p->active);
+    picture.pose = workout_custom_active_pose(p->motion_block, (int64_t)llround(time), rig, &p->active);
     *cursor = (WorkoutCursor){p->motion_block, WORKOUT_CURSOR_ACTIVE, time};
     if (fabs(p->motion_ms - p->motion_end_ms) < 0.001) {
       p->stage = WORKOUT_SEEK_ACCESS_OUT;
@@ -2067,9 +2068,9 @@ static WorkoutPicture workout_seek_picture(WorkoutPlayback *p, WorkoutPicture ta
         if (rolling && t >= taichi_min(p->motion_ms, end) &&
             t <= taichi_max(p->motion_ms, end)) end = t;
         double direction = end > p->motion_ms ? 1 : -1;
-        p->motion_ms += direction * taichi_min(dt, fabs(end - p->motion_ms));
+        p->motion_ms += direction * taichi_min(dt * 30.0 / p->motion_block.seconds, fabs(end - p->motion_ms));
         double time = p->motion_ms / 30000 * p->motion_block.seconds * 1000;
-        picture.pose = workout_custom_active_pose(p->motion_block, (int64_t)time, rig, &p->active);
+        picture.pose = workout_custom_active_pose(p->motion_block, (int64_t)llround(time), rig, &p->active);
         *cursor = (WorkoutCursor){p->motion_block, WORKOUT_CURSOR_ACTIVE, time};
         if (fabs(p->motion_ms - end) < 0.001 && end != p->motion_end_ms) {
           p->seeking = false;picture = target;*cursor = goal;

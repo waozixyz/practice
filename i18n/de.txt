@@ -4,7 +4,7 @@ exercise_sun_salutation|Sonnengruß
 exercise_patterns|Atemmuster
 exercise_tai_chi|Tai-Chi
 exercise_astral_projection|Astralprojektion
-exercise_workout|8-Minuten-Workout
+exercise_workout|7-Minuten-Workout
 practice_kind_meditation|Meditation
 practice_kind_yoga|Yoga
 practice_kind_martial_arts|Kampfkunst
@@ -26,7 +26,7 @@ practice_home_subtitle_patterns|5 Minuten für ruhigen Fokus
 practice_home_subtitle_sun_salutation|Bewege dich mit dem Atem durch jede Haltung
 practice_home_subtitle_tai_chi|Lerne die 24er-Form Schritt für Schritt
 practice_home_subtitle_astral_projection|Geführte Entspannung und eine Schwebevisualisierung.
-practice_home_subtitle_workout|Zwölf kurze Übungen mit Stuhl und Wand. Pro Übung 10 s Vorbereitung, dann 30 s Training.
+practice_home_subtitle_workout|Zwölf kurze Übungen mit Stuhl und Wand. Pro Übung 10 s Vorbereitung, dann 25 s Training.
 practice_home_subtitle_workout_short|Sechs Übungen im Stehen. Ohne Geräte. Pro Übung 5 s Vorbereitung, dann 25 s Training.
 practice_home_exercises|%d Übungen
 practice_home_chair_wall|Stuhl & Wand

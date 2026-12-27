@@ -22,13 +22,13 @@ int main(int argc, char **argv) {
   int skip_work = 0;
   double start = cpu_time();
   for (int f = 0; f < samples; f++) {
-    int exercise = f / 2400 % 12;
-    int t = f % 2400 * 1000 / 60;
+    int exercise = f / 2100 % 12;
+    int t = f % 2100 * 1000 / 60;
     int rest = t < 10000;
     WorkoutBlock next = {exercise, 0, 30};
     WorkoutBlock prior = {(exercise + 11) % 12, 0, 30};
     int local = rest ? t : t - 10000;
-    int length = rest ? 10000 : 30000;
+    int length = rest ? 10000 : 25000;
     int total = f * 1000 / 60;
     if (work_only || rest_only) {
       int frames = rest_only ? 600 : 1800;
@@ -50,6 +50,8 @@ int main(int argc, char **argv) {
       if (f % 900 && !player.seeking) skip_work += f % 3 == 0 ? 16 : 17;
 #endif
       local = skip_work;total = slot * 40000 + local;
+    } else {
+      next.seconds = prior.seconds = 25;
     }
 #ifdef WORKOUT_BENCH_BASELINE
     workout_scene(&scene, next, prior, rest ? WORKOUT_PHASE_REST : WORKOUT_PHASE_WORK,

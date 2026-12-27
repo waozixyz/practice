@@ -225,9 +225,10 @@ static void transition(int len,int phase) {
   WorkoutScene start=sample(to,from,WORKOUT_PHASE_WORK,0,to.seconds*1000);adjacent(&prev,&start,0.00001);
 }
 static void emit(int a,int b,int len) {
-  from=(WorkoutBlock){a,mode&&a==11?2:0,30};to=(WorkoutBlock){b,mode&&b==11?2:0,30};
+  int seconds=strip_work?len/1000:30;
+  from=(WorkoutBlock){a,mode&&a==11?2:0,seconds};to=(WorkoutBlock){b,mode&&b==11?2:0,seconds};
   for(int f=0;f<=12;f++) {
-    int t=strip_work?12000+f*500:len*f/12;WorkoutScene s=sample(to,from,strip_work?WORKOUT_PHASE_WORK:WORKOUT_PHASE_REST,t,len);
+    int t=strip_work?len/2+(f-6)*500:len*f/12;WorkoutScene s=sample(to,from,strip_work?WORKOUT_PHASE_WORK:WORKOUT_PHASE_REST,t,len);
     TaiChiVec3 p[32];int n=points(&s,p);
     printf("{\"ms\":%d,\"yaw\":%.9g,\"tilt\":%.9g,\"height\":%.9g,\"center\":%.9g,\"camera\":[%.9g,%.9g,%.9g],\"opacity\":%.9g,\"points\":[",t,s.framing.camera.yaw,s.framing.camera.tilt,s.framing.view_height,s.framing.view_center,s.framing.camera.center.x,s.framing.camera.center.y,s.framing.camera.center.z,s.box_opacity);
     for(int j=0;j<n;j++)printf("%s[%.9g,%.9g,%.9g]",j?",":"",p[j].x,p[j].y,p[j].z);
@@ -337,7 +338,7 @@ static void preset_tests(void) {
   mode=0;
   for(int short_run=0;short_run<2;short_run++) {
     WorkoutPlayback player={0};ContactTrack contact={0};WorkoutScene prev={0};
-    int count=short_run?6:12,ready=short_run?5000:10000,work=short_run?25000:30000;
+    int count=short_run?6:12,ready=short_run?5000:10000,work=25000;
     int timeline=count*(ready+work),last=(short_run?12:0)+count-1;
     int finish=workout_finish_ms(last),phases=0,last_phase=-1,last_index=-1;
     long frames=0;cases++;
@@ -578,14 +579,15 @@ static void frozen_work_skip_tests(void) {
 
 static void late_side_arrival_tests(void) {
   static const int starts[]={5000,16000,20000,29000,6400};mode=0;
-  for(int trial=0;trial<5;trial++) {
+  for(int seconds=25;seconds<=30;seconds+=5) for(int trial=0;trial<5;trial++) {
     WorkoutPlayback player={0};ContactTrack contact={0};WorkoutScene prev={0},scene={0};
-    int done=0,flight=0;from=(WorkoutBlock){5,0,30};to=(WorkoutBlock){11,0,30};cases++;
+    int done=0,flight=0;from=(WorkoutBlock){5,0,30};to=(WorkoutBlock){11,0,seconds};cases++;
     workout_playback_scene(&player,&prev,from,from,WORKOUT_PHASE_WORK,5000,30000,5000,0,0,1.43,0,false);
     for(int frame=1;frame<=3600;frame++) {
       int clock=(frame*1000+30)/60;
-      int goal=starts[trial]+(trial==4?clock:0);if(goal>30000)goal=30000;
-      current_phase=WORKOUT_PHASE_WORK;length=30000;ms=clock;
+      length=seconds*1000;
+      int goal=starts[trial]*seconds/30+(trial==4?clock:0);if(goal>length)goal=length;
+      current_phase=WORKOUT_PHASE_WORK;ms=clock;
       workout_playback_scene(&player,&scene,to,from,current_phase,goal,length,
         240000+goal,0,0,1.43,clock,false);
       valid(&scene);avatars(&scene);playback_support(&scene,&player,&flight);
@@ -593,7 +595,7 @@ static void late_side_arrival_tests(void) {
       if(!player.seeking){done=1;check(clock<=15000,"late side arrival delay",clock,15000);break;}
     }
     check(done,"late side arrival joins",player.seek_ms,60000);
-    printf("late_side_arrival goal_ms=%d moving=%d seek_ms=%.0f\n",starts[trial],trial==4,player.seek_ms);
+    printf("late_side_arrival goal_ms=%d moving=%d seek_ms=%.0f\n",starts[trial]*seconds/30,trial==4,player.seek_ms);
   }
 }
 static void camera_rate_tests(void) {
@@ -841,7 +843,7 @@ int main(int argc,char **argv) {
     for(int i=0;i<s.box_count;i++)printf("box=%d low=[%.6f,%.6f,%.6f] high=[%.6f,%.6f,%.6f]\n",i,s.boxes[i].low.x,s.boxes[i].low.y,s.boxes[i].low.z,s.boxes[i].high.x,s.boxes[i].high.y,s.boxes[i].high.z);
     return 0;
   }
-  if(argc==2&&!strcmp(argv[1],"--side-switch")) {strip_work=1;mode=0;emit(11,11,30000);return 0;}
+  if(argc==2&&!strcmp(argv[1],"--side-switch")) {strip_work=1;mode=0;emit(11,11,25000);return 0;}
   if(argc==2&&!strcmp(argv[1],"--probe")) {probe();return 0;}
   if(argc==6&&!strcmp(argv[1],"--strip")) {mode=atoi(argv[2]);emit(atoi(argv[3]),atoi(argv[4]),atoi(argv[5]));return 0;}
   for(mode=0;mode<=1;mode++) {

@@ -4,7 +4,7 @@ exercise_sun_salutation|Saludo al sol
 exercise_patterns|Patrones de respiración
 exercise_tai_chi|Taichí
 exercise_astral_projection|Proyección astral
-exercise_workout|Entrenamiento de 8 minutos
+exercise_workout|Entrenamiento de 7 minutos
 practice_kind_meditation|Meditación
 practice_kind_yoga|Yoga
 practice_kind_martial_arts|Artes marciales
@@ -26,7 +26,7 @@ practice_home_subtitle_patterns|5 minutos para enfoque tranquilo
 practice_home_subtitle_sun_salutation|Muévete con la respiración en cada postura
 practice_home_subtitle_tai_chi|Aprende la forma de 24 movimientos paso a paso
 practice_home_subtitle_astral_projection|Relajación guiada y visualización de flotación.
-practice_home_subtitle_workout|Doce ejercicios cortos con una silla y una pared. Por ejercicio, 10 s de preparación y 30 s de actividad.
+practice_home_subtitle_workout|Doce ejercicios cortos con una silla y una pared. Por ejercicio, 10 s de preparación y 25 s de actividad.
 practice_home_subtitle_workout_short|Seis ejercicios de pie. Sin equipo. Por ejercicio, 5 s de preparación y 25 s de actividad.
 practice_home_exercises|%d ejercicios
 practice_home_chair_wall|Silla y pared

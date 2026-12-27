@@ -299,7 +299,7 @@ function appendStep(
   timeline.active += work;
 }
 
-export function presetTimeline(short: boolean, legacyShort = false): WorkoutTimeline {
+export function presetTimeline(short: boolean, legacy = false): WorkoutTimeline {
   const timeline: WorkoutTimeline = { steps: [], duration: 0, active: 0 };
   const count = short ? 6 : 12;
   for (let index = 0; index < count; index++) {
@@ -307,8 +307,8 @@ export function presetTimeline(short: boolean, legacyShort = false): WorkoutTime
       timeline,
       short ? 12 + index : index,
       0,
-      short ? (legacyShort ? 15000 : 5000) : 10000,
-      short ? 25 : 30
+      short ? (legacy ? 15000 : 5000) : 10000,
+      legacy && !short ? 30 : 25
     );
   }
   return timeline;

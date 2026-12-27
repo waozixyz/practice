@@ -92,7 +92,7 @@ def main():
     for name,a,b,duration in [('floor-to-standing',2,5,10000),('standing-to-chair',5,6,10000),('wall-sit',0,1,10000),('side-plank',5,11,15000)]:
         strip(binary,output,name,a,b,duration,0)
         strip(binary,output,name+'-custom',a,b,access(a)+1000+access(b),1)
-    strip(binary,output,'side-switch',11,11,30000,0)
+    strip(binary,output,'side-switch',11,11,25000,0)
     report={'sources':hashes,'current_code':result.returncode,
             'revision':run(['git','rev-parse','HEAD'],capture_output=True,text=True).stdout.strip()}
     if args.baseline:

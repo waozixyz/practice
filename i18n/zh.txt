@@ -4,7 +4,7 @@ exercise_sun_salutation|拜日式
 exercise_patterns|呼吸模式
 exercise_tai_chi|太极拳
 exercise_astral_projection|星体投射
-exercise_workout|8分钟训练
+exercise_workout|7分钟训练
 practice_kind_meditation|冥想
 practice_kind_yoga|瑜伽
 practice_kind_martial_arts|武术
@@ -26,7 +26,7 @@ practice_home_subtitle_patterns|5 分钟，平静专注
 practice_home_subtitle_sun_salutation|跟随呼吸完成每个体式
 practice_home_subtitle_tai_chi|一步步学习二十四式
 practice_home_subtitle_astral_projection|跟随引导放松，想象轻盈漂浮。
-practice_home_subtitle_workout|十二个使用椅子和墙壁的短时练习。每项准备 10 秒，运动 30 秒。
+practice_home_subtitle_workout|十二个使用椅子和墙壁的短时练习。每项准备 10 秒，运动 25 秒。
 practice_home_subtitle_workout_short|六个站立练习，无需器械。每项准备 5 秒，运动 25 秒。
 practice_home_exercises|%d 个动作
 practice_home_chair_wall|椅子和墙

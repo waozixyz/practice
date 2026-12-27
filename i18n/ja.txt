@@ -4,7 +4,7 @@ exercise_sun_salutation|太陽礼拝
 exercise_patterns|呼吸パターン
 exercise_tai_chi|太極拳
 exercise_astral_projection|アストラル投射
-exercise_workout|8分間ワークアウト
+exercise_workout|7分間ワークアウト
 practice_kind_meditation|瞑想
 practice_kind_yoga|ヨガ
 practice_kind_martial_arts|武術
@@ -26,7 +26,7 @@ practice_home_subtitle_patterns|落ち着いた集中のための5分
 practice_home_subtitle_sun_salutation|呼吸に合わせて各ポーズへ
 practice_home_subtitle_tai_chi|24式を一歩ずつ学ぶ
 practice_home_subtitle_astral_projection|音声ガイドでリラックスし、浮遊をイメージします。
-practice_home_subtitle_workout|椅子と壁を使った12の短いエクササイズ。各種目は10秒の準備後に30秒間運動します。
+practice_home_subtitle_workout|椅子と壁を使った12の短いエクササイズ。各種目は10秒の準備後に25秒間運動します。
 practice_home_subtitle_workout_short|立って行う6つのエクササイズ。器具なし。各種目は5秒の準備後に25秒間運動します。
 practice_home_exercises|%d種目
 practice_home_chair_wall|椅子と壁

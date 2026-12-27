@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='practice-transition-cpu-') as folder:
         phases[mode] = phase
     results = dict(phases['normal'], phase_results=phases)
     results['scenarios'] = {
-        'normal': 'Repeated long preset: 10 seconds rest and 30 seconds work.',
+        'normal': 'Repeated long preset: 10 seconds rest and 25 seconds work.',
         'work': 'All 18 movements, active frames only, one cache initialization per block.',
         'rest': 'All 18 movements, rest frames only, one cache initialization per block.',
         'skip': 'Skip through all 18 movements every 15 seconds; current work waits for entry. '
