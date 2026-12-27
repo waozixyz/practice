@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -65,8 +66,25 @@ if options.breathing_only:
     html = output / 'zx-html.so'
     if not html.exists():
         html.symlink_to('fixture-package/zx-html.so')
-    print(run('breathing', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', 'unshare', '-Urn',
-                            output / 'native', output / 'fixture-package' / config['image'], 3], cwd=practice))
+    command = [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', 'unshare', '-Urn',
+               output / 'native', output / 'fixture-package' / config['image'], 3]
+    with tempfile.TemporaryDirectory(dir=output) as data:
+        env['XDG_DATA_HOME'] = data
+        print(run('breathing', command, cwd=practice))
+        # A pre-upgrade Lotus profile with the ring hidden skips paints on holds.
+        # Keep the real database schema created by the first session.
+        legacy = {'active': 0, 'looks': [{'style': 3, 'center': 1}]}
+        db = sqlite3.connect(Path(data) / 'ziran/practice/data.db')
+        try:
+            db.execute('INSERT OR REPLACE INTO app_state VALUES(?,?,?,?,?)',
+                       ('main', 'breathing_skins_v1', 1, 0, json.dumps(legacy)))
+            db.commit()
+        finally:
+            db.close()
+        held = run('breathing-holds', command, cwd=practice)
+        paints = int(held.split('(')[-1].split()[0])
+        assert 900 < paints < 1100, held
+        print(held)
     raise SystemExit(0)
 for name in (['before', 'after'] if options.before_banner else ['after']):
     command = [sdk / 'build/ziran-compile', 'build', practice / 'banner-frames.test.tsx',
