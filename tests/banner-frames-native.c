@@ -78,6 +78,33 @@ static void click(const char *id) {
   assert(zx_ui_activate(index));
 }
 
+// Resolve the actual published image after every frame, including frames
+// where only the phase label changed and the disc stayed at the same radius.
+static void check_breathing(void) {
+  int previous = 0, changes = 0;
+  for (int frame = 0; frame <= 32 * 60; ++frame) {
+    zx_ui_frame(1000 + frame * (1000.0 / 60));
+    Bundle *b = zx_ui.bundle;
+    int circle = ui_node_find(b, "practice-patterns-circle");
+    assert(circle >= 0);
+    int found = 0;
+    for (int i = 0; i < b->scene.nimage; ++i) {
+      AppImage image = b->scene.image[i];
+      int owner = image.owner_node - 1;
+      while (owner >= 0 && owner != circle) owner = b->node[owner].parent;
+      if (owner != circle) continue;
+      assert(image.w > 0 && image.h > 0 && app_load_image(&image));
+      assert(image.bytes && image.length > 8);
+      changes += previous != image.resource;
+      previous = image.resource;
+      ++found;
+    }
+    assert(found == 1);
+  }
+  assert(changes > 900);
+  printf("PASS 1921 live circle frames across eight phase changes (%d paints)\n", changes);
+}
+
 int main(int argc, char **argv) {
   assert(argc == 3);
   int baseline = atoi(argv[2]);
@@ -92,6 +119,10 @@ int main(int argc, char **argv) {
   assert(zx_ui.bundle->scene.nimage > 0);
   assert(zx_ui.frames.count > 1);
   double time = 1000;
+  if (baseline == 3) {
+    check_breathing();
+    goto finish;
+  }
   if (baseline == 2) {
     click("cycle");
     for (int i = 0; i < 5; i++) {

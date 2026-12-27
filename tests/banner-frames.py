@@ -13,6 +13,7 @@ parser = argparse.ArgumentParser(description='Check native Banner frames and Wor
 parser.add_argument('--output', type=Path)
 parser.add_argument('--before-banner', type=Path)
 parser.add_argument('--before-workout', type=Path)
+parser.add_argument('--breathing-only', action='store_true', help='Check retained breathing images without timing banners')
 options = parser.parse_args()
 practice = Path(__file__).resolve().parents[1]
 sdk = practice.parents[1] / 'ziran'
@@ -49,8 +50,9 @@ def run(name, command, cwd=sdk, timeout=900, stdin=None):
 run('build-harness', ['sh', 'tools/native-env', 'make', '-s', '-j1', '-f',
                      practice / 'tests/banner-frames.mk',
                      'PRACTICE_FRAME_TEST=' + str(output / 'native'), output / 'native'])
+fixture = 'breathing-frames.test.tsx' if options.breathing_only else 'banner-frames.test.tsx'
 run('fixture-package', ['sh', sdk / 'tools/native-env', sdk / 'build/ziran-compile',
-                        'package', practice / 'banner-frames.test.tsx', '-o', output / 'fixture-package'], cwd=practice)
+                        'package', practice / fixture, '-o', output / 'fixture-package'], cwd=practice)
 config = json.loads((output / 'fixture-package/launch.json').read_text())
 config.pop('aot', None)
 config['root'] = str(practice)
@@ -58,6 +60,14 @@ for library in config['libraries']:
     if 'path' in library:
         library['path'] = str(output / 'fixture-package' / library['path'])
 (output / 'providers.json').write_text(json.dumps(config, indent=2) + '\n')
+if options.breathing_only:
+    # The native harness loads the packaged DOM provider next to its executable.
+    html = output / 'zx-html.so'
+    if not html.exists():
+        html.symlink_to('fixture-package/zx-html.so')
+    print(run('breathing', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', 'unshare', '-Urn',
+                            output / 'native', output / 'fixture-package' / config['image'], 3], cwd=practice))
+    raise SystemExit(0)
 for name in (['before', 'after'] if options.before_banner else ['after']):
     command = [sdk / 'build/ziran-compile', 'build', practice / 'banner-frames.test.tsx',
                '-o', output / (name + '.zx')]
