@@ -3,13 +3,21 @@
 #include "salutation.h"
 #include "movement.h"
 
-static void joint_planes(WorkoutPose *pose, TaiChiRig *rig) {
+static double eased(double u) {
+  return taichi_smoothstep(taichi_clamp(u, 0, 1));
+}
+
+static void joint_planes(WorkoutPose *pose, TaiChiRig *rig, int leading, double u) {
   WorkoutTrunk trunk = workout_trunk_for(pose, rig);
   for (int side = 0; side < 2; side++) {
     double sign = taichi_side_sign(side);
     // Open only the leading knee out alongside the ribs in a low lunge.
     double forward =
         taichi_smooth_ramp(pose->feet[side].z - pose->pelvis.z, 0.09, 0.30);
+    if (side == leading) {
+      // Keep the knee beside the ribs until the ankle passes under the hip.
+      forward = 1 - eased((u - 0.28) / 0.45);
+    }
     TaiChiVec3 knee = taichi_rotate(taichi_v3(sign * (0.025 + 0.30 * forward), 0, 1),
                                     workout_conjugate(trunk.pelvis_quat));
     knee.x *= sign;
@@ -42,7 +50,7 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
   pose.pelvis = taichi_v3(0, 0.904, 0.284);
   workout_feet(&pose, 0.075, 0.301, 0, 0, 0);
   workout_hands_at(&pose, WORKOUT_AT_ARM, 4, 20, 0.975);
-  joint_planes(&pose, rig);
+  joint_planes(&pose, rig, -1, 0);
   if (step < 0) {
     return pose;
   }
@@ -101,12 +109,8 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
       }
     }
   }
-  joint_planes(&pose, rig);
+  joint_planes(&pose, rig, -1, 0);
   return pose;
-}
-
-static double eased(double u) {
-  return taichi_smoothstep(taichi_clamp(u, 0, 1));
 }
 
 static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
@@ -130,7 +134,7 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
       to.curl -= 2 * swell * swell;
       to.head -= 1.5 * swell * swell;
     }
-    joint_planes(&to, rig);
+    joint_planes(&to, rig, -1, 0);
     return to;
   }
   WorkoutPose from = posture(step - 1, time.other_side, rig, male);
@@ -145,22 +149,22 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
             ? workout_lerp_foot(from.feet[side], to.feet[side], step == 5 ? body : head)
             : workout_step_foot(from.feet[side], to.feet[side], u, rig);
   }
+  int leading = -1;
   if (step == 3) {
     // Wait for the trailing foot to reach the back of the mat before
     // settling onto that knee.
     pose.pelvis.y = from.pelvis.y + (to.pelvis.y - from.pelvis.y) * eased(u);
   } else if (step == 4) {
-    // Lift the hips to clear the stepping leg on the way into plank.
-    double arc = sin(TAICHI_PI * body);
-    pose.curl += 7 * arc * arc;
-    pose.pelvis.y += 0.105 * arc * arc;
-    pose.pelvis.z -= 0.022 * arc * arc;
-    for (int side = 0; side < 2; side++) {
-      if (from.feet[side].z > 0) {
-        double lift = sin(TAICHI_PI * u);
-        pose.feet[side].lift += 0.084 * lift * lift;
-      }
-    }
+    // Rise before toe-off and stay back over the planted leg until the
+    // stepping knee clears the mat. Lean forward to keep both palms down.
+    double rise = eased(u / 0.30) * (1 - eased((u - 0.52) / 0.40));
+    pose.lean += 10 * rise;
+    pose.pelvis.y += 0.16 * rise;
+    pose.pelvis.z -= 0.07 * rise;
+    // Rolling onto the ball already raises the ankle. Add only toe clearance.
+    leading = from.feet[0].z > 0 ? 0 : 1;
+    pose.feet[leading].pitch = to.feet[leading].pitch * taichi_step_travel(u, 1, 1);
+    pose.feet[leading].lift = 0.028 * taichi_step_raise(u) * eased(u / 0.35);
   } else if (step == 6) {
     // Extend the legs while rolling off the balls of the feet. Otherwise
     // the intermediate ankle targets drive bent knees through the mat.
@@ -181,7 +185,7 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
     pose.lean = workout_lerp_angle(from.lean, to.lean, rise);
   }
   pose.head = workout_lerp_angle(from.head, to.head, head);
-  joint_planes(&pose, rig);
+  joint_planes(&pose, rig, leading, u);
   return pose;
 }
 

@@ -1,0 +1,56 @@
+// cc -std=c99 -Ifigure tests/salutation-plank.c figure/salutation.c figure/workout.c figure/solve.c figure/timeline.c figure/course.c -lm -o "$TMPDIR/plank-test"
+#include "salutation.h"
+#include "solve.h"
+#include <assert.h>
+#include <stdio.h>
+
+static TaiChiSolved frame(int male, int side, int breath, int step, int tick) {
+  SalutationTime time = {1, step, side, tick, breath, step == 4 ? 2 * breath : breath};
+  TaiChiRig rig;
+  TaiChiSolved solved;
+  TaiChiFraming view;
+  salutation_scene(time, male, 1, &rig, &solved, &view);
+  return solved;
+}
+
+static void plank(int male, int side, int breath) {
+  int move = breath < 480 ? breath * 3 / 4 : 360;
+  int rear = 1 - side;
+  TaiChiSolved start = frame(male, side, breath, 3, breath);
+  TaiChiSolved end = frame(male, side, breath, 4, 2 * breath);
+  TaiChiSolved prev = start;
+  for (int tick = 0; tick <= move; ++tick) {
+    TaiChiSolved s = frame(male, side, breath, 4, tick);
+    TaiChiVec3 k = s.knees[side], a = s.ankles[side];
+    assert(k.y < s.chest.y + 0.012 && k.y > 0.070);
+    assert(a.y < 0.225);
+    assert(taichi_distance3(k, prev.knees[side]) * move < 3.0);
+    if (tick == move / 8) {
+      assert(s.pelvis.y > start.pelvis.y + 0.05);
+      assert(a.y < start.ankles[side].y + 0.01);
+    }
+    for (int i = 0; i < 2; ++i) {
+      assert(taichi_distance3(s.wrists[i], start.wrists[i]) < 1e-6);
+      assert(taichi_distance3(s.palms[i], start.palms[i]) < 1e-6);
+    }
+    // Full extension limits the rear leg's reach at the authored endpoint.
+    assert(taichi_distance3(s.balls[rear], start.balls[rear]) <=
+           taichi_distance3(end.balls[rear], start.balls[rear]) + 0.0001);
+    if (tick == 0 || tick == move) {
+      TaiChiSolved target = tick ? end : start;
+      assert(taichi_distance3(s.pelvis, target.pelvis) < 1e-6);
+      assert(taichi_distance3(k, target.knees[side]) < 1e-6);
+      assert(taichi_distance3(a, target.ankles[side]) < 1e-6);
+    }
+    prev = s;
+  }
+}
+
+int main(void) {
+  for (int male = 0; male < 2; ++male)
+    for (int side = 0; side < 2; ++side)
+      for (int seconds = 3; seconds <= 12; ++seconds)
+        plank(male, side, seconds * 60);
+  puts("Sun Salutation plank passed for both rigs, both sides and 3-12 s breaths");
+  return 0;
+}

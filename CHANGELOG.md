@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Sun Salutation lifts the hips before stepping back into plank so the knee clears the torso smoothly.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.
@@ -26,8 +27,7 @@
 - Sessions, awards, settings, workouts and own music can be exported and imported (used by Breeze).
 - Guided sessions wait for a blocked picture instead of skipping poses and voice lines.
 - Leaving Sun Salutation early keeps the rounds that are finished.
-- Sun Salutation starts with 2 rounds.
-- Fewer rounds chosen during a Sun Salutation count at once, also when enough are already done.
+- Sun Salutation starts with 2 rounds and applies a lower round count immediately.
 - The figures take less memory, and their files are 4 MB smaller.
 - Breeze prepares the page behind Start while nobody touches it, so a practice opens faster the first time.
 - In a browser, Escape closes “Exit Session?” again.
