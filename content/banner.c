@@ -246,7 +246,11 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
                     zx_utf8(r, "outline"), zx_utf8(r, "marker"), zx_utf8(r, "disc"),
                     zx_utf8(r, "discLeft"), zx_utf8(r, "discTop"), zx_utf8(r, "discSize"),
                     zx_utf8(r, "cord"), zx_utf8(r, "lift"), zx_utf8(r, "drift")};
-  ZxValue values[] = {image_value(r, sky_image), steam, zx_number(view.height), outline,
+  // Retained src bindings outlive individual paints. Each card owns a separate
+  // handle so advancing one sky cannot replace a paused neighbour's texture.
+  ZxValue sky_handle = self.heap->items[2 + slot];
+  if (changed) zx_set(r, sky_handle, self.heap->items[1], zx_number(sky_image->id));
+  ZxValue values[] = {sky_handle, steam, zx_number(view.height), outline,
                       marker, scene->disc > 0 ? image_value(r, disc) : zx_void(),
                       zx_number(bounds->left), zx_number(bounds->top), zx_number(bounds->width),
                       cord, zx_number(lift), zx_number(drift)};
@@ -419,7 +423,12 @@ static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
   (void)args;
   (void)count;
   ZxValue owner = painter_owner(r);
-  return zx_native_closure(r, paint, &owner, 1);
+  BannerImage sky = {.mime = "image/x-ziran-fragment"};
+  ZxValue captures[2 + PRACTICE_SKY_COUNT] = {owner, zx_utf8(r, "__ziranImage")};
+  for (int i = 0; i < PRACTICE_SKY_COUNT; ++i) {
+    captures[2 + i] = image_value(r, &sky);
+  }
+  return zx_native_closure(r, paint, captures, 2 + PRACTICE_SKY_COUNT);
 }
 
 void zx_practice_banner_register(ZxRuntime *r) {
