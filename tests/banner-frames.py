@@ -17,7 +17,7 @@ parser.add_argument('--before-workout', type=Path)
 parser.add_argument('--breathing-only', action='store_true', help='Check retained breathing images without timing banners')
 options = parser.parse_args()
 practice = Path(__file__).resolve().parents[1]
-sdk = practice.parents[1] / 'ziran'
+sdk = practice.parents[1] / 'ziran/ziran'
 output = options.output.resolve() if options.output else Path(tempfile.mkdtemp(prefix='practice-frames-'))
 output.mkdir(parents=True, exist_ok=True)
 (output / 'namespace').mkdir(exist_ok=True)

@@ -12,7 +12,7 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
     env.pop(key, None)
 with tempfile.TemporaryDirectory(prefix='practice-navigation-') as data:
     image = Path(data) / 'navigation'
-    subprocess.run(['../../ziran/ziran', 'build', 'navigation.test.tsx', '--target', 'native',
+    subprocess.run(['../../ziran/ziran/ziran', 'build', 'navigation.test.tsx', '--target', 'native',
                     '-o', image], cwd=root, env=env, check=True)
     marker = Path(data) / 'ziran/practice/isolated-test'
     marker.parent.mkdir(parents=True)
@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='practice-navigation-') as data:
                            '-nolisten', 'tcp'], env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             env['DISPLAY'] = ':' + str(int(display.stdout.readline()))
-            with subprocess.Popen(['../../ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root,
+            with subprocess.Popen(['../../ziran/ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root,
                                   env=env, stdout=subprocess.PIPE, text=True) as app:
                 try:
                     deadline = time.monotonic() + 40

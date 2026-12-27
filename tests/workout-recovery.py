@@ -16,7 +16,7 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
 
 def run(image, data, display_env, mode):
     (data / 'ziran/practice/recovery-test').write_text(mode)
-    app = subprocess.Popen(['../../ziran/tools/refuse-user-data', 'stdbuf', '-oL', str(image)], cwd=root, env=display_env,
+    app = subprocess.Popen(['../../ziran/ziran/tools/refuse-user-data', 'stdbuf', '-oL', str(image)], cwd=root, env=display_env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
     try:
         output, handled, window = b'', 0, None
@@ -61,7 +61,7 @@ def run(image, data, display_env, mode):
 with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_errors=True) as folder:
     data = Path(folder)
     image = data / 'recovery'
-    subprocess.run(['../../ziran/ziran', 'build', 'workout-recovery.test.tsx', '--target', 'native',
+    subprocess.run(['../../ziran/ziran/ziran', 'build', 'workout-recovery.test.tsx', '--target', 'native',
                     '-o', str(image)], cwd=root, env=env, check=True)
     (data / 'ziran/practice').mkdir(parents=True)
     env.update(HOME=folder, XDG_CONFIG_HOME=folder, XDG_DATA_HOME=folder, XDG_CACHE_HOME=folder,

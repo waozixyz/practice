@@ -23,7 +23,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path)
 options = parser.parse_args()
 practice = Path(__file__).resolve().parents[1]
-sdk = practice.parents[1] / 'ziran'
+sdk = practice.parents[1] / 'ziran/ziran'
 output = (options.output or Path(tempfile.mkdtemp(prefix='practice-figures-'))).resolve()
 output.mkdir(parents=True, exist_ok=True)
 print('Artifacts:', output, flush=True)

@@ -19,10 +19,10 @@ Entity, Grants and Ziran module repositories. A clean restore needs no
 `ziran.local.toml` or development links.
 
 ```sh
-../../ziran/ziran install
-../../ziran/ziran check app.tsx
+../../ziran/ziran/ziran install
+../../ziran/ziran/ziran check app.tsx
 python3 tests/navigation.py
-../../ziran/ziran run app.tsx
+../../ziran/ziran/ziran run app.tsx
 ```
 
 The Linux navigation regression uses private Xvfb, temporary storage and an

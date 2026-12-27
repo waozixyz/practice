@@ -2,7 +2,7 @@
 # real frame of the runner costs afterwards. Run from the canonical SDK.
 include Makefile
 PRACTICE_AHEAD_TEST ?= /tmp/practice-ahead-frames-native
-PRACTICE_ROOT := ../waozi/practice
+PRACTICE_ROOT := ../../waozi/practice
 # PRACTICE_SANITIZE=1 builds the harness with a memory checker, to prove the
 # warm draw and its targets clean up on exit.
 PRACTICE_SANITIZE_FLAGS := $(if $(filter 1,$(PRACTICE_SANITIZE)),-fsanitize=address -fno-omit-frame-pointer,)

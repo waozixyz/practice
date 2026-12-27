@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-const ts = createRequire(new URL("../../../ziran/package.json", import.meta.url))("typescript");
+const ts = createRequire(new URL("../../../ziran/ziran/package.json", import.meta.url))("typescript");
 const source = readFileSync(new URL("../home.tsx", import.meta.url), "utf8");
 const file = ts.createSourceFile("home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const code = file.statements.filter(node =>

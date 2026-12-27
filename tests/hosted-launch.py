@@ -26,7 +26,7 @@ def main():
     image = args.image.resolve() if args.image else root / 'build/hosted-launch'
     if not args.image:
         image.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(['../../ziran/ziran', 'build', 'hosted-launch.test.tsx',
+        subprocess.run(['../../ziran/ziran/ziran', 'build', 'hosted-launch.test.tsx',
                         '--target', 'native', '-o', str(image)], cwd=root, check=True)
     with tempfile.TemporaryDirectory(prefix='practice-hosted-launch-') as temporary:
         profile = Path(temporary)
@@ -42,7 +42,7 @@ def main():
                                     '-nolisten', 'tcp'], env=env, stdout=subprocess.PIPE, text=True)
         try:
             env['DISPLAY'] = ':' + str(int(display.stdout.readline()))
-            app = subprocess.Popen(['../../ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', str(image)],
+            app = subprocess.Popen(['../../ziran/ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', str(image)],
                                    cwd=root, env=env, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True)
             try:

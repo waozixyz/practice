@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-const ts = createRequire(new URL("../../../ziran/package.json", import.meta.url))("typescript");
+const ts = createRequire(new URL("../../../ziran/ziran/package.json", import.meta.url))("typescript");
 const file = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const js = ts.transpileModule(file("content/preview-pack.ts"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }

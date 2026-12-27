@@ -3,7 +3,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS ZIRAN_RUN_CONFIG_FD ZIRAN_RUN_CONFIG
 export HARMONY_DESKTOP_RECOVERY=0 XMODIFIERS=@im=none MAKEFLAGS=-j1 OMP_NUM_THREADS=1
-sdk=$(cd ../../ziran && pwd)
+sdk=$(cd ../../ziran/ziran && pwd)
 # To keep package compilation outside a measurement window, use the same
 # explicit temporary directory with --prepare and then --run.
 mode=both
@@ -29,7 +29,7 @@ for lib in launch['libraries']:
         lib['path'] = str(package / lib['path'])
 print(json.dumps(launch))
 PY
-  (cd "$sdk" && sh tools/native-env make -s -j1 -f "../waozi/practice/tests/first-opens.mk" "PRACTICE_OPENS_TEST=$package/first-opens" "$package/first-opens")
+  (cd "$sdk" && sh tools/native-env make -s -j1 -f "../../waozi/practice/tests/first-opens.mk" "PRACTICE_OPENS_TEST=$package/first-opens" "$package/first-opens")
 }
 run_case() {
   case_root=$(mktemp -d "$work/$1.XXXXXX")

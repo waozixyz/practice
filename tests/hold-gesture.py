@@ -34,7 +34,7 @@ def stop(process):
 
 image = args.image.resolve() if args.image else artifacts / 'hold-gesture'
 if not args.image:
-    subprocess.run(['../../ziran/ziran', 'build', 'hold-gesture.test.tsx', '--target',
+    subprocess.run(['../../ziran/ziran/ziran', 'build', 'hold-gesture.test.tsx', '--target',
                     'native', '-o', image], cwd=root, env=env, check=True)
 with tempfile.TemporaryDirectory(prefix='practice-hold-') as temporary:
     env.update(HOME=temporary, XDG_DATA_HOME=temporary + '/data',
@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='practice-hold-') as temporary:
         try:
             env['DISPLAY'] = ':' + display.stdout.readline().strip()
             with (artifacts / 'state.log').open('wb') as log, subprocess.Popen(
-                ['../../ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root, env=env,
+                ['../../ziran/ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root, env=env,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             ) as app:
                 try:

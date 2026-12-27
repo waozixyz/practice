@@ -19,7 +19,7 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
 with tempfile.TemporaryDirectory(prefix='practice-minimize-') as data:
     image = args.image.resolve() if args.image else Path(data) / 'minimize'
     if not args.image:
-        subprocess.run(['../../ziran/ziran', 'build', test + '.test.tsx', '--target', 'native',
+        subprocess.run(['../../ziran/ziran/ziran', 'build', test + '.test.tsx', '--target', 'native',
                         '-o', image], cwd=root, env=env, check=True)
     marker = Path(data) / 'ziran/practice/isolated-test'
     marker.parent.mkdir(parents=True)
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='practice-minimize-') as data:
                            '-nolisten', 'tcp'], env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             env['DISPLAY'] = ':' + str(int(display.stdout.readline()))
-            with subprocess.Popen(['../../ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root,
+            with subprocess.Popen(['../../ziran/ziran/tools/refuse-user-data', 'unshare', '-Urn', 'stdbuf', '-oL', image], cwd=root,
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as app:
                 try:
                     deadline = time.monotonic() + 240

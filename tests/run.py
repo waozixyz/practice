@@ -14,13 +14,13 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
     env.pop(key, None)
 with tempfile.TemporaryDirectory(prefix='practice-actions-') as data:
     image = Path(data) / 'actions'
-    subprocess.run(['../../ziran/ziran', 'build', 'home-actions.test.tsx', '--target', 'native', '-o', str(image)], cwd=root, env=env, check=True)
+    subprocess.run(['../../ziran/ziran/ziran', 'build', 'home-actions.test.tsx', '--target', 'native', '-o', str(image)], cwd=root, env=env, check=True)
     env.update(HOME=data, XDG_CONFIG_HOME=data, XDG_DATA_HOME=data, XDG_CACHE_HOME=os.environ.get('XDG_CACHE_HOME', str(Path.home() / '.cache')))
     with subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0', '1024x800x24', '-nolisten', 'tcp'], env=env, stdout=subprocess.PIPE, text=True) as display:
         app = None
         try:
             env['DISPLAY'] = ':' + display.stdout.readline().strip()
-            app = subprocess.Popen(['../../ziran/tools/refuse-user-data', 'stdbuf', '-oL', str(image)], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+            app = subprocess.Popen(['../../ziran/ziran/tools/refuse-user-data', 'stdbuf', '-oL', str(image)], cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
             output = bytearray()
             def until(marker):
                 deadline = time.monotonic() + 180

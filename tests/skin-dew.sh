@@ -4,8 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-../../ziran/ziran build skin-dew-host.test.tsx --target native -o build/skin-dew-host
-../../ziran/tools/private-app sh -eu -c '
+../../ziran/ziran/ziran build skin-dew-host.test.tsx --target native -o build/skin-dew-host
+../../ziran/ziran/tools/private-app sh -eu -c '
   for stage in "Practice skin purchases" "offline process restart"; do
     stdbuf -oL build/skin-dew-host > "$HOME/log" & pid=$!
     trap '\''kill "$pid" 2>/dev/null || true; wait "$pid" || true'\'' EXIT

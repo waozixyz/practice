@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-const ts = createRequire(new URL("../../../ziran/package.json", import.meta.url))("typescript");
+const ts = createRequire(new URL("../../../ziran/ziran/package.json", import.meta.url))("typescript");
 function functions(path, names) {
   const file = ts.createSourceFile(path, readFileSync(new URL("../" + path, import.meta.url), "utf8"), ts.ScriptTarget.Latest, true);
   return file.statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name.text))

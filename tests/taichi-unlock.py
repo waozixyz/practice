@@ -22,7 +22,7 @@ import time
 root = Path(__file__).resolve().parents[1]
 if subprocess.run(["ip", "route", "get", "1.1.1.1"], capture_output=True).returncode == 0:
     raise SystemExit("run inside the private node's network namespace (see the docstring)")
-compiler = shlex.split(os.environ.get("ZIRAN", str(root.parents[1] / "ziran/ziran")))
+compiler = shlex.split(os.environ.get("ZIRAN", str(root.parents[1] / "ziran/ziran/ziran")))
 env = dict(os.environ, HARMONY_DESKTOP_RECOVERY="0")
 for key in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS"):
     env.pop(key, None)
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix="practice-taichi-unlock-", dir=os.enviro
                           env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             env["DISPLAY"] = ":" + str(int(display.stdout.readline()))
-            with subprocess.Popen(["../../ziran/tools/refuse-user-data", "dbus-run-session", "--", "stdbuf", "-oL", str(image)], cwd=root, env=env,
+            with subprocess.Popen(["../../ziran/ziran/tools/refuse-user-data", "dbus-run-session", "--", "stdbuf", "-oL", str(image)], cwd=root, env=env,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   start_new_session=True) as app:
                 try:

@@ -7,7 +7,7 @@ export HARMONY_DESKTOP_RECOVERY=0
 out=${1:?output PNG required}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-../../ziran/ziran build pattern-small.test.tsx --target native -o "$work/face"
+../../ziran/ziran/ziran build pattern-small.test.tsx --target native -o "$work/face"
 HOME="$work" XDG_DATA_HOME="$work" XDG_CONFIG_HOME="$work" XDG_CACHE_HOME="$work" \
   xvfb-run -a -s '-screen 0 640x480x24 -nolisten tcp' unshare -Urn sh -eu -c '
     "$1" & pid=$!
