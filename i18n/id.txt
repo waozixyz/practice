@@ -1,3 +1,6 @@
+sun_salutation_character_woman|Wanita
+sun_salutation_character_label|Karakter
+sun_salutation_character_man|Pria
 exit_session_title|Keluar dari sesi?
 salutation_completed_rounds|Putaran selesai: %d dari %d
 results_duration|Durasi %s

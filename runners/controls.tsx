@@ -1,4 +1,4 @@
-import { signal, viewport } from "ziran";
+import { signal, viewport, type Element } from "ziran";
 import { Switch } from "ziran/mui/switch";
 import { flagSetting, practiceSettingsScope, setFlagSetting } from "../settings";
 import { t } from "../locale";
@@ -133,6 +133,7 @@ export function RunnerBar(props: {
   locale: () => number;
   back: () => void;
   settings: () => void;
+  appearance?: Element;
   minimize?: () => void;
 }) {
   const l = props.locale();
@@ -174,9 +175,9 @@ export function RunnerBar(props: {
         </button>
       ) : undefined}
       <h1>{props.title}</h1>
-      {props.minimize ? (
+      {props.appearance ?? (props.minimize ? (
         <span className="runner-toolbar-balance" aria-hidden={true} />
-      ) : undefined}
+      ) : undefined)}
       <button
         id={props.id + "-config"}
         className="mui-text"

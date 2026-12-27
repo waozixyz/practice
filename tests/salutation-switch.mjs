@@ -11,7 +11,7 @@ const js = ts.transpileModule(functions.join("\n"), { compilerOptions: {target: 
 const createGuide = new Function("events", `
 let state = {character:0}, shown = {}, lastTime = 100, startedAt = 1, finished = false, paused = false;
 const exitOpen = {value:false}, paint = {value:0};
-const configOpen = {value:false}, inPicture = {value:false};
+const appearanceOpen = {value:false}, configOpen = {value:false}, inPicture = {value:false};
 let shownPaint = -1, shownWidth = 0, shownHeight = 0;
 const phaseIntro = 0, phaseRounds = 1, guide = {phase: phaseIntro, ticks: 0};
 function salutationOtherSide() {return false;}
@@ -29,7 +29,7 @@ function resumeNarration() {events.push("resume");}
 function completedRounds() {return 0;}
 function goHome() {throw Error("lost active session");}
 ${js}
-return {figureFrame, guide, repaint, setCharacter, salutationPackControlsVisible, configOpen, inPicture, salutationFrame, salutationCanPicture, salutationRunnerBack, pauseToggle, exitOpen,
+return {figureFrame, appearanceOpen, guide, repaint, setCharacter, salutationPackControlsVisible, configOpen, inPicture, salutationFrame, salutationCanPicture, salutationRunnerBack, pauseToggle, exitOpen,
   start() {shown = undefined; startedAt = lastTime = 0;},
   pose() {shown = {};}, lastTime: () => lastTime};`);
 const coldEvents = [];
@@ -86,3 +86,13 @@ assert.notEqual(moving, changed);
 poses.repaint();
 assert.notEqual(poses.figureFrame(365, 460), moving);
 console.log("PASS still introduction, resize, new character and moving poses");
+
+const picker = createGuide([]);
+picker.appearanceOpen.value = true;
+assert(!picker.salutationCanPicture());
+assert.equal(picker.salutationFrame(4000), false);
+assert.equal(picker.lastTime(), 0);
+picker.salutationRunnerBack();
+assert(!picker.appearanceOpen.value && !picker.exitOpen.value);
+assert.equal(picker.salutationFrame(6000), false);
+assert.equal(picker.lastTime(), 6000);

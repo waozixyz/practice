@@ -166,6 +166,16 @@
 .practice-runner.salutation-runner {
   gap: 8px;
 }
+.salutation-runner.breath-night,
+.salutation-runner.breath-sunrise {
+  --muted: var(--mui-text-secondary);
+  --practice-accent: var(--mui-primary-main);
+}
+.salutation-runner > h2,
+.salutation-runner > p,
+.salutation-runner > ziran-three {
+  position: relative;
+}
 .salutation-runner .practice-pose {
   font-weight: 600;
 }

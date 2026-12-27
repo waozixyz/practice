@@ -196,9 +196,12 @@ int main(int argc, char **argv) {
   if (getenv("PRACTICE_DWELL_MS")) {
     int dwell = atoi(getenv("PRACTICE_DWELL_MS"));
     if (getenv("PRACTICE_SWITCH")) {
-      click("practice-customize-sunsalutation");
+      click("skin-shop");
       click("custom-sun_character-1");
-      click("custom-back");
+      click("skin_background");
+      click("skin-background-1");
+      click("skin-background-3");
+      click("skin-dialog-close");
     }
     frame();
     for (int elapsed = 0; elapsed < dwell;) {
@@ -209,6 +212,21 @@ int main(int argc, char **argv) {
     }
     start_salutation(dwell, 0);
     frame();
+    if (getenv("PRACTICE_SWITCH")) {
+      click("practice-salutation-skins");
+      click("skin_background");
+      click("skin-background-2");
+      click("sun-guide");
+      click("custom-sun_character-0");
+      click("skin-dialog-close");
+      const char *stage[] = {"practice-salutation-stage"};
+      int mask = 0;
+      for (int i = 0; i < 300 && !posed(stage, 1, &mask); i++) {
+        frame();
+        usleep(16000);
+      }
+      assert(mask && find("skin-dialog") < 0);
+    }
     click("practice-salutation-pause");
     frame();
     uint64_t paused = scene3d_frame_hash(scene());
@@ -253,10 +271,14 @@ int main(int argc, char **argv) {
   frame();
   assert(find("practice-statistics-dialog") < 0);
 
-  /* Customize shows the character figures beside the page, one a frame
+  /* The palette shows the character figures in the dialog, one a frame
    * once its model file is read. The files read beside the program in
    * real time, so keep 60 fps pacing until both are up. */
   click("practice-customize-sunsalutation");
+  assert(find("custom-sun_character-0") < 0);
+  click("custom-back");
+  click("skin-shop");
+  assert(find("skin_timer") < 0 && find("skin-balance") < 0);
   const char *models[] = {"custom-sun_character-model-0",
                           "custom-sun_character-model-1"};
   int appeared[2] = {0, 0};
@@ -289,7 +311,7 @@ int main(int argc, char **argv) {
 
   /* Back home, open the Lessons screen. Its first swipe scrolls the
    * lesson list the way the Moto finger does, through the pan path. */
-  click("custom-back");
+  click("skin-dialog-close");
   for (int i = 0; i < 4; i++) {
     frame();
   }

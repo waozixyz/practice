@@ -563,19 +563,7 @@ function Movement(props: {
   const l = props.locale();
   const sun = props.practice === "sunsalutation";
   const workout = props.practice === "workout";
-  const key = workout
-    ? "workout_character"
-    : sun
-      ? "sun_character"
-      : "taichi_character";
-  const labels = workout
-    ? [
-        workoutText(l, "workout_character_woman"),
-        workoutText(l, "workout_character_man")
-      ]
-    : sun
-      ? [t(l, "sun_salutation_character_woman"), t(l, "sun_salutation_character_man")]
-      : [t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")];
+  const key = workout ? "workout_character" : "taichi_character";
   const state = salutationSettings();
   const total = salutationDurationSeconds(state);
   return (
@@ -618,18 +606,21 @@ function Movement(props: {
           )}
           <p className="practice-muted">{t(l, "sun_salutation_tempo_preview_hint")}</p>
         </div>
-      ) : undefined}
-      <strong>
-        {t(l, sun ? "sun_salutation_character_label" : "tai_chi_character_label")}
-      </strong>
-      <CharacterCards
-        id={"custom-" + key}
-        wardrobe={sun ? "salutation" : workout ? "workout" : "taichi"}
-        label={t(l, sun ? "sun_salutation_character_label" : "tai_chi_character_label")}
-        options={labels}
-        selected={numberSetting(key, 0, 0, 1)}
-        onSelect={(v) => put(key, v, 0, 1)}
-      />
+      ) : (
+        <div className="custom-stack">
+          <strong>{t(l, "tai_chi_character_label")}</strong>
+          <CharacterCards
+            id={"custom-" + key}
+            wardrobe={workout ? "workout" : "taichi"}
+            label={t(l, "tai_chi_character_label")}
+            options={workout
+              ? [workoutText(l, "workout_character_woman"), workoutText(l, "workout_character_man")]
+              : [t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")]}
+            selected={numberSetting(key, 0, 0, 1)}
+            onSelect={(v) => put(key, v, 0, 1)}
+          />
+        </div>
+      )}
       {workout ? (
         <button
           className="mui-tonal"

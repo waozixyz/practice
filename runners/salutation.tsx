@@ -1,4 +1,5 @@
-import { CharacterCards } from "./character-cards";
+import { PaletteIcon, SunAppearance, sunBackground } from "../appearance";
+import { BreathBackground, breathTheme } from "./breath-background";
 import {
   RunnerBar,
   PlaybackControls,
@@ -19,7 +20,7 @@ import { numberSetting, setNumberSetting } from "../settings";
 import { finishSession, goHome } from "../state";
 import { durationLine } from "../results";
 import { t } from "../locale";
-import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
+import { inPicture, miniPlayer, systemPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
 import { sessionMusic } from "../music";
 import { stepper } from "./controls";
@@ -209,6 +210,7 @@ function narrate(): void {
 const paint = signal(0);
 const exitOpen = signal(false);
 const configOpen = signal(false);
+const appearanceOpen = signal(false);
 
 export function salutationPackControlsVisible(): boolean {
   return configOpen.value && !inPicture.value;
@@ -242,6 +244,7 @@ export function salutationStart(): void {
   finished = false;
   exitOpen.value = false;
   configOpen.value = false;
+  appearanceOpen.value = false;
   spoken = "";
   paint.value = paint.value + 1;
 }
@@ -318,19 +321,19 @@ export function salutationLeave(): void {
 }
 
 export function salutationCanPicture(): boolean {
-  return shown !== undefined && !finished && !paused && !exitOpen.value;
+  return shown !== undefined && !finished && !paused && !exitOpen.value && !appearanceOpen.value;
 }
 
 export function salutationFrame(time: number): boolean {
   // Pose evaluation is the first readiness signal available to the runner.
   if (startedAt === 0) {
-    if (shown === undefined || paused || exitOpen.value) {
+    if (shown === undefined || paused || exitOpen.value || appearanceOpen.value) {
       return false;
     }
     startedAt = now();
     narrate();
   }
-  const held = paused || exitOpen.value || shown === undefined;
+  const held = paused || exitOpen.value || appearanceOpen.value || shown === undefined;
   sessionMusic("sunsalutation", !finished, held);
   if (held) {
     pauseNarration();
@@ -512,6 +515,10 @@ function estimatedDuration(locale: () => number): string {
 }
 
 export function salutationRunnerBack(): void {
+  if (appearanceOpen.value) {
+    appearanceOpen.value = false;
+    return;
+  }
   if (shown === undefined && startedAt === 0 && completedRounds() === 0) {
     goHome();
     return;
@@ -529,21 +536,20 @@ export function SalutationRunner(props: {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine advances.
   const title = t(locale(), "practice_home_title_sun_salutation");
+  const background = sunBackground();
   if (inPicture.value) {
     const width = pictureSize();
     return (
-      <PicturePractice
-        title={title}
-        status={headingText(locale)}
-        picture={figure(width, width)}
-      />
+      <div className={breathTheme(background)} style="position:relative;">
+        <BreathBackground background={background} preview={miniPlayer.value && !systemPicture.value} />
+        <PicturePractice title={title} status={headingText(locale)} picture={figure(width, width)} />
+      </div>
     );
   }
   const completed = completedRounds();
   const rounds = state.repetitions;
   const start = state.startSeconds;
   const end = state.endSeconds;
-  const character = state.character;
   const backEnabled = canBack();
   const artWidth = Math.max(1, Math.min(620, viewport().width - 32));
   const artHeight = Math.max(
@@ -551,7 +557,8 @@ export function SalutationRunner(props: {
     Math.min(560, viewport().height - 362, artWidth * 1.45)
   );
   return (
-    <div className="practice-runner salutation-runner">
+    <div className={"practice-runner salutation-runner" + breathTheme(background)}>
+      <BreathBackground background={background} />
       <RunnerBar
         id="practice-salutation"
         title={
@@ -562,6 +569,13 @@ export function SalutationRunner(props: {
         locale={locale}
         back={salutationRunnerBack}
         minimize={props.minimize}
+        appearance={
+          <button id="practice-salutation-skins" className="mui-text"
+            aria-label={t(locale(), "skin_looks")} title={t(locale(), "skin_looks")}
+            onClick={() => { appearanceOpen.value = true; }}>
+            <PaletteIcon />
+          </button>
+        }
         settings={() => {
           configOpen.value = true;
         }}
@@ -588,6 +602,9 @@ export function SalutationRunner(props: {
         next={stepForward}
         disablePrevious={!backEnabled}
       />
+      {appearanceOpen.value ? (
+        <SunAppearance locale={locale} close={() => { appearanceOpen.value = false; }} changeGuide={setCharacter} />
+      ) : undefined}
       {exitOpen.value ? (
         <Dialog
           id="practice-salutation-exit-dialog"
@@ -698,17 +715,6 @@ export function SalutationRunner(props: {
                 setEnd,
                 repaint
               )}
-              <CharacterCards
-                id="practice-salutation-character"
-                wardrobe="salutation"
-                label={t(locale(), "sun_salutation_character_label")}
-                options={[
-                  t(locale(), "sun_salutation_character_woman"),
-                  t(locale(), "sun_salutation_character_man")
-                ]}
-                selected={character}
-                onSelect={setCharacter}
-              />
               <div className="practice-setting">
                 <p className="practice-setting-label">
                   {t(locale(), "sun_salutation_duration_label")}

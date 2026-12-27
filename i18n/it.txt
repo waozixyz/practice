@@ -1,3 +1,6 @@
+sun_salutation_character_woman|Donna
+sun_salutation_character_label|Personaggio
+sun_salutation_character_man|Uomo
 exit_session_title|Uscire dalla sessione?
 salutation_completed_rounds|Cicli completati: %d su %d
 results_duration|Durata %s

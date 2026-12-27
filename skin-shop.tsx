@@ -1,3 +1,4 @@
+import { BackgroundChoices, PaletteIcon, SunAppearance } from "./appearance";
 import { signal, viewport } from "ziran";
 import { today } from "ziran/time/time";
 import { Slider } from "ziran/mui/slider";
@@ -77,6 +78,10 @@ export function openSkins(key: string, tab = "skin_looks"): void {
   scope = skinScope();
   rewardRise = 1;
   editing.value = 0;
+  if (key === "sunsalutation" && tab === "skin_looks") {
+    page.value = "sun";
+    return;
+  }
   pattern = key === "patterns";
   clock = previewClock(pattern);
   draft.value = equippedLook();
@@ -215,6 +220,7 @@ export function usesBreathingCircle(practice: string): boolean {
 }
 export function SkinButtons(props: { practice: string; locale: () => number }) {
   const l = props.locale();
+  const sun = props.practice === "sunsalutation";
   return (
     <div className="skin-tools">
       <button
@@ -225,25 +231,14 @@ export function SkinButtons(props: { practice: string; locale: () => number }) {
       >
         {chestIcon(25)}
       </button>
-      {usesBreathingCircle(props.practice) ? (
+      {sun || usesBreathingCircle(props.practice) ? (
         <button
           id="skin-shop"
-          title={t(l, "skin_shop")}
-          aria-label={t(l, "skin_shop")}
+          title={t(l, sun ? "skin_looks" : "skin_shop")}
+          aria-label={t(l, sun ? "skin_looks" : "skin_shop")}
           onClick={() => openSkins(props.practice)}
         >
-          <svg width={25} height={25} viewBox="0 0 24 24" aria-hidden={true}>
-            <path
-              d="M12 2a10 10 0 1 0 0 20c2 0 2.8-1.8 1.8-3.4-1-1.6.1-3.6 2-3.6H18c2.5 0 4-1.8 4-4C22 6 17.5 2 12 2Z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width={1.7}
-            />
-            <circle cx={6.5} cy={12.5} r={1.7} fill="#64e5cf" />
-            <circle cx={9} cy={7.5} r={1.7} fill="#89bdff" />
-            <circle cx={14.5} cy={6.7} r={1.7} fill="#ffacbb" />
-            <circle cx={18} cy={10.5} r={1.7} fill="#ffce73" />
-          </svg>
+          <PaletteIcon />
         </button>
       ) : undefined}
     </div>
@@ -369,25 +364,6 @@ function timing(l: number) {
       >
         {t(l, "skin_reset")}
       </button>
-    </div>
-  );
-}
-function backgrounds(l: number) {
-  const look = draft.value;
-  return (
-    <div className="skin-backgrounds">
-      {["skin_theme", "skin_starry", "skin_twilight", "skin_sunrise"].map((key, i) => (
-        <button
-          key={key}
-          id={"skin-background-" + i}
-          aria-pressed={look.background === i}
-          className={look.background === i ? "skin-tile skin-selected" : "skin-tile"}
-          onClick={() => save({ ...look, background: i })}
-        >
-          <div className="skin-scene"><BreathBackground background={i} preview={true} /></div>
-          {t(l, key)}
-        </button>
-      ))}
     </div>
   );
 }
@@ -663,6 +639,9 @@ export function SkinShop(props: {
   dark: () => boolean;
   reduced: boolean;
 }) {
+  if (page.value === "sun") {
+    return <SunAppearance locale={props.locale} close={closeSkins} />;
+  }
   skinRevision.value;
   const l = props.locale();
   const w = wallet();
@@ -714,7 +693,10 @@ export function SkinShop(props: {
           <div className={viewport().width >= 760 ? "skin-wide" : "skin-stack"}>
             {preview(l, props.dark, props.reduced)}
             <div className="skin-editor">
-              {tab === "skin_looks" ? looks(l, w, props.dark) : tab === "skin_background" ? backgrounds(l) : timing(l)}
+              {tab === "skin_looks" ? looks(l, w, props.dark) : tab === "skin_background" ? (
+                <BackgroundChoices locale={l} selected={look.background}
+                  select={(background) => save({ ...look, background })} />
+              ) : timing(l)}
             </div>
           </div>
         )}

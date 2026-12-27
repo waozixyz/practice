@@ -57,6 +57,7 @@ export const backupSettings = [
   "play_in_background",
   "show_playback_controls",
   "sound_volume",
+  "sun_background",
   "sun_character",
   "sun_end",
   "sun_rounds",

@@ -1,13 +1,14 @@
 # Changelog
 
 ## Unreleased
-- Keep both hands on the mat and guide the knee smoothly from low lunge into plank.
+- Pick a Sun Salutation guide and sky with the palette before or during a session.
+- Keep palms planted and knees clear of the torso in both lunges. Squats have a gentler hip hinge.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.
 - Keep confirmed skins unlocked after a refresh or restart. Show Stars and Dew side by side.
 - Animate layered Lotus petals, Tidal waves, Ember trails, Orbit lights and Bloom spirals around the count. Classic stays unchanged.
-- Close the gap above the Practice navigation and hide the palette on practices without a circle.
+- Close the gap above the Practice navigation and show the palette only where appearance options are available.
 - Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
 - The home banner pauses after 30 seconds of inactivity and resumes on input.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
@@ -15,7 +16,6 @@
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 - Sun Salutation prepares the selected figure, keeps the opening pose steady during voice checks and pauses while switching figures.
-
 - Drag the Practice banner with a mouse to switch exercises on desktop.
 - The practice carousel reuses banner layers, captions and tabs, and prepares the fourth banner when a frame is free.
 - Removed the screen-awake reminder from Android practice settings.
