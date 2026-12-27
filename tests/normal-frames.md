@@ -93,3 +93,35 @@ changed on frame nine. The first selection frame cost 2.50 ms versus a
 figures had draws by 86 ms. Immediate Start missed 100 ms for both scenes.
 These samples do not establish display latency, actual figure identity or
 a speedup relative to another build.
+
+### Yoga startup redraws
+
+Run `PRACTICE_STARTUP_CHECK=1 sh tests/check-first-opens.sh` for a functional
+check without the swipe and dwell timings. It taps Start immediately with
+both figure selections, then repeats in the same process after a pause,
+resume and discard. It counts root builds after tap dispatch and scene
+updates through the first 12 steady frames and 12 moving frames. The breath
+progress value must advance while the opening pose stays unchanged.
+
+On December 27, Practice `19dddef7` produced ZX SHA-256
+`75af080b04aedf575bb09ce0c393351e630885e19b98e8931c32daf42be96754`.
+The host used Ziran `src/zx/ui/tree.c` blob `6d09970a4b96`. Practice `f5065671`
+removed one extra root build between tap dispatch and the first pose on a
+warm restart. Successful narration, the first clock update and background
+voice checks no longer request a new runner tree.
+
+All four starts rebuilt the root 12 times during the introduction and 12
+times during motion. Five of the 12 moving frames changed the scene hash
+and none used a retained scene update. The two cold starts built the root
+once between dispatch and pose, then zero times on the next frame. Both
+warm starts recorded zero then one.
+
+A separate diagnostic stopped at `zx_ui_bindings_frame` when the progress
+bar requested a refresh. The previous 50-node Home tree still had cached
+rows. The host requested a full rebuild while those rows were retained.
+Releasing that snapshot in the debugger and refreshing the retained roots
+reduced full builds from 12 to zero in each 12-frame window. Both figures
+passed on first start and restart. The scene stayed fixed during the
+introduction and received 12 retained updates during motion. This intervention is
+experimental. Repeat with a rebuilt host and measure presentation on the
+Moto before drawing conclusions about latency.

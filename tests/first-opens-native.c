@@ -7,6 +7,18 @@ void __wrap_platform_redraw(const App *app) {
   __real_platform_redraw(app);
 }
 
+/* A root rebuild bypasses the retained 3D update path. Count both paths. */
+static unsigned long pose_updates;
+int __real_zx_ui_scene3d_frame(int, ZxValue);
+
+int __wrap_zx_ui_scene3d_frame(int index, ZxValue result) {
+  int mode = __real_zx_ui_scene3d_frame(index, result);
+  if (mode >= 0) {
+    pose_updates++;
+  }
+  return mode;
+}
+
 static double stamp;
 
 static double wall_clock(void *host) {
@@ -25,6 +37,14 @@ static int find(const char *id) { return ui_node_find(zx_ui.bundle, id); }
 static void frame(void) {
   stamp += 1000.0 / 60;
   zx_ui_frame(stamp);
+}
+
+static double breath_progress(void) {
+  int index = find("practice-salutation-breath");
+  assert(index >= 0);
+  const SemAttr *value = ui_node_attribute(&zx_ui.bundle->node[index], SEM_VALUENOW);
+  assert(value && value->type == SEM_STRING && value->str);
+  return strtod(value->str, NULL);
 }
 
 /* Counts the posed figure models among the character cards. */
@@ -71,12 +91,32 @@ static void start_salutation(int dwell, int warm) {
     assert(posed(stage, 1, &mask));
     /* A warm restart has no pending model or character preference writes. */
     if (warm) assert(populated == mounted);
+    unsigned long intro_roots = root_builds;
+    unsigned long before = pose_updates;
+    double breath = breath_progress();
+    uint64_t intro = scene3d_frame_hash(scene());
+    for (int i = 0; i < 12; ++i) frame();
+    printf("intro scene updates=%lu roots=%lu\n", pose_updates - before,
+           root_builds - intro_roots);
+    assert(breath_progress() > breath);
+    assert(pose_updates == before);
+    assert(scene3d_frame_hash(scene()) == intro);
     /* The introduction holds still. Advance to the first moving pose. */
     click("practice-salutation-skip");
     frame();
-    uint64_t first = scene3d_frame_hash(scene());
-    for (int i = 0; i < 12; ++i) frame();
-    assert(scene3d_frame_hash(scene()) != first);
+    unsigned long moving_roots = root_builds;
+    before = pose_updates;
+    uint64_t previous = scene3d_frame_hash(scene());
+    int changed = 0;
+    for (int i = 0; i < 12; ++i) {
+      frame();
+      uint64_t current = scene3d_frame_hash(scene());
+      changed += current != previous;
+      previous = current;
+    }
+    printf("moving poses=%d retained updates=%lu roots=%lu\n", changed,
+           pose_updates - before, root_builds - moving_roots);
+    assert(changed > 0);
     return;
   }
   printf("dwell_ms=%d switched=%d controls_ms=%d scene_ms=%llu mask=%d warm=%d\n", dwell,
