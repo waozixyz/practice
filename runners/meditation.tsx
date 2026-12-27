@@ -380,7 +380,7 @@ export function MeditationRunner(props: {
   const screen = viewport();
   const size = compact
     ? pictureSize()
-    : Math.max(96, Math.min(320, screen.width - 48, screen.height - 290));
+    : Math.max(96, Math.min(520, screen.width, screen.height - 250));
   const face = (
     <div
       id={compact ? "practice-picture-circle" : "practice-meditation-circle"}
@@ -399,7 +399,7 @@ export function MeditationRunner(props: {
         dark={background === 0 ? props.dark : () => background !== 3}
         value={circleSeconds}
         valueText={circleText}
-        textSize={30}
+        textSize={compact ? 30 : Math.min(30, 9600 / size)}
       />
     </div>
   );
