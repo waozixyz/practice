@@ -1,4 +1,4 @@
-exercise_workout_short|Čtyřminutové cvičení
+exercise_workout_short|Tříminutové cvičení
 workout_character_man|Muž
 workout_character_woman|Žena
 workout_custom_add_block|Přidat blok

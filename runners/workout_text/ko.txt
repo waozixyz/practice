@@ -1,4 +1,4 @@
-exercise_workout_short|4분 운동
+exercise_workout_short|3분 운동
 workout_character_man|남성
 workout_character_woman|여성
 workout_custom_add_block|블록 추가

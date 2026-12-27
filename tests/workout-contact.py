@@ -61,6 +61,6 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['cc', '-std=c99', '-O2', '-Ifigure', 'docs/movement/poses.c',
                     *(f'figure/{s}.c' for s in sources), '-lm', '-o', exe], check=True)
     results = [check(exe, 4, i, 6, 60) for i in range(18)]
-    results.extend([check(exe, 3, 0, 480, 30), check(exe, 3, 1, 240, 30)])
+    results.extend([check(exe, 3, 0, 480, 30), check(exe, 3, 1, 180, 30)])
     assert min(r[0] for r in results) > 0
     assert 0 < min(r[1] for r in results) < .08

@@ -1,4 +1,4 @@
-exercise_workout_short|4-минутная тренировка
+exercise_workout_short|3-минутная тренировка
 workout_character_man|Мужчина
 workout_character_woman|Женщина
 workout_custom_add_block|Добавить блок

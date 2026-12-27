@@ -1,4 +1,4 @@
-exercise_workout_short|4分間ワークアウト
+exercise_workout_short|3分間ワークアウト
 workout_character_man|男性
 workout_character_woman|女性
 workout_custom_add_block|ブロックを追加

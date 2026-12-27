@@ -14,6 +14,33 @@ new Function("exports", "require", ts.transpileModule(
   assert.equal(name, "ziran/text/utf8");
   return { byteLength: (s) => Buffer.byteLength(s) };
 });
+const recovery = {};
+new Function("exports", "require", ts.transpileModule(
+  readFileSync(new URL("../runners/workout_recovery.ts", import.meta.url), "utf8"),
+  { compilerOptions: options }
+).outputText)(recovery, (name) => {
+  if (name === "ziran") return { parseJson: text => ({ok: true, value: JSON.parse(text)}) };
+  if (name === "ziran/json/json") return { isObject: value => value && typeof value === "object" };
+  assert.equal(name, "./workout_rules");
+  return rules;
+});
+
+function restore(mode, definition, timeline, elapsed) {
+  const coverage = rules.startCoverage(timeline);
+  rules.credit(timeline, coverage, 0, elapsed);
+  const value = { id: "practice-test", mode, definition, title: "Workout", character: 0,
+    openedAt: 1, elapsed, spoken: "", coverage, finishing: false };
+  return recovery.readWorkoutCheckpoint(JSON.stringify({version: 1, value}));
+}
+
+// A draft saved near the end of the previous four-minute preset must still resume.
+const legacy = rules.presetTimeline(true, true);
+const draft = restore(1, "", legacy, 213000);
+assert.equal(draft.timeline.duration, 240000);
+assert.equal(draft.data.coverage.played, 213000);
+assert.equal(rules.positionAt(draft.timeline, draft.data.elapsed).phase, "rest");
+assert.equal(restore(1, recovery.shortDefinition, legacy, 213000), undefined);
+
 const text = readFileSync(new URL("../runners/workout.tsx", import.meta.url), "utf8");
 const file = ts.createSourceFile("workout.tsx", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const names = ["workoutFrame", "figureFrame", "seek", "setPause"];
@@ -67,7 +94,21 @@ function player(timeline, elapsed) {
 
 for (const short of [false, true]) {
   const timeline = rules.presetTimeline(short);
+  assert.equal(timeline.duration, short ? 180000 : 480000);
+  assert.equal(timeline.steps.length, short ? 6 : 12);
+  for (const [i, step] of timeline.steps.entries()) {
+    assert.equal(step.exercise, (short ? 12 : 0) + i);
+    assert.equal(step.ready, short ? 5000 : 10000);
+    assert.equal(step.work, short ? 25000 : 30000);
+    assert.equal(rules.positionAt(timeline, step.start).phase, i ? "rest" : "prepare");
+    assert.equal(rules.positionAt(timeline, step.start + step.ready).phase, "work");
+  }
+  const resumed = restore(short ? 1 : 0, short ? recovery.shortDefinition : "",
+    timeline, timeline.duration - 100);
+  assert.deepEqual(resumed.timeline, timeline);
+  assert.equal(resumed.data.coverage.played, timeline.duration - 100);
   const s = player(timeline, timeline.duration - 100);
+  s.current.mode = short ? 1 : 0;
   const beforeCredit = s.current.coverage.played;
   s.api.workoutFrame(1000);
   s.api.workoutFrame(1100);

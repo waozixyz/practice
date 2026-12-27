@@ -1,4 +1,4 @@
-exercise_workout_short|4 分钟锻炼
+exercise_workout_short|3 分钟锻炼
 workout_character_man|男性
 workout_character_woman|女性
 workout_custom_add_block|添加模块

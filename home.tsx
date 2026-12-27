@@ -390,10 +390,7 @@ function cardTitle(locale: number, card: HomeCard): string {
   return t(locale, titleKey(card.entry));
 }
 
-const workoutCounts = [
-  presetTimeline(false).steps.length,
-  presetTimeline(true).steps.length
-];
+const workoutPresets = [presetTimeline(false), presetTimeline(true)];
 
 function detail(icon: string, label: string) {
   return (
@@ -427,12 +424,12 @@ function cardDetails(locale: number, card: HomeCard) {
     <div className="practice-facts">
       {detail(
         "M9 2h6M12 2v3M18 7l2-2M12 9v5M20 13a8 8 0 1 1-16 0a8 8 0 1 1 16 0Z",
-        filled(t(locale, "practice_home_minutes"), short ? 4 : 7)
+        filled(t(locale, "practice_home_minutes"), workoutPresets[card.routine].duration / 60000)
       )}
       <span className="practice-divider" />
       {detail(
         "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
-        filled(t(locale, "practice_home_exercises"), workoutCounts[card.routine])
+        filled(t(locale, "practice_home_exercises"), workoutPresets[card.routine].steps.length)
       )}
       <span className="practice-divider" />
       {detail(

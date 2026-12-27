@@ -9,6 +9,9 @@ import {
   type WorkoutTimeline
 } from "./workout_rules";
 
+// Old short drafts have an empty definition and 15 seconds of rest per step.
+export const shortDefinition = "short-180";
+
 export interface WorkoutCheckpoint {
   id: string;
   mode: number;
@@ -88,9 +91,11 @@ export function readWorkoutCheckpoint(
       ? plan === undefined
         ? undefined
         : customTimeline(plan.nodes)
-      : data.definition === ""
-        ? presetTimeline(data.mode === 1)
-        : undefined;
+      : data.mode === 1 && data.definition === shortDefinition
+        ? presetTimeline(true)
+        : data.definition === ""
+          ? presetTimeline(data.mode === 1, true)
+          : undefined;
   if (timeline === undefined || !integer(data.elapsed, timeline.duration)) {
     return undefined;
   }

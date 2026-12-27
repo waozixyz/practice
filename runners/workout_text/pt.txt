@@ -1,4 +1,4 @@
-exercise_workout_short|Treino de 4 minutos
+exercise_workout_short|Treino de 3 minutos
 workout_character_man|Homem
 workout_character_woman|Mulher
 workout_custom_add_block|Adicionar bloco

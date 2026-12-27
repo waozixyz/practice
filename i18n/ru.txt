@@ -4,7 +4,7 @@ exercise_sun_salutation|Приветствие солнцу
 exercise_patterns|Дыхательные паттерны
 exercise_tai_chi|Тайцзи
 exercise_astral_projection|Астральная проекция
-exercise_workout|7-минутная тренировка
+exercise_workout|8-минутная тренировка
 practice_kind_meditation|Медитация
 practice_kind_yoga|Йога
 practice_kind_martial_arts|Боевые искусства
@@ -26,8 +26,8 @@ practice_home_subtitle_patterns|5 минут для спокойной соср�
 practice_home_subtitle_sun_salutation|Двигайтесь с дыханием в каждой позе
 practice_home_subtitle_tai_chi|Изучайте форму из 24 движений шаг за шагом
 practice_home_subtitle_astral_projection|Расслабление с голосовым сопровождением и визуализацией парения.
-practice_home_subtitle_workout|Двенадцать коротких упражнений со стулом и стеной.
-practice_home_subtitle_workout_short|Шесть упражнений стоя. Без инвентаря.
+practice_home_subtitle_workout|Двенадцать коротких упражнений со стулом и стеной. На каждое упражнение — 10 с подготовки и 30 с работы.
+practice_home_subtitle_workout_short|Шесть упражнений стоя. Без инвентаря. На каждое упражнение — 5 с подготовки и 25 с работы.
 practice_home_exercises|%d упражнений
 practice_home_chair_wall|Стул и стена
 practice_home_no_equipment|Без инвентаря

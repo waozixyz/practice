@@ -27,6 +27,7 @@ import { workoutFormat, workoutText as w } from "./workout_locale";
 import {
   changeWorkoutCheckpoint,
   readWorkoutCheckpoint,
+  shortDefinition,
   workoutCheckpointText,
   type WorkoutCheckpoint
 } from "./workout_recovery";
@@ -289,12 +290,13 @@ function begin(
   );
 }
 
-function resumeWorkout(scope: string, text: string): void {
+function resumeWorkout(scope: string, text: string, locale: number): void {
   if (scope !== identity() || workoutCheckpointText(scope) !== text) {
     return;
   }
   const recovery = readWorkoutCheckpoint(text);
   if (recovery !== undefined) {
+    if (recovery.data.mode === 0) recovery.data.title = t(locale, "exercise_workout");
     startRun(recovery.timeline, recovery.data, scope, text);
   }
 }
@@ -626,7 +628,9 @@ function Setup(props: { locale: number }) {
         <button
           id="workout-begin"
           className="mui-filled practice-setup-start"
-          onClick={() => begin(timeline, short ? 1 : 0, routineTitle(locale))}
+          onClick={() =>
+            begin(timeline, short ? 1 : 0, routineTitle(locale), short ? shortDefinition : "")
+          }
         >
           {t(locale, "practice_start_button")}
         </button>
@@ -634,7 +638,7 @@ function Setup(props: { locale: number }) {
           id="workout-resume-offer"
           className="mui-tonal practice-setup-start"
           when={recovery !== undefined}
-          onClick={() => resumeWorkout(scope, text)}
+          onClick={() => resumeWorkout(scope, text, locale)}
         >
           {t(
             locale,
@@ -666,7 +670,7 @@ function Setup(props: { locale: number }) {
           <DialogBody>
             <h2>{recoveryQuestion(locale, recovery.data.finishing)}</h2>
             <p>
-              {recovery.data.title +
+              {(recovery.data.mode === 0 ? t(locale, "exercise_workout") : recovery.data.title) +
                 " \u00b7 " +
                 workoutFormat(locale, "workout_exercise_number", [
                   String(
@@ -692,7 +696,7 @@ function Setup(props: { locale: number }) {
             <button
               id="workout-resume"
               className="mui-filled"
-              onClick={() => resumeWorkout(scope, text)}
+              onClick={() => resumeWorkout(scope, text, locale)}
             >
               {t(
                 locale,

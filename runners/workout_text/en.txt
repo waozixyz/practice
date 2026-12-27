@@ -1,4 +1,4 @@
-exercise_workout_short|4-Minute Workout
+exercise_workout_short|3-Minute Workout
 workout_character_man|Man
 workout_character_woman|Woman
 workout_custom_add_block|Add block

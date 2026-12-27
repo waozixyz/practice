@@ -337,7 +337,7 @@ static void preset_tests(void) {
   mode=0;
   for(int short_run=0;short_run<2;short_run++) {
     WorkoutPlayback player={0};ContactTrack contact={0};WorkoutScene prev={0};
-    int count=short_run?6:12,ready=short_run?15000:10000,work=short_run?25000:30000;
+    int count=short_run?6:12,ready=short_run?5000:10000,work=short_run?25000:30000;
     int timeline=count*(ready+work),last=(short_run?12:0)+count-1;
     int finish=workout_finish_ms(last),phases=0,last_phase=-1,last_index=-1;
     long frames=0;cases++;
