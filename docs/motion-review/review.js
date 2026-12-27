@@ -5,7 +5,7 @@ const skins = [
   ['Ember', '#ffb978', '#341e1a', 'The current sparks form two circles. A warmer core, tapered trails and a softer outer glow give the embers depth.', 'Follow a spark through the turn. The outer sparks drift farther than the core, then return along the same paths without a fresh burst of particles.'],
   ['Orbit', '#c4afff', '#211d3c', 'The current paths overlap at similar brightness. The new paths brighten as they come forward, with small points of light moving along them.', 'Watch the near and far arcs. Their tilt changes with the breath, and the points slow as the circle reaches its widest position.'],
   ['Bloom', '#ffadbd', '#331f2b', 'The current seeds are flat ovals. Each new seed has a curved tip, a rose-colored shadow and a peach edge.', 'Follow the spiral from the middle outward. The outer seeds twist a little farther as the flower opens. The inner seeds leave space for the count.'],
-  ['Classic', '#80e8d8', '#102e36', 'The current disc has a flat blue tint. A soft reflection and a pool of turquoise light give it the appearance of glass.', 'Watch the rim as you exhale. The timer stays integrated with the disc, and the light stays on the same side as the surface contracts.']
+  ['Classic', '#80e8d8', '#102e36', 'Keep the original dark blue fill. It gives the turquoise timer a clearer edge than the brighter glass treatment.', 'The original disc, motion and integrated ring are identical on both sides.']
 ];
 
 // Mirror skin-preview.ts. The first five Wim Hof breaths use level three,
@@ -50,7 +50,7 @@ async function start() {
     const state = sample(presets[mode.selectedIndex], elapsed);
     panes.forEach(({ctx, image, number, label}, side) => {
       art._render(side, skin, state.amount, state.ticks, state.progress);
-      ctx.putImageData(image, 0, 0);
+      ctx.putImageData(skin === 5 ? panes[0].image : image, 0, 0);
       if (number.textContent !== String(state.value)) number.textContent = state.value;
       if (label.textContent !== state.phase) label.textContent = state.phase;
     });
@@ -59,9 +59,11 @@ async function start() {
   }
   function select(index) {
     skin = index;
+    panes[1].ctx.canvas.width = panes[1].ctx.canvas.height = index === 5 ? 320 : 512;
     const [name, color, glow, material, motion] = skins[index];
     document.body.style.setProperty('--accent', color);
     document.body.style.setProperty('--glow', glow);
+    find('article+article small').textContent = index === 5 ? 'Original retained' : 'Proposed artwork';
     find('#name').textContent = name;
     find('#material').textContent = material;
     find('#motion').textContent = motion;
@@ -71,9 +73,10 @@ async function start() {
   skins.forEach(([name], i) => {
     const button = document.createElement('button'), icon = document.createElement('canvas');
     button.className = 'skin';
-    icon.width = icon.height = 512;
-    art._render(1, i, 1, 0, 0);
-    icon.getContext('2d').putImageData(panes[1].image, 0, 0);
+    const side = i === 5 ? 0 : 1;
+    icon.width = icon.height = panes[side].image.width;
+    art._render(side, i, 1, 0, 0);
+    icon.getContext('2d').putImageData(panes[side].image, 0, 0);
     button.append(icon, name);
     button.onclick = () => select(i);
     nav.append(button);

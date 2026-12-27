@@ -184,27 +184,10 @@ static void bloom(float r, float open) {
   }
 }
 
-static void glass(float r) {
-  for (int j = 0; j < N; j++)
-    for (int i = 0; i < N; i++) {
-      float x = (i + .5f - MID) / r, y = (j + .5f - MID) / r, d = x * x + y * y;
-      if (d >= 1)
-        continue;
-      float z = sqrtf(1 - d), l = .62f * y - .4f * x + .41f * z;
-      float rim = sq(1 - z), caustic = 1 / (1 + 90 * sq(l - .74f));
-      float reflection =
-          1 / (1 + 160 * sq(z - .38f) + 7 * sq(x + .47f) + 6 * sq(y + .72f));
-      int tint = blend(0x142d55, 0x46d7d5,
-                       .20f + .4f * l + .64f * rim + .21f * caustic);
-      tint = blend(tint, 0xb6fff1, .87f * reflection + .44f * rim);
-      breath_over(pixel(i, j), tint, breath_limit((1 - d) * r * .5f));
-    }
-}
-
 unsigned char *render(int proposed, int skin, float amount, int ticks,
                       float progress) {
   int a = colors[skin][0], b = colors[skin][1];
-  if (!proposed) {
+  if (!proposed || skin == 5) {
     BreathLook look = {skin, a, b, 0, 0, -1, 5, 100, 0};
     return breath_circle(&current, frame, 320, amount, ticks, progress, 1, look)
                ? frame
@@ -229,11 +212,8 @@ unsigned char *render(int proposed, int skin, float amount, int ticks,
   case 4:
     bloom(r, open);
     break;
-  case 5:
-    glass(.4422f * N * scale);
-    break;
   }
-  if (skin != 5) {
+  {
     for (int j = 0; j < N; j++)
       for (int i = 0; i < N; i++) {
         float d = sq(i + .5f - MID) + sq(j + .5f - MID);
@@ -243,9 +223,8 @@ unsigned char *render(int proposed, int skin, float amount, int ticks,
   }
   if (ticks) {
     float width = N * 5.f / 300;
-    float radius =
-        skin == 5 ? N * 1.34f * .315f * scale - width * .5f : N * .459f;
-    breath_ring(frame, N, radius, width, ticks, progress, 0, a, 1, skin == 5);
+    float radius = N * .459f;
+    breath_ring(frame, N, radius, width, ticks, progress, 0, a, 1, 0);
   }
   return frame;
 }

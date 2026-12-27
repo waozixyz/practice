@@ -6,7 +6,7 @@ createArt().then(art => {
   const edge = 260;
   const plate = Buffer.alloc(3 * edge * edge * 6 * 3);
   function render(side, skin, fraction) {
-    const size = side ? 512 : 320;
+    const size = side && skin !== 5 ? 512 : 320;
     const address = art._render(side, skin, fraction, 16, 0.25);
     assert(address);
     return Buffer.from(art.HEAPU8.subarray(address, address + size * size * 4));
@@ -14,8 +14,9 @@ createArt().then(art => {
   for (let skin = 0; skin < 6; skin++) {
     const full = render(1, skin, 1);
     assert.notDeepEqual(full, render(1, skin, 0));
+    if (skin === 5) assert.deepEqual(full, render(0, skin, 1));
     for (let row = 0; row < 3; row++) {
-      const size = row === 0 ? 320 : 512;
+      const size = row === 0 || skin === 5 ? 320 : 512;
       const image = render(row > 0, skin, row === 2 ? 0 : 1);
       for (let y = 0; y < edge; y++) for (let x = 0; x < edge; x++) {
         const from = 4 * (Math.floor(y * size / edge) * size + Math.floor(x * size / edge));
