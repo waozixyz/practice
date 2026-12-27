@@ -1,4 +1,4 @@
-import { App as PracticeView } from "./view";
+import { App as PracticeView, startExercise as launchRunner } from "./view";
 import {
   connectPracticeHost,
   goHome,
@@ -53,6 +53,19 @@ export { practiceAchievementApp } from "./profile-achievements";
 
 export function practiceRunning(): boolean {
   return screen.value === "runner";
+}
+
+/** Start from another tab, before the hosted view has had a frame of its own. */
+export function startHostedExercise(session: PracticeTabSession, key: string): boolean {
+  if (screen.value === "runner" || screen.value === "results") return false;
+  const binding = session.unlockContext();
+  if (!binding?.current()) return false;
+  connectPracticeHost(session);
+  const poll = startPractice();
+  poll();
+  // A change of account resets the runner. Resolve it before starting and
+  // reject a request that belonged to the previous account.
+  return binding.current() && session.scope() !== undefined && launchRunner(key);
 }
 
 /** A host scroll container should reset when Practice changes screens. */
