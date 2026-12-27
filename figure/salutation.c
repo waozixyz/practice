@@ -202,6 +202,22 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
   rig->ankle_height = male ? 0.112 : 0.084;
   rig->ball = male ? 0.154 : 0.127;
   WorkoutPose pose = sequence(time, rig, male);
+  if (time.phase == 1 && time.step >= 8 && time.step <= 10) {
+    // The ankle is still behind the pelvis when the thigh reaches the belly.
+    // Open the knee as the foot advances, then unwind as the torso rises.
+    // Local X is outward on both sides and leaves the foot targets fixed.
+    double opening = 1.2 * taichi_smooth_ramp(pose.lean, 43, 63);
+    if (male) {
+      // Allow for the wider trouser mesh in the lunge and deep fold.
+      opening += 0.55 * taichi_smooth_ramp(pose.lean, 0, 43) +
+                 (time.step == 8 ? 0 : 2.0) * taichi_smooth_ramp(pose.lean, 63, 88);
+    }
+    for (int side = 0; side < 2; ++side) {
+      double advance = taichi_smooth_ramp(pose.feet[side].z, -0.75, -0.12);
+      // Ease the angle so a wide bend does not snap outward at toe-off.
+      pose.knees[side].x += tan(advance * atan(opening));
+    }
+  }
   *solved = workout_solve(&pose, rig);
   // The model's fingers rise away from the heel of the palm in the bind
   // pose. Roll the hands into contact as the fold settles onto the mat.

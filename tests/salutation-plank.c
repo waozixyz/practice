@@ -46,11 +46,35 @@ static void plank(int male, int side, int breath) {
   }
 }
 
+static void return_lunge(int male, int side, int breath) {
+  int move = breath < 480 ? breath * 3 / 4 : 360;
+  TaiChiSolved start = frame(male, side, breath, 7, breath);
+  TaiChiSolved prev = start;
+  for (int step = 8; step <= 10; ++step) {
+    for (int tick = 0; tick <= breath; ++tick) {
+      TaiChiSolved s = frame(male, side, breath, step, tick);
+      for (int i = 0; i < 2; ++i) {
+        double delta = taichi_distance3(s.knees[i], prev.knees[i]);
+        if (tick == 0)
+          assert(delta < 1e-6);
+        assert(delta * move < 3.5);
+        if (step < 10) {
+          assert(taichi_distance3(s.wrists[i], start.wrists[i]) < 1e-6);
+          assert(taichi_distance3(s.palms[i], start.palms[i]) < 1e-6);
+        }
+      }
+      prev = s;
+    }
+  }
+}
+
 int main(void) {
   for (int male = 0; male < 2; ++male)
     for (int side = 0; side < 2; ++side)
-      for (int seconds = 3; seconds <= 12; ++seconds)
+      for (int seconds = 3; seconds <= 12; ++seconds) {
+        return_lunge(male, side, seconds * 60);
         plank(male, side, seconds * 60);
-  puts("Sun Salutation plank passed for both rigs, both sides and 3-12 s breaths");
+      }
+  puts("Sun Salutation plank and return lunge passed for both rigs, both sides and 3-12 s breaths");
   return 0;
 }
