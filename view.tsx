@@ -666,7 +666,8 @@ export function App(props: {
           polledPicture = compact;
           refreshRunnerSettings(polledScreen === "runner");
         }
-        const downloadsChanged = packsFrame() || previewPacksFrame();
+        const fullChanged = packsFrame();
+        const downloadsChanged = previewPacksFrame() || fullChanged;
         const voiceStarted = prepareNarration(props.locale(), time);
         // Keep transfers running on every screen. Home watches its own offer,
         // and the WHM runner has no pack controls.

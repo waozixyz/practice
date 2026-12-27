@@ -112,11 +112,14 @@ function markerStatus(
 
 const statuses: Record<string, PreviewStatus> = {};
 let scan = 0;
+let requestedMarker: CatalogPack | undefined;
 
 /** One durable marker check per frame; callers never read every slice. */
 export function previewStatus(pack: CatalogPack): PreviewStatus {
   previewChanged.value;
-  return statuses[pack.sha256] ?? "pending";
+  const status = statuses[pack.sha256];
+  if (status === undefined) requestedMarker = pack;
+  return status ?? "pending";
 }
 
 /** Download progress in percent, including making the slice durable. */
@@ -306,17 +309,18 @@ export function readPreview(pack: CatalogPack): PreviewReadOperation {
 /** Inspect one durable marker per frame and pump the active download. */
 export function previewPacksFrame(): boolean {
   let changed = false;
-  while (scan < previewCatalog.length) {
-    const pack = previewCatalog[scan];
-    const status = markerStatus(pack);
+  // Give the current voice priority over unused languages. Skip already
+  // resolved entries without touching storage or overwriting a transfer.
+  while (scan < previewCatalog.length && statuses[previewCatalog[scan].sha256] !== undefined) {
+    scan++;
+  }
+  const check = requestedMarker ?? previewCatalog[scan];
+  requestedMarker = undefined;
+  if (check !== undefined && statuses[check.sha256] === undefined) {
+    const status = markerStatus(check);
     if (status !== "pending") {
-      if (selected?.sha256 !== pack.sha256) {
-        statuses[pack.sha256] = status;
-      }
-      scan++;
+      statuses[check.sha256] = status;
       changed = true;
-    } else {
-      break;
     }
   }
   const pack = selected;
