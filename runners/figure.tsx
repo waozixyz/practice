@@ -1,4 +1,4 @@
-import type { Element } from "ziran";
+import type { Element, Resource } from "ziran";
 import { asset, assetReady } from "ziran/assets/assets";
 import { modelReady, SkinnedModel, type HumanoidPose } from "ziran/three/fiber";
 import type { FigureTransform } from "./scene";
@@ -11,6 +11,18 @@ export interface FigureFrame extends FigureTransform {
 export type Wardrobe = "taichi" | "workout" | "salutation";
 
 const files = ["assets/figure/woman.vrm", "assets/figure/man.vrm"];
+
+// Packaged files are immutable. Keep their small resource handles across
+// preparation frames, but always ask Three whether its parsed model is ready.
+const handles: (Resource | undefined)[] = [undefined, undefined];
+
+function figureAsset(character: number): Resource | undefined {
+  const cached = handles[character];
+  if (cached !== undefined) return cached;
+  const bytes = asset(files[character]);
+  handles[character] = bytes;
+  return bytes;
+}
 
 // Tai Chi keeps the linen wrap with trousers; the Workout wears the
 // training clothes, which include their own body.
@@ -59,7 +71,7 @@ export function figureModel(
 
 /** Start just the background file read, without copying or parsing the model. */
 export function figureFileReady(character: number): boolean {
-  return assetReady(files[character]);
+  return handles[character] !== undefined || assetReady(files[character]);
 }
 
 /** Whether the figure can be shown at once; the first calls load and read its file. */
@@ -67,7 +79,7 @@ export function figureRead(character: number): boolean {
   if (!figureFileReady(character)) {
     return false;
   }
-  const bytes = asset(files[character]);
+  const bytes = figureAsset(character);
   return bytes === undefined || modelReady(bytes);
 }
 
@@ -77,7 +89,7 @@ export function loadFigure(
   frame: () => FigureFrame | undefined
 ): Element {
   const path = files[character];
-  const bytes = asset(path);
+  const bytes = figureAsset(character);
   if (bytes === undefined) {
     throw new Error("Practice figure model is missing: " + path);
   }
