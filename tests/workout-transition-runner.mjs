@@ -177,6 +177,35 @@ for (const short of [false, true]) {
   assert.equal(s.transitionQueries, 0, "Normal playback has no transition query");
 }
 
+// Forward in the opening countdown goes to work, even for one exercise.
+for (const timeline of [rules.presetTimeline(false), rules.presetTimeline(true), {
+  steps: [{ exercise: 7, variant: 0, start: 0, ready: 8000, work: 5000 }],
+  duration: 13000, active: 5000
+}]) {
+  const intro = player(timeline, 1000);
+  const position = rules.positionAt(timeline, 1000);
+  intro.api.seek(intro.current, position, -1);
+  assert.equal(intro.checkpoints, 0);
+  intro.api.setPause(true);
+  intro.api.seek(intro.current, position, 1);
+  intro.api.workoutFrame(2000);
+  assert.equal(intro.current.elapsed, timeline.steps[0].ready);
+  assert.equal(intro.current.coverage.played, 1000);
+  assert.equal(intro.bells, 0);
+  intro.api.setPause(false);
+  intro.api.workoutFrame(3000);
+  intro.transitioning = true;
+  intro.api.workoutFrame(3100);
+  assert.equal(intro.current.elapsed, timeline.steps[0].ready);
+  assert.equal(intro.bells, 0);
+  intro.transitioning = false;
+  intro.api.workoutFrame(3120);
+  assert.equal(intro.current.elapsed, timeline.steps[0].ready + 20);
+  assert.equal(intro.current.coverage.played, 1020);
+  assert.equal(intro.bells, 1);
+  assert.equal(intro.spoken.at(-1), "work");
+}
+
 const timeline = rules.presetTimeline(false);
 const s = player(timeline, timeline.steps[4].start + timeline.steps[4].ready + 1250);
 s.api.workoutFrame(1000);

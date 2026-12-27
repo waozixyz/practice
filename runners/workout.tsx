@@ -480,11 +480,11 @@ export function workoutFrame(time: number): boolean {
 }
 
 function seek(current: Run, position: WorkoutPosition, move: number): void {
-  const index = position.index + move;
+  const skipIntro = position.phase === "prepare" && move > 0;
+  const index = skipIntro ? position.index : position.index + move;
   if (
     run !== current ||
     current.identity !== identity() ||
-    position.phase === "prepare" ||
     index < 0 ||
     index >= current.timeline.steps.length
   ) {
@@ -493,7 +493,7 @@ function seek(current: Run, position: WorkoutPosition, move: number): void {
   const step = current.timeline.steps[index];
   current.figureSeekPending = true;
   current.departureMs = undefined;
-  current.elapsed = step.start;
+  current.elapsed = step.start + (skipIntro ? step.ready : 0);
   previousTime = -1;
   spoken = "";
   stopNarration();
@@ -852,9 +852,9 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         previous={() => seek(current, position, -1)}
         toggle={() => setPause(!paused.value)}
         next={() => seek(current, position, 1)}
-        disablePrevious={position.phase === "prepare" || position.index === 0}
+        disablePrevious={position.index === 0}
         disableNext={
-          position.phase === "prepare" ||
+          position.phase !== "prepare" &&
           position.index + 1 === current.timeline.steps.length
         }
       />
