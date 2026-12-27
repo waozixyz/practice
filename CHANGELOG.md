@@ -5,7 +5,7 @@
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.
 - Keep confirmed skins unlocked after a refresh or restart. Show Stars and Dew side by side.
-- Center the count, steady the timing ring and give Lotus layered petals without sparkles.
+- Center the count, steady the ring and remove Lotus sparkles. Compare all six skins in the offline motion study.
 - Close the gap above the Practice navigation and hide the palette on practices without a circle.
 - Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
 - The home banner pauses after 30 seconds of inactivity and resumes on input.

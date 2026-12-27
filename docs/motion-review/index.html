@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inner Breeze · Breathing skins</title>
+<style>
+:root{color-scheme:dark;--accent:#7ee8db;--muted:#a0b3ba;--line:#293843;--glow:#113137}
+*{box-sizing:border-box}
+body{margin:0;color:#edf5f3;background:#091017;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1260px,92%);margin:auto;padding:0 0 40px}
+header,.brand,.toolbar,.tools,.player,.panel-title,.skin,.group{display:flex;align-items:center}
+header,.toolbar,.panel-title{justify-content:space-between}
+header{padding:19px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+.brand{gap:12px;color:#edf5f3;font-size:18px;letter-spacing:-.4px;font-weight:560}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.brand svg{color:var(--accent);width:36px;height:36px;stroke-width:1.35}
+h1{font:normal clamp(35px,4vw,56px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}
+.toolbar{margin:24px 0 20px;flex-wrap:wrap;gap:16px}
+button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:12px;cursor:pointer;padding:10px 14px}
+select{background:#101b25;font-size:14px;padding:10px}
+button:hover,select:hover{border-color:var(--accent);background:#172732}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tools,.group{gap:9px}.tools{flex-wrap:wrap}
+.tools label{color:var(--muted);font-size:14px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+.skin{gap:10px;justify-content:center;background:#0f1923;padding:7px;font-weight:500;min-width:0}
+.skin canvas{width:46px;height:46px}
+[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--glow)}
+.compare,.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+article{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 49%,var(--glow),#0d1722 72%);border:1px solid var(--line);border-radius:22px;padding:18px 22px 15px}
+.panel-title{position:relative;z-index:1;line-height:1;font-weight:550;font-size:16px}
+.panel-title small{font-size:12px;color:var(--muted);font-weight:400}
+article+article .panel-title{color:var(--accent)}
+.art{position:relative;margin:0 auto;width:min(100%,clamp(275px,43vh,470px));aspect-ratio:1;container-type:inline-size}
+.art canvas{display:block;width:100%;height:100%}
+.art strong{position:absolute;inset:0;display:grid;place-items:center;line-height:1;font-size:11.3cqw;font-weight:550;color:white;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px #0a192d70}
+.phase{text-align:center;color:#d0dfdf;font-size:15px;min-height:23px;margin-top:4px}
+.player{gap:16px;background:#111c26;border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:14px 0 24px}
+#play{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border:0;border-radius:50%;background:var(--accent);color:#09141c;padding:0}
+#play:hover{filter:brightness(1.14)}
+#reset{border:0;padding:6px;color:var(--muted)}
+input{min-width:0;width:100%;accent-color:var(--accent);cursor:pointer}
+output{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#d3dfe5}
+.notes{gap:36px;padding:0 4px}
+h2{font:normal 25px/1.25 Georgia,serif;margin:0 0 6px}p{margin:0;color:var(--muted);line-height:1.6;font-size:14px}
+footer{border-top:1px solid var(--line);margin-top:26px;padding-top:16px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+body.closeup .art{width:min(100%,640px)}
+@media(max-width:850px){nav{grid-template-columns:repeat(3,1fr)}.skin{padding:4px}.skin canvas{width:35px;height:35px}article{padding:14px 10px}.toolbar{margin:18px 0}main{width:94%}.player{gap:8px;padding:10px}.compare,.notes{gap:10px}.panel-title small{display:none}}
+@media(max-width:560px){header{padding:10px 0}.brand{font-size:16px;gap:6px}.brand svg{width:28px}.skin{gap:4px;font-size:13px}nav{gap:5px;margin-bottom:10px}.toolbar{gap:12px}.tools label{display:none}.tools{width:100%;justify-content:space-between}article{border-radius:14px;padding:12px 4px}.panel-title{font-size:14px;justify-content:center;margin-bottom:9px}.player{display:grid;grid-template-columns:auto auto 1fr auto}.player input{grid-row:1;grid-column:1/-1}.player output{text-align:center}.notes{grid-template-columns:1fr;gap:20px}.phase{font-size:13px}.closeup .compare{grid-template-columns:1fr}.closeup .panel-title small{display:block;margin-left:12px}footer{gap:6px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 31Q3 29 3 13Q17 14 18 31ZM18 31Q33 29 33 13Q19 14 18 31ZM12 16Q11 10 18 3Q25 10 24 16M7 30Q18 35 29 30"/></svg>Inner Breeze</div>Motion study &nbsp; / &nbsp; 01</header>
+<div class="toolbar"><h1>Breathing skins</h1><div class="tools">
+<label for="mode">Practice</label><select id="mode"><option>Coherent · 5 / 5</option><option>Box · 4 / 4 / 4 / 4</option><option>4 / 7 / 8</option><option>Wim Hof · 30 breaths</option></select>
+<button id="zoom" aria-pressed="false" title="Enlarge both previews"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg> Enlarge</button>
+</div></div>
+<nav aria-label="Choose a breathing skin"></nav>
+<section class="compare" aria-label="Synchronized previews">
+<article><div class="panel-title">Before <small>Current artwork</small></div><div class="art"><canvas width="320" height="320"></canvas><strong></strong></div><div class="phase"></div></article>
+<article><div class="panel-title">After <small>Proposed artwork</small></div><div class="art"><canvas width="512" height="512"></canvas><strong></strong></div><div class="phase"></div></article>
+</section>
+<div class="player">
+<button id="play" aria-label="Pause"></button>
+<button id="reset" aria-label="Restart" title="Restart"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.6 10a8.5 8.5 0 1 1 1.6 7.2"/></svg></button>
+<input type="range" id="time" aria-label="Playback position" min="0" step="0.001" value="3.8" max="10">
+<output for="time"></output>
+<select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</div>
+<section class="notes" aria-live="polite"><div><h2 id="name"></h2><p id="material"></p></div><div><h2>Watch the transition</h2><p id="motion"></p></div></section>
+<footer><span>Same clock, counter and ring on both sides. The proposal eases into each change of direction.</span><span>Space to pause &nbsp; · &nbsp; ← → to step</span></footer>
+</main>
+<script src="paint.js"></script>
+<script src="review.js"></script>
+</body></html>
