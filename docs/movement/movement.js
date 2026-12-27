@@ -2,12 +2,12 @@
 const practices = [
   {
     title: 'Sun Salutation',
-    clips: [['sun', 'Full round']],
+    clips: [['plank', 'Lunge into plank'], ['sun', 'Full round']],
     chapters: [[0, 'Mountain'], [8, 'Upward salute'], [16, 'Forward fold'], [24, 'Low lunge'],
       [32, 'Plank'], [48, 'Eight-point pose'], [56, 'Cobra'], [64, 'Downward dog'],
       [72, 'Return lunge'], [80, 'Forward fold'], [88, 'Rise'], [96, 'Prayer']],
-    timing: 'A longer reach',
-    motion: 'Watch the arms rise, then follow the hips into the fold. Most transitions take seven seconds instead of six. Each pose still lands within the same breath.',
+    timing: 'Making room for the knee',
+    motion: 'Watch the front knee as the foot leaves the mat. The hips now rise first, then the toes skim back into plank. The palms stay planted and the transition still takes six seconds.',
     surface: 'Light across the mat',
     texture: 'The jade top catches light along the shoulders. Look for the shadows beneath the hands as they settle onto the woven mat.'
   },
@@ -26,6 +26,14 @@ const practices = [
     motion: 'Squats and push-ups spend more time lowering, then come up faster. Jumping jacks open more gradually. Each repetition keeps its original duration.',
     surface: 'A clearer silhouette',
     texture: 'A narrow band separates the top and leggings. Soft shadows under the feet and palms make it easier to see when they touch the floor.'
+  },
+  {
+    title: 'Character',
+    clips: [['portrait', 'Portrait']],
+    timing: 'A quieter expression',
+    motion: 'A slight smile, relaxed brows and brief blinks bring the face to life while she holds the prayer pose.',
+    surface: 'Chestnut, jade and gold',
+    texture: 'Softer light warms the skin. A five-petal lotus comb picks up the jade of the eyes and the gold trim on the outfit.'
   }
 ];
 const find = selector => document.querySelector(selector);
@@ -39,6 +47,7 @@ const tabs = [...document.querySelectorAll('nav button')];
 const views = [...document.querySelectorAll('button[data-view]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let activeChapter;
+let poseButtons = [];
 
 function clock(seconds) {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -73,6 +82,7 @@ function frame(direction) {
 }
 function loadClip() {
   video.pause();
+  chapters.replaceChildren(...(clip.value === 'sun' ? poseButtons : []));
   video.onloadedmetadata = () => {
     seek.max = video.duration;
     video.currentTime = clip.value === 'sun' ? 10 : 0;
@@ -88,7 +98,7 @@ function selectPractice(practice, index) {
   for (const key of ['timing', 'motion', 'surface', 'texture']) find(`#${key}`).textContent = practice[key];
   clip.replaceChildren(...practice.clips.map(([id, title]) => new Option(title, id)));
   clip.hidden = practice.clips.length === 1;
-  chapters.replaceChildren(...(practice.chapters || []).map(([startTime, title]) => {
+  poseButtons = (practice.chapters || []).map(([startTime, title]) => {
     const button = document.createElement('button');
     button.textContent = title;
     button.dataset.start = startTime;
@@ -97,7 +107,7 @@ function selectPractice(practice, index) {
       if (!reducedMotion.matches) start();
     };
     return button;
-  }));
+  });
   loadClip();
 }
 for (const view of views) view.onclick = () => {

@@ -7,6 +7,7 @@ import struct
 import subprocess
 from pathlib import Path
 
+from lotus import comb
 import moderngl as gl
 import numpy as np
 from PIL import Image
@@ -17,7 +18,7 @@ SRC = Path(__file__).parent
 OUT = Path.home() / 'Documents/Inner Breeze/Movement'
 W, H = 720, 600
 # name, runner, item, seconds of choreography, playback rate
-CLIPS = [('sun', 0, 0, 104, 1), ('horse', 1, 21, 22, 1), ('crane', 1, 24, 5.3, 1),
+CLIPS = [('portrait', 0, 0, 8, 1), ('sun', 0, 0, 104, 1), ('horse', 1, 21, 22, 1), ('crane', 1, 24, 5.3, 1),
          ('squat', 2, 5, 90/13, 1), ('jacks', 2, 0, 120/21, 1), ('push', 2, 2, 90/14, 1)]
 
 
@@ -87,6 +88,7 @@ class Figure:
         void main(){xy=vec2((gl_VertexID<<1)&2, gl_VertexID&2)*2.-1.;gl_Position=vec4(xy,.999,1.);}''', fragment_shader=(SRC/'stage.frag').read_text())
         self.quad = ctx.vertex_array(self.stage, [])
         self.parts = []
+        self.expressions = []
         textures = {None: ctx.texture((1,1), 4, b'\xff'*4)}
         buffers = {}
         for node in nodes:
@@ -98,6 +100,13 @@ class Figure:
                 if key not in buffers:
                     values = np.column_stack([self.array(k) for k in key]).astype('f4')
                     buffers[key] = ctx.buffer(values.tobytes())
+                    if mesh['name'] == 'Face.baked':
+                        def morph(suffix):
+                            labels = p['extras']['targetNames']
+                            target = next(t for t, label in zip(p['targets'], labels) if label.endswith(suffix))
+                            return np.column_stack([self.array(target[k]) for k in ('POSITION', 'NORMAL')])
+                        smile = .56 * morph('MTH_Up') + .19 * morph('BRW_Fun')
+                        self.expressions.append((buffers[key], values, smile, morph('EYE_Close')))
                 index = ctx.buffer(self.array(p['indices']).astype('u4').tobytes())
                 vao = ctx.vertex_array(self.mesh, [(buffers[key], '3f 3f 2f 4f 4f', 'position','normal','uv','joints','weights')], index)
                 mat = p['material']
@@ -113,6 +122,12 @@ class Figure:
                     textures[tex] = texture
                 self.parts.append((mesh['name'],node['skin'],mat,tuple(props['baseColorFactor'][:3]),textures[tex],vao))
 
+        hair = next(node['skin'] for node in nodes if node.get('name') == 'Hair001')
+        verts, triangles = comb(d['skins'][hair]['joints'].index(self.bones['head']))
+        vao = ctx.vertex_array(self.mesh, [(ctx.buffer(verts.tobytes()), '3f 3f 2f 4f 4f',
+                                'position', 'normal', 'uv', 'joints', 'weights')], ctx.buffer(triangles.tobytes()))
+        self.parts.append(('Lotus', hair, 23, (1., 1., 1.), textures[None], vao))
+
     def array(self, index):
         a = self.doc['accessors'][index]
         view = self.doc['bufferViews'][a['bufferView']]
@@ -121,7 +136,16 @@ class Figure:
         dtype = np.dtype({5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']])
         return np.ndarray((a['count'], width),dtype,self.blob,offset,(view.get('byteStride',width*dtype.itemsize),dtype.itemsize))
 
-    def draw(self, kind, names, pose, reference, proposed):
+    def draw(self, kind, names, pose, reference, proposed, seconds, portrait):
+        # The model supplies separate lip, brow and eyelid shapes. Avoid closing
+        # the eyes on a fixed metronome or disturbing the underlying head pose.
+        t = seconds % 8
+        blink = max(np.exp(-((t - at) / .092)**2) for at in (2.2, 6.8))
+        for buffer, neutral, smile, close in self.expressions:
+            face = neutral.copy()
+            if proposed:
+                face[:, :6] += smile * (.87 + .13 * np.cos(t * np.pi / 2)) + close * blink
+            buffer.write(face.tobytes())
         tree = self.local.copy()
         tree[[self.bones[n] for n in names],:3,:3] = Rotation.from_quat(pose[10:].reshape(-1,4)).as_matrix()
         transform = np.diag([-pose[3],pose[3],-pose[3],1.])
@@ -134,10 +158,15 @@ class Figure:
         for parent, child in self.order:
             tree[child] = tree[parent] @ tree[child]
         yaw, tilt, x, z, height, offset = reference[4:10]
+        if portrait:
+            yaw, tilt = .91 * np.sin(t * np.pi / 4), .065
+            height = .55
         eye = np.array([np.sin(yaw)*np.cos(tilt),np.sin(tilt),np.cos(yaw)*np.cos(tilt)])
         right = np.array([np.cos(yaw),0,-np.sin(yaw)])
         up = np.cross(eye,right)
         center = np.array([x,0,z]) + up * offset
+        if portrait:
+            center = tree[self.bones['head'], :3, 3] + np.array([0., .034, -.02])
         camera = np.eye(4)
         camera[:3,:3] = [right*2/(height*1.2),up*2/height,-eye*.25]
         camera[:3,3] = -camera[:3,:3] @ center
@@ -153,7 +182,7 @@ class Figure:
         hidden = {'PracticeSkirt','PracticeTrainingBody'} if kind == 1 else {'Body.baked','PracticeClothing','PracticeSkirt','PracticeWrapFacings','PracticeTaiChiTrousers'}
         active = None
         for name, index, mat, tint, texture, vao in self.parts:
-            if name in hidden: continue
+            if name in hidden or (name == 'Lotus' and not proposed): continue
             if active != index:
                 joints, inverse = self.skins[index]
                 palette = np.zeros((124,4,4),'f4')
@@ -168,6 +197,7 @@ class Figure:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--stills',action='store_true')
+    parser.add_argument('--sun-baseline', type=Path)
     parser.add_argument('--device',type=int,default=0)
     parser.add_argument('clips',nargs='*')
     args = parser.parse_args()
@@ -181,18 +211,28 @@ def main():
     for name, kind, item, duration, speed in CLIPS:
         if args.clips and name not in args.clips: continue
         names, poses, improved = choreography(kind,item,duration,speed)
+        if name == 'portrait':
+            # Loop within the standing hold, keeping both hands in prayer.
+            hold = np.rint(50 + 93 * (1 - np.cos(np.arange(len(poses)) * 2*np.pi/len(poses)))).astype(int)
+            poses, improved = poses[hold], improved[hold]
+        if name == 'sun' and args.sun_baseline:
+            baseline = np.loadtxt(args.sun_baseline, skiprows=1)
+            assert baseline.shape == poses.shape
+            poses = baseline
         if args.stills:
             frames = [int(len(poses) * u) for u in (.105,.3,.57,.84)]
+            if name == 'portrait': frames = [0, 33, 60, 66, 180]
+            if name == 'sun': frames = range(960, 1141, 9)
         else:
             frames = range(len(poses))
-            encoder = subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{2*W}x{H}','-r','30','-i','-','-vf','vflip','-threads','2','-c:v','libx264','-crf','16','-g','15','-pix_fmt','yuv420p','-movflags','+faststart',str(OUT/f'{name}.mp4')],stdin=subprocess.PIPE)
+            encoder = subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{2*W}x{H}','-r','30','-i','-','-vf','vflip','-threads','2','-c:v','libx264','-crf','16','-g','15','-pix_fmt','yuv420p','-movflags','+faststart',str(OUT/f'.{name}.tmp.mp4')],stdin=subprocess.PIPE)
         try:
             for i in frames:
                 fbo.use()
                 fbo.clear()
                 for side, track in enumerate((poses,improved)):
                     ctx.viewport = (W*side,0,W,H)
-                    model.draw(kind,names,track[i],poses[i],bool(side))
+                    model.draw(kind,names,track[i],poses[i],bool(side),i/30,name == 'portrait')
                 ctx.copy_framebuffer(screen,fbo)
                 raw = screen.read(components=3)
                 if args.stills:
@@ -203,6 +243,8 @@ def main():
             if not args.stills:
                 encoder.stdin.close()
                 if encoder.wait(): raise RuntimeError(name)
+        if not args.stills:
+            (OUT/f'.{name}.tmp.mp4').replace(OUT/f'{name}.mp4')
         print(name,len(frames),flush=True)
 
 if __name__ == '__main__':
