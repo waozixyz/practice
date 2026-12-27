@@ -31,13 +31,14 @@ const card = signal(0);
 const custom = signal(false);
 const dark = signal(false);
 const reduced = signal(false);
+const rebuild = signal(false);
 
 export default (
   <window title="Practice banner frames" w={390} h={780}>
     <main
       onPointerMove={hoverBanner}
       onPointerLeave={leaveBanner}
-      onFrame={(time) => homeBannerFrame(time, reduced.value, false, true)}
+      onFrame={(time) => homeBannerFrame(time, reduced.value, false, true) || rebuild.value}
     >
       <button
         id="custom"
@@ -78,6 +79,14 @@ export default (
         }}
       >
         Carousel
+      </button>
+      <button
+        id="rebuild"
+        onClick={() => {
+          rebuild.value = !rebuild.value;
+        }}
+      >
+        Rebuild
       </button>
       {selection.value >= 0 ? (
         <Carousel

@@ -511,6 +511,9 @@ function buildScene(id: string, entry: Scene) {
     lastTick = ticks[index];
     const next = frameFor(index, dark, width);
     snapshots[index] = { dark, width, moving: motion.value, frame: next };
+    // A host rebuild takes precedence over onFrame source updates. Retire the
+    // native subtree with its old image IDs when publishing new pixels.
+    entry.node = undefined;
     cached = next;
     return next;
   };

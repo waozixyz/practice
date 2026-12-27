@@ -10,7 +10,7 @@
 - Animate layered Lotus petals, Tidal waves, Ember trails, Orbit lights and Bloom spirals around the count. Classic stays unchanged.
 - Close the gap above the Practice navigation and show the palette only where appearance options are available.
 - Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
-- Keep the sky visible as banner animations pause, resume and change cards.
+- Keep light and dark banner skies visible when the app refreshes, pauses or changes cards.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
 - Yoga leaves more sky above the pose, with fine stars, a shaded moon and drifting clouds.
 - Embedded Practice skips repeated history reads when its documents are unchanged.

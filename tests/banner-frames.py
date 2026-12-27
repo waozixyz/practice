@@ -96,6 +96,8 @@ for name in (['before', 'after'] if options.before_banner else ['after']):
     run(name + '-compile', command, cwd=practice, stdin=overlay)
     run(name + '-frames', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', output / 'native', output / (name + '.zx'),
                           int(name == 'before')], cwd=practice, timeout=120)
+print(run('rebuild', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a',
+                      output / 'native', output / 'after.zx', 4], cwd=practice))
 # Isolate the first visit from the animation tests that visit every card.
 switches = run('carousel', [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a',
                 output / 'native', output / 'after.zx', 2], cwd=practice, timeout=120)

@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 void zx_host_prepare(ZxRuntime *);
@@ -58,6 +59,24 @@ static void check_ground(int card) {
     assert(fabsf(zx_ui.bundle->node[spirit].image.frame_y) <= 1.5f);
     assert(fabsf(zx_ui.bundle->node[spirit].image.frame_x) <= 1.1f);
   }
+}
+
+// An enclosing host can rebuild on the very frame that publishes a new sky.
+// Inspect the actual scene resource, not just the painter's live handle.
+static int check_sky(void) {
+  Bundle *b = zx_ui.bundle;
+  int node = ui_node_find(b, "practice-banner-sky-sunsalutation");
+  assert(node >= 0);
+  for (int i = 0; i < b->scene.nimage; i++) {
+    AppImage image = b->scene.image[i];
+    if (image.owner_node != node + 1) continue;
+    assert(image.w > 0 && image.h > 0);
+    assert(app_load_image(&image) && image.bytes && image.length > 8);
+    assert(!strcmp(image.mime, "image/x-ziran-fragment"));
+    return image.resource;
+  }
+  assert(0 && "missing Yoga sky");
+  return 0;
 }
 
 static double cpu_ms(void) {
@@ -121,6 +140,23 @@ int main(int argc, char **argv) {
   double time = 1000;
   if (baseline == 3) {
     check_breathing();
+    goto finish;
+  }
+  if (baseline == 4) {
+    click("rebuild");
+    for (int i = 0; i < 3; i++) click("art");
+    for (int night = 0; night < 2; night++) {
+      int previous = check_sky(), changes = 0;
+      for (int i = 0; i < 30; i++) {
+        zx_ui_frame(time += 33);
+        int current = check_sky();
+        changes += previous != current;
+        previous = current;
+      }
+      assert(changes >= 6);
+      click("dark");
+    }
+    puts("PASS light and dark Yoga skies during host rebuilds");
     goto finish;
   }
   if (baseline == 2) {
