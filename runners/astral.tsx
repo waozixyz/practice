@@ -1,12 +1,11 @@
 import { toast } from "../toast";
-import { signal } from "ziran";
-import { viewport } from "ziran";
+import { focus, signal, viewport } from "ziran";
 import { Slider } from "ziran/mui/slider";
-import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
+import { Dialog, DialogBody } from "ziran/ui/dialog";
 import { now } from "ziran/time/time";
 import { filled } from "ziran/text/format";
 import { setTextSetting, textSetting } from "../settings";
-import { finishSession, goHome, saveSession } from "../state";
+import { finishSession, goHome, practiceIsHosted, saveSession } from "../state";
 import { t } from "../locale";
 import { inPicture, PicturePractice, PictureRing } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
@@ -22,6 +21,7 @@ import {
   type AstralPlayback,
   type AstralPractice
 } from "./astral_rules";
+import { AstralScene } from "./astral_scene";
 import { PlaybackControls } from "./controls";
 import { LessonCard } from "./lessons";
 import { astralLessonArt } from "../content/lessons";
@@ -90,11 +90,12 @@ export function astralStart(): void {
   course = undefined;
   exitOpen.value = false;
   choosing.value = true;
+  if (chosen.value > 0) focus("practice-astral-choice-start");
   repaint();
 }
 
-function begin(): void {
-  const selected = practices[chosen.value];
+function begin(index: number): void {
+  const selected = practices[index];
   const loaded = selected === undefined ? undefined : astralCourse(selected);
   if (selected === undefined || loaded === undefined) {
     contentError.value = true;
@@ -281,8 +282,21 @@ function Choice(props: { locale: () => number; index: number }) {
       open={open}
       onSelect={() => {
         chosen.value = props.index;
+        focus("practice-astral-choice-start");
       }}
-      body={<Guide locale={locale} practice={entry} />}
+      body={open ? (
+        <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+          <button
+            id="practice-astral-choice-start"
+            className="mui-filled"
+            style="width:100%;"
+            onClick={() => begin(props.index)}
+          >
+            {t(locale(), "practice_start_button")}
+          </button>
+          <Guide locale={locale} practice={entry} />
+        </div>
+      ) : null}
     />
   );
 }
@@ -315,21 +329,43 @@ export function AstralRunner(props: { locale: () => number }) {
       />
     );
   }
+  // Reserve the toolbar, two lines of guidance, timeline and controls. The
+  // hosted view also has Breeze navigation below the runner.
+  const size = viewport();
+  const free = Math.max(120, size.height - 332 - (practiceIsHosted() ? 72 : 0));
+  const width = Math.max(1, Math.min(820, size.width - 32, Math.floor(free * 1.8)));
+  const height = Math.min(free, Math.round(width * 0.65));
   const indices: number[] = [];
   for (let index = 0; index < practices.length; index++) {
     indices.push(index);
   }
   return (
-    <div className="practice-runner">
+    <div
+      className="practice-runner"
+      style={course ? "padding-top:" + Math.floor((free - height) / 2) + "px;" : ""}
+    >
       <h2 className="practice-pose">
         {practice === undefined
           ? t(locale(), "exercise_astral_projection")
           : t(locale(), practice.titleKey)}
       </h2>
+      {practice !== undefined && course !== undefined ? (
+        <AstralScene
+          width={width}
+          height={height}
+          lesson={practice.id}
+          cue={cueAt(course, elapsed())}
+          milliseconds={() => playback.position}
+        />
+      ) : undefined}
       <p className="practice-hint" when={course !== undefined}>
         {cueText(locale)}
       </p>
-      <div className="practice-progress" when={course !== undefined}>
+      <div
+        className="practice-progress"
+        style={"align-self:center;text-align:center;width:" + width + "px;"}
+        when={course !== undefined}
+      >
         <Slider
           id="practice-astral-timeline"
           label={() => t(locale(), "exercise_astral_projection")}
@@ -362,6 +398,7 @@ export function AstralRunner(props: { locale: () => number }) {
           open={() => choosing.value}
           label={() => t(locale(), "astral_choose_lesson")}
           width={() => Math.min(520, viewport().width - 32)}
+          closeLabel={() => t(locale(), "close_button")}
           scrollable
           onCancel={() => {
             choosing.value = false;
@@ -379,26 +416,6 @@ export function AstralRunner(props: { locale: () => number }) {
               ))}
             </div>
           </DialogBody>
-          <DialogActions>
-            <button
-              id="practice-astral-choice-close"
-              className="mui-text"
-              onClick={() => {
-                choosing.value = false;
-                goHome();
-              }}
-            >
-              {t(locale(), "close_button")}
-            </button>
-            <button
-              id="practice-astral-choice-start"
-              className="mui-filled"
-              disabled={practices.length === 0}
-              onClick={begin}
-            >
-              {t(locale(), "practice_start_button")}
-            </button>
-          </DialogActions>
         </Dialog>
       ) : undefined}
       {exitOpen.value ? (

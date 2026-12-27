@@ -462,11 +462,14 @@ function buildScene(id: string, entry: Scene) {
   const horizon = illustration === 0 ? 0.39 : 0.74;
   // Terrace edges, waterlines and trails in the source paintings.
   const ground = [0.49, 0.66, 0.59, 0.86, 0.6, 0.61, 0, 0.56][illustration];
-  const feet = pose ? height * pose.feet : height;
+  let feet = pose ? height * pose.feet : height;
   const headroom = yoga ? Math.max(100, 56 + (height - 56) * 0.17) : 0;
   const figureHeight = pose
     ? Math.min(height * pose.height, (entry.width * 0.86) / pose.aspect, yoga ? feet - headroom : height)
     : height;
+  // The Astral spirit starts 23% above the figure box. Centre the combined
+  // 1.23-height pair, including when a narrow screen limits its width.
+  if (illustration === 5) feet = (height + 1.23 * figureHeight) / 2;
   const figureWidth = pose ? figureHeight * pose.aspect : artWidth;
   const figureLeft = (artWidth - figureWidth) / 2;
   // Cropped breathing sprites retain the original full-canvas registration

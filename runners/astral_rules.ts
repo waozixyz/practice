@@ -219,7 +219,9 @@ export function advancePlayback(
     return;
   }
   const end = duration * 1000;
-  const next = Math.min(end, playback.position + Math.floor(milliseconds));
+  // Native frames often span a fractional number of milliseconds. Rounding
+  // each delta down costs over a minute in a 40-minute lesson at 60 Hz.
+  const next = Math.min(end, playback.position + milliseconds);
   playback.practised += next - playback.position;
   playback.position = next;
 }
