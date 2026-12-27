@@ -24,7 +24,7 @@ const practices = [
     clips: [['push', 'Push-ups'], ['move-4-1', 'Wall sit'], ['move-4-7', 'Forearm plank'],
             ['move-4-11', 'Side plank'], ['move-4-3', 'Crunches'], ['squat', 'Squats'], ['jacks', 'Jumping jacks']],
     timing: 'Balance and contact',
-    motion: 'Watch the shoulders, hips and ankles move together in push-ups. Try Wall sit and Crunches to see how the ponytail settles against the wall and mat. Choose Routines for the transitions.',
+    motion: 'Watch the shoulders, hips and ankles move together in push-ups. Compare the ponytail in Wall sit and Crunches.',
     surface: 'A clearer silhouette',
     texture: 'A narrow band separates the top and leggings. Soft shadows under the feet and palms make it easier to see when they touch the floor.'
   },
@@ -50,14 +50,14 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const library = find('#library');
 const canvas = find('canvas');
 const entries = window.motionLibrary.clips;
-let current, activeChapter, draw, request, lastTime, ticket = 0;
+let motion, activeChapter, draw, request, lastTime, ticket = 0;
 let seconds = 0, playing = false, lastFrame = -1;
 
 function clock(s) {
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
-function time() { return current ? seconds : video.currentTime; }
-function duration() { return current ? current.frames / 30 : video.duration; }
+function time() { return motion ? seconds : video.currentTime; }
+function duration() { return motion ? motion.frames / 30 : video.duration; }
 function refresh() {
   if (!Number.isFinite(duration())) return;
   seek.max = duration();
@@ -69,26 +69,26 @@ function refresh() {
     chapter?.setAttribute('aria-current', 'true');
     activeChapter = chapter;
   }
-  const index = Math.min(Math.floor(seconds * 30 + 1e-6), (current?.frames || 1)-1);
+  const index = Math.min(Math.floor(seconds * 30 + 1e-6), (motion?.frames || 1)-1);
   if (draw && index !== lastFrame) {
     draw(index);
     lastFrame = index;
   }
 }
 function tick(now) {
-  if (!playing || !current) return;
+  if (!playing || !motion) return;
   seconds = (seconds + (now-lastTime) * Number(rate.value) / 1000) % duration();
   lastTime = now;
   refresh();
   request = requestAnimationFrame(tick);
 }
 function updatePlayButton() {
-  const paused = current ? !playing : video.paused;
+  const paused = motion ? !playing : video.paused;
   play.setAttribute('aria-label', paused ? 'Play' : 'Pause');
   find('#play path').setAttribute('d', paused ? 'M6 4L20 12L6 20Z' : 'M6 5H10V19H6Z M14 5H18V19H14Z');
 }
 function start() {
-  if (!current) return video.play().catch(updatePlayButton);
+  if (!motion) return video.play().catch(updatePlayButton);
   if (!draw || playing) return;
   playing = true;
   lastTime = performance.now();
@@ -101,9 +101,9 @@ function pause() {
   cancelAnimationFrame(request);
   updatePlayButton();
 }
-function toggle() { if (current ? playing : !video.paused) pause(); else start(); }
+function toggle() { if (motion ? playing : !video.paused) pause(); else start(); }
 function jump(value) {
-  if (current) seconds = value;
+  if (motion) seconds = value;
   else video.currentTime = value;
   refresh();
 }
@@ -116,26 +116,34 @@ function frame(direction) {
 async function loadClip() {
   const id = ++ticket;
   pause();
-  video.onloadedmetadata = null;
-  current = entries.find(entry => entry.key === clip.value);
-  canvas.hidden = !current;
-  video.hidden = !!current;
+  video.onloadedmetadata = video.onerror = null;
+  const entry = entries.find(entry => entry.key === clip.value);
+  motion = entry?.video ? null : entry;
+  canvas.hidden = !motion;
+  video.hidden = !!motion;
   draw = null;
   lastFrame = -1;
   seconds = 0;
-  const marks = current?.chapters || (clip.value === 'sun' ? practices[0].chapters : []);
+  let startAt = entry?.start || 0;
+  const marks = entry?.chapters || (clip.value === 'sun' ? practices[0].chapters : []);
   chapters.replaceChildren(...marks.map(([at, title]) => {
     const button = document.createElement('button');
     button.textContent = title;
     button.dataset.start = at;
-    button.onclick = () => { jump(at); if (!reducedMotion.matches) start(); };
+    button.onclick = () => {
+      startAt = at;
+      jump(at);
+      if (!reducedMotion.matches) start();
+    };
     return button;
   }));
-  if (current) {
+  if (motion) {
+    video.removeAttribute('src');
+    video.load();
     refresh();
     canvas.style.visibility = 'hidden';
     try {
-      const loaded = await window.loadMotion(canvas, current);
+      const loaded = await window.loadMotion(canvas, motion);
       if (id !== ticket) return;
       draw = loaded;
       canvas.style.visibility = '';
@@ -149,10 +157,14 @@ async function loadClip() {
     video.onloadedmetadata = () => {
       if (id !== ticket) return;
       video.playbackRate = Number(rate.value);
+      video.currentTime = startAt;
       refresh();
       if (!reducedMotion.matches) start();
     };
-    video.src = `${clip.value}.mp4`;
+    video.onerror = () => {
+      if (id === ticket) find('output').value = `Could not open ${clip.selectedOptions[0].text}`;
+    };
+    video.src = entry?.video || `${clip.value}.mp4`;
   }
 }
 function options(list) {
@@ -168,16 +180,23 @@ function selectPractice(practice, index) {
   if (index === 1 || index === 2) {
     const list = entries.filter(entry=>entry.tai === (index === 1));
     const groups = ['Highlights', ...new Set(list.map(entry=>entry.group))];
+    const initial = index === 2 ? 'Routines' : 'Highlights';
+    function openGroup(group) {
+      for (const b of library.children) b.setAttribute('aria-pressed', b.textContent === group);
+      find('#motion').textContent = group === 'Routines'
+        ? 'Choose an exercise below the player to jump to its first rep. Choose Setup to watch from the beginning.'
+        : practice.motion;
+      options(group === 'Highlights' ? practice.clips :
+        list.filter(entry => entry.group === group).map(e => [e.key, e.title]));
+    }
     for (const group of groups) {
       const button = document.createElement('button');
       button.textContent = group;
-      button.setAttribute('aria-pressed',group === 'Highlights');
-      button.onclick = () => {
-        for (const b of library.children) b.setAttribute('aria-pressed',b===button);
-        options(group === 'Highlights' ? practice.clips : list.filter(entry=>entry.group===group).map(e=>[e.key,e.title]));
-      };
+      button.onclick = () => openGroup(group);
       library.append(button);
     }
+    openGroup(initial);
+    return;
   }
   options(practice.clips);
 }

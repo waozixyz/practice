@@ -49,10 +49,25 @@ def export(course, old_squat, baseline, capture):
     manifest = []
     for kind, item, duration, group, title in clips:
         frames = round(duration * 30)
+        key = f'move-{kind}-{item}'
+        if kind == 3:
+            # Each 40-second block begins with preparation or recovery. Jump
+            # straight to the work interval, retaining the entire timeline.
+            rest = 15 if item else 10
+            titles = exercises[12:] if item else exercises[:12]
+            chapters = [[0, 'Setup']] + [[40*i + rest, name] for i, name in enumerate(titles)]
+            manifest.append(dict(key=key, group=group, title=title, frames=frames, tai=False,
+                                 video=f'{key}.mp4', chapters=chapters, start=rest))
+            if not capture:
+                continue
         raw = subprocess.check_output([SAMPLER, str(kind), str(item), str(frames), '1'], input=course)
         names, samples = raw.split(b'\n', 1)
         pose = np.loadtxt(io.BytesIO(samples), usecols=range(114))
         assert pose.shape == (frames, 114) and np.isfinite(pose).all()
+        if capture and kind != 1:
+            np.save(capture / f'original-{kind}-{item}.npy', pose.astype('<f4'))
+        if kind == 3:
+            continue
         boxes = []
         if kind != 1:
             for frame, row in enumerate(samples.splitlines()):
@@ -61,13 +76,9 @@ def export(course, old_squat, baseline, capture):
                 if not boxes or props != boxes[-1][1]:
                     boxes.append([frame, props])
         after = pose.copy()
-        if kind != 1:
-            filename = f'original-{kind}-{item}.npy'
-            if capture:
-                np.save(capture / filename, pose.astype('<f4'))
-            if baseline:
-                pose = np.load(baseline / filename)
-                assert pose.shape == after.shape
+        if kind == 4 and baseline:
+            pose = np.load(baseline / f'original-{kind}-{item}.npy')
+            assert pose.shape == after.shape
         # Only Tai Chi uses preview follow-through. Workouts use the app solver.
         for bone in ([9, 13, 23, 24, 25] if kind == 1 else []):
             start = 10 + bone*4
@@ -79,14 +90,13 @@ def export(course, old_squat, baseline, capture):
         if kind == 4 and item == 5 and old_squat:
             pose = np.loadtxt(old_squat, skiprows=1)
             assert pose.shape == after.shape
-        key = f'move-{kind}-{item}'
         data = np.stack([pose, after]).astype('<f4')
         assert np.isfinite(data).all()
         pack(key, data.tobytes())
-        chapters = [[40*i, title] for i, title in enumerate(exercises[12:] if item else exercises[:12])] if kind == 3 else []
-        manifest.append(dict(key=key, group=group, title=title, frames=frames, tai=kind == 1, boxes=boxes, chapters=chapters))
+        manifest.append(dict(key=key, group=group, title=title, frames=frames, tai=kind == 1, boxes=boxes))
     assert len(exercises) == 18 and len(set(x['key'] for x in manifest)) == len(clips)
-    (OUT / 'catalog.js').write_text('window.motionLibrary = ' + json.dumps(dict(bones=names.decode().split(), clips=manifest)) + ';\n')
+    # Publish chapter targets only after package.py verifies all videos.
+    Path('build/movement/catalog.json').write_text(json.dumps(dict(bones=names.decode().split(), clips=manifest)))
     print(len(clips)-20, 'Tai Chi entries, 18 exercises, 2 complete workouts,', sum(x['frames'] for x in manifest), 'frames')
 
 

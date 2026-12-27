@@ -19,7 +19,8 @@ OUT = Path.home() / 'Documents/Inner Breeze/Movement'
 W, H = 720, 600
 # name, runner, item, seconds of choreography, playback rate
 CLIPS = [('portrait', 0, 0, 8, 1), ('sun', 0, 0, 104, 1), ('horse', 1, 21, 22, 1), ('crane', 1, 24, 5.3, 1),
-         ('squat', 2, 5, 90/13, 1), ('jacks', 2, 0, 120/21, 1), ('push', 2, 2, 90/14, 1)]
+         ('squat', 2, 5, 90/13, 1), ('jacks', 2, 0, 120/21, 1), ('push', 2, 2, 90/14, 1),
+         ('move-3-1', 3, 1, 240, 1), ('move-3-0', 3, 0, 480, 1)]
 
 
 def choreography(kind, item, duration, speed):
@@ -27,11 +28,15 @@ def choreography(kind, item, duration, speed):
     frames = round(duration * 30 / speed)
     cmd = ['build/movement/poses', str(kind), str(item), str(frames), str(speed)]
     names, raw = subprocess.check_output(cmd, input=course).split(b'\n', 1)
-    a = np.loadtxt(io.BytesIO(raw))
+    a = np.loadtxt(io.BytesIO(raw), usecols=range(114))
     assert a.shape == (frames, 114) and np.isfinite(a).all()
-    if kind == 2:
+    if kind in (2, 3):
         # The workout solver owns the clock, support contacts and hair.
-        return names.decode().split(), a, a
+        boxes = None
+        if kind == 3:
+            boxes = [np.fromstring(row.split(maxsplit=114)[114], sep=' ') for row in raw.splitlines()]
+            assert all(len(props) == 2 + 7*props[1] for props in boxes)
+        return names.decode().split(), a, a, boxes
     # Keep position, feet and hands on the same solved path. Warp the clock
     # before interpolation, never blend different foot supports independently.
     x = np.arange(frames, dtype=float)
@@ -55,7 +60,7 @@ def choreography(kind, item, duration, speed):
         delay = max(1, j - 22) if j > 22 else 2
         rot[:, j] = gaussian_filter1d(rot[np.maximum(0, np.arange(frames)-delay), j], 1.4, axis=0)
     assert np.all(np.diff(x) >= 0) and np.all(np.linalg.norm(rot, axis=2) > .8)
-    return names.decode().split(), a, b
+    return names.decode().split(), a, b, None
 
 
 class Figure:
@@ -86,6 +91,19 @@ class Figure:
         out vec2 xy;
         void main(){xy=vec2((gl_VertexID<<1)&2, gl_VertexID&2)*2.-1.;gl_Position=vec4(xy,.999,1.);}''', fragment_shader=(SRC/'stage.frag').read_text())
         self.quad = ctx.vertex_array(self.stage, [])
+        self.ctx = ctx
+        self.box = ctx.program(vertex_shader='''#version 330
+            in vec3 xyz;
+            uniform mat4 camera;
+            uniform vec3 low, high;
+            void main(){gl_Position=camera*vec4(mix(low,high,xyz),1.);}''', fragment_shader='''#version 330
+            uniform vec4 paint;
+            out vec4 frag;
+            void main(){frag=paint;}''')
+        corners = np.array([[i & 1, (i >> 1) & 1, i >> 2] for i in range(8)], 'f4')
+        faces = np.array([[0,1,3,2],[4,5,7,6],[0,4,6,2],[1,5,7,3],[0,1,5,4],[2,3,7,6]], 'u4')
+        self.cube = ctx.vertex_array(self.box, [(ctx.buffer(corners.tobytes()), '3f', 'xyz')],
+                                     ctx.buffer(faces[:, [0,1,2,0,2,3]].tobytes()))
         self.parts = []
         self.expressions = []
         textures = {None: ctx.texture((1,1), 4, b'\xff'*4)}
@@ -135,7 +153,21 @@ class Figure:
         dtype = np.dtype({5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']])
         return np.ndarray((a['count'], width),dtype,self.blob,offset,(view.get('byteStride',width*dtype.itemsize),dtype.itemsize))
 
-    def draw(self, kind, names, pose, reference, proposed, seconds, portrait):
+    def equipment(self, props, camera):
+        opacity, count = props[:2]
+        if not count or opacity <= 0: return
+        self.box['camera'].write(camera)
+        self.ctx.enable(gl.BLEND)
+        self.ctx.blend_func = gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA
+        for box in props[2:].reshape(int(count), 7):
+            self.box['low'].value = tuple(box[:3])
+            self.box['high'].value = tuple(box[3:6])
+            rgb = int(box[6])
+            self.box['paint'].value = ((rgb >> 16)/255, ((rgb >> 8) & 255)/255, (rgb & 255)/255, opacity)
+            self.cube.render()
+        self.ctx.disable(gl.BLEND)
+
+    def draw(self, kind, names, pose, reference, proposed, seconds, portrait, props=None):
         # The model supplies separate lip, brow and eyelid shapes. Avoid closing
         # the eyes on a fixed metronome or disturbing the underlying head pose.
         t = seconds % 8
@@ -177,7 +209,9 @@ class Figure:
         targets = ['leftFoot','rightFoot','leftToes','rightToes','leftHand','rightHand']
         s['contacts'].write(tree[[self.bones[k] for k in targets],:3,3].astype('f4').tobytes())
         self.quad.render(vertices=3)
-        m['camera'].write(camera.T.astype('f4').tobytes())
+        projection = camera.T.astype('f4').tobytes()
+        if props is not None: self.equipment(props, projection)
+        m['camera'].write(projection)
         hidden = {'PracticeSkirt','PracticeTrainingBody'} if kind == 1 else {'Body.baked','PracticeClothing','PracticeSkirt','PracticeWrapFacings','PracticeTaiChiTrousers'}
         active = None
         for name, index, mat, tint, texture, vao in self.parts:
@@ -211,13 +245,14 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, kind, item, duration, speed in CLIPS:
         if args.clips and name not in args.clips: continue
-        names, poses, improved = choreography(kind,item,duration,speed)
+        names, poses, improved, boxes = choreography(kind,item,duration,speed)
         if name == 'portrait':
             # Loop within the standing hold, keeping both hands in prayer.
             hold = np.rint(50 + 93 * (1 - np.cos(np.arange(len(poses)) * 2*np.pi/len(poses)))).astype(int)
             poses, improved = poses[hold], improved[hold]
-        if kind == 2 and args.workout_baseline:
-            poses = np.load(args.workout_baseline / f'original-4-{item}.npy')[:len(poses)]
+        if kind in (2, 3) and args.workout_baseline:
+            source = 3 if kind == 3 else 4
+            poses = np.load(args.workout_baseline / f'original-{source}-{item}.npy')[:len(poses)]
             assert poses.shape == improved.shape
         if name == 'squat' and args.squat_baseline:
             poses = np.loadtxt(args.squat_baseline, skiprows=1, max_rows=len(poses))
@@ -232,14 +267,16 @@ def main():
             if name == 'sun': frames = range(960, 1141, 9)
         else:
             frames = range(len(poses))
-            encoder = subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{2*W}x{H}','-r','30','-i','-','-vf','vflip','-threads','2','-c:v','libx264','-crf','16','-g','15','-pix_fmt','yuv420p','-movflags','+faststart',str(OUT/f'.{name}.tmp.mp4')],stdin=subprocess.PIPE)
+            encoder = subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{2*W}x{H}','-r','30','-i','-','-vf','vflip','-threads','2','-c:v','libx264','-preset','veryfast' if kind == 3 else 'medium','-crf','16','-g','15','-pix_fmt','yuv420p','-movflags','+faststart',str(OUT/f'.{name}.tmp.mp4')],stdin=subprocess.PIPE)
         try:
             for i in frames:
+                if kind == 3 and i % 900 == 0: print(name, i, '/', len(poses), flush=True)
                 fbo.use()
                 fbo.clear()
                 for side, track in enumerate((poses,improved)):
                     ctx.viewport = (W*side,0,W,H)
-                    model.draw(kind,names,track[i],poses[i],bool(side),i/30,name == 'portrait')
+                    model.draw(kind,names,track[i],poses[i],bool(side),i/30,name == 'portrait',
+                               boxes[i] if boxes is not None else None)
                 ctx.copy_framebuffer(screen,fbo)
                 raw = screen.read(components=3)
                 if args.stills:
