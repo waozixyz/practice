@@ -1,21 +1,26 @@
 """Tap through the session pages on a private display: minimize-button (default), settings-back or start-ahead."""
+import argparse
 import os
 import select
-import sys
 import time
 from pathlib import Path
 import subprocess
 import tempfile
 
-test = sys.argv[1] if len(sys.argv) > 1 else 'minimize-button'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('test', nargs='?', default='minimize-button')
+parser.add_argument('--image', type=Path, help='Run a separately compiled native test')
+args = parser.parse_args()
+test = args.test
 root = Path(__file__).resolve().parents[1]
 env = dict(os.environ, HARMONY_DESKTOP_RECOVERY='0')
 for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
     env.pop(key, None)
 with tempfile.TemporaryDirectory(prefix='practice-minimize-') as data:
-    image = Path(data) / 'minimize'
-    subprocess.run(['../../ziran/ziran', 'build', test + '.test.tsx', '--target', 'native',
-                    '-o', image], cwd=root, env=env, check=True)
+    image = args.image.resolve() if args.image else Path(data) / 'minimize'
+    if not args.image:
+        subprocess.run(['../../ziran/ziran', 'build', test + '.test.tsx', '--target', 'native',
+                        '-o', image], cwd=root, env=env, check=True)
     marker = Path(data) / 'ziran/practice/isolated-test'
     marker.parent.mkdir(parents=True)
     marker.write_text('1')

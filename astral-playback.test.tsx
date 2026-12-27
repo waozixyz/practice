@@ -8,7 +8,9 @@ import "ziran/mui/typography.css";
 import "ziran/mui/controls.css";
 import { documents } from "ziran/storage/documents";
 import { Banner, bannerHeight, homeBannerFrame } from "./banner";
-import { goHome, openPractice, result, screen } from "./state";
+import {
+  goHome, openPractice, result, screen, snapshot, startPractice, writeStatus
+} from "./state";
 import { astralCatalogue, astralCourse } from "./runners/astral_rules";
 import {
   astralCanPicture,
@@ -22,6 +24,8 @@ if (documents("practice").read("isolated-test").text !== "1")
   throw "Use the private driver";
 const theme = createTheme({ mode: "light", radius: 6, buttonRadius: 20 })!;
 const lessons = astralCatalogue()!;
+const pump = startPractice();
+const saved: string[] = [];
 let lesson = 0;
 let phase = 0;
 let since = Date.now();
@@ -44,9 +48,12 @@ function tap(name: string) {
 
 function frame(time: number): boolean {
   if (lesson === lessons.length) return false;
+  const updated = pump();
+  const history = snapshot.value.data?.days;
+  if (!history) return updated;
   const home = screen.value === "home";
   const changed = home && homeBannerFrame(time, false, false, true);
-  if (Date.now() - since < 420) return changed;
+  if (Date.now() - since < 420) return changed || updated;
   const selected = lessons[lesson];
   const header = "practice-astral-lesson-" + lesson;
   if (phase === 0) {
@@ -106,19 +113,32 @@ function frame(time: number): boolean {
   } else if (phase === 9) {
     if (!astralCanPicture()) throw "Resume failed";
     tap("skip");
-  } else {
+  } else if (phase === 10) {
     astralFrame(clock);
     clock += selected.duration * 1000;
     astralFrame(clock);
+  } else {
     const summary = result.value;
     const skipped = astralCourse(selected)!.cues[1].second;
     if (
-      !summary ||
+      !summary?.sessionId ||
       summary.item !== selected.id ||
       summary.rounds[0] !== selected.duration - skipped + 3
     ) {
       throw "Wrong playback result " + JSON.stringify(summary);
     }
+    if (writeStatus.value === "unavailable") {
+      if (Date.now() - since > 5000) throw "Astral save still pending";
+      return updated;
+    }
+    const row = history.find((item) => item.id === summary.sessionId);
+    if (
+      writeStatus.value !== "ok" || !row || row.details.item !== selected.id ||
+      row.details.duration_seconds !== summary.rounds[0] ||
+      row.rounds[0] !== summary.rounds[0] || history.length !== saved.length + 1 ||
+      saved.some((id) => !history.some((item) => item.id === id))
+    ) throw "Wrong saved history for " + selected.id;
+    saved.push(row.id);
     print(
       "PASS " +
         selected.id +
