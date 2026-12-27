@@ -145,13 +145,17 @@ function stopClip(): void {
   sound = undefined;
 }
 
-export function stopNarration(): void {
-  stopClip();
+function closeArchive(): void {
   reading?.cancel();
   reading = undefined;
   selected = undefined;
   archive?.close();
   archive = undefined;
+}
+
+export function stopNarration(): void {
+  stopClip();
+  closeArchive();
   requested = "";
   held = false;
   bundledPractice = "";
@@ -221,8 +225,9 @@ export function say(
   freeTaiChiItem = false
 ): void {
   stopClip();
-  // A newer instruction supersedes any outstanding preview, even if its
-  // download finished between the last frame and this cue.
+  // Never finish the previous voice read using the new cue’s pack and key.
+  sliceReading?.cancel();
+  sliceReading = undefined;
   sliceWaiting = undefined;
   sliceKey = "";
   requested = "";
@@ -247,11 +252,7 @@ export function say(
     if (bundled) {
       const clip = previewVoice(practice, language, choice, key);
       if (clip !== undefined) {
-        reading?.cancel();
-        reading = undefined;
-        selected = undefined;
-        archive?.close();
-        archive = undefined;
+        closeArchive();
         bundledPractice = practice;
         previewLanguage = language;
         previewChoice = choice;
@@ -264,6 +265,7 @@ export function say(
     } else {
       const pack = previewPack(practice, language, choice);
       if (pack !== undefined) {
+        closeArchive();
         bundledPractice = practice;
         previewLanguage = language;
         previewChoice = choice;
@@ -277,7 +279,6 @@ export function say(
         }
         const status = previewStatus(pack);
         if (status === "installed") {
-          sliceReading?.cancel();
           sliceReading = readPreview(pack);
           narrationNotice.value = "";
           return;
@@ -358,7 +359,6 @@ export function narrationFrame(language: number): boolean {
       startPreviewDownload(pack);
     } else if (status === "installed") {
       sliceWaiting = undefined;
-      sliceReading?.cancel();
       sliceReading = readPreview(pack);
       narrationNotice.value = "";
     }

@@ -80,4 +80,16 @@ n.stopNarration();
 status = "installed";
 tick();
 assert.equal(reads, 2);
-console.log("PASS pending, busy, superseded, failed, retried and cancelled voice cues");
+// Change guides after the first cache read starts but before it can finish.
+cue("first-pack");
+services["./settings"].textSetting = () => "other";
+services["./content/preview-pack"].previewPack = () => ({ sha256: "other" });
+status = "downloading";
+cue("second-pack");
+tick();
+assert.equal(played.at(-1), "retry", "do not narrate the next cue with the old voice");
+status = "installed";
+tick();
+assert.deepEqual(played, ["latest", "retry", "second-pack"]);
+n.stopNarration();
+console.log("PASS pending, busy, superseded, failed, retried, switched and cancelled voice cues");
