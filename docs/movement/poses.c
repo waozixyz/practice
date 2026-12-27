@@ -1,0 +1,89 @@
+/* Sample the same authored clips and inverse kinematics as the app. */
+#include "salutation.h"
+#include "vrm.h"
+#include "workout.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+static TaiChiCourse course;
+static TaiChiTimeline timeline;
+static unsigned char bytes[512 * 1024];
+
+int main(int argc, char **argv) {
+  if (argc != 5)
+    return 1;
+  int kind = atoi(argv[1]), item = atoi(argv[2]), count = atoi(argv[3]);
+  double speed = atof(argv[4]), aspect = 1.2;
+  TaiChiBounds bounds = {0};
+  if (kind == 1) {
+    size_t len = fread(bytes, 1, sizeof bytes, stdin);
+    if (!taichi_course_parse(&course, bytes, len))
+      return 2;
+    if (item < 0) {
+      for (int i = 0; i < course.item_count; i++) {
+        int n;
+        const char *id = taichi_course_string(&course, course.items[i].id, &n);
+        if (taichi_timeline_for_item(&timeline, &course, course.items + i, NULL,
+                                     NULL))
+          printf("%d %.*s %.2f\n", i, n, id, timeline.duration);
+      }
+      return 0;
+    }
+    if (item >= course.item_count ||
+        !taichi_timeline_for_item(&timeline, &course, course.items + item, NULL,
+                                  NULL))
+      return 3;
+    taichi_timeline_bounds(&timeline, taichi_rig_for(&course, 0).scale,
+                           &bounds);
+  }
+  for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++)
+    printf("%s ", taichi_vrm_bone_names[bone]);
+  puts("");
+  WorkoutPlayback player = {0};
+  for (int i = 0; i < count; i++) {
+    double seconds = i * speed / 30;
+    TaiChiRig rig;
+    TaiChiSolved solved;
+    TaiChiFraming camera = {0};
+    if (kind == 0) {
+      int tick = (int)round(seconds * 60), step = tick / 480;
+      if (step > 4)
+        step--;
+      int start = (step + (step > 4)) * 480;
+      SalutationTime time = {
+          1, step, 0, tick - start, 480, step == 4 ? 960 : 480};
+      salutation_scene(time, 0, aspect, &rig, &solved, &camera);
+    } else if (kind == 1) {
+      rig = taichi_rig_for(&course, 0);
+      TaiChiPose pose = taichi_timeline_sample(&timeline, seconds);
+      solved = taichi_solve_pose(&pose, &rig);
+      camera.camera.tilt = atan2(.47, 5.2);
+      camera.camera.center = taichi_v3((bounds.low_x + bounds.high_x) / 2, 0,
+                                       (bounds.low_z + bounds.high_z) / 2);
+      camera.view_height =
+          fmax(2 * hypot(5.2, .47) * .30573068145866034 * .8 +
+                   (bounds.high_z - bounds.low_z) * sin(camera.camera.tilt),
+               (1.66 + bounds.high_x - bounds.low_x) / aspect);
+      camera.view_center = .88;
+    } else {
+      int ms = (int)round(seconds * 1000);
+      WorkoutScene scene;
+      WorkoutBlock block = {item, 0, 30};
+      workout_playback_scene(&player, &scene, block, block, WORKOUT_PHASE_WORK,
+                             ms, 30000, ms, 0, 0, aspect, ms, false);
+      rig = scene.rig;
+      solved = scene.solved;
+      camera = scene.framing;
+    }
+    TaiChiVrmPose p = taichi_vrm_pose(&solved, &rig, 0);
+    printf("%.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f", p.position.x,
+           p.position.y, p.position.z, p.scale, camera.camera.yaw,
+           camera.camera.tilt, camera.camera.center.x, camera.camera.center.z,
+           camera.view_height, camera.view_center);
+    for (int b = 0; b < TAI_CHI_VRM_BONES; b++) {
+      TaiChiQuat q = p.rotation[b];
+      printf(" %.8f %.8f %.8f %.8f", q.x, q.y, q.z, q.w);
+    }
+    puts("");
+  }
+}

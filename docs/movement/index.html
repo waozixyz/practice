@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inner Breeze · Movement study</title>
+<style>
+:root{--paper:#f8f7f1;--ink:#163d38;--muted:#536b64;--line:#d6dfd7;--green:#175b4e}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1320px;width:93%;margin:auto;padding:0 0 36px}
+header,.brand,nav,.row,.controls,.select,.labels,.step,.group{display:flex;align-items:center}
+header,.row,.labels{justify-content:space-between}header{height:72px;border-bottom:1px solid var(--line)}
+.brand{font-size:19px;letter-spacing:-.6px;font-weight:610;gap:10px}.brand svg{width:34px;height:34px;stroke-width:1.25}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:21px;height:21px;vertical-align:middle}
+header span,.kicker{font:600 11px/1.3 system-ui;letter-spacing:1.9px;text-transform:uppercase;color:var(--muted)}
+button,select{cursor:pointer;background:none;border:1px solid transparent;color:inherit;border-radius:10px;padding:9px 14px;font:inherit;font-weight:510}
+button:hover,select:hover{background:#e0ebe1}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #298874;outline-offset:3px}
+nav,.select{gap:3px;padding:4px;border-radius:14px;background:#e9eee7}
+[aria-pressed=true]{background:var(--green);color:white}button[aria-pressed=true]:hover{background:#10493e}
+.row{margin:22px 0 16px;gap:10px;flex-wrap:wrap}.group{gap:12px}
+h1,h2{font:normal clamp(35px,3.25vw,52px)/1.08 Georgia,serif;margin:0;letter-spacing:-.04em}
+h2{font-size:26px;margin:7px 0 10px}p{margin:0;color:var(--muted);max-width:60ch;line-height:1.6}
+.select button{padding:7px 12px;font-size:14px}select{border-color:var(--line);padding:8px 12px;background:#fffefa}
+.stage{overflow:hidden;position:relative;border-radius:19px;background:#e8eadd;isolation:isolate}
+video{cursor:pointer;display:block;width:100%;height:auto;aspect-ratio:12/5}
+.stage:after{content:'';position:absolute;left:50%;width:2px;top:0;height:100%;background:var(--paper)}
+.labels{position:absolute;top:16px;left:16px;right:16px;pointer-events:none;z-index:1}
+.labels span{font-size:13px;font-weight:560;color:#24413a;padding:7px 14px;background:#ffffffde;border-radius:22px;box-shadow:0 1px 8px #18222008}
+.labels span+span{background:#143e35;color:white}
+.stage[data-view=before] video,.stage[data-view=after] video{width:200%}
+.stage[data-view=after] video{transform:translateX(-50%)}
+.stage:not([data-view=both]):after,.stage[data-view=after] .labels span:first-child,.stage[data-view=before] .labels span:last-child{display:none}
+.stage:not([data-view=both]){max-width:min(900px,90vh);margin:auto}
+.controls{gap:14px;margin:14px 0 18px}.controls button{display:grid;place-items:center;padding:7px}
+#play{border-radius:50%;background:var(--green);color:white;width:46px;height:46px;flex-shrink:0}#play:hover{background:#0c453b}
+#seek{display:block;width:100%;min-width:64px;accent-color:var(--green);cursor:pointer}
+output{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#chapters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+#chapters:empty{display:none}#play svg{fill:currentColor}#clip{max-width:100%}#chapters button{border:1px solid var(--line);padding:6px 10px;font-size:13px;border-radius:20px}
+#chapters [aria-current=true]{border-color:#4f9381;color:#0e584a;background:#d9eee5}
+.notes{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);gap:5%;padding:22px 0 24px}
+footer{color:var(--muted);font-size:12px;margin-top:16px}
+#focus:fullscreen{background:var(--paper);display:flex;flex-direction:column;justify-content:center;padding:2vw}
+#focus:fullscreen .stage{max-height:80vh;aspect-ratio:12/5;margin:auto;width:min(100%,192vh)}
+#focus:fullscreen .stage:not([data-view=both]){aspect-ratio:6/5;width:min(100%,96vh)}
+#focus:fullscreen #chapters{display:none}
+@media(max-width:920px){header span{display:none}.controls{gap:7px}.row{margin:16px 0}.notes{gap:20px}.labels{inset:10px 10px auto}.labels span{font-size:12px;padding:4px 9px}}
+@media(max-width:700px){main{width:95%}header{height:auto;flex-direction:column;gap:10px;padding:12px 0}.brand{font-size:17px}.brand svg{width:27px;height:27px}nav{width:100%}nav button{flex:1 0 auto;font-size:13px;padding:9px 4px}.row{gap:12px}.group{flex-wrap:wrap;gap:8px}.select button,select{font-size:13px;padding:7px 10px}.controls{display:grid;grid-template-columns:auto auto auto 1fr auto auto;gap:3px}.controls #seek{grid-column:1/-1;grid-row:1}.controls output{text-align:center;font-size:12px}.controls #play{width:38px;height:38px}.notes{grid-template-columns:1fr}.stage{border-radius:12px}.labels{inset:6px 6px auto}.labels span{font-size:10px;padding:3px 7px}#chapters{flex-wrap:nowrap;overflow:auto;padding:4px 0}#chapters:empty{display:none}#play svg{fill:currentColor}#clip{max-width:100%}#chapters button{white-space:nowrap}h1{font-size:32px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 36 36"><path d="M18 31Q3 29 3 13Q17 14 18 31ZM18 31Q33 29 33 13Q19 14 18 31ZM12 16Q11 10 18 3Q25 10 24 16M7 30Q18 35 29 30"/></svg>Inner Breeze</div>
+<nav aria-label="Practice"><button aria-pressed="true">Sun Salutation</button><button aria-pressed="false">Tai Chi</button><button aria-pressed="false">Workouts</button></nav><span>Movement study</span></header>
+<div class="row"><h1>Sun Salutation</h1><div class="group"><select id="clip" aria-label="Movement" hidden></select><div class="select" aria-label="Comparison view"><button data-view="both" aria-pressed="true">Side by side</button><button data-view="before" aria-pressed="false">Before</button><button data-view="after" aria-pressed="false">After</button></div></div></div>
+<div id="focus">
+<div class="stage" data-view="both"><video muted playsinline loop preload="auto" aria-label="Current and proposed movement, synchronized"></video><div class="labels"><span>Before</span><span>After</span></div></div>
+<div class="controls">
+<button id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4L20 12L6 20Z"/></svg></button>
+<button id="back" title="Previous frame" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7Z"/></svg></button>
+<button id="next" title="Next frame" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button>
+<input id="seek" aria-label="Seek through movement" type="range" min="0" max="104" step="any" value="0">
+<output>0:00 / 1:44</output>
+<select id="rate" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="wide" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V4H8M16 4H21V9M21 15V20H16M8 20H3V15"/></svg></button>
+</div>
+<div id="chapters"></div></div>
+<section class="notes"><div><div class="kicker">Movement</div><h2 id="timing"></h2><p id="motion"></p></div><div><div class="kicker">Materials &amp; lighting</div><h2 id="surface"></h2><p id="texture"></p></div></section>
+<footer>Both views use the Inner Breeze figure and the same camera. Before recreates the app’s choreography in a neutral studio. After is a design proposal. Use the arrows for one frame at a time.</footer>
+</main><script src="movement.js"></script></body></html>
