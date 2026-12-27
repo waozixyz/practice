@@ -18,7 +18,7 @@ static void joint_planes(WorkoutPose *pose, TaiChiRig *rig, int leading, double 
       // Keep the knee beside the ribs until the ankle passes under the hip.
       forward = 1 - eased((u - 0.28) / 0.45);
     }
-    TaiChiVec3 knee = taichi_rotate(taichi_v3(sign * (0.025 + 0.30 * forward), 0, 1),
+    TaiChiVec3 knee = taichi_rotate(taichi_v3(sign * (0.025 + 0.52 * forward), 0, 1),
                                     workout_conjugate(trunk.pelvis_quat));
     knee.x *= sign;
     pose->knees[side] = knee;
@@ -73,15 +73,16 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
     if (step == 6) {
       back = -0.731 - rig->ankle_height - rig->ball;
     }
-    workout_hands_at(&pose, WORKOUT_AT_WORLD, 0.155, 0.026, 0.447);
+    // With the fingers rolled down, both VRMs rest 33 mm below the wrist.
+    workout_hands_at(&pose, WORKOUT_AT_WORLD, 0.155, 0.033, 0.447);
     workout_flat_hands(&pose, 1);
     if (step == 2 || step == 9) {
-      workout_body(&pose, 0, 0.694, 0.245, 0, 88, 0, 0, 62, -21);
+      workout_body(&pose, 0, 0.694, 0.245, 0, 93, 0, 0, 62, -21);
     } else if (step == 3 || step == 8) {
       // Each VRM has a different thigh-to-shin ratio. Shift the pelvis back
       // just far enough for the trailing knee to settle on the mat while
       // leaving the hands, front foot and rear toes planted.
-      workout_body(&pose, 0, 0.342, male ? -0.024 : -0.038, 0, 43, 0, 0, 50, -44);
+      workout_body(&pose, 0, 0.342, male ? -0.024 : -0.038, 0, 43, 0, 0, 55, -44);
       workout_foot(&pose, 1, -0.075, back, 0, -75, 0);
       if ((step == 8) != other_side) {
         pose = workout_mirror(pose);
@@ -93,7 +94,7 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
                                : -75,
                    0);
       if (step == 4) {
-        workout_body(&pose, 0, 0.343, 0.105, 0, 75, 0, 0, 0, -12);
+        workout_body(&pose, 0, 0.343, 0.105, 0, 77, 0, 0, 0, -12);
         workout_elbows(&pose, 0.55, -0.7, -0.35);
       } else if (step == 5) {
         // Draw the toes in with the knees so the shoulders travel beyond
@@ -103,9 +104,9 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
           pose.feet[side].z += kneeling_travel(male);
         }
       } else if (step == 6) {
-        workout_body(&pose, 0, 0.13, 0.095, 0, 50, 0, 0, -14, -72);
+        workout_body(&pose, 0, 0.13, 0.095, 0, 52, 0, 0, -14, -72);
       } else {
-        workout_body(&pose, 0, 0.657, -0.147, 0, 135, 0, 0, 0, -22);
+        workout_body(&pose, 0, 0.657, -0.121, 0, 138, 0, 0, 0, -22);
       }
     }
   }
@@ -154,11 +155,16 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
     // Wait for the trailing foot to reach the back of the mat before
     // settling onto that knee.
     pose.pelvis.y = from.pelvis.y + (to.pelvis.y - from.pelvis.y) * eased(u);
+    // Fold over the thigh while the rear knee is still travelling.
+    double arc = sin(TAICHI_PI * u);
+    pose.lean += 10 * arc * arc;
   } else if (step == 4) {
     // Rise before toe-off and stay back over the planted leg until the
-    // stepping knee clears the mat. Lean forward to keep both palms down.
+    // stepping knee clears the mat. Round the upper back as the hips rise
+    // so both VRMs can reach the planted wrists without stretching.
     double rise = eased(u / 0.30) * (1 - eased((u - 0.52) / 0.40));
-    pose.lean += 10 * rise;
+    pose.lean += 14 * rise;
+    pose.curl += 13 * rise;
     pose.pelvis.y += 0.16 * rise;
     pose.pelvis.z -= 0.07 * rise;
     // Rolling onto the ball already raises the ankle. Add only toe clearance.
@@ -197,6 +203,18 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
   rig->ball = male ? 0.154 : 0.127;
   WorkoutPose pose = sequence(time, rig, male);
   *solved = workout_solve(&pose, rig);
+  // The model's fingers rise away from the heel of the palm in the bind
+  // pose. Roll the hands into contact as the fold settles onto the mat.
+  double flat = pose.hands[0].flat;
+  if (flat > 0) {
+    TaiChiQuat roll = taichi_axis_angle(taichi_v3(1, 0, 0), 11.6 * TAICHI_DEGREE * flat);
+    for (int side = 0; side < 2; side++) {
+      TaiChiVec3 wrist = solved->wrists[side];
+      TaiChiVec3 palm = taichi_sub3(solved->palms[side], wrist);
+      solved->palms[side] = taichi_add3(wrist, taichi_rotate(palm, roll));
+      solved->hand_quats[side] = taichi_multiply(roll, solved->hand_quats[side]);
+    }
+  }
   // The exercise solver pivots about a point at the ball. Account for the
   // thickness of the toes as each VRM rolls over that point, independently
   // of the lift that controls how far the toes bend.

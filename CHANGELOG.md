@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Sun Salutation lifts the hips before stepping back into plank so the knee clears the torso smoothly.
+- Keep both hands on the mat and guide the knee smoothly from low lunge into plank.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.

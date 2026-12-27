@@ -14,6 +14,8 @@ int main(int argc, char **argv) {
     return 1;
   int kind = atoi(argv[1]), item = atoi(argv[2]), count = atoi(argv[3]);
   double speed = atof(argv[4]), aspect = 1.2;
+  // Yoga item bits select the figure and the leading leg for contact checks.
+  int male = kind == 0 && (item & 1);
   TaiChiBounds bounds = {0};
   if (kind == 1) {
     size_t len = fread(bytes, 1, sizeof bytes, stdin);
@@ -51,8 +53,8 @@ int main(int argc, char **argv) {
         step--;
       int start = (step + (step > 4)) * 480;
       SalutationTime time = {
-          1, step, 0, tick - start, 480, step == 4 ? 960 : 480};
-      salutation_scene(time, 0, aspect, &rig, &solved, &camera);
+          1, step, (item >> 1) & 1, tick - start, 480, step == 4 ? 960 : 480};
+      salutation_scene(time, male, aspect, &rig, &solved, &camera);
     } else if (kind == 1) {
       rig = taichi_rig_for(&course, 0);
       TaiChiPose pose = taichi_timeline_sample(&timeline, seconds);
@@ -75,7 +77,7 @@ int main(int argc, char **argv) {
       solved = scene.solved;
       camera = scene.framing;
     }
-    TaiChiVrmPose p = taichi_vrm_pose(&solved, &rig, 0);
+    TaiChiVrmPose p = taichi_vrm_pose(&solved, &rig, male);
     printf("%.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f %.8f", p.position.x,
            p.position.y, p.position.z, p.scale, camera.camera.yaw,
            camera.camera.tilt, camera.camera.center.x, camera.camera.center.z,

@@ -6,8 +6,8 @@ const practices = [
     chapters: [[0, 'Mountain'], [8, 'Upward salute'], [16, 'Forward fold'], [24, 'Low lunge'],
       [32, 'Plank'], [48, 'Eight-point pose'], [56, 'Cobra'], [64, 'Downward dog'],
       [72, 'Return lunge'], [80, 'Forward fold'], [88, 'Rise'], [96, 'Prayer']],
-    timing: 'Making room for the knee',
-    motion: 'Watch the front knee as the foot leaves the mat. The hips now rise first, then the toes skim back into plank. The palms stay planted and the transition still takes six seconds.',
+    timing: 'Keeping the palms down',
+    motion: 'Watch the gap under the hands in Before. In After, the upper back rounds as the hips rise, keeping the palms and fingertips on the mat while the foot steps back.',
     surface: 'Light across the mat',
     texture: 'The jade top catches light along the shoulders. Look for the shadows beneath the hands as they settle onto the woven mat.'
   },
