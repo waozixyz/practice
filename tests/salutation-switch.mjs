@@ -8,9 +8,11 @@ const names = ["setCharacter", "salutationFrame", "salutationCanPicture", "salut
 const functions = file.statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name.text)).map(n => n.getText(file).replace(/^export /, ""));
 const events = [];
 const js = ts.transpileModule(functions.join("\n"), { compilerOptions: {target: ts.ScriptTarget.ES2022} }).outputText;
-const guide = new Function("events", `
+const createGuide = new Function("events", `
 let state = {character:0}, shown = {}, lastTime = 100, startedAt = 1, finished = false, paused = false;
 const exitOpen = {value:false}, paint = {value:0};
+function now() {return 1234;}
+function narrate() {events.push("cue");}
 function repaint() {paint.value++;}
 function setNumberSetting() {}
 function sessionMusic(key, active, held) { events.push(held); }
@@ -20,7 +22,19 @@ function completedRounds() {return 0;}
 function goHome() {throw Error("lost active session");}
 ${js}
 return {setCharacter, salutationFrame, salutationCanPicture, salutationRunnerBack, pauseToggle, exitOpen,
-  pose() {shown = {};}, lastTime: () => lastTime};`)(events);
+  start() {shown = undefined; startedAt = lastTime = 0;},
+  pose() {shown = {};}, lastTime: () => lastTime};`);
+const coldEvents = [];
+const cold = createGuide(coldEvents);
+cold.start();
+assert.equal(cold.salutationFrame(50), false);
+assert.deepEqual(coldEvents, []);
+cold.pose();
+assert.equal(cold.salutationFrame(100), false, "first pose already mounted");
+assert.deepEqual(coldEvents, ["cue", false, "resume"]);
+assert.equal(cold.lastTime(), 100);
+assert(cold.salutationCanPicture());
+const guide = createGuide(events);
 assert(guide.salutationCanPicture());
 guide.setCharacter(0);
 assert.equal(guide.lastTime(), 100);
@@ -36,7 +50,7 @@ assert(guide.exitOpen.value);
 guide.salutationRunnerBack();
 guide.pose();
 assert(guide.salutationCanPicture());
-assert(guide.salutationFrame(10000));
+assert.equal(guide.salutationFrame(10000), false, "replacement pose already mounted");
 assert.equal(guide.lastTime(), 10000);
 assert.deepEqual(events.slice(-2), [false, "resume"]);
 console.log("PASS character switch holds clock and playback, preserves Back and resumes at the new pose");

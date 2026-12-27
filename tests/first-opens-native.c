@@ -51,6 +51,7 @@ static void start_salutation(int dwell, int warm) {
   uint64_t tapped = real_ms();
   zx_ui_pointer_down(x, y, "touch");
   zx_ui_pointer_tap(x, y);
+  unsigned long mounted = root_builds;
   const char *stage[] = {"practice-salutation-stage"};
   int mask = 0, controls = -1;
   while (real_ms() - tapped < 5000) {
@@ -60,10 +61,27 @@ static void start_salutation(int dwell, int warm) {
     if (posed(stage, 1, &mask)) break;
     usleep(16000);
   }
+  assert(controls >= 0 && mask == 1);
+  if (getenv("PRACTICE_STARTUP_CHECK")) {
+    unsigned long populated = root_builds;
+    frame();
+    printf("startup switched=%d warm=%d roots_to_pose=%lu roots_after_pose=%lu\n",
+           getenv("PRACTICE_SWITCH") != NULL, warm, populated - mounted,
+           root_builds - populated);
+    assert(posed(stage, 1, &mask));
+    /* A warm restart has no pending model or character preference writes. */
+    if (warm) assert(populated == mounted);
+    /* The introduction holds still. Advance to the first moving pose. */
+    click("practice-salutation-skip");
+    frame();
+    uint64_t first = scene3d_frame_hash(scene());
+    for (int i = 0; i < 12; ++i) frame();
+    assert(scene3d_frame_hash(scene()) != first);
+    return;
+  }
   printf("dwell_ms=%d switched=%d controls_ms=%d scene_ms=%llu mask=%d warm=%d\n", dwell,
          getenv("PRACTICE_SWITCH") != NULL, controls,
          (unsigned long long)(real_ms() - tapped), mask, warm);
-  assert(controls >= 0 && mask == 1);
 }
 
 /* First opens beside the runner work: what the Statistics dialog, the

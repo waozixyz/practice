@@ -335,8 +335,9 @@ export function salutationFrame(time: number): boolean {
     return false;
   }
   if (lastTime === 0) {
+    // The pose is already mounted. Starting the clock changes no controls.
     lastTime = time;
-    return true;
+    return false;
   }
   const seconds = Math.min(300, (time - lastTime) / 1000);
   lastTime = time;

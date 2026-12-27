@@ -444,8 +444,10 @@ export function narrationFrame(language: number): boolean {
         narrationNotice.value = "practice_voice_failed";
         release(sound);
         sound = undefined;
-      } else if (held) {
-        pause(voice);
+      } else {
+        if (held) pause(voice);
+        // Playback has no visual state. Only an error needs a new notice.
+        return false;
       }
     }
     return true;

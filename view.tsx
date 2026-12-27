@@ -674,7 +674,8 @@ export function App(props: {
         const packControlsChanged =
           !breathing && screen.value !== "home" && (downloadsChanged || voiceStarted);
         const musicChanged = musicLibraryFrame();
-        const narrationChanged = narrationFrame(props.locale());
+        const previousNotice = narrationNotice.value;
+        const voiceChanged = narrationFrame(props.locale());
         if (screen.value !== toastScreen) {
           toastScreen = screen.value;
           resetToasts();
@@ -690,6 +691,8 @@ export function App(props: {
         );
         const runnerTime = backgroundRunnerTime(time);
         const sessionChanged = runnerTime !== undefined && runnerFrame(runnerTime);
+        // The first cue can also report a missing voice synchronously.
+        const narrationChanged = voiceChanged || previousNotice !== narrationNotice.value;
         // Quiet whole-second meditation may sleep between service polls.
         // Keep unknown animations, transfers and audio pumps at their existing
         // cadence. Input and ready native tasks wake the host independently.
@@ -710,14 +713,15 @@ export function App(props: {
         // An open settings or exit dialog can change eligibility between cues.
         const canMinimize = runningSessionClose() !== undefined;
         const waiting = breathing && whmWaitingForBreath();
-        const chromeChanged =
-          waiting !== polledWaitingForBreath || canMinimize !== polledCanMinimize;
+        // Eligibility updates the host below. The visible minimize button is
+        // independent of it, including when the first Yoga pose becomes ready.
+        const waitingChanged = waiting !== polledWaitingForBreath;
         if (
           (compact || breathing) &&
           !poll &&
           !sessionChanged &&
           !themeChanged &&
-          waiting === polledWaitingForBreath &&
+          !waitingChanged &&
           canMinimize === polledCanMinimize &&
           screen.value === "runner"
         ) {
@@ -747,7 +751,7 @@ export function App(props: {
           !hidden && !shopOpen() && screen.value === "home"
         );
         const changed =
-          chromeChanged ||
+          waitingChanged ||
           themeChanged ||
           dataChanged ||
           shopChanged ||
@@ -755,7 +759,8 @@ export function App(props: {
           packControlsChanged ||
           musicChanged ||
           narrationChanged ||
-          bannerChanged;
+          // Stop hidden animation without rebuilding the newly opened runner.
+          (bannerChanged && screen.value === "home");
         if (changed || sessionChanged) {
           quietSince = -1;
         }

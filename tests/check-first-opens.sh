@@ -40,6 +40,11 @@ run_case() {
 }
 if [ "$mode" != --run ]; then prepare; fi
 if [ "$mode" = --prepare ]; then exit 0; fi
+if [ "${PRACTICE_STARTUP_CHECK:-}" = 1 ]; then
+  PRACTICE_DWELL_MS=0 run_case startup
+  PRACTICE_SWITCH=1 PRACTICE_DWELL_MS=0 run_case switched
+  exit 0
+fi
 run_case lessons
 PRACTICE_CAROUSEL=1 run_case carousel
 for dwell in 0 249 251 2000; do

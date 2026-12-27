@@ -13,7 +13,7 @@
 - Yoga leaves more sky above the pose, with fine stars, a shaded moon and drifting clouds.
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
-- Sun Salutation prepares the figure on the Yoga card and holds the guide while switching figures.
+- Sun Salutation prepares the selected figure, skips redundant redraws on Start and pauses while switching figures.
 
 - Drag the Practice banner with a mouse to switch exercises on desktop.
 - The practice carousel reuses banner layers, captions and tabs, and prepares the fourth banner when a frame is free.
