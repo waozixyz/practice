@@ -718,8 +718,43 @@ static int report(void) {
   for(int i=0;i<WORKOUT_MOVE_COUNT;i++)if(unsupported[i])printf("unsupported_exercise=%d frames=%ld\n",i,unsupported[i]);
   return failures?1:0;
 }
+#ifndef WORKOUT_TEST_BASELINE
+static void squat_tests(void) {
+  // 22 seconds fits ten unscaled reps, including both 150 ms holds.
+  mode=1;length=22000;current_phase=WORKOUT_PHASE_WORK;
+  for(int shallow=0;shallow<=1;shallow++) {
+    from=to=(WorkoutBlock){5,shallow?3:0,22};cases++;
+    WorkoutScene start=sample(to,from,current_phase,0,length);
+    for(ms=0;ms<=2200;ms+=5) {
+      WorkoutScene s=sample(to,from,current_phase,ms,length);
+      valid(&s);support(&s);
+      const TaiChiSolved *b=&s.solved;
+      double u=taichi_clamp(((ms<1100?ms:2350-ms)-150)/950.0,0,1);
+      double depth=u*u*u*(10-15*u+6*u*u)*(shallow?0.46:1);
+      double error=fabs(b->pelvis.y-(0.893-0.393*depth));
+      check(error<1e-6,"squat timing",error,1e-6);
+      if(ms==625||ms==1725) {
+        double reach=b->neck_base.z-b->pelvis.z;
+        double target=shallow?0.086:0.181;
+        check(fabs(reach-target)<0.003,"squat hinge",reach,target);
+      }
+      for(int side=0;side<2;side++) {
+        double slip=taichi_distance3(b->heels[side],start.solved.heels[side]);
+        check(slip<1e-6,"squat heel",slip,1e-6);
+        double tilt=fabs(b->wrists[side].y-b->shoulders[side].y);
+        check(tilt<0.001,"squat level reach",tilt,0.001);
+        if(!shallow&&(ms==625||ms==1725)) {
+          double knee=taichi_distance3(b->knees[side],(TaiChiVec3){(side?-1:1)*0.15026,0.43092,0.18523});
+          check(knee<0.002,"squat knee path",knee,0.002);
+        }
+      }
+    }
+  }
+}
+#endif
 int main(int argc,char **argv) {
 #ifndef WORKOUT_TEST_BASELINE
+  if(argc==1||(argc==2&&!strcmp(argv[1],"--squats"))) {squat_tests();if(argc==2)return report();}
   if(argc==2&&!strcmp(argv[1],"--moving")) {moving_skip_tests();consecutive_custom_tests();frozen_work_skip_tests();camera_rate_tests();late_side_arrival_tests();return report();}
   if(argc==2&&!strcmp(argv[1],"--presets")) {preset_tests();return report();}
   if(argc==2&&!strcmp(argv[1],"--skips")) {playback_tests();printf("skip_samples=%ld\n",skip_samples);return report();}

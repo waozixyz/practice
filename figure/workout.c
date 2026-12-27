@@ -1285,6 +1285,16 @@ static WorkoutPose workout_custom_active_pose(WorkoutBlock block, int64_t time_m
       } else {
         pose = workout_path_pose(&key->pose, &next->pose, u, rig, !jump);
       }
+      if (block.exercise == WORKOUT_SQUATS) {
+        // Let the chest tip forward slightly before full depth, then
+        // straighten near the top. Keep the gaze and reach steady.
+        double travel = workout_ease(u);
+        double hinge = 12.0 * travel * (1.0 - travel);
+        if (block.variant == WORKOUT_CUSTOM_SHALLOW) hinge *= 0.46;
+        pose.curl += hinge;
+        pose.head -= hinge;
+        for (int side = 0; side < 2; side++) pose.hands[side].at.x += hinge;
+      }
       if (jump) {
         double clearance = sin(u * TAICHI_PI);
         workout_lift(&pose, workout_hop(block.exercise) * clearance * clearance);
