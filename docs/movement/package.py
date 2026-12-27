@@ -26,7 +26,7 @@ subprocess.run([modules / '.bin/esbuild', src / 'player.js', '--bundle', '--mini
                 '--loader:.vert=text', '--loader:.frag=text', '--outfile=' + str(out / 'library/player.js')],
                env={**os.environ, 'NODE_PATH': str(modules)}, check=True)
 videos = dict({'return': 240}, sun=3120, portrait=240, plank=240, horse=660, crane=159, squat=208, jacks=171, push=193)
-for key, duration, rest, interval in [('move-3-0', 480, 10, 40), ('move-3-1', 180, 5, 30)]:
+for key, duration, rest, interval in [('move-3-0', 420, 10, 35), ('move-3-1', 180, 5, 30)]:
     routine = routines[key]
     assert routine['video'] == f'{key}.mp4' and routine['frames'] == duration * 30
     assert routine['start'] == rest

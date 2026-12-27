@@ -8,11 +8,11 @@ python3 docs/movement/library.py
 python3 docs/movement/package.py
 ```
 
-Choose the EGL device index for the machine. Append `portrait`, `sun`, `horse`, `crane`, `squat`, `jacks`, `push`, `move-3-0` (8 minutes) or `move-3-1` (3 minutes) to render individual clips. Use `--stills` for sample pairs under `build/movement`.
+Choose the EGL device index for the machine. Append `portrait`, `sun`, `horse`, `crane`, `squat`, `jacks`, `push`, `move-3-0` (7 minutes) or `move-3-1` (3 minutes) to render individual clips. Use `--stills` for sample pairs under `build/movement`.
 
 The library includes the bundled Tai Chi course by default. For the private studio review, pass `--course /path/to/course.tch` to `library.py` with the original full course export. Keep the course and generated review outside Git.
 
-Open `~/Documents/inner-breeze/Movement/index.html` locally. Keep all eleven videos and the `library` directory beside it. **Workouts → Routines** opens the eight-minute comparison at the first exercise. Use the selector for the three-minute routine. Each exercise button seeks to its first repetition. **Setup** starts from zero, including the initial preparation. Full routines play directly from local MP4 files. Only individual exercises and Tai Chi lessons need the WebGL 2 player. Switch views without losing the frame, or use the arrow keys to step through a transition.
+Open `~/Documents/inner-breeze/Movement/index.html` locally. Keep all eleven videos and the `library` directory beside it. **Workouts → Routines** opens the seven-minute comparison at the first exercise. Use the selector for the three-minute routine. Each exercise button seeks to its first repetition. **Setup** starts from zero, including the initial preparation. Full routines play directly from local MP4 files. Only individual exercises and Tai Chi lessons need the WebGL 2 player. Switch views without losing the frame, or use the arrow keys to step through a transition.
 
 Both workout tracks use the app’s solved poses and timing, including hair and contacts. The right side applies the proposed lighting and fabric shaders. Yoga and Tai Chi also preview timing changes. This offline review does not alter the app renderer.
 

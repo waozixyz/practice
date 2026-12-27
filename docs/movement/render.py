@@ -20,7 +20,7 @@ W, H = 720, 600
 # name, runner, item, seconds of choreography, playback rate
 CLIPS = [('portrait', 0, 0, 8, 1), ('sun', 0, 0, 104, 1), ('horse', 1, 21, 22, 1), ('crane', 1, 24, 5.3, 1),
          ('squat', 2, 5, 90/13, 1), ('jacks', 2, 0, 120/21, 1), ('push', 2, 2, 90/14, 1),
-         ('move-3-1', 3, 1, 180, 1), ('move-3-0', 3, 0, 480, 1)]
+         ('move-3-1', 3, 1, 180, 1), ('move-3-0', 3, 0, 420, 1)]
 
 
 def choreography(kind, item, duration, speed):

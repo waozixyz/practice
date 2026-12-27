@@ -43,12 +43,12 @@ static void equipment(const WorkoutScene *scene) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 5)
+  if (argc != 5 && argc != 6)
     return 1;
   int kind = atoi(argv[1]), item = atoi(argv[2]), count = atoi(argv[3]);
   double speed = atof(argv[4]), aspect = 1.2;
   // Yoga item bits select the figure and the leading leg for contact checks.
-  int male = kind == 0 && (item & 1);
+  int male = kind == 0 ? (item & 1) : argc == 6 && atoi(argv[5]);
   TaiChiBounds bounds = {0};
   if (kind == 1) {
     size_t len = fread(bytes, 1, sizeof bytes, stdin);
@@ -109,7 +109,7 @@ int main(int argc, char **argv) {
       int ms = (int)round(seconds * 1000);
       // Kind 3 samples a whole preset, including contact transitions and rest.
       int preset = kind == 3, short_set = preset ? item : item >= 12;
-      int interval = short_set ? 30000 : 40000;
+      int interval = short_set ? 30000 : 35000;
       int index = ms / interval, ready = short_set ? 5000 : 10000;
       int work = preset ? interval - ready : 30000;
       WorkoutBlock block = {preset ? index + (short_set ? 12 : 0) : item, 0, work / 1000};

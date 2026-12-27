@@ -45,7 +45,7 @@ def export(course, old_squat, baseline, capture):
         clips.append((1, int(index), float(duration), labels[group], name))
     for index, title in enumerate(exercises):
         clips.append((4, index, 30, 'Exercises', title))
-    clips.extend([(3, 0, 480, 'Routines', labels['exercise_workout']),
+    clips.extend([(3, 0, 420, 'Routines', labels['exercise_workout']),
                   (3, 1, 180, 'Routines', workouts['exercise_workout_short'])])
     manifest = []
     for kind, item, duration, group, title in clips:
