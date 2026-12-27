@@ -11,7 +11,7 @@ import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
-import { figureModel, figureRead, type FigureFrame } from "./figure";
+import { figureFileReady, figureModel, figureRead, type FigureFrame } from "./figure";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import type { Element } from "ziran";
 import { now } from "ziran/time/time";
@@ -236,6 +236,9 @@ export function salutationSettings(): SalutationState {
 
 export function salutationStart(): void {
   state = salutationSettings();
+  // Shortcuts can bypass the home prefetch. Overlap file I/O with layout,
+  // leaving model preparation to the stage, which also handles pending reads.
+  figureFileReady(state.character);
   guide = { phase: phaseIntro, ticks: 0, tickFraction: 0 };
   shown = undefined;
   startedAt = 0;
@@ -435,6 +438,7 @@ function afterSeek(): void {
 }
 
 function stepBack(): void {
+  if (shown === undefined) return;
   if (guide.phase === phaseClosing) {
     guide = { phase: phaseRounds, ticks: 0, tickFraction: 0 };
     state.stepTicks = 0;
