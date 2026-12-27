@@ -19,7 +19,7 @@ the course timeline or the Workout keyframes (`figure/vrm.c`).
   - man: `7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f`
 - Files here, SHA-256:
   - `woman.vrm`: `6395e121c2610e423ec2a715308812cd89850753083e632528b9ca6cdef27032`
-  - `man.vrm`: `7a97368120e8d7e049d7af3e49bb1a09cc3378715b2746771ec7ac06c470e645`
+  - `man.vrm`: `be8dd8ae2711206635633fca8b66a50da3376d0956802c9dd92508be60bb531f`
 - Format: VRM 0.x (glTF 2.0 binary with the `VRM` extension), PNG
   textures and the VRM humanoid skeleton.
 - Packaged apps get smaller copies from `figure/pack-models.py`. They hold only the
@@ -47,9 +47,11 @@ The default model retains the three authored ponytail meshes. Four new joints
 along the locks let them hang under gravity when the head tilts. The man's training trousers blend the centre seam into both thighs through a fold.
 Reproduce both from the original dressed figures with
 `python3 figure/refine-rig.py ORIGINAL_FIGURE_DIRECTORY assets/figure`.
-Then run `python3 figure/style-guide.py assets/figure/woman.vrm` with NumPy.
+Then run `python3 figure/style-guide.py` with NumPy once per file, passing
+`assets/figure/woman.vrm` and `assets/figure/man.vrm` in turn.
 It bakes the review’s expression, chestnut highlights, fabric folds and lotus
-into portable glTF geometry. The scene lights remain live as the guide turns.
+into portable glTF geometry. The man has a swept fringe, a blue jersey with
+gold trim and a linen Tai Chi wrap. Scene lights stay live as the guides turn.
 Both authoring steps check their input hashes before writing.
 
 For Android, `figure/pack-models.py` copies each rig, mesh and sampled texture

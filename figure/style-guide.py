@@ -17,8 +17,10 @@ from lotus import comb
 
 
 def style(source):
-    if hashlib.sha256(source).hexdigest() != 'baa0cf0aed15dcc4c7a066c776921687814a4b32646239809585550f00ff52d0':
-        raise ValueError('Expected the dressed woman.vrm from refine-rig.py')
+    digest = hashlib.sha256(source).hexdigest()
+    male = digest == '7a97368120e8d7e049d7af3e49bb1a09cc3378715b2746771ec7ac06c470e645'
+    if not male and digest != 'baa0cf0aed15dcc4c7a066c776921687814a4b32646239809585550f00ff52d0':
+        raise ValueError('Expected an unstyled guide from refine-rig.py')
     size = struct.unpack_from('<I', source, 12)[0]
     doc = json.loads(source[20:20+size])
     blob = source[28+size:]
@@ -33,6 +35,11 @@ def style(source):
         a = doc['accessors'][index]
         assert a['type'] == 'VEC3' and a['componentType'] == 5126
         return np.frombuffer(blob, '<f4', a['count']*3, offset(index)).reshape(-1, 3)
+
+    def replace_vectors(index, v):
+        doc['accessors'][index].update(min=v.min(axis=0).tolist(), max=v.max(axis=0).tolist())
+        start = offset(index)
+        data[start:start+v.nbytes] = v.tobytes()
 
     def attribute(values, kind='VEC3', integer=False):
         content = np.ascontiguousarray(values, '<u2' if integer else '<f4').tobytes()
@@ -51,15 +58,24 @@ def style(source):
         pbr['baseColorFactor'] = color
         vrm['materialProperties'][index]['vectorProperties'].update(_Color=color, _ShadeColor=color)
 
-    # Match the review's linen, jade training outfit and narrow gold trims.
-    dyes = [[.88,.77,.58], [.025,.085,.115], [.78,.39,.11], [.035,.205,.18],
-            [.025,.085,.115], [.055,.21,.225], [.055,.21,.225], [.018,.35,.315], [.78,.39,.11]]
+    if male:
+        # Warm linen and a midnight sash for Tai Chi, ocean blue for training.
+        dyes = [[.82,.71,.52], [.036,.088,.14], [.022,.17,.19],
+                [.033,.081,.145], [.026,.32,.42], [.81,.43,.13]]
+        hair_material = 13
+        dye(2, [.36,.88,.91])
+        dye(hair_material, [.165,.083,.058])
+    else:
+        hair_material = 12
+        dye(5, [.18,.97,.82])
+        dye(hair_material, [.28,.095,.045])
+        # Match the review's linen, jade training outfit and narrow gold trims.
+        dyes = [[.88,.77,.58], [.025,.085,.115], [.78,.39,.11], [.035,.205,.18],
+                [.025,.085,.115], [.055,.21,.225], [.055,.21,.225], [.018,.35,.315], [.78,.39,.11]]
     for index, color in enumerate(dyes, 14):
         dye(index, color)
-    dye(5, [.18, .97, .82])
-    dye(12, [.28, .095, .045])
-    doc['materials'][12]['pbrMetallicRoughness'].pop('baseColorTexture')
-    vrm['materialProperties'][12]['textureProperties'].pop('_MainTex', None)
+    doc['materials'][hair_material]['pbrMetallicRoughness'].pop('baseColorTexture')
+    vrm['materialProperties'][hair_material]['textureProperties'].pop('_MainTex', None)
     for mesh in doc['meshes']:
         for part in mesh['primitives']:
             attrs, material = part['attributes'], part['material']
@@ -76,10 +92,18 @@ def style(source):
                         v += amount * vectors(target[key])
                     if key == 'NORMAL':
                         v /= np.maximum(1e-6, np.linalg.norm(v, axis=1, keepdims=True))
-                    doc['accessors'][index].update(min=v.min(axis=0).tolist(), max=v.max(axis=0).tolist())
-                    start = offset(index)
-                    data[start:start+v.nbytes] = v.tobytes()
-            if material == 12:
+                    replace_vectors(index, v)
+            if material == hair_material:
+                if male:
+                    # Sweep only the front locks away from the eyes. The roots
+                    # and the silhouette behind the ears stay on the same rig.
+                    fringe = np.clip((-z-.055)/.04, 0, 1) * np.clip((.106-abs(x))/.057, 0, 1)
+                    lift = fringe * np.maximum(1.695-y, 0) * .42
+                    pos = pos.copy()
+                    pos[:, 0] -= .32*lift
+                    pos[:, 1] += lift
+                    pos[:, 2] -= .18*lift
+                    replace_vectors(attrs['POSITION'], pos)
                 normal = vectors(attrs['NORMAL'])
                 band = np.maximum(0, normal @ [.37,.53,-.76])**9
                 strands = np.sin(325*x + 23*y + 70*z)
@@ -92,26 +116,33 @@ def style(source):
                 shade = .90 + (.16 if material < 18 else .09)*compression*fold
             else:
                 continue
-            attrs['COLOR_0'] = attribute(np.repeat(np.clip(shade, 0, 1)[:, None], 3, axis=1))
+            colors = np.repeat(np.clip(shade, 0, 1)[:, None], 3, axis=1)
+            if male and material == 18:
+                # Grade the jersey from deep marine at the hem to a lighter
+                # shoulder panel. The piping is a separate material.
+                rise = np.clip((y-1.03)/.4, 0, 1)[:, None]
+                colors *= [.5,.32,.48] + rise * [.5,.68,.52]
+            attrs['COLOR_0'] = attribute(colors)
 
-    # Use the exact five petals from the review and attach them to the head,
-    # independent of the four ponytail joints that respond to gravity.
-    hair = next(n for n in doc['nodes'] if n['name'] == 'Hair001')
-    head = next(b['node'] for b in vrm['humanoid']['humanBones'] if b['bone'] == 'head')
-    vertices, indices = comb(doc['skins'][hair['skin']]['joints'].index(head))
-    border = np.clip((np.linalg.norm(vertices[:, 6:8], axis=1)-.53)/.2, 0, 1)[:, None]
-    colors = (1-border)*[.035,.40,.34] + border*[1.,.55,.14]
-    attrs = dict(POSITION=attribute(vertices[:, :3]), NORMAL=attribute(vertices[:, 3:6]),
-                 TEXCOORD_0=attribute(vertices[:, 6:8], 'VEC2'), COLOR_0=attribute(colors),
-                 JOINTS_0=attribute(vertices[:, 8:12], 'VEC4', True), WEIGHTS_0=attribute(vertices[:, 12:], 'VEC4'))
-    doc['materials'].append(dict(name='Practice_Lotus', doubleSided=True,
-                                 pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1], metallicFactor=0, roughnessFactor=.45)))
-    vrm['materialProperties'].append(dict(vrm['materialProperties'][-1], name='Practice_Lotus', vectorProperties={}))
-    dye(23, [1,1,1])
-    doc['meshes'].append(dict(name='Lotus', primitives=[dict(attributes=attrs, material=23, mode=4,
-                                                            indices=attribute(indices.ravel(), 'SCALAR', True))]))
-    doc['scenes'][0]['nodes'].append(len(doc['nodes']))
-    doc['nodes'].append(dict(name='Lotus', mesh=len(doc['meshes'])-1, skin=hair['skin']))
+    if not male:
+        # Use the exact five petals from the review and attach them to the head,
+        # independent of the four ponytail joints that respond to gravity.
+        hair = next(n for n in doc['nodes'] if n['name'] == 'Hair001')
+        head = next(b['node'] for b in vrm['humanoid']['humanBones'] if b['bone'] == 'head')
+        vertices, indices = comb(doc['skins'][hair['skin']]['joints'].index(head))
+        border = np.clip((np.linalg.norm(vertices[:, 6:8], axis=1)-.53)/.2, 0, 1)[:, None]
+        colors = (1-border)*[.035,.40,.34] + border*[1.,.55,.14]
+        attrs = dict(POSITION=attribute(vertices[:, :3]), NORMAL=attribute(vertices[:, 3:6]),
+                     TEXCOORD_0=attribute(vertices[:, 6:8], 'VEC2'), COLOR_0=attribute(colors),
+                     JOINTS_0=attribute(vertices[:, 8:12], 'VEC4', True), WEIGHTS_0=attribute(vertices[:, 12:], 'VEC4'))
+        doc['materials'].append(dict(name='Practice_Lotus', doubleSided=True,
+                                     pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1], metallicFactor=0, roughnessFactor=.45)))
+        vrm['materialProperties'].append(dict(vrm['materialProperties'][-1], name='Practice_Lotus', vectorProperties={}))
+        dye(23, [1,1,1])
+        doc['meshes'].append(dict(name='Lotus', primitives=[dict(attributes=attrs, material=23, mode=4,
+                                                                indices=attribute(indices.ravel(), 'SCALAR', True))]))
+        doc['scenes'][0]['nodes'].append(len(doc['nodes']))
+        doc['nodes'].append(dict(name='Lotus', mesh=len(doc['meshes'])-1, skin=hair['skin']))
     doc['buffers'][0]['byteLength'] = len(data)
     meta = json.dumps(doc, separators=(',', ':')).encode()
     meta += b' ' * (-len(meta) % 4)

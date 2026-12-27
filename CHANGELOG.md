@@ -2,7 +2,7 @@
 
 ## Unreleased
 - Keep the Sun Salutation figure and mat above every sky and both previews visible when switching guides. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
-- Start 7- and 3-minute workouts directly. Custom Workout opens the editor. The guide wears jade, with chestnut hair and a lotus comb. An optional voice download no longer covers the exercise heading.
+- Start 7- and 3-minute workouts directly. Custom Workout opens the editor. The guides wear jade with a lotus comb and ocean blue with gold trim. An optional voice download no longer covers the exercise heading.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Apply palette changes to all breathing skins immediately and keep the picker in place. Timed Meditation shows a larger circle.
