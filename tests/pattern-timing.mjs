@@ -92,11 +92,12 @@ assert.equal(patternSeconds(presetBox, custom, 0), 4);
 
 console.log("PASS pattern timing matches the shared benchmark schedule");
 
-// A native paint invalidates the previous handle. Re-reading the bound source
-// at a timer tick must never reinstall the original image, even during a hold.
-let latest;
+// The native live face publishes a new resource ID on its retained handle.
+// Rebinding at a timer tick must preserve the handle, even during a hold.
+const live = { __ziranImage: 0 };
+let latest = 0;
 const host = {
-  ziran: { native: () => () => () => (latest = {}) },
+  ziran: { native: () => () => () => { live.__ziranImage = ++latest; return live; } },
   "./controls": { bindingFrames: () => () => false }
 };
 const circle = {};
@@ -135,9 +136,8 @@ for (const preset of [presetBox, preset478, presetCoherent, presetExtendedExhale
       if (frame && frame % 60 === 0) patternTick(pace, parts, 0, false);
       fraction = (frame % 60) / 60;
       const update = image.props.onFrame();
-      if (update !== false) assert.equal(update, latest);
-      const src = image.props.src;
-      assert.equal(typeof src === "function" ? src() : src, latest, `stale image at frame ${frame}`);
+      if (update !== false) assert.equal(update, image.props.src);
+      assert.equal(image.props.src.__ziranImage, latest, `stale image at frame ${frame}`);
       assert.equal(label.children[0](), String(remaining()));
     }
   }

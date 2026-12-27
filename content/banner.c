@@ -253,6 +253,15 @@ static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   return zx_object(r, keys, values, sizeof(keys) / sizeof(keys[0]));
 }
 
+// An animated face has one live surface. Retained src bindings and onFrame
+// must see the same handle, even when a hold skips the next paint. The scene
+// snapshots its numeric ID, which still changes with every new frame.
+static ZxValue publish_live(ZxRuntime *r, ZxValue self, const BannerImage *image) {
+  ZxValue handle = self.heap->items[1];
+  zx_set(r, handle, self.heap->items[2], zx_number(image->id));
+  return handle;
+}
+
 #ifdef __ANDROID__
 // The provider owns a single live gauge. The scene copies its numeric ID on
 // publication, so keep the handle rooted on the closure across frames.
@@ -270,9 +279,7 @@ static ZxValue publish_gauge(ZxRuntime *r, ZxValue self, BannerPool *pool,
   memcpy(image->bytes, gauge, sizeof *gauge);
   pool->next = pool->next % (ZX_IMAGE_SPAN - 1) + 1;
   image->id = pool->base + pool->next;
-  ZxValue handle = self.heap->items[1];
-  zx_set(r, handle, self.heap->items[2], zx_number(image->id));
-  return handle;
+  return publish_live(r, self, image);
 }
 #endif
 
@@ -336,7 +343,7 @@ static ZxValue draw_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
                      (float)amount, (int)ticks, (float)progress, (int)dark, look)) {
     zx_error("cannot allocate breathing artwork");
   }
-  return image_value(r, image);
+  return look.thumbnail ? image_value(r, image) : publish_live(r, self, image);
 }
 
 // Each background owns one immutable lookup. The sky shader uses the destination
@@ -385,7 +392,9 @@ static ZxValue create_breath(ZxRuntime *r, ZxValue self, const ZxValue *args,
   (void)args;
   (void)count;
   ZxValue owner = painter_owner(r);
-  return zx_native_closure(r, draw_breath, &owner, 1);
+  BannerImage image = {.mime = "image/x-ziran-rgba"};
+  ZxValue captures[] = {owner, image_value(r, &image), zx_utf8(r, "__ziranImage")};
+  return zx_native_closure(r, draw_breath, captures, 3);
 }
 
 static ZxValue create_breath_sky(ZxRuntime *r, ZxValue self, const ZxValue *args,
