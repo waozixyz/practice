@@ -301,6 +301,12 @@ export function say(
   previewChoice = "";
   const pack = narrationPack(practice);
   if (pack === undefined || !packAllowed(pack) || packStatus(pack) !== "installed") {
+    // The automatic Workout download can be pending or offline. Only an
+    // explicit choice (including the empty default voice) needs a reminder.
+    // Leave any error from reading an installed pack available to the user.
+    if (practice === "workout" && textSetting("voice_workout", "unset") === "unset") {
+      return;
+    }
     narrationNotice.value = "practice_voice_missing";
     return;
   }
