@@ -1,3 +1,4 @@
+import { figureCharacter, figureWardrobe } from "./appearance";
 import { SkinButtons } from "./skin-shop";
 import { figureFileReady, figureRead } from "./runners/figure";
 import { PlaybackPreference } from "./runners/controls";
@@ -631,8 +632,8 @@ export function Home(props: {
   const locale = props.locale;
   const current = selectedCard();
   const scope = homeScope;
-  const character = current.entry.key === "sunsalutation"
-    ? numberSetting("sun_character", 0, 0, 1) : -1;
+  const wardrobe = figureWardrobe(current.entry.key);
+  const character = wardrobe === undefined ? -1 : figureCharacter(wardrobe);
   const kind = current.entry.kind;
   const cards = categoryCards[kind - 1];
   const index = selectedIndex(current, cards);

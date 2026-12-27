@@ -2,6 +2,7 @@
 """An interrupted workout asks in a dialog: close, discard and resume, privately."""
 import os
 import select
+import sys
 import signal
 import subprocess
 import tempfile
@@ -32,13 +33,16 @@ def run(image, data, display_env, mode):
                 words = line.split()
                 if not words or words[0] not in ('CLICK', 'KEY', 'SCROLL', 'DONE'):
                     continue
-                if words[0] == 'DONE':
-                    print(line, flush=True)
-                    return
-                if window is None:
+                if window is None and words[0] != 'DONE':
                     window = subprocess.check_output(
                         ['xdotool', 'search', '--sync', '--onlyvisible', '--name', '^Practice workout recovery test$'],
                         env=display_env, text=True).split()[0]
+                if os.getenv('PRACTICE_SHOTS') and window:
+                    shot = Path(os.environ['PRACTICE_SHOTS']) / (mode + '-' + words[1] + '.png')
+                    subprocess.run(['import', '-window', window, shot], env=display_env, check=True)
+                if words[0] == 'DONE':
+                    print(line, flush=True)
+                    return
                 if words[0] == 'KEY':
                     subprocess.run(['xdotool', 'windowfocus', '--sync', window, 'key', words[1]],
                                    env=display_env, check=True)
@@ -60,8 +64,10 @@ def run(image, data, display_env, mode):
 
 with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_errors=True) as folder:
     data = Path(folder)
+    appearance = '--appearance' in sys.argv
+    source = 'figure-appearance.test.tsx' if appearance else 'workout-recovery.test.tsx'
     image = data / 'recovery'
-    subprocess.run(['../../ziran/ziran/ziran', 'build', 'workout-recovery.test.tsx', '--target', 'native',
+    subprocess.run(['../../ziran/ziran/ziran', 'build', source, '--target', 'native',
                     '-o', str(image)], cwd=root, env=env, check=True)
     (data / 'ziran/practice').mkdir(parents=True)
     env.update(HOME=folder, XDG_CONFIG_HOME=folder, XDG_DATA_HOME=folder, XDG_CACHE_HOME=folder,
@@ -70,9 +76,18 @@ with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_err
                           env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
             display_env = dict(env, DISPLAY=':' + display.stdout.readline().strip())
-            for mode in ('start', 'close', 'short', 'resume', 'customize'):
-                run(image, data, display_env, mode)
-            print('PASS interrupted workout: close keeps, discard removes, resume continues')
+            if appearance:
+                for mode in ('workout', 'workout-short', 'workout-custom', 'taichi'):
+                    profile = data / mode
+                    (profile / 'ziran/practice').mkdir(parents=True)
+                    isolated = dict(display_env, HOME=str(profile), XDG_DATA_HOME=str(profile),
+                                    XDG_CONFIG_HOME=str(profile), XDG_CACHE_HOME=str(profile))
+                    run(image, profile, isolated, mode)
+                    run(image, profile, isolated, "restore-" + mode)
+            else:
+                for mode in ('start', 'close', 'short', 'resume', 'customize'):
+                    run(image, data, display_env, mode)
+                print('PASS interrupted workout: close keeps, discard removes, resume continues')
         finally:
             display.terminate()
             display.wait(timeout=10)

@@ -1,4 +1,4 @@
-import { CharacterCards } from "./character-cards";
+import { figureCharacter } from "../appearance";
 import { signal } from "ziran";
 import { viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
@@ -76,8 +76,6 @@ import "../practice.css";
 
 const activity = 4;
 
-// The characters offered, in the original order: Jade woman, Indigo man.
-const characterCount = 2;
 const viewKeys = [
   "tai_chi_view_front",
   "tai_chi_view_back",
@@ -159,7 +157,7 @@ export function taiChiStart(): void {
   done = readProgress(textSetting("taichi_progress", ""));
   chosen = numberSetting("taichi_item", -1, -1, itemCapacity - 1);
   view.value = numberSetting("taichi_view", 0, 0, viewKeys.length - 1);
-  character.value = numberSetting("taichi_character", 0, 0, characterCount - 1);
+  character.value = figureCharacter("taichi");
   playing = -1;
   paused = false;
   finished = false;
@@ -721,22 +719,12 @@ function courseProgressValue(): number {
   return progress[1] === 0 ? 0 : (progress[0] / progress[1]) * 100;
 }
 
-function characterNames(locale: () => number): string[] {
-  const names: string[] = [];
-  if (course !== undefined) {
-    for (let index = 0; index < characterCount; index++) {
-      const entry = course.characters[index];
-      names.push(
-        entry === undefined ? "" : t(locale(), courseString(course, entry.name))
-      );
-    }
-  }
-  return names;
+export function taiChiPlaying(): boolean {
+  return playingItem() !== undefined;
 }
 
-function chooseCharacter(value: number): void {
-  character.value = value;
-  setNumberSetting("taichi_character", value, 0, characterCount - 1);
+export function changeTaiChiGuide(index: number): void {
+  character.value = index;
 }
 
 function CourseList(props: { locale: () => number }) {
@@ -933,14 +921,6 @@ export function TaiChiRunner(props: { locale: () => number }) {
             <p>{courseProgress(locale)}</p>
           </div>
           <DialogBody>
-            <CharacterCards
-              wardrobe="taichi"
-              id="practice-taichi-character"
-              label={t(locale(), "tai_chi_character_label")}
-              options={characterNames(locale)}
-              selected={character.value}
-              onSelect={chooseCharacter}
-            />
             <CourseList locale={locale} />
           </DialogBody>
           <DialogActions>

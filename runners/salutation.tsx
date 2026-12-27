@@ -1,4 +1,4 @@
-import { PaletteIcon, SunAppearance, resetSunAppearance, sunBackground } from "../appearance";
+import { PaletteIcon, FigureAppearance, resetFigureAppearance, figureBackground } from "../appearance";
 import { BreathBackground, breathTheme } from "./breath-background";
 import {
   RunnerBar,
@@ -514,7 +514,6 @@ function setCharacter(value: number): void {
     } else pendingCharacter = value;
   }
   lastTime = 0;
-  setNumberSetting("sun_character", value, 0, 1);
   repaint();
 }
 
@@ -553,7 +552,7 @@ export function SalutationRunner(props: {
   const locale = props.locale;
   paint.value; // The runner repaints when the machine advances.
   const title = t(locale(), "practice_home_title_sun_salutation");
-  const background = sunBackground();
+  const background = figureBackground("salutation");
   if (inPicture.value) {
     const width = pictureSize();
     return (
@@ -591,7 +590,7 @@ export function SalutationRunner(props: {
           appearance={
             <button id="practice-salutation-skins" className="mui-text"
               aria-label={t(locale(), "skin_looks")} title={t(locale(), "skin_looks")}
-              onClick={() => { resetSunAppearance(); appearanceOpen.value = true; }}>
+              onClick={() => { resetFigureAppearance(); appearanceOpen.value = true; }}>
               <PaletteIcon />
             </button>
           }
@@ -623,7 +622,7 @@ export function SalutationRunner(props: {
         />
       </div>
       {appearanceOpen.value ? (
-        <SunAppearance locale={locale} close={() => { appearanceOpen.value = false; }} changeGuide={setCharacter} />
+        <FigureAppearance wardrobe="salutation" locale={locale} close={() => { appearanceOpen.value = false; }} changeGuide={setCharacter} />
       ) : undefined}
       {exitOpen.value ? (
         <Dialog

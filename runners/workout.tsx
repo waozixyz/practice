@@ -1,3 +1,4 @@
+import { figureCharacter } from "../appearance";
 import { native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
@@ -239,7 +240,7 @@ function startRun(
     identity: scope,
     id: data.id,
     definition: data.definition,
-    character: 0,
+    character: data.character,
     openedAt: data.openedAt,
     elapsed: data.elapsed,
     spoken: data.spoken,
@@ -282,7 +283,7 @@ function begin(
       id: "practice-" + randomId(),
       definition,
       title,
-      character: 0,
+      character: figureCharacter("workout"),
       mode,
       coverage: startCoverage(timeline),
       openedAt: Math.floor(now()),
@@ -301,6 +302,8 @@ function resumeWorkout(scope: string, text: string): void {
   }
   const recovery = readWorkoutCheckpoint(text);
   if (recovery !== undefined) {
+    // A guide picked on the home card supersedes an interrupted run.
+    recovery.data.character = figureCharacter("workout");
     startRun(recovery.timeline, recovery.data, scope, text);
   }
 }
@@ -720,6 +723,17 @@ function Figure(props: { run: Run; dark: boolean }) {
       boxOpacity={() => frame().boxOpacity}
     />
   );
+}
+
+export function workoutPlaying(): boolean {
+  return run !== undefined;
+}
+
+export function changeWorkoutGuide(index: number): void {
+  if (run !== undefined && run.character !== index) {
+    run.character = index;
+    repaint.value++;
+  }
 }
 
 export function workoutBack(): void {

@@ -1,5 +1,6 @@
 import { native, viewport, type Element } from "ziran";
 import { figureFileReady, figureRead, loadFigure, type FigureFrame, type Wardrobe } from "./figure";
+import { BreathBackground } from "./breath-background";
 import { FigureScene } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
 import { phaseIntro } from "./salutation_rules";
@@ -80,6 +81,7 @@ export function CharacterCards(props: {
   label: string;
   options: string[];
   selected: number;
+  background?: number;
   onSelect: (index: number) => void;
 }) {
   return (
@@ -101,7 +103,10 @@ export function CharacterCards(props: {
           aria-pressed={props.selected === index}
           onClick={() => props.onSelect(index)}
         >
-          {portrait(index, props.wardrobe, props.id)}
+          <div style="position:relative;overflow:hidden;border-radius:10px;pointer-events:none;">
+            <BreathBackground background={props.background ?? 0} preview />
+            <div style="position:relative;">{portrait(index, props.wardrobe, props.id)}</div>
+          </div>
           <span>{label}</span>
         </button>
       ))}

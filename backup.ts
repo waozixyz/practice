@@ -62,6 +62,7 @@ export const backupSettings = [
   "sun_end",
   "sun_rounds",
   "sun_start",
+  "taichi_background",
   "taichi_character",
   "taichi_item",
   "taichi_progress",
@@ -83,6 +84,7 @@ export const backupSettings = [
   "whm_rounds",
   "whm_speed",
   "whm_start_speed",
+  "workout_background",
   "workout_character",
   "workout_routine"
 ];

@@ -2,6 +2,7 @@ import { signal, viewport } from "ziran";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import { t } from "./locale";
 import { numberSetting, setNumberSetting } from "./settings";
+import type { Wardrobe } from "./runners/figure";
 import { CharacterCards } from "./runners/character-cards";
 import { BreathBackground } from "./runners/breath-background";
 import "./skin-shop.css";
@@ -45,22 +46,44 @@ export function BackgroundChoices(props: { locale: number; selected: number; sel
 const skyTab = signal(false);
 const selection = signal(0);
 
-export function resetSunAppearance(): void {
+export function resetFigureAppearance(): void {
   skyTab.value = false;
 }
 
-export function sunBackground(): number {
-  selection.value;
-  return numberSetting("sun_background", 0, 0, 3);
+export function figureWardrobe(key: string): Wardrobe | undefined {
+  if (key === "sunsalutation") return "salutation";
+  if (key === "taichi") return "taichi";
+  if (key === "workout") return "workout";
+  return undefined;
 }
 
-export function SunAppearance(props: {
+function prefix(wardrobe: Wardrobe): string {
+  return wardrobe === "salutation" ? "sun" : wardrobe;
+}
+
+export function figureCharacter(wardrobe: Wardrobe): number {
+  selection.value;
+  return numberSetting(prefix(wardrobe) + "_character", 0, 0, 1);
+}
+
+export function figureBackground(wardrobe: Wardrobe): number {
+  selection.value;
+  return numberSetting(prefix(wardrobe) + "_background", 0, 0, 3);
+}
+
+export function FigureAppearance(props: {
+  wardrobe: Wardrobe;
   locale: () => number;
   close: () => void;
   changeGuide?: (index: number) => void;
 }) {
   const l = props.locale();
-  const character = t(l, "sun_salutation_character_label");
+  const wardrobe = props.wardrobe;
+  const key = prefix(wardrobe);
+  const character = t(l, wardrobe === "taichi" ? "tai_chi_character_label" : "sun_salutation_character_label");
+  const options = wardrobe === "taichi"
+    ? [t(l, "tai_chi_text_eb9b2fda"), t(l, "tai_chi_text_467b4722")]
+    : [t(l, "sun_salutation_character_woman"), t(l, "sun_salutation_character_man")];
   selection.value;
   return (
     <Dialog id="skin-dialog" open={() => true} label={() => t(l, "skin_looks")}
@@ -69,24 +92,24 @@ export function SunAppearance(props: {
       onCancel={props.close}>
       <h2>{t(l, "skin_looks")}</h2>
       <div className="skin-tabs">
-        <button id="sun-guide" className={skyTab.value ? "mui-text" : "mui-tonal"}
+        <button id={key + "-guide"} className={skyTab.value ? "mui-text" : "mui-tonal"}
           aria-pressed={!skyTab.value} onClick={() => { skyTab.value = false; }}>{character}</button>
         <button id="skin_background" className={skyTab.value ? "mui-tonal" : "mui-text"}
           aria-pressed={skyTab.value} onClick={() => { skyTab.value = true; }}>{t(l, "skin_background")}</button>
       </div>
       <DialogBody>
         {skyTab.value ? (
-          <BackgroundChoices locale={l} selected={sunBackground()} select={(index) => {
-            setNumberSetting("sun_background", index, 0, 3);
+          <BackgroundChoices locale={l} selected={figureBackground(wardrobe)} select={(index) => {
+            setNumberSetting(key + "_background", index, 0, 3);
             selection.value++;
           }} />
         ) : (
-          <CharacterCards id="custom-sun_character" wardrobe="salutation" label={character}
-            options={[t(l, "sun_salutation_character_woman"), t(l, "sun_salutation_character_man")]}
-            selected={numberSetting("sun_character", 0, 0, 1)}
+          <CharacterCards id={"custom-" + key + "_character"} wardrobe={wardrobe} label={character}
+            options={options} background={figureBackground(wardrobe)}
+            selected={figureCharacter(wardrobe)}
             onSelect={(index) => {
+              setNumberSetting(key + "_character", index, 0, 1);
               if (props.changeGuide) props.changeGuide(index);
-              else setNumberSetting("sun_character", index, 0, 1);
               selection.value++;
             }} />
         )}

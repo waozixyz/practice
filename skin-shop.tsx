@@ -1,4 +1,4 @@
-import { BackgroundChoices, PaletteIcon, SunAppearance, resetSunAppearance } from "./appearance";
+import { BackgroundChoices, PaletteIcon, FigureAppearance, figureWardrobe, resetFigureAppearance } from "./appearance";
 import { signal, viewport } from "ziran";
 import { today } from "ziran/time/time";
 import { Slider } from "ziran/mui/slider";
@@ -79,9 +79,9 @@ export function openSkins(key: string, tab = "skin_looks"): void {
   scope = skinScope();
   rewardRise = 1;
   editing.value = 0;
-  if (key === "sunsalutation" && tab === "skin_looks") {
-    resetSunAppearance();
-    page.value = "sun";
+  if (figureWardrobe(key) !== undefined && tab === "skin_looks") {
+    resetFigureAppearance();
+    page.value = key;
     return;
   }
   pattern = key === "patterns";
@@ -239,7 +239,7 @@ export function usesBreathingCircle(practice: string): boolean {
 }
 export function SkinButtons(props: { practice: string; locale: () => number }) {
   const l = props.locale();
-  const sun = props.practice === "sunsalutation";
+  const figure = figureWardrobe(props.practice) !== undefined;
   return (
     <div className="skin-tools">
       <button
@@ -250,11 +250,11 @@ export function SkinButtons(props: { practice: string; locale: () => number }) {
       >
         {chestIcon(25)}
       </button>
-      {sun || usesBreathingCircle(props.practice) ? (
+      {figure || usesBreathingCircle(props.practice) ? (
         <button
           id="skin-shop"
-          title={t(l, sun ? "skin_looks" : "skin_shop")}
-          aria-label={t(l, sun ? "skin_looks" : "skin_shop")}
+          title={t(l, figure ? "skin_looks" : "skin_shop")}
+          aria-label={t(l, figure ? "skin_looks" : "skin_shop")}
           onClick={() => openSkins(props.practice)}
         >
           <PaletteIcon />
@@ -652,8 +652,9 @@ export function SkinShop(props: {
   dark: () => boolean;
   reduced: boolean;
 }) {
-  if (page.value === "sun") {
-    return <SunAppearance locale={props.locale} close={closeSkins} />;
+  const wardrobe = figureWardrobe(page.value);
+  if (wardrobe !== undefined) {
+    return <FigureAppearance wardrobe={wardrobe} locale={props.locale} close={closeSkins} />;
   }
   skinRevision.value;
   const l = props.locale();

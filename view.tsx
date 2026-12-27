@@ -1,3 +1,5 @@
+import { FigureAppearance, PaletteIcon, figureBackground, resetFigureAppearance } from "./appearance";
+import { BreathBackground, breathTheme } from "./runners/breath-background";
 import { closeSkins, previewMoving, shopOpen, skinFrame, SkinShop } from "./skin-shop";
 import { wakeBanner } from "./banner-clock";
 import { soundError } from "./personal-sounds";
@@ -91,6 +93,8 @@ import {
 } from "./runners/salutation";
 import {
   TaiChiRunner,
+  taiChiPlaying,
+  changeTaiChiGuide,
   taichiBack,
   taiChiFrame,
   taiChiStart,
@@ -106,6 +110,8 @@ import {
 } from "./runners/astral";
 import {
   WorkoutRunner,
+  workoutPlaying,
+  changeWorkoutGuide,
   workoutBack,
   workoutFrame,
   workoutStart,
@@ -218,7 +224,10 @@ export function startExercise(key: string): boolean {
 
 let appLocale = () => 0;
 
+const guideOpen = signal(false);
+
 function openRunner(key: string, ahead = false): boolean {
+  guideOpen.value = false;
   if (key === "whm") {
     whmStart();
   } else if (key === "meditation") {
@@ -575,6 +584,10 @@ function workoutDark(): boolean {
 
 export function practiceBack(): boolean {
   if (closeSkins()) return true;
+  if (guideOpen.value && screen.value === "runner") {
+    guideOpen.value = false;
+    return true;
+  }
   if (screen.value === "home") {
     return closePracticePreferences();
   }
@@ -611,6 +624,100 @@ export function practiceBack(): boolean {
     goHome();
   }
   return true;
+}
+
+function activeGuide(): "taichi" | "workout" | undefined {
+  if (configured.value === "taichi" && taiChiPlaying()) return "taichi";
+  if (configured.value === "workout" && workoutPlaying()) return "workout";
+  return undefined;
+}
+
+function PictureRunner(props: { locale: () => number }) {
+  const guide = activeGuide();
+  const sky = guide === undefined ? 0 : figureBackground(guide);
+  if (sky === 0) return <Runner locale={props.locale} />;
+  return (
+    <div className={breathTheme(sky)} style="position:relative;">
+      <BreathBackground background={sky} preview={miniPlayer.value && !systemPicture.value} />
+      <Runner locale={props.locale} />
+    </div>
+  );
+}
+
+function SessionRunner(props: { locale: () => number }) {
+  const guide = activeGuide();
+  const sky = guide === undefined ? 0 : figureBackground(guide);
+  return (
+    <div>
+      <div className={"practice-full" + breathTheme(sky)}>
+        <BreathBackground background={sky} />
+        {configured.value === "workout" ||
+        configured.value === "taichi" ||
+        configured.value === "astral_projection" ? (
+          <div className="practice-heading runner-toolbar">
+            <button
+              id="practice-session-back"
+              className="mui-text"
+              aria-label={t(props.locale(), "back_button")}
+              onClick={practiceBack}
+            >
+              <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+                <path
+                  d="M20 12H4M11 5l-7 7 7 7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width={2}
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              id="practice-minimize"
+              className="mui-text"
+              when={minimizeOffered()}
+              aria-label={t(props.locale(), "session_minimize_button")}
+              onClick={minimizePractice}
+            >
+              <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden={true}>
+                <path
+                  d="M3 5H21V19H3ZM12 11H18V16H12Z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width={1.8}
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <h1>{sessionTitle(props.locale())}</h1>
+            {guide !== undefined ? (
+              <button id={"practice-" + guide + "-skins"} className="mui-text"
+                aria-label={t(props.locale(), "skin_looks")} title={t(props.locale(), "skin_looks")}
+                onClick={() => { resetFigureAppearance(); guideOpen.value = true; }}>
+                <PaletteIcon />
+              </button>
+            ) : (
+              <span
+                className="runner-toolbar-balance"
+                when={minimizeOffered()}
+                aria-hidden={true}
+              />
+            )}
+            <MusicSettings
+              practice={() => configured.value}
+              locale={props.locale}
+            />
+          </div>
+        ) : undefined}
+        <Runner locale={props.locale} />
+      </div>
+      {guide !== undefined && guideOpen.value ? (
+        <FigureAppearance wardrobe={guide} locale={props.locale}
+          close={() => { guideOpen.value = false; }}
+          changeGuide={guide === "taichi" ? changeTaiChiGuide : changeWorkoutGuide} />
+      ) : undefined}
+    </div>
+  );
 }
 
 export function App(props: {
@@ -794,7 +901,7 @@ export function App(props: {
           miniExitOpen.value && miniPlayer.value && !systemPicture.value ? (
             <MiniExitDialog locale={props.locale} />
           ) : (
-            <Runner locale={props.locale} />
+            <PictureRunner locale={props.locale} />
           )
         ) : (
           <PictureResults
@@ -836,59 +943,7 @@ export function App(props: {
           ) : screen.value === "profile" ? (
             <PracticeProfile locale={props.locale} />
           ) : screen.value === "runner" ? (
-            <div className="practice-full">
-              {configured.value === "workout" ||
-              configured.value === "taichi" ||
-              configured.value === "astral_projection" ? (
-                <div className="practice-heading runner-toolbar">
-                  <button
-                    id="practice-session-back"
-                    className="mui-text"
-                    aria-label={t(props.locale(), "back_button")}
-                    onClick={practiceBack}
-                  >
-                    <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
-                      <path
-                        d="M20 12H4M11 5l-7 7 7 7"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width={2}
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </button>
-                  <button
-                    id="practice-minimize"
-                    className="mui-text"
-                    when={minimizeOffered()}
-                    aria-label={t(props.locale(), "session_minimize_button")}
-                    onClick={minimizePractice}
-                  >
-                    <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden={true}>
-                      <path
-                        d="M3 5H21V19H3ZM12 11H18V16H12Z"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width={1.8}
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </button>
-                  <h1>{sessionTitle(props.locale())}</h1>
-                  <span
-                    className="runner-toolbar-balance"
-                    when={minimizeOffered()}
-                    aria-hidden={true}
-                  />
-                  <MusicSettings
-                    practice={() => configured.value}
-                    locale={props.locale}
-                  />
-                </div>
-              ) : undefined}
-              <Runner locale={props.locale} />
-            </div>
+            <SessionRunner locale={props.locale} />
           ) : (
             <Results
               locale={props.locale}
