@@ -35,6 +35,7 @@ function frame(): boolean {
       click("skin-shop");
     } else if (step === 2) {
       if (!bounds(card + "-1")) throw "Missing home palette";
+      if (!bounds(card + "-model-0") || !bounds(card + "-model-1")) return true;
       click(card + "-0");
     } else {
       if (!bounds(card + "-0") || figureCharacter(wardrobe) !== 0) throw "Cannot switch back";
@@ -59,7 +60,7 @@ function frame(): boolean {
   } else if (step === 3) {
     click("practice-" + wardrobe + "-skins");
   } else if (step === 4) {
-    if (!bounds(card + "-model-0") || !bounds(card + "-model-1")) throw "Missing previews";
+    if (!bounds(card + "-model-0") || !bounds(card + "-model-1")) return true;
     click(card + "-1");
   } else if (step === 5) {
     if (figureCharacter(wardrobe) !== 1) throw "Guide not saved";

@@ -1322,6 +1322,12 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-runner .lesson-segments {
   align-self: stretch;
 }
+.breath-night .practice-runner .lesson-segments {
+  background: #102e2bd9;
+}
+.breath-sunrise .practice-runner .lesson-segments {
+  background: #ffffffdb;
+}
 .practice-setup {
   align-items: stretch;
   width: 100%;
@@ -1476,7 +1482,7 @@ button.practice-breath-button.mui-outlined:enabled {
   width: 100%;
   text-align: center;
 }
-.character-card > threeCanvas {
+.character-card threeCanvas {
   pointer-events: none;
 }
 
