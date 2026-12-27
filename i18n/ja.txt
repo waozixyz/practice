@@ -947,9 +947,6 @@ skin_marks|分割
 skin_dots|パール
 skin_arc|連続
 skin_hidden|非表示
-skin_center|中央
-skin_count|カウンター
-skin_time|フェーズの時間
 skin_ring_color|リングの色
 skin_match|スキンに合わせる
 skin_gold|ゴールド

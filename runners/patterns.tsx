@@ -416,7 +416,6 @@ export function PatternsRunner(props: {
           ticks={() => marks}
           progress={() => ringValue() / 100}
           value={remaining}
-          seconds={remaining}
           textSize={compact ? 40 : 36}
         />
       </div>

@@ -349,7 +349,6 @@ function timing(l: number) {
       {choices(l, "style", ["marks", "dots", "arc", "hidden"], a.style, (style) =>
         update({ style })
       )}
-      {choices(l, "center", ["count", "time"], a.center, (center) => update({ center }))}
       {choices(
         l,
         "ring_color",
@@ -574,7 +573,6 @@ function preview(l: number, dark: () => boolean, reduced: boolean) {
           ticks={clock.ticks}
           progress={clock.progress}
           value={clock.value}
-          seconds={clock.seconds}
           dark={() => (look.background === 0 ? dark() : look.background !== 3)}
         />
       </div>

@@ -62,7 +62,6 @@ export function previewClock(pattern: boolean) {
     radius: () => radius,
     ticks: () => (pattern ? total : parts.length / 2),
     progress: () => progress,
-    seconds: () => Math.ceil(parts[at] - elapsed),
-    value: () => (pattern ? Math.ceil(parts[at] - elapsed) : 1 + Math.floor(at / 2))
+    value: () => (pattern ? Math.ceil(parts[at] - elapsed) : Math.floor(at / 2))
   };
 }

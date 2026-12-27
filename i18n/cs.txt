@@ -947,9 +947,6 @@ skin_marks|Úseky
 skin_dots|Perly
 skin_arc|Souvislý
 skin_hidden|Skrytý
-skin_center|Střed
-skin_count|Počítadlo
-skin_time|Čas fáze
 skin_ring_color|Barva prstence
 skin_match|Podle vzhledu
 skin_gold|Zlatá

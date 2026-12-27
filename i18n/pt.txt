@@ -947,9 +947,6 @@ skin_marks|Segmentos
 skin_dots|Pérolas
 skin_arc|Contínuo
 skin_hidden|Oculto
-skin_center|Centro
-skin_count|Contador
-skin_time|Tempo da fase
 skin_ring_color|Cor do anel
 skin_match|Combinar com o visual
 skin_gold|Dourado

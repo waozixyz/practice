@@ -947,9 +947,6 @@ skin_marks|Segments
 skin_dots|Pearls
 skin_arc|Continuous
 skin_hidden|Hidden
-skin_center|Center
-skin_count|Counter
-skin_time|Phase time
 skin_ring_color|Ring color
 skin_match|Match skin
 skin_gold|Gold

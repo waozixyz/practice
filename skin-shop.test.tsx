@@ -40,10 +40,8 @@ function verify() {
   const look = defaultLook(1);
   look.style = 3;
   look.background = 1;
-  look.center = 1;
   if (
     !equip(look) ||
-    equippedLook().center !== 1 ||
     equippedLook().style !== 3 ||
     equippedLook().background !== 1
   )
@@ -62,8 +60,7 @@ function verify() {
     for (let i = 0; i <= 1500; i++) {
       clock.step(i * 200, false);
       if (!(
-        clock.value() >= 1 &&
-        clock.seconds() >= 1 &&
+        clock.value() >= (pattern ? 1 : 0) &&
         clock.progress() <= 1 &&
         clock.radius() >= 0 &&
         clock.radius() <= 1

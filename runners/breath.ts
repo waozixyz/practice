@@ -144,24 +144,15 @@ export function pauseSecondsFor(session: BreathSession): number {
   return session.round === 0 ? 3 : session.pauseSeconds;
 }
 
-// The display counts the current breath from one. Retention counts up and
-// timed phases count down, including the recovery inhale and final release.
-export function breathCounter(
-  session: BreathSession,
-  fraction: number,
-  seconds: boolean
-): number {
+// Count completed breaths. The clock is only for the timed phases.
+export function breathCounter(session: BreathSession): number {
   if (session.phase === phaseStarting) {
     return Math.max(0, pauseSecondsFor(session) - Math.floor(session.sectick / 60));
   }
-  if (session.phase === phaseHold) return session.count;
-  if (session.phase === phaseRecover && session.r >= session.rmax) {
-    return Math.max(0, 15 - session.count);
+  if (session.phase === phaseRecover) {
+    return session.r < session.rmax ? 0 : Math.max(0, 15 - session.count);
   }
-  if (session.phase === phaseBreathe && !seconds) return session.count + 1;
-  const length =
-    session.phase === phaseBreathe ? effectiveHalfTicks(session) : session.breathHalfTicks;
-  return Math.max(1, Math.ceil((length - session.breathFrame - fraction) / 60));
+  return session.phase === phaseNext ? 0 : session.count;
 }
 
 function smoothstep(value: number): number {

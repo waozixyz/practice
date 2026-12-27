@@ -947,9 +947,6 @@ skin_marks|Segments
 skin_dots|Perles
 skin_arc|Continu
 skin_hidden|Masqué
-skin_center|Centre
-skin_count|Compteur
-skin_time|Temps de la phase
 skin_ring_color|Couleur de l’anneau
 skin_match|Assortie à l’habillage
 skin_gold|Or

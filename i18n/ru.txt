@@ -947,9 +947,6 @@ skin_marks|Сегменты
 skin_dots|Жемчужины
 skin_arc|Сплошное
 skin_hidden|Скрыто
-skin_center|Центр
-skin_count|Счётчик
-skin_time|Время фазы
 skin_ring_color|Цвет кольца
 skin_match|В тон облику
 skin_gold|Золото

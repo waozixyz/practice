@@ -947,9 +947,6 @@ skin_marks|分段
 skin_dots|珍珠
 skin_arc|连续
 skin_hidden|隐藏
-skin_center|中央
-skin_count|计数器
-skin_time|阶段时间
 skin_ring_color|圆环颜色
 skin_match|与皮肤一致
 skin_gold|金色

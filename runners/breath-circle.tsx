@@ -26,7 +26,6 @@ export function BreathCircle(props: {
   thumbnail?: boolean;
   value?: () => number;
   valueText?: () => string;
-  seconds?: () => number;
   textSize?: number;
   radius: () => number;
   ticks: () => number;
@@ -65,6 +64,9 @@ export function BreathCircle(props: {
       thumbnail ? 1 : 0
     );
   }
+  // A frame replaces the native image in its slot. A parent binding refresh
+  // must read the latest handle, including when the radius is held still.
+  let current = image();
   function update(): ImageHandle | false {
     const nextRadius = amount();
     const nextTicks = props.ticks();
@@ -82,7 +84,8 @@ export function BreathCircle(props: {
     ticks = nextTicks;
     progress = nextProgress;
     night = nextNight;
-    return image();
+    current = image();
+    return current;
   }
   const art = (
     <img
@@ -91,18 +94,16 @@ export function BreathCircle(props: {
       height={props.size}
       alt=""
       aria-hidden={true}
-      src={image()}
+      src={() => current}
       onFrame={thumbnail ? undefined : update}
     />
   );
   if (thumbnail) return art;
   // Refresh only the label. Rebinding the whole grid would restore the initial
   // image handle after the native painter has already advanced to a new frame.
-  const counter = look.center === 1 && props.seconds ? props.seconds : props.value;
-  const number = () => (counter ? counter() : 1);
-  const text = props.valueText ?? (() => String(number()) + (look.center === 1 ? "s" : ""));
-  const font =
-    Math.max(13, (Math.min(props.textSize ?? 34, look.center === 1 ? 30 : 40) * props.size) / 300);
+  const number = props.value ?? (() => 1);
+  const text = props.valueText ?? (() => String(number()));
+  const font = Math.max(13, (Math.min(props.textSize ?? 34, 40) * props.size) / 300);
   return (
     <div
       className="practice-ring"

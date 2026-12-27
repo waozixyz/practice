@@ -86,8 +86,7 @@ let previewRevision = -1;
 let previewStart = false;
 const startEditor = signal(false);
 let radius = 0.5;
-let previewCount = 1;
-let previewSeconds = 1;
+let previewCount = 0;
 let previewProgress = 0;
 let previewLinear = false;
 let lastSkinRevision = -1;
@@ -201,9 +200,8 @@ export function customizeFrame(time: number, reduced: boolean) {
   const frame = (time * 0.06) % (2 * half);
   preview.dir = frame >= half ? 1 : 0;
   preview.breathFrame = frame % half;
-  previewCount = 1 + Math.floor(time * 0.06 / (2 * half)) % preview.maxBreaths;
-  previewSeconds = Math.ceil((half - preview.breathFrame) / 60);
-  previewProgress = (previewCount - 1 + frame / (2 * half)) / preview.maxBreaths;
+  previewCount = Math.floor(time * 0.06 / (2 * half)) % preview.maxBreaths;
+  previewProgress = (previewCount + frame / (2 * half)) / preview.maxBreaths;
   radius = reduced ? 0.5 : (drawRadius(preview, 0, previewLinear) - preview.rmin) / (preview.rmax - preview.rmin);
 }
 
@@ -333,7 +331,6 @@ function Breathing(props: { locale: () => number; dark: () => boolean }) {
             radius={() => radius}
             ticks={() => preview.maxBreaths}
             value={() => previewCount}
-            seconds={() => previewSeconds}
             textSize={44}
             progress={() => previewProgress}
             dark={props.dark}

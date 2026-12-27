@@ -947,9 +947,6 @@ skin_marks|Segmente
 skin_dots|Perlen
 skin_arc|Durchgehend
 skin_hidden|Ausgeblendet
-skin_center|Mitte
-skin_count|Zähler
-skin_time|Phasenzeit
 skin_ring_color|Ringfarbe
 skin_match|Wie im Design
 skin_gold|Gold

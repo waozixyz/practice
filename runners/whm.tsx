@@ -253,11 +253,7 @@ export function endHold(): void {
 }
 
 function circleValue(): number {
-  return breathCounter(session, clock.remainder, false);
-}
-
-function phaseSeconds(): number {
-  return breathCounter(session, clock.remainder, true);
+  return breathCounter(session);
 }
 
 // Sample the remainder for display only. Session transitions, saved times and
@@ -388,7 +384,7 @@ export function WhmRunner(props: {
       : Math.max(96, Math.min(328, viewport().width - 48, viewport().height - 260));
   const look = equippedLook();
   const background = look.background;
-  const circleText = String(look.center === 1 ? phaseSeconds() : circleValue());
+  const circleText = String(circleValue());
   const face = (
     <div
       className="practice-ring"
@@ -403,7 +399,6 @@ export function WhmRunner(props: {
         size={size}
         look={look}
         value={circleValue}
-        seconds={phaseSeconds}
         textSize={Math.min(48 / size, compact ? 0.21 : 0.14) * 300}
         radius={() => breathSize(look.curve === 1)}
         ticks={tickCount}

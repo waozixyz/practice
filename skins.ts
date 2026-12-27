@@ -25,7 +25,6 @@ export interface SkinLook {
   accent: number;
   placement: number;
   style: number;
-  center: number;
   ringColor: number;
   curve: number;
   width: number;
@@ -54,7 +53,6 @@ export function defaultLook(id: number): SkinLook {
     accent: pair[1],
     placement: 0,
     style: 0,
-    center: 0,
     ringColor: -1,
     curve: 0,
     width: 5,
@@ -176,7 +174,6 @@ function readAppearance(): Appearance {
       look.accent = number(saved.accent, -1, 0xffffff, look.accent);
       look.placement = number(saved.placement, 0, 2, 0);
       look.style = number(saved.style, 0, 3, 0);
-      look.center = number(saved.center, 0, 1, 0);
       look.ringColor = number(saved.ringColor, -1, 0xffffff, -1);
       look.curve = number(saved.curve, 0, 2, 0);
       look.width = number(saved.width, 1, 9, 5);

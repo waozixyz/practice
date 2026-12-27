@@ -947,9 +947,6 @@ skin_marks|분할선
 skin_dots|진주
 skin_arc|실선
 skin_hidden|숨김
-skin_center|중앙
-skin_count|카운터
-skin_time|단계별 시간
 skin_ring_color|링 색상
 skin_match|스킨에 맞추기
 skin_gold|금색

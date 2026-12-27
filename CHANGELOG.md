@@ -7,7 +7,7 @@
 - Keep confirmed skins unlocked after a refresh or restart. Show Stars and Dew side by side.
 - Center the count, steady the timing ring and give Lotus layered petals without sparkles.
 - Close the gap above the Practice navigation and hide the palette on practices without a circle.
-- Small breathing circles keep “Hold out” and the countdown inside the colored disc.
+- Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
 - The home banner pauses after 30 seconds of inactivity and resumes on input.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
 - Yoga leaves more sky above the pose, with fine stars, a shaded moon and drifting clouds.

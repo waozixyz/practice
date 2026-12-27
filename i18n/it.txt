@@ -41,9 +41,6 @@ skin_marks|Segmenti
 skin_dots|Perle
 skin_arc|Continuo
 skin_hidden|Nascosto
-skin_center|Centro
-skin_count|Contatore
-skin_time|Tempo della fase
 skin_ring_color|Colore dell’anello
 skin_match|Abbina allo stile
 skin_gold|Oro

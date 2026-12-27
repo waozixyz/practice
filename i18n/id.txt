@@ -41,9 +41,6 @@ skin_marks|Segmen
 skin_dots|Mutiara
 skin_arc|Garis utuh
 skin_hidden|Tersembunyi
-skin_center|Tengah
-skin_count|Penghitung
-skin_time|Waktu fase
 skin_ring_color|Warna cincin
 skin_match|Sesuaikan dengan tampilan
 skin_gold|Emas
