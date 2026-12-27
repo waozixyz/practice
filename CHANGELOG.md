@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Restore the last card before a shortcut starts it and retry failed card saves on selection.
 - Start the selected guide voice after a slow cache check and report failed downloads.
 - Save each choice in the open skin picker. Meditation uses the selected sky and circle.
 - Keep confirmed skins unlocked after a refresh or restart. Show Stars and Dew side by side.

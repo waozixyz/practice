@@ -266,8 +266,9 @@ function selectedCard(): HomeCard {
       scope === undefined
         ? undefined
         : accountDocuments(documents("practice"), { owner: scope, node: "home" });
-    restoreHome();
   }
+  // Widgets and backups can query Home while its frame callback is unmounted.
+  if (homeOpening) restoreHome();
   // An embedded host can receive its legacy preferences after choosing the
   // account. Keep following them until there is a local selection.
   return homeSelected ?? legacyHomeCard(numberSetting("exercise_type", 0, 0, 6));
@@ -299,12 +300,13 @@ export function addHomeBackup(ids: string[]): boolean {
 }
 
 export function practiceStartId(): string {
-  return "practice-start-" + selectedCard().id;
+  const card = selectedCard();
+  return homeScope === undefined || homeOpening ? "" : "practice-start-" + card.id;
 }
 
 function chooseCard(card: HomeCard): void {
   const previous = homeSelected;
-  if (previous?.id === card.id) {
+  if (previous?.id === card.id && !homeSaveFailed) {
     return;
   }
   homeSelected = card;
@@ -631,6 +633,7 @@ export function Home(props: {
 }) {
   const locale = props.locale;
   const current = selectedCard();
+  const scope = homeScope;
   const character = current.entry.key === "sunsalutation"
     ? numberSetting("sun_character", 0, 0, 1) : -1;
   const kind = current.entry.kind;
@@ -707,7 +710,8 @@ export function Home(props: {
           scope={() => (practiceSettingsScope() ?? "") + "/" + String(kind)}
           reducedMotion={props.reducedMotion}
           onChange={(next) => {
-            if (selectedCard().entry.kind === kind) {
+            if (scope !== undefined && scope === practiceSettingsScope() &&
+                selectedCard().entry.kind === kind && cards[next] !== undefined) {
               chooseCard(cards[next]);
             }
           }}
