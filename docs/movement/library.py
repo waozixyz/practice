@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-OUT = Path.home() / 'Documents/Inner Breeze/Movement/library'
+OUT = Path.home() / 'Documents/inner-breeze/Movement/library'
 SAMPLER = 'build/movement/poses'
 
 

@@ -15,7 +15,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
 SRC = Path(__file__).parent
-OUT = Path.home() / 'Documents/Inner Breeze/Movement'
+OUT = Path.home() / 'Documents/inner-breeze/Movement'
 W, H = 720, 600
 # name, runner, item, seconds of choreography, playback rate
 CLIPS = [('portrait', 0, 0, 8, 1), ('sun', 0, 0, 104, 1), ('horse', 1, 21, 22, 1), ('crane', 1, 24, 5.3, 1),

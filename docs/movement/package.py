@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 src = Path(__file__).parent
-out = Path.home() / 'Documents/Inner Breeze/Movement'
+out = Path.home() / 'Documents/inner-breeze/Movement'
 script = (src / 'movement.js').read_text()
 # One second of the previous pose and one second of the hold bracket the step.
 for name, start in [('plank', 31), ('return', 71)]:
