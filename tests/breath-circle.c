@@ -23,6 +23,32 @@ static unsigned render(BreathArt *art, BreathLook look, int n, float amount,
   return hash;
 }
 
+static void check_motion(BreathArt *art, BreathLook look) {
+  // Isolate the artwork from changes to the ring or counter.
+  unsigned original = render(art, look, 320, .5f, 0, 0);
+  unsigned char alpha[320 * 320];
+  unsigned total = 0, change = 0;
+  for (int i = 0; i < 320 * 320; i++) {
+    alpha[i] = pixels[4 * i + 3];
+    total += alpha[i];
+    if (abs(i % 320 - 160) < 8 && abs(i / 320 - 160) < 8)
+      assert(alpha[i] <= 39);
+  }
+  assert(render(art, look, 320, .5001f, 0, 0) != original);
+  for (int i = 0; i < 320 * 320; i++)
+    change += abs(alpha[i] - pixels[4 * i + 3]);
+  assert(change < total / 100);
+  BreathLook custom = look;
+  custom.color = 0x74e9a3;
+  custom.accent = 0x53c6cb;
+  unsigned green = render(art, custom, 320, .5f, 0, 0);
+  assert(green != original);
+  custom.accent = 0xff1122;
+  assert(render(art, custom, 320, .5f, 0, 0) != green);
+  assert(render(art, look, 320, .5f, 0, 1) == original);
+  assert(!art->layers);
+}
+
 int main(int argc, char **argv) {
   BreathArt art = {0};
   unsigned hashes[6];
@@ -40,6 +66,10 @@ int main(int argc, char **argv) {
     }
     for (int i = 0; i < skin; i++)
       assert(hashes[i] != hashes[skin]);
+    if (skin < 5)
+      check_motion(&art, look);
+    else
+      assert(hashes[skin] == 1364051677u); // Original Classic disc and ring.
     BreathInk *layers = art.layers;
     assert(render(&art, look, 320, 0, 30, .43f) != hashes[skin]);
     assert(render(&art, look, 320, 1, 30, .43f) == hashes[skin]);
