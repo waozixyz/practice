@@ -84,15 +84,18 @@ let shownWidth = 0;
 let shownHeight = 0;
 
 function figureFrame(width: number, height: number): FigureFrame {
+  // The introduction holds Mountain while only the breath bar advances.
+  // Changing character clears shown, and a resize still reframes the pose.
+  const revision = guide.phase === phaseIntro ? -1 : paint.value;
   if (
     shown !== undefined &&
-    shownPaint === paint.value &&
+    shownPaint === revision &&
     shownWidth === width &&
     shownHeight === height
   ) {
     return shown;
   }
-  shownPaint = paint.value;
+  shownPaint = revision;
   shownWidth = width;
   shownHeight = height;
   const record = poseAt(
@@ -206,6 +209,10 @@ function narrate(): void {
 const paint = signal(0);
 const exitOpen = signal(false);
 const configOpen = signal(false);
+
+export function salutationPackControlsVisible(): boolean {
+  return configOpen.value && !inPicture.value;
+}
 
 export function salutationSettings(): SalutationState {
   return salutationInit({

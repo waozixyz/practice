@@ -86,7 +86,8 @@ import {
   salutationFrame,
   salutationLeave,
   salutationStart,
-  salutationCanPicture
+  salutationCanPicture,
+  salutationPackControlsVisible
 } from "./runners/salutation";
 import {
   TaiChiRunner,
@@ -669,10 +670,13 @@ export function App(props: {
         const fullChanged = packsFrame();
         const downloadsChanged = previewPacksFrame() || fullChanged;
         const voiceStarted = prepareNarration(props.locale(), time);
-        // Keep transfers running on every screen. Home watches its own offer,
-        // and the WHM runner has no pack controls.
+        // Scan every language even during playback. On Yoga only the open
+        // settings dialog displays these results. Home watches its own offer.
         const packControlsChanged =
-          !breathing && screen.value !== "home" && (downloadsChanged || voiceStarted);
+          (downloadsChanged || voiceStarted) &&
+          !breathing && screen.value !== "home" &&
+          (screen.value !== "runner" || configured.value !== "sunsalutation" ||
+            salutationPackControlsVisible());
         const musicChanged = musicLibraryFrame();
         const previousNotice = narrationNotice.value;
         const voiceChanged = narrationFrame(props.locale());

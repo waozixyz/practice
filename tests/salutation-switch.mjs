@@ -4,13 +4,21 @@ import { createRequire } from "node:module";
 const ts = createRequire(new URL("../../../ziran/package.json", import.meta.url))("typescript");
 const path = "runners/salutation.tsx";
 const file = ts.createSourceFile(path, readFileSync(new URL("../"+path, import.meta.url), "utf8"), ts.ScriptTarget.Latest, true);
-const names = ["setCharacter", "salutationFrame", "salutationCanPicture", "salutationRunnerBack", "pauseToggle"];
+const names = ["figureFrame", "setCharacter", "salutationPackControlsVisible", "salutationFrame", "salutationCanPicture", "salutationRunnerBack", "pauseToggle"];
 const functions = file.statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name.text)).map(n => n.getText(file).replace(/^export /, ""));
 const events = [];
 const js = ts.transpileModule(functions.join("\n"), { compilerOptions: {target: ts.ScriptTarget.ES2022} }).outputText;
 const createGuide = new Function("events", `
 let state = {character:0}, shown = {}, lastTime = 100, startedAt = 1, finished = false, paused = false;
 const exitOpen = {value:false}, paint = {value:0};
+const configOpen = {value:false}, inPicture = {value:false};
+let shownPaint = -1, shownWidth = 0, shownHeight = 0;
+const phaseIntro = 0, phaseRounds = 1, guide = {phase: phaseIntro, ticks: 0};
+function salutationOtherSide() {return false;}
+function salutationBreathSeconds() {return 4;}
+function salutationStepSeconds() {return 6;}
+function poseAt(...args) {return {character:args[6], width:args[7], height:args[8]};}
+function viewFrame(record) {return record;}
 function now() {return 1234;}
 function narrate() {events.push("cue");}
 function repaint() {paint.value++;}
@@ -21,7 +29,7 @@ function resumeNarration() {events.push("resume");}
 function completedRounds() {return 0;}
 function goHome() {throw Error("lost active session");}
 ${js}
-return {setCharacter, salutationFrame, salutationCanPicture, salutationRunnerBack, pauseToggle, exitOpen,
+return {figureFrame, guide, repaint, setCharacter, salutationPackControlsVisible, configOpen, inPicture, salutationFrame, salutationCanPicture, salutationRunnerBack, pauseToggle, exitOpen,
   start() {shown = undefined; startedAt = lastTime = 0;},
   pose() {shown = {};}, lastTime: () => lastTime};`);
 const coldEvents = [];
@@ -36,6 +44,12 @@ assert.equal(cold.lastTime(), 100);
 assert(cold.salutationCanPicture());
 const guide = createGuide(events);
 assert(guide.salutationCanPicture());
+assert(!guide.salutationPackControlsVisible());
+guide.configOpen.value = true;
+assert(guide.salutationPackControlsVisible());
+guide.inPicture.value = true;
+assert(!guide.salutationPackControlsVisible());
+guide.inPicture.value = guide.configOpen.value = false;
 guide.setCharacter(0);
 assert.equal(guide.lastTime(), 100);
 guide.setCharacter(1);
@@ -54,3 +68,21 @@ assert.equal(guide.salutationFrame(10000), false, "replacement pose already moun
 assert.equal(guide.lastTime(), 10000);
 assert.deepEqual(events.slice(-2), [false, "resume"]);
 console.log("PASS character switch holds clock and playback, preserves Back and resumes at the new pose");
+
+const poses = createGuide([]);
+poses.start();
+const first = poses.figureFrame(360, 450);
+poses.guide.ticks++;
+poses.repaint();
+assert.equal(poses.figureFrame(360, 450), first, "still pose during introduction");
+assert.equal(poses.figureFrame(365, 450).width, 365);
+assert.equal(poses.figureFrame(365, 460).height, 460);
+poses.setCharacter(1);
+const changed = poses.figureFrame(365, 460);
+assert.equal(changed.character, 1);
+poses.guide.phase = 1;
+const moving = poses.figureFrame(365, 460);
+assert.notEqual(moving, changed);
+poses.repaint();
+assert.notEqual(poses.figureFrame(365, 460), moving);
+console.log("PASS still introduction, resize, new character and moving poses");

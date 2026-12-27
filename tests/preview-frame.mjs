@@ -37,3 +37,16 @@ assert(tick(() => false, preview.previewPacksFrame));
 assert.equal(preview.previewStatus(packs[0]), "failed");
 assert(!tick(() => false, preview.previewPacksFrame));
 console.log("PASS independent preview progress and one marker read per frame");
+
+// Cache scans report a change for each language. The runner only displays
+// their status in the open settings dialog.
+const controls = view.slice(view.indexOf("const packControlsChanged ="), view.indexOf("const musicChanged ="));
+const redraw = new Function("screen", "configured", "salutationPackControlsVisible", "downloadsChanged", "voiceStarted",
+  `const breathing = false; ${controls} return packControlsChanged;`);
+const runner = {value: "runner"}, yoga = {value: "sunsalutation"};
+assert.equal(redraw(runner, yoga, () => false, true, false), false, "unrelated language marker during Yoga");
+assert.equal(redraw(runner, yoga, () => false, false, true), false, "background voice transfer during Yoga");
+assert.equal(redraw(runner, yoga, () => true, true, false), true, "open pack settings");
+assert.equal(redraw(runner, yoga, () => true, false, false), false);
+assert.equal(redraw({value: "customize"}, yoga, () => false, true, false), true);
+console.log("PASS Yoga redraws pack status only when its controls are visible");
