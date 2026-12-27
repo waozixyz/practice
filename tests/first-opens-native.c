@@ -98,6 +98,8 @@ static void start_salutation(int dwell, int warm) {
     for (int i = 0; i < 12; ++i) frame();
     printf("intro scene updates=%lu roots=%lu\n", pose_updates - before,
            root_builds - intro_roots);
+    /* A service poll may invalidate the screen, but each breath tick must not. */
+    assert(root_builds - intro_roots <= 2);
     assert(breath_progress() > breath);
     assert(pose_updates == before);
     assert(scene3d_frame_hash(scene()) == intro);
@@ -116,7 +118,8 @@ static void start_salutation(int dwell, int warm) {
     }
     printf("moving poses=%d retained updates=%lu roots=%lu\n", changed,
            pose_updates - before, root_builds - moving_roots);
-    assert(changed > 0);
+    assert(changed > 0 && pose_updates > before);
+    assert(root_builds - moving_roots <= 2);
     return;
   }
   printf("dwell_ms=%d switched=%d controls_ms=%d scene_ms=%llu mask=%d warm=%d\n", dwell,

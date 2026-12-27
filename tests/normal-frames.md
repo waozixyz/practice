@@ -119,9 +119,25 @@ warm starts recorded zero then one.
 A separate diagnostic stopped at `zx_ui_bindings_frame` when the progress
 bar requested a refresh. The previous 50-node Home tree still had cached
 rows. The host requested a full rebuild while those rows were retained.
-Releasing that snapshot in the debugger and refreshing the retained roots
-reduced full builds from 12 to zero in each 12-frame window. Both figures
-passed on first start and restart. The scene stayed fixed during the
-introduction and received 12 retained updates during motion. This intervention is
-experimental. Repeat with a rebuilt host and measure presentation on the
-Moto before drawing conclusions about latency.
+Ziran `638bb77e6` lets the progress bar update in the current tree while
+keeping those rows available for a quick return. The host releases them
+before recycling their storage or when their cache lifetime expires.
+
+The rebuilt Linux host ran three times with fresh profiles, both figures
+and immediate restarts. Practice `44646065` with the additional assertions
+produced ZX SHA-256
+`c785194ff951cfd14a2309780c02ee9c289b14bd19911464cf602e502f1d239e`.
+All 12 starts gave the same counts within each phase.
+
+| Per 12-frame interval | Previous host | Rebuilt host |
+| --- | ---: | ---: |
+| Root builds during introduction | 12 | 0 |
+| Root builds during movement | 12 | 0 |
+| Retained updates during movement | 0 | 12 |
+| Changed pose hashes during movement | 5 | 5 |
+
+The initial breath value advanced with a steady pose. Cold starts built
+the root once between dispatch and pose. Restarts required no such build.
+Neither rebuilt the root on the next frame. These checks cover renderer
+inputs. Device presentation time and first visible pose still need Moto
+verification.
