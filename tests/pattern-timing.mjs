@@ -91,3 +91,55 @@ assert.deepEqual(patternParts(presetCustom, [3, 4, 5, 6]), [3, 4, 5, 6]);
 assert.equal(patternSeconds(presetBox, custom, 0), 4);
 
 console.log("PASS pattern timing matches the shared benchmark schedule");
+
+// A native paint invalidates the previous handle. Re-reading the bound source
+// at a timer tick must never reinstall the original image, even during a hold.
+let latest;
+const host = {
+  ziran: { native: () => () => () => (latest = {}) },
+  "./controls": { bindingFrames: () => () => false }
+};
+const circle = {};
+const source = readFileSync(new URL("../runners/breath-circle.tsx", import.meta.url), "utf8");
+const js = ts.transpileModule(source, {
+  compilerOptions: {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.CommonJS,
+    jsx: ts.JsxEmit.React,
+    jsxFactory: "element"
+  }
+}).outputText;
+new Function("exports", "require", "element", js)(
+  circle,
+  (name) => host[name] ?? {},
+  (tag, props, ...children) => ({ tag, props, children })
+);
+for (const preset of [presetBox, preset478, presetCoherent, presetExtendedExhale, presetCustom]) {
+  const parts = patternParts(preset, [3, 4, 5, 6]);
+  const total = parts.reduce((a, b) => a + b, 0);
+  for (const style of [0, 1, 2, 3]) {
+    const pace = patternPaceStart();
+    let fraction = 0;
+    const remaining = () => patternPhaseCountdown(pace.phaseSecond, parts[pace.phase]);
+    const face = circle.BreathCircle({
+      size: 300,
+      look: { style, center: 1 }, // previously saved seconds preference
+      dark: () => true,
+      ticks: () => total,
+      radius: () => patternBreathSize(pace.phase, pace.phaseSecond, fraction, parts[pace.phase]),
+      progress: () => module_.patternRingValue(pace, fraction, parts) / 100,
+      value: remaining
+    });
+    const [image, label] = face.children;
+    for (let frame = 0; frame <= total * 120; frame++) {
+      if (frame && frame % 60 === 0) patternTick(pace, parts, 0, false);
+      fraction = (frame % 60) / 60;
+      const update = image.props.onFrame();
+      if (update !== false) assert.equal(update, latest);
+      const src = image.props.src;
+      assert.equal(typeof src === "function" ? src() : src, latest, `stale image at frame ${frame}`);
+      assert.equal(label.children[0](), String(remaining()));
+    }
+  }
+}
+console.log("PASS current circle image and plain digits across five patterns and four ring styles");
