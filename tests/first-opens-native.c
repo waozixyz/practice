@@ -42,6 +42,30 @@ static int posed(const char *const *ids, int count, int *mask) {
   return found;
 }
 
+/* A populated draw is a renderer input, not a presentation timestamp. */
+static void start_salutation(int dwell, int warm) {
+  int button = find("practice-start-sunsalutation");
+  assert(button >= 0);
+  const Node *start = &zx_ui.bundle->node[button];
+  int x = start->x + start->w / 2, y = start->y + start->h / 2;
+  uint64_t tapped = real_ms();
+  zx_ui_pointer_down(x, y, "touch");
+  zx_ui_pointer_tap(x, y);
+  const char *stage[] = {"practice-salutation-stage"};
+  int mask = 0, controls = -1;
+  while (real_ms() - tapped < 5000) {
+    frame();
+    if (controls < 0 && find("practice-salutation-pause") >= 0)
+      controls = (int)(real_ms() - tapped);
+    if (posed(stage, 1, &mask)) break;
+    usleep(16000);
+  }
+  printf("dwell_ms=%d switched=%d controls_ms=%d scene_ms=%llu mask=%d warm=%d\n", dwell,
+         getenv("PRACTICE_SWITCH") != NULL, controls,
+         (unsigned long long)(real_ms() - tapped), mask, warm);
+  assert(controls >= 0 && mask == 1);
+}
+
 /* First opens beside the runner work: what the Statistics dialog, the
  * Customize screen and the first Lessons swipe cost, and how late the
  * Customize character figures arrive. */
@@ -122,26 +146,23 @@ int main(int argc, char **argv) {
       elapsed += delta;
       zx_ui_frame(stamp += delta);
     }
-    int button = find("practice-start-sunsalutation");
-    assert(button >= 0);
-    const Node *start = &zx_ui.bundle->node[button];
-    int x = start->x + start->w / 2, y = start->y + start->h / 2;
-    uint64_t tapped = real_ms();
-    zx_ui_pointer_down(x, y, "touch");
-    zx_ui_pointer_tap(x, y);
-    const char *stage[] = {"practice-salutation-stage"};
-    int mask = 0, controls = -1;
-    while (real_ms() - tapped < 5000) {
-      frame();
-      if (controls < 0 && find("practice-salutation-pause") >= 0)
-        controls = (int)(real_ms() - tapped);
-      if (posed(stage, 1, &mask)) break;
-      usleep(16000);
-    }
-    printf("dwell_ms=%d switched=%d controls_ms=%d scene_ms=%llu mask=%d\n", dwell,
-           getenv("PRACTICE_SWITCH") != NULL, controls,
-           (unsigned long long)(real_ms() - tapped), mask);
-    assert(controls >= 0 && mask == 1);
+    start_salutation(dwell, 0);
+    frame();
+    click("practice-salutation-pause");
+    frame();
+    uint64_t paused = scene3d_frame_hash(scene());
+    for (int i = 0; i < 12; ++i) frame();
+    assert(scene3d_frame_hash(scene()) == paused);
+    click("practice-salutation-pause");
+    frame();
+    click("practice-salutation-exit");
+    frame();
+    int save = find("practice-salutation-exit-save");
+    assert(save < 0 || !ui_node_visible(zx_ui.bundle, save));
+    click("practice-salutation-exit-discard");
+    for (int i = 0; i < 3; ++i) frame();
+    assert(find("practice-salutation-stage") < 0);
+    start_salutation(0, 1);
     zx_ui_close();
     zx_dispose(&r);
     zx_run_providers_dispose(providers);

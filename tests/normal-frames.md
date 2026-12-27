@@ -64,3 +64,32 @@ selection frame used 4.92 and 5.06 ms of UI thread CPU, against repeat medians
 of 2.67 and 2.24 ms. The measured frame includes the Start ID lookup and UI
 work. Pointer release merely starts snapping. Neither interval isolates the
 callback, GPU draw, image readiness or the first visible movement on Moto.
+
+### Both figures and same-process restarts
+
+For separate compilation and timing windows, give `--prepare` and `--run`
+the same empty temporary directory, in that order. The default command still
+runs both steps. Each pair below starts a fresh process and profile, pauses
+for 12 frames with unchanged scene inputs, resumes, checks that Save is hidden
+before a completed round, discards, then immediately starts again. The second
+character is selected in Customize before the first tap.
+
+One private Linux run on December 26 used Practice app code `37821a95` with
+local dependencies, SDK `3a6297a1f` and Three `bf9d719e` at preparation start.
+The ZX SHA-256 was `f3c325eb2fe5708276e5e8b04a1bd79e8501850d9917479fe187e4b10f8db3e3`.
+Each cell gives milliseconds to the pause control and to a populated scene,
+in that order. Dwell applies only to the first tap.
+
+| Dwell (ms) | Default | Restart | Second figure | Restart |
+| --- | --- | --- | --- | --- |
+| 0 | 123 / 123 | 3 / 3 | 18 / 110 | 1 / 1 |
+| 249 | 97 / 97 | 3 / 3 | 98 / 98 | 3 / 3 |
+| 251 | 94 / 94 | 4 / 4 | 84 / 84 | 2 / 2 |
+| 2000 | 91 / 91 | 2 / 2 | 97 / 97 | 1 / 1 |
+
+The first Lessons pan took 2.22 ms UI CPU. All nine carousel selections
+changed on frame nine. The first selection frame cost 2.50 ms versus a
+1.23 ms repeat median. Statistics opened in 8.36 ms UI CPU. Both Customize
+figures had draws by 86 ms. Immediate Start missed 100 ms for both scenes.
+These samples do not establish display latency, actual figure identity or
+a speedup relative to another build.
