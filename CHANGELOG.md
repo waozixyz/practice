@@ -2,15 +2,15 @@
 
 ## Unreleased
 - Keep the Sun Salutation figure and mat above every sky and both previews visible when switching guides. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
-- Start the 7- and 3-minute workouts directly with the woman from the workout artwork. Only Custom Workout opens the editor. An optional voice download no longer covers the exercise heading.
+- Start 7- and 3-minute workouts directly. Custom Workout opens the editor. The guide wears jade, with chestnut hair and a lotus comb. An optional voice download no longer covers the exercise heading.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
-- Apply palette changes to all breathing skins immediately and keep the picker in place. Meditation uses the selected sky and circle.
+- Apply palette changes to all breathing skins immediately and keep the picker in place. Timed Meditation shows a larger circle.
 - Keep confirmed skins unlocked, show separate Stars and Dew icons and open Star packs when the balance is too low.
 - Animate layered Lotus petals, Tidal waves, Ember trails, Orbit lights and Bloom spirals around the count. Classic stays unchanged.
 - Close the gap above the Practice navigation and show the palette only where appearance options are available.
 - Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
-- The home banner pauses after 30 seconds of inactivity and resumes on input.
+- Keep the sky visible as banner animations pause, resume and change cards.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
 - Yoga leaves more sky above the pose, with fine stars, a shaded moon and drifting clouds.
 - Embedded Practice skips repeated history reads when its documents are unchanged.

@@ -18,7 +18,7 @@ the course timeline or the Workout keyframes (`figure/vrm.c`).
   - woman: `adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979`
   - man: `7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f`
 - Files here, SHA-256:
-  - `woman.vrm`: `baa0cf0aed15dcc4c7a066c776921687814a4b32646239809585550f00ff52d0`
+  - `woman.vrm`: `6395e121c2610e423ec2a715308812cd89850753083e632528b9ca6cdef27032`
   - `man.vrm`: `7a97368120e8d7e049d7af3e49bb1a09cc3378715b2746771ec7ac06c470e645`
 - Format: VRM 0.x (glTF 2.0 binary with the `VRM` extension), PNG
   textures and the VRM humanoid skeleton.
@@ -28,8 +28,8 @@ the course timeline or the Workout keyframes (`figure/vrm.c`).
 
 ## Wardrobe
 
-Both figures keep their original face, hair, skeleton and bare feet with
-toes. Matte linen meshes replace the sample clothes, and each practice
+Both figures retain their rig and bare feet with toes. The woman wears a
+jade and gold lotus comb attached to the head joint. Matte linen meshes replace the sample clothes, and each practice
 hides the meshes of the other wardrobe (`runners/figure.tsx`).
 
 | Mesh | Woman | Man |
@@ -47,7 +47,10 @@ The default model retains the three authored ponytail meshes. Four new joints
 along the locks let them hang under gravity when the head tilts. The man's training trousers blend the centre seam into both thighs through a fold.
 Reproduce both from the original dressed figures with
 `python3 figure/refine-rig.py ORIGINAL_FIGURE_DIRECTORY assets/figure`.
-The script verifies the SHA-256 of each original before changing the rig.
+Then run `python3 figure/style-guide.py assets/figure/woman.vrm` with NumPy.
+It bakes the review’s expression, chestnut highlights, fabric folds and lotus
+into portable glTF geometry. The scene lights remain live as the guide turns.
+Both authoring steps check their input hashes before writing.
 
 For Android, `figure/pack-models.py` copies each rig, mesh and sampled texture
 into an application VRM. It excludes the gallery thumbnail, unused wardrobe

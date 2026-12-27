@@ -30,7 +30,7 @@ function YogaMat() {
       >
         <circleGeometry args={[1, 48]} />
         <meshBasicMaterial
-          color="#496b64"
+          color="#1d393a"
           transparent
           opacity={0.09}
           depthWrite={false}
@@ -38,21 +38,21 @@ function YogaMat() {
       </mesh>
       <mesh position={[0, -0.005, 0]}>
         <boxGeometry args={[0.74, 0.01, 1.99]} />
-        <meshBasicMaterial color="#90bfb2" />
+        <meshBasicMaterial color="#1e4243" />
       </mesh>
       <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[0.72, 1.97]} />
-        <meshBasicMaterial color="#bbdcd0" />
+        <meshBasicMaterial color="#2b5c5d" />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[0, 0.002, side * 0.89]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.72, 0.023]} />
-            <meshBasicMaterial color="#7dafaa" />
+            <meshBasicMaterial color="#e3b66c" />
           </mesh>
           <mesh position={[0, 0, -side * 0.032]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.72, 0.008]} />
-            <meshBasicMaterial color="#fff6da" />
+            <meshBasicMaterial color="#f2e0b5" />
           </mesh>
         </group>
       ))}
@@ -100,8 +100,9 @@ export function FigureScene(props: {
       style={{ width: props.width, height: props.height }}
       onFrame={frame}
     >
-      <ambientLight intensity={1.4} />
-      <directionalLight position={[2, 4, 6]} intensity={1.2} />
+      <ambientLight color="#e2efff" intensity={1.38} />
+      <directionalLight position={[-3, 4, 4]} color="#fff1df" intensity={2.05} />
+      <directionalLight position={[3, 2, -4]} color="#ffcf88" intensity={1.15} />
       {props.yoga ? <YogaMat /> : null}
       {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
         <mesh

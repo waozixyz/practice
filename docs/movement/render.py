@@ -139,6 +139,8 @@ class Figure:
                     textures[tex] = texture
                 self.parts.append((mesh['name'],node['skin'],mat,tuple(props['baseColorFactor'][:3]),textures[tex],vao))
 
+        if any(node.get('name') == 'Lotus' for node in nodes):
+            return  # The production rig already carries its own comb.
         hair = next(node['skin'] for node in nodes if node.get('name') == 'Hair001')
         verts, triangles = comb(d['skins'][hair]['joints'].index(self.bones['head']))
         vao = ctx.vertex_array(self.mesh, [(ctx.buffer(verts.tobytes()), '3f 3f 2f 4f 4f',

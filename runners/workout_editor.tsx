@@ -236,6 +236,7 @@ function exercisePicker(value: WorkoutDraft, locale: number) {
         </span>
         <button
           className="mui-text"
+          id="workout-picker-next"
           aria-label={t(locale, "practice_home_next")}
           onClick={() => {
             firstTile.value = (start + count) % exerciseNames.length;
