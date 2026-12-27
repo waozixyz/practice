@@ -29,6 +29,9 @@ def choreography(kind, item, duration, speed):
     names, raw = subprocess.check_output(cmd, input=course).split(b'\n', 1)
     a = np.loadtxt(io.BytesIO(raw))
     assert a.shape == (frames, 114) and np.isfinite(a).all()
+    if kind == 2:
+        # The workout solver owns the clock, support contacts and hair.
+        return names.decode().split(), a, a
     # Keep position, feet and hands on the same solved path. Warp the clock
     # before interpolation, never blend different foot supports independently.
     x = np.arange(frames, dtype=float)
@@ -41,10 +44,6 @@ def choreography(kind, item, duration, speed):
         x = np.where((start == 0) | (start == 4 * step) | (start == 9 * step) | (start == 10 * step), x, start + step * phase)
     elif kind == 1:
         x -= .22 * 30 * np.sin(2 * np.pi * x / frames * (3 if item == 21 else 1))
-    else:
-        period = 30 * 30 / {5: 13, 0: 21, 2: 14}[item]
-        # Spend longer lowering into support and drive up a little faster.
-        x -= period * .047 * (1 - np.cos(2 * np.pi * x / period))
     q = a[:, 10:].reshape(frames, -1, 4)
     # Quaternion signs can flip while the orientation stays continuous.
     sign = np.where(np.sum(q[1:] * q[:-1], axis=2) < 0, -1, 1)
@@ -198,6 +197,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--stills',action='store_true')
     parser.add_argument('--sun-baseline', type=Path)
+    parser.add_argument('--workout-baseline', type=Path)
     parser.add_argument('--squat-baseline', type=Path)
     parser.add_argument('--device',type=int,default=0)
     parser.add_argument('clips',nargs='*')
@@ -216,6 +216,9 @@ def main():
             # Loop within the standing hold, keeping both hands in prayer.
             hold = np.rint(50 + 93 * (1 - np.cos(np.arange(len(poses)) * 2*np.pi/len(poses)))).astype(int)
             poses, improved = poses[hold], improved[hold]
+        if kind == 2 and args.workout_baseline:
+            poses = np.load(args.workout_baseline / f'original-4-{item}.npy')[:len(poses)]
+            assert poses.shape == improved.shape
         if name == 'squat' and args.squat_baseline:
             poses = np.loadtxt(args.squat_baseline, skiprows=1, max_rows=len(poses))
             assert poses.shape == improved.shape

@@ -52,8 +52,8 @@ footer{color:var(--muted);font-size:12px;margin-top:16px}
 </head>
 <body><main>
 <header><div class="brand"><svg viewBox="0 0 36 36"><path d="M18 31Q3 29 3 13Q17 14 18 31ZM18 31Q33 29 33 13Q19 14 18 31ZM12 16Q11 10 18 3Q25 10 24 16M7 30Q18 35 29 30"/></svg>Inner Breeze</div>
-<nav aria-label="Practice"><button aria-pressed="true">Sun Salutation</button><button aria-pressed="false">Tai Chi</button><button aria-pressed="false">Workouts</button><button aria-pressed="false">Character</button></nav><span>Movement study</span></header>
-<div class="row"><h1>Sun Salutation</h1><div class="group"><select id="clip" aria-label="Movement" hidden></select><div class="select" aria-label="Comparison view"><button data-view="both" aria-pressed="true">Side by side</button><button data-view="before" aria-pressed="false">Before</button><button data-view="after" aria-pressed="false">After</button></div></div></div>
+<nav aria-label="Practice"><button aria-pressed="false">Sun Salutation</button><button aria-pressed="false">Tai Chi</button><button aria-pressed="true">Workouts</button><button aria-pressed="false">Character</button></nav><span>Movement study</span></header>
+<div class="row"><h1>Workouts</h1><div class="group"><select id="clip" aria-label="Movement" hidden></select><div class="select" aria-label="Comparison view"><button data-view="both" aria-pressed="true">Side by side</button><button data-view="before" aria-pressed="false">Before</button><button data-view="after" aria-pressed="false">After</button></div></div></div>
 <div id="library" aria-label="Lessons and routines"></div>
 <div id="focus">
 <div class="stage" data-view="both"><video muted playsinline loop preload="auto" aria-label="Current and proposed movement, synchronized"></video><canvas width="1440" height="600" hidden aria-label="Synchronized 3D comparison"></canvas><div class="labels"><span>Before</span><span>After</span></div></div>
@@ -68,5 +68,5 @@ footer{color:var(--muted);font-size:12px;margin-top:16px}
 </div>
 <div id="chapters"></div></div>
 <section class="notes"><div><div class="kicker">Movement</div><h2 id="timing"></h2><p id="motion"></p></div><div><div class="kicker">Materials &amp; lighting</div><h2 id="surface"></h2><p id="texture"></p></div></section>
-<footer>Both views use the Inner Breeze figure and the same camera. Before shows the original motion in a neutral studio. After includes the corrected lunges and proposed lighting. Use the arrows for one frame at a time.</footer>
+<footer>Both views use the Inner Breeze figure and the same camera. Before shows the original motion in a neutral studio. After shows the revised movement and proposed lighting. Use the arrows for one frame at a time.</footer>
 </main><script src="library/catalog.js"></script><script src="library/player.js"></script><script src="movement.js"></script></body></html>

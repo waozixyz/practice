@@ -32,7 +32,7 @@ def text(path):
     return dict(line.split('|', 1) for line in Path(path).read_text().splitlines() if '|' in line)
 
 
-def export(course, old_squat):
+def export(course, old_squat, baseline, capture):
     labels = text('i18n/en.txt')
     workouts = text('runners/workout_text/en.txt')
     rules = Path('runners/workout_rules.ts').read_text().split('export const exerciseNames = ')[1]
@@ -61,8 +61,15 @@ def export(course, old_squat):
                 if not boxes or props != boxes[-1][1]:
                     boxes.append([frame, props])
         after = pose.copy()
-        # As in the video study, a small follow-through on ponytail and free wrists.
-        for bone in ([9, 13] if kind == 1 else []) + [23, 24, 25]:
+        if kind != 1:
+            filename = f'original-{kind}-{item}.npy'
+            if capture:
+                np.save(capture / filename, pose.astype('<f4'))
+            if baseline:
+                pose = np.load(baseline / filename)
+                assert pose.shape == after.shape
+        # Only Tai Chi uses preview follow-through. Workouts use the app solver.
+        for bone in ([9, 13, 23, 24, 25] if kind == 1 else []):
             start = 10 + bone*4
             q = pose[:, start:start+4].copy()
             q[1:] *= np.cumprod(np.where(np.sum(q[1:]*q[:-1], axis=1) < 0, -1, 1))[:, None]
@@ -87,8 +94,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--course', type=Path, help='Original private course.tch studio export')
     parser.add_argument('--squat-baseline', type=Path)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--workout-baseline', type=Path)
+    source.add_argument('--save-workout-baseline', type=Path)
     args = parser.parse_args()
+    if args.save_workout_baseline:
+        args.save_workout_baseline.mkdir(parents=True, exist_ok=False)
     course = args.course.read_bytes() if args.course else base64.urlsafe_b64decode(Path('taichi/course.txt').read_bytes().strip() + b'==')
     OUT.mkdir(parents=True, exist_ok=True)
     pack('guide', Path('assets/figure/woman.vrm').read_bytes())
-    export(course, args.squat_baseline)
+    export(course, args.squat_baseline, args.workout_baseline, args.save_workout_baseline)

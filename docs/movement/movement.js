@@ -21,9 +21,10 @@ const practices = [
   },
   {
     title: 'Workouts',
-    clips: [['squat', 'Squats'], ['jacks', 'Jumping jacks'], ['push', 'Push-ups']],
-    timing: 'Control the descent',
-    motion: 'In the squat, the chest tilts slightly as the hips lower. Watch the heels stay down and the arms stay level. Pick a complete routine to review the transitions between exercises.',
+    clips: [['push', 'Push-ups'], ['move-4-1', 'Wall sit'], ['move-4-7', 'Forearm plank'],
+            ['move-4-11', 'Side plank'], ['move-4-3', 'Crunches'], ['squat', 'Squats'], ['jacks', 'Jumping jacks']],
+    timing: 'Balance and contact',
+    motion: 'Watch the shoulders, hips and ankles move together in push-ups. Try Wall sit and Crunches to see how the ponytail settles against the wall and mat. Choose Routines for the transitions.',
     surface: 'A clearer silhouette',
     texture: 'A narrow band separates the top and leggings. Soft shadows under the feet and palms make it easier to see when they touch the floor.'
   },
@@ -205,4 +206,4 @@ document.onkeydown = event => {
   else return;
   event.preventDefault();
 };
-selectPractice(practices[0], 0);
+selectPractice(practices[2], 2);
