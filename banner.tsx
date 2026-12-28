@@ -215,13 +215,14 @@ function buildScene(id: string, entry: Scene) {
   const equipment = Equipment({index, dark, seconds});
   // Construct the rig once per card. Its pose and eyelids read the live clock.
   const guide = index === 5 ? AstralGuide({seconds}) : BannerPerson({index, custom, seconds});
+  // The translucent second figure needs an extra depth pass. Keep the
+  // surrounding text and controls at display resolution on every card.
+  const phoneDpr = index === 5 ? .875 : 1;
   // The camera and near geometry share a single stationary frame. Turn only
   // the distant environment around the platform when the viewer leans.
   return (
     <div className="practice-home-art" aria-hidden="true" style={"height:" + height + "px;"}>
-      {/* Render the phone scene once per logical pixel. Text and controls
-          are composited at the native display resolution. */}
-      <Canvas id={"practice-banner-" + id} flat dpr={entry.android ? 1 : undefined}
+      <Canvas id={"practice-banner-" + id} flat dpr={entry.android ? phoneDpr : undefined}
         gl={entry.android ? {antialias: false} : undefined}
         camera={{position: [0, 1.42, 6], lookAt: [0, index === 2 ? .98 : .8, 0],
           fov: 2 * Math.atan(span / 12) * 180 / Math.PI, near: .1, far: 56}}
