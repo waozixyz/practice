@@ -1,60 +1,16 @@
 # Changelog
 ## Unreleased
-- Both offline guides and their six background images take less space.
-- The Breathing Patterns banner now shows a seated guide with closed eyes and three soft squares drifting from his chest on each exhale.
-- Switch guides and skies in Tai Chi and Workout. Keep the Sun Salutation figure and mat above every sky and both previews visible when switching guides. Move smoothly into each Workout position, including after skips. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
-- Start 7- and 3-minute workouts directly. Forward skips the opening countdown and keeps the first exercise. Custom Workout opens the editor. The guides wear jade with a lotus comb and ocean blue with gold trim. Workout uses the Sun Salutation voice offline in English, German, Spanish and Japanese.
-- Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch. Dismissing picture-in-picture pauses practice. Reopen the same practice to resume after an interruption.
-- Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
-- Apply palette changes to all breathing skins immediately and keep the picker in place. Timed Meditation shows a larger circle.
-- Keep Stars and Dew beside the skin filters. Preview the chosen circle and its price before buying. Explain when the server lacks the offer.
-- Animate layered Lotus petals, Tidal waves, Ember trails, Orbit lights and Bloom spirals around the count. Classic stays unchanged.
-- Close the gap above the Practice navigation and show the palette only where appearance options are available.
-- Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
-- Replace the flickering stars with soft, drifting clouds. Show white icons over the scene and keep Customize readable on light and dark themes.
-- Avoid refreshing linked habits when awards change with no Practice sessions.
-- Yoga counts the first interval even when the clock starts at zero, ignores stale frames and holds the final resting pose while the breath timer continues. It leaves more sky above the pose, with a shaded moon and drifting clouds.
-- Embedded Practice skips repeated history reads when its documents are unchanged.
-- Sun Salutation shows completed rounds and duration before you save, discard or resume.
-- Sun Salutation no longer closes the app when the closing rest runs out.
-- Sun Salutation shows the selected guide on its card, keeps the opening pose steady during voice checks and pauses while switching figures.
-- Practice guides move more smoothly and use less memory. Reuse controls during swipes, build terrain directly in native buffers and reduce Android drawing work for the two Astral Projection figures. Drag banners with a mouse on desktop. Single cards keep moving when touched.
-- Switch day and night beside Settings. Guides blink naturally and the seated Meditation guide breathes more deeply. Follow a smaller breathing box, rest in the ice bath and see a translucent figure in Astral Projection.
-- Removed the screen-awake reminder from Android practice settings.
-- Tilt moves the scenery. The astral figure floats gently. The Wim Hof guide bows his head in Meditation and demonstrates Breathing Patterns.
-- The first sound of a practice no longer waits on the sound server, so the page does not stall.
-
-- Add up to eight personal sounds, preview them, choose inhale, exhale and bell cues, and back them up with music.
-- Sync keeps separate mood and round edits, resolves simultaneous edits consistently across devices and protects pending edits against deletion.
-- Sessions, awards, settings, workouts and own music can be exported and imported (used by Breeze).
-- Guided sessions wait for a blocked picture instead of skipping poses and voice lines.
-- Leaving Sun Salutation early keeps the rounds that are finished.
-- Sun Salutation starts with 2 rounds and applies a lower round count immediately.
-- The figures take less memory, and their files are 4 MB smaller.
-- Breeze prepares the page behind Start while nobody touches it, so a practice opens faster the first time.
-- In a browser, Escape closes “Exit Session?” again.
-- Customize opens at once; the figures follow a moment later the first time.
-- A Practice page nobody touches looks for changes once a second instead of four times.
-- Headings and labels in the accent color are readable in dark themes.
-- The workout exit dialog has its title.
-- The buttons of exit and settings dialogs are equally wide.
-- Buttons on the home, Customize and session pages show when they are pressed.
-- Workout figures move smoothly between exercises, including skips and side changes.
-- Start each Astral lesson from its card and follow the short cues in a centered, animated 3D scene.
-- The settings window of a running session has a back arrow at the top.
-- The back button stays at the top of the Customize page while it scrolls.
-- Every session page always has the minimize button, also while paused, counting down or with floating switched off.
-- A session message no longer covers the back and minimize buttons.
-- An interrupted workout is offered in a dialog over the workout page instead of replacing the page.
-- Achievements, statuses and errors are toasts at the top right with a × button.
-- Breathing patterns show one plain circle and no longer stall at each second or phase change.
-- A running session no longer re-reads stored history every two seconds.
-- The remaining time stays hidden during breathing patterns unless Show timer is on.
-- Optional soft tone at the start of each breath hold, off by default.
-- End, Cancel and the exit confirmation work inside the floating player, and repeated taps cannot end a second session.
-- Double tap anywhere on the Wim Hof stage to breathe. The screen stays on during a session.
-- Sun Salutation opens directly. Automatic downloads stay quiet, and figures and the Home banner keep moving smoothly while packs download.
-- Music streams from the checked archive instead of filling memory, and a track that cannot play is reported.
-- Tai Chi shows owned packs at once and downloads them from the node that granted them.
-- New accounts can save sessions offline before the first sync.
-- Start and Customize stay side by side on phones, and every page follows the shared theme.
+- Sun Salutation no longer closes the app when it runs to its end.
+- Sun Salutation: choose a guide, start with 2 rounds, and save finished rounds when leaving early.
+- Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
+- The 7- and 3-minute workouts start directly. The workout voice works offline in four languages.
+- Breathing: refreshed circles, a seated guide for Breathing Patterns and an optional tone for breath holds.
+- Wim Hof: double tap anywhere to breathe. Completed breaths count again.
+- Astral Projection: short lessons in 3D.
+- Banners: smoother swipes, day and night, drifting clouds and guides that blink and breathe.
+- Resume an interrupted practice. Closing picture-in-picture pauses it.
+- Add up to eight sounds of your own and choose them as cues.
+- Preview a circle and its price before buying.
+- Practice opens faster and uses less memory. Downloads run quietly in the background.
+- Sync keeps edits from several devices. Sessions, settings and music can be exported and imported.
+- Dialogs, buttons and dark themes are easier to read and use.
