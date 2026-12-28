@@ -1,6 +1,6 @@
 # Changelog
-
 ## Unreleased
+- Both offline guides take less space without losing texture detail.
 - The Breathing Patterns banner now shows a seated guide with closed eyes and three soft squares drifting from his chest on each exhale.
 - Switch guides and skies in Tai Chi and Workout. Keep the Sun Salutation figure and mat above every sky and both previews visible when switching guides. Move smoothly into each Workout position, including after skips. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
 - Start 7- and 3-minute workouts directly. Forward skips the opening countdown and keeps the first exercise. Custom Workout opens the editor. The guides wear jade with a lotus comb and ocean blue with gold trim. Workout uses the Sun Salutation voice offline in English, German, Spanish and Japanese.
@@ -52,9 +52,8 @@
 - Optional soft tone at the start of each breath hold, off by default.
 - End, Cancel and the exit confirmation work inside the floating player, and repeated taps cannot end a second session.
 - Double tap anywhere on the Wim Hof stage to breathe. The screen stays on during a session.
-- Sun Salutation opens directly, and automatic downloads stay quiet.
+- Sun Salutation opens directly. Automatic downloads stay quiet, and figures and the Home banner keep moving smoothly while packs download.
 - Music streams from the checked archive instead of filling memory, and a track that cannot play is reported.
 - Tai Chi shows owned packs at once and downloads them from the node that granted them.
 - New accounts can save sessions offline before the first sync.
-- Figures and the Home banner keep moving smoothly while packs download.
 - Start and Customize stay side by side on phones, and every page follows the shared theme.

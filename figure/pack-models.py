@@ -7,6 +7,35 @@ import argparse
 import json
 from pathlib import Path
 import struct
+import zlib
+
+
+def compact_png(image):
+    """Recompress the consecutive IDAT chunks without changing filters or pixels."""
+    if image[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValueError('Expected a PNG texture')
+    pos = 8
+    parts = []
+    while pos < len(image):
+        length, kind = struct.unpack_from('>I4s', image, pos)
+        if kind != b'IDAT' and parts:
+            break
+        end = pos + 8 + length
+        if kind == b'IDAT':
+            if not parts:
+                start = pos
+            if zlib.crc32(image[pos + 4:end]) != struct.unpack_from('>I', image, end)[0]:
+                raise ValueError('Invalid PNG texture checksum')
+            parts.append(image[pos + 8:end])
+        pos = end + 4
+    if not parts or pos >= len(image):
+        raise ValueError('Missing PNG texture data or end chunk')
+    compressed = zlib.compress(zlib.decompress(b''.join(parts)), 9)
+    if len(compressed) + 12 >= pos - start:
+        return image
+    chunk = b'IDAT' + compressed
+    return b''.join((image[:start], struct.pack('>I', len(compressed)), chunk,
+                     struct.pack('>I', zlib.crc32(chunk)), image[pos:]))
 
 
 def compact(source, body):
@@ -58,6 +87,7 @@ def compact(source, body):
     packed = bytearray()
     doc['bufferViews'] = [doc['bufferViews'][i] for i in views]
     pictures = {image['bufferView'] for image in doc['images']}
+    offsets = {}
     replaced = 0
     for i, view in enumerate(doc['bufferViews']):
         offset = view.get('byteOffset', 0)
@@ -65,10 +95,16 @@ def compact(source, body):
         if i in pictures and struct.unpack_from('>II', content, 16) == (2048, 2048):
             content = body
             replaced += 1
-        view['byteOffset'] = len(packed)
+        if i in pictures:
+            content = compact_png(content)
+        # Keep each view's stride and target. Identical immutable bytes can
+        # share an aligned offset even when the accessors differ.
+        if content not in offsets:
+            offsets[content] = len(packed)
+            packed.extend(content)
+            packed.extend(bytes(-len(packed) % 4))
+        view['byteOffset'] = offsets[content]
         view['byteLength'] = len(content)
-        packed.extend(content)
-        packed.extend(bytes(-len(packed) % 4))
     if replaced != 1:
         raise ValueError('Expected one large body image')
     doc['buffers'][0]['byteLength'] = len(packed)
