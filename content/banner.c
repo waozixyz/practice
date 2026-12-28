@@ -3,10 +3,8 @@
 #include "ui/radial_gauge.h"
 #endif
 #include "breath_circle.h"
-#include "banner_box.h"
 #include "banner_sky.h"
 
-#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,25 +16,14 @@ typedef struct {
   int id;
 } BannerImage;
 
-enum {
-  BOX_LAYER = PRACTICE_SKY_COUNT * 2,
-  DISC_LAYER = BOX_LAYER + 2,
-  SHADOW_LAYER = DISC_LAYER + PRACTICE_SKY_COUNT,
-  IMAGE_COUNT = SHADOW_LAYER + 1,
-  DISC_SIZE = 192
-};
+enum { IMAGE_COUNT = 7 };
 
 typedef struct {
   ZxRuntime *runtime;
   PracticeSkyPainter painter;
   BannerImage images[IMAGE_COUNT];
-  BreathArt art[7]; // live face and one independent thumbnail per design
-  double seconds[PRACTICE_SKY_COUNT], hours[PRACTICE_SKY_COUNT];
-  PracticeBannerView discs[PRACTICE_SKY_COUNT];
-  int widths[PRACTICE_SKY_COUNT], nights[PRACTICE_SKY_COUNT];
+  BreathArt art[IMAGE_COUNT]; // live face and one independent thumbnail per design
   int base, next;
-  int box_width, box_night;
-  double box_seconds, steam_seconds, cord_seconds;
 } BannerPool;
 
 static void dispose(void *data) {
@@ -45,11 +32,11 @@ static void dispose(void *data) {
   for (int i = 0; i < IMAGE_COUNT; i++) {
     free(pool->images[i].bytes);
   }
-  for (int i = 0; i < 7; i++) free(pool->art[i].layers);
+  for (int i = 0; i < IMAGE_COUNT; i++) free(pool->art[i].layers);
   free(pool);
 }
 
-static const ZxClass banner_class = {.name = "Practice banner sky",
+static const ZxClass banner_class = {.name = "Practice breathing",
                                      .finalize = dispose};
 
 static int image_load(void *data, int id, const unsigned char **bytes, size_t *length,
@@ -75,7 +62,7 @@ static unsigned char *resize_surface(BannerPool *pool, BannerImage *image, int w
   if (size != image->length) {
     unsigned char *bytes = realloc(image->bytes, size);
     if (!bytes) {
-      zx_error("cannot allocate Practice banner pixels");
+      zx_error("cannot allocate breathing pixels");
     }
     image->bytes = bytes;
     image->length = size;
@@ -101,160 +88,6 @@ static ZxValue image_value(ZxRuntime *r, const BannerImage *image) {
   ZxValue keys[] = {zx_utf8(r, "__ziranImage"), zx_utf8(r, "mime")};
   ZxValue values[] = {zx_number(image->id), zx_utf8(r, image->mime)};
   return zx_object(r, keys, values, 2);
-}
-
-static ZxValue paint(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  BannerPool *pool = zx_userdata_data(self.heap->items[0], &banner_class);
-  if (!count) {
-    BannerImage *shadow = &pool->images[SHADOW_LAYER];
-    if (!shadow->bytes) {
-      unsigned char *pixels = resize_image(pool, shadow, 128, 16);
-      for (int y = 0; y < 16; ++y) {
-        for (int x = 0; x < 128; ++x) {
-          double radius = hypot((x - 63.5) / 64, (y - 7.5) / 8);
-          *pixels++ = 3;
-          *pixels++ = 14;
-          *pixels++ = 31;
-          *pixels++ = (unsigned char)(138 * fmax(0, 1 - radius));
-        }
-      }
-    }
-    return image_value(r, shadow);
-  }
-  double index = zx_check_number(args, count, 0, "practice.banner");
-  double night = zx_check_number(args, count, 1, "practice.banner");
-  double seconds = zx_check_number(args, count, 2, "practice.banner");
-  double unix_time = zx_check_number(args, count, 3, "practice.banner");
-  double hour = zx_check_number(args, count, 4, "practice.banner");
-  double screen_width = zx_check_number(args, count, 5, "practice.banner");
-  double sky_seconds = zx_check_number(args, count, 6, "practice.banner");
-  if (index != floor(index) || index < 0 || index >= PRACTICE_SKY_COUNT ||
-      (night != 0 && night != 1) || !isfinite(seconds) || seconds < 0 ||
-      seconds > 1e12 || !isfinite(unix_time) || !isfinite(sky_seconds) ||
-      sky_seconds < 0 || sky_seconds > 1e12 || !isfinite(hour) || hour < 0 ||
-      hour >= 24 || !isfinite(screen_width) || screen_width < 1 ||
-      screen_width > 16384) {
-    zx_error("invalid Practice banner frame");
-  }
-#if defined(__ANDROID__)
-  const int maximum_width = 256;
-#else
-  const int maximum_width = 448;
-#endif
-  int width = (int)fmin(fmax(ceil(screen_width * 0.5 / 16) * 16, 32), maximum_width);
-  int slot = (int)index;
-  const PracticeSkyScenery *scene =
-      &practice_banner_scenery[(int)index * 2 + (int)night];
-  PracticeBannerView view = {0, 0, 1, scene->horizon_line + 0.03};
-  BannerImage *sky_image = &pool->images[(int)index * 2];
-  int resized = pool->widths[slot] != width || pool->nights[slot] != (int)night;
-  int changed =
-      resized || pool->seconds[slot] != sky_seconds || pool->hours[slot] != hour;
-  BannerImage *disc = &pool->images[DISC_LAYER + slot];
-  PracticeBannerView *bounds = &pool->discs[slot];
-  if (changed) {
-    PracticeSky sky = practice_sky_at(scene, hour, unix_time, sky_seconds,
-                                      (PracticeBannerView){0, 0, 1, 1});
-    practice_sky_fragment(
-        &pool->painter, &sky,
-        resize_surface(pool, sky_image, SKY_LOOKUP, SKY_LOOKUP, practice_sky_extra()));
-    if (scene->disc > 0 && (resized || pool->hours[slot] != hour)) {
-      double span = sky.light_radius * 1.025;
-      *bounds = (PracticeBannerView){sky.light_x - span / 2, sky.light_y - span,
-                                    span, span * 2};
-      PracticeBannerCanvas canvas = {
-          *bounds, DISC_SIZE, DISC_SIZE, resize_image(pool, disc, DISC_SIZE, DISC_SIZE)};
-      practice_disc_paint(&sky, canvas);
-    }
-    pool->widths[slot] = width;
-    pool->nights[slot] = (int)night;
-    pool->seconds[slot] = sky_seconds;
-    pool->hours[slot] = hour;
-  }
-  ZxValue steam = zx_void();
-  if (index == 0) {
-    /* Original PracticeSteamView for the 28-puff ice-bath source. */
-    PracticeBannerView steam_view = {0.238, 0.105, 0.524, 0.68};
-    int steam_width = (int)fmax(ceil(width * steam_view.width / 16) * 16, 32);
-    int steam_height = (int)fmax(
-        floor(steam_width * steam_view.height / (2 * steam_view.width) + 0.5), 8);
-    BannerImage *steam_image = &pool->images[1];
-    if (resized || pool->steam_seconds != seconds) {
-      PracticeBannerCanvas canvas = {
-          steam_view, steam_width, steam_height,
-          resize_image(pool, steam_image, steam_width, steam_height)};
-      practice_steam_paint((int)night, seconds, canvas);
-      pool->steam_seconds = seconds;
-    }
-    steam = image_value(r, steam_image);
-  }
-  ZxValue outline = zx_void(), marker = zx_void();
-  if (index == 3) {
-    // Crop only transparent margins. At these fractions every supported
-    // canvas has an integral origin and retains its exact pixel spacing.
-    PracticeBannerView box_view = {0.3125, 0.125, 0.375, 0.75};
-    int box_width = width * 3 / 4, box_height = box_width;
-    int layout_changed = pool->box_width != box_width || pool->box_night != (int)night;
-    for (int foreground = 0; foreground < 2; foreground++) {
-      BannerImage *image = &pool->images[BOX_LAYER + foreground];
-      if (layout_changed || (foreground && pool->box_seconds != seconds)) {
-        PracticeBannerCanvas canvas = {
-            box_view, box_width, box_height,
-            resize_image(pool, image, box_width, box_height)};
-        if (!practice_box_paint((int)night, seconds, foreground, canvas)) {
-          zx_error("cannot paint the Practice breathing box");
-        }
-      }
-    }
-    pool->box_width = box_width;
-    pool->box_night = (int)night;
-    pool->box_seconds = seconds;
-    outline = image_value(r, &pool->images[BOX_LAYER]);
-    marker = image_value(r, &pool->images[BOX_LAYER + 1]);
-  }
-  /* A narrow silver filament bends between the resting abdomen and the
-     floating figure. Both endpoints and the sprite share one sampled phase. */
-  ZxValue cord = zx_void();
-  double lift = 0, drift = 0;
-  if (slot == 5) {
-    lift = 0.0075 * sin(seconds * 0.48);
-    drift = 0.003 * sin(seconds * 0.36);
-    BannerImage *thread = &pool->images[slot * 2 + 1];
-    if (!thread->bytes || pool->cord_seconds != seconds) {
-      unsigned char *pixels = resize_image(pool, thread, 64, 160);
-      memset(pixels, 0, 64 * 160 * 4);
-      for (int y = 0; y < 120; ++y) {
-        double t = (y * 1.1 / 160.0 - 0.14 - lift) / (0.66 - lift);
-        if (t < 0 || t > 1) continue;
-        double x = 32 + 320 * drift * (1 - t) +
-                   6 * sin(t * 6.283185 + seconds * 0.4) * sin(t * 3.141593);
-        for (int col = (int)x - 8; col <= (int)x + 8; ++col) {
-          double distance = fabs(col - x);
-          unsigned char *pixel = pixels + 4 * (64 * y + col);
-          pixel[0] = 255;
-          pixel[1] = 248;
-          pixel[2] = 192;
-          pixel[3] = (unsigned char)(175 * fmax(0, 1 - distance / 2) +
-                                      80 * fmax(0, 1 - distance / 8));
-        }
-      }
-      pool->cord_seconds = seconds;
-    }
-    cord = image_value(r, thread);
-  }
-  ZxValue keys[] = {zx_utf8(r, "sky"), zx_utf8(r, "steam"), zx_utf8(r, "skyHeight"),
-                    zx_utf8(r, "outline"), zx_utf8(r, "marker"), zx_utf8(r, "disc"),
-                    zx_utf8(r, "discLeft"), zx_utf8(r, "discTop"), zx_utf8(r, "discSize"),
-                    zx_utf8(r, "cord"), zx_utf8(r, "lift"), zx_utf8(r, "drift")};
-  // Retained src bindings outlive individual paints. Each card owns a separate
-  // handle so advancing one sky cannot replace a paused neighbour's texture.
-  ZxValue sky_handle = self.heap->items[2 + slot];
-  if (changed) zx_set(r, sky_handle, self.heap->items[1], zx_number(sky_image->id));
-  ZxValue values[] = {sky_handle, steam, zx_number(view.height), outline,
-                      marker, scene->disc > 0 ? image_value(r, disc) : zx_void(),
-                      zx_number(bounds->left), zx_number(bounds->top), zx_number(bounds->width),
-                      cord, zx_number(lift), zx_number(drift)};
-  return zx_object(r, keys, values, sizeof(keys) / sizeof(keys[0]));
 }
 
 // An animated face has one live surface. Retained src bindings and onFrame
@@ -372,7 +205,7 @@ static ZxValue draw_breath_sky(ZxRuntime *r, ZxValue self, const ZxValue *args,
 static ZxValue painter_owner(ZxRuntime *r) {
   BannerPool *pool = calloc(1, sizeof *pool);
   if (!pool) {
-    zx_error("cannot allocate the Practice banner painter");
+    zx_error("cannot allocate the breathing painter");
   }
   pool->runtime = r;
   pool->base = zx_image_provider(r, image_load, NULL, pool);
@@ -418,21 +251,7 @@ static ZxValue create_pace(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return gauge_painter(r, draw_pace);
 }
 
-static ZxValue create(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  (void)self;
-  (void)args;
-  (void)count;
-  ZxValue owner = painter_owner(r);
-  BannerImage sky = {.mime = "image/x-ziran-fragment"};
-  ZxValue captures[2 + PRACTICE_SKY_COUNT] = {owner, zx_utf8(r, "__ziranImage")};
-  for (int i = 0; i < PRACTICE_SKY_COUNT; ++i) {
-    captures[2 + i] = image_value(r, &sky);
-  }
-  return zx_native_closure(r, paint, captures, 2 + PRACTICE_SKY_COUNT);
-}
-
 void zx_practice_banner_register(ZxRuntime *r) {
-  zx_register_native(r, "practice.banner", create);
   zx_register_native(r, "practice.breath", create_breath);
   zx_register_native(r, "practice.breathSky", create_breath_sky);
   zx_register_native(r, "practice.pace", create_pace);

@@ -54,11 +54,8 @@
       "content/breath_circle.h",
       "content/banner_sky.c",
       "content/banner_sky.h",
-      "content/banner_scenes.c",
       "content/preview.c",
-      "content/preview.h",
-      "content/banner_box.c",
-      "content/banner_box.h"
+      "content/preview.h"
     ]
   }
 }
