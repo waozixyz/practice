@@ -23,7 +23,7 @@ output = options.output.resolve() if options.output else Path(tempfile.mkdtemp(p
 output.mkdir(parents=True, exist_ok=True)
 (output / 'namespace').mkdir(exist_ok=True)
 print('Artifacts:', output, flush=True)
-env = dict(os.environ, MAKEFLAGS='-j1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
+env = dict(os.environ, MAKEFLAGS='-j1', LP_NUM_THREADS='2', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
            XMODIFIERS='@im=none', HARMONY_DESKTOP_RECOVERY='0', LC_ALL='C.UTF-8',
            ZIRAN_RUN_CONFIG=str(output / 'providers.json'), ZX_NAMESPACE_ROOT=str(output / 'namespace'),
            XDG_DATA_HOME=str(output / 'data'), XDG_CONFIG_HOME=str(output / 'config'))
@@ -62,19 +62,20 @@ for library in config['libraries']:
     if 'path' in library:
         library['path'] = str(output / 'fixture-package' / library['path'])
 (output / 'providers.json').write_text(json.dumps(config, indent=2) + '\n')
-if options.breathing_only or options.parallax_only:
-    # The native harness loads the packaged DOM provider next to its executable.
-    html = output / 'zx-html.so'
-    if (output / "fixture-package/zx-html.so").is_file() and not html.exists():
-        html.symlink_to('fixture-package/zx-html.so')
+# All native runs use the packaged DOM provider and the same VRMs as the app.
+html = output / 'zx-html.so'
+if (output / 'fixture-package/zx-html.so').is_file() and not html.exists():
+    html.symlink_to('fixture-package/zx-html.so')
+if not options.breathing_only:
+    run('pack-models', ['python3', practice / 'figure/pack-models.py',
+                        practice / 'assets/figure', output / 'assets/figure'], cwd=practice)
+    env['ZIRAN_ASSETS_BESIDE_EXECUTABLE'] = '1'
     if options.parallax_only:
-        run('pack-models', ['python3', practice / 'figure/pack-models.py',
-                            practice / 'assets/figure', output / 'assets/figure'], cwd=practice)
-        env['ZIRAN_ASSETS_BESIDE_EXECUTABLE'] = '1'
         for mode in (5, 4, 0, 2):
             print(run('parallax-' + str(mode), [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a',
                       output / 'native', output / 'fixture-package' / config['image'], mode], cwd=practice))
         raise SystemExit(0)
+else:
     command = [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', 'unshare', '-Urn',
                output / 'native', output / 'fixture-package' / config['image'], 3]
     with tempfile.TemporaryDirectory(dir=output) as data:

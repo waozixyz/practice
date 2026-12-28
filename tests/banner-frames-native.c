@@ -2,6 +2,10 @@
 #include "zx/runner.h"
 #include "ui/tree.h"
 #include "ui/scene3d_internal.h"
+#include "platform/x11/images.h"
+#include "../modules/three/surface.h"
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -22,11 +26,46 @@ static Scene3dNode *banner(const char *name) {
   return root;
 }
 
+// The renderer cache key includes resource IDs and pointers. A remount can
+// replace a joint palette without changing a single rendered pixel.
+static EGLDisplay display = EGL_NO_DISPLAY;
+static EGLContext context;
+static EGLSurface target;
+static ThreeSurface *surface;
+
+static uint64_t rendered_hash(const Scene3d *scene) {
+  if (!surface) {
+    display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    assert(eglInitialize(display, NULL, NULL));
+    const EGLint config_attrs[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+                                   EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE};
+    EGLConfig config;
+    EGLint count;
+    assert(eglChooseConfig(display, config_attrs, &config, 1, &count) && count);
+    const EGLint size[] = {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE};
+    target = eglCreatePbufferSurface(display, config, size);
+    const EGLint version[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+    context = eglCreateContext(display, config, EGL_NO_CONTEXT, version);
+    assert(target && context && eglMakeCurrent(display, target, target, context));
+    surface = three_surface_create(x11_image_pixels);
+    assert(surface);
+  }
+  three_surface_draw(surface, scene);
+  const unsigned char *pixels = three_surface_pixels(surface);
+  assert(pixels && glGetError() == GL_NO_ERROR);
+  uint64_t hash = UINT64_C(14695981039346656037);
+  size_t length = (size_t)scene->width * scene->height * 4;
+  for (size_t i = 0; i < length; ++i) {
+    hash = (hash ^ pixels[i]) * UINT64_C(1099511628211);
+  }
+  return hash;
+}
+
 static uint64_t image_hash(void) {
   Bundle *b = zx_ui.bundle;
   for (int i = 0; i < b->scene.nimage; ++i) {
     const Scene3d *scene = b->scene.image[i].scene3d;
-    if (scene) return scene3d_frame_hash(scene);
+    if (scene) return rendered_hash(scene);
   }
   assert(0 && "Missing Three canvas");
   return 0;
@@ -58,7 +97,14 @@ static void check_ground(int card) {
   for (size_t i = 0; i < scene->draw_count; ++i) {
     const Scene3dDraw *draw = &scene->draws[i];
     for (size_t u = 0; u < draw->material->uniform_count; ++u) {
-      if (!strcmp(draw->material->uniforms[u].name, "jointPalette")) {
+      const Scene3dUniform *uniform = &draw->material->uniforms[u];
+      if (card == 5) {
+        // The unskinned Rest and Spirit nodes are centred. The cord is offset.
+        if (!strcmp(uniform->name, "nodeMatrix") && uniform->count == 16 &&
+            draw->world[12] == 0 && draw->world[14] == 0) {
+          vertices += draw->geometry->vertex_count;
+        }
+      } else if (!strcmp(uniform->name, "jointPalette")) {
         assert(draw->world[12] == 0 && draw->world[14] == 0);
         vertices += draw->geometry->vertex_count;
       }
@@ -289,6 +335,13 @@ int main(int argc, char **argv) {
     }
   }
 finish:
+  if (surface) {
+    three_surface_destroy(surface);
+    eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    eglDestroyContext(display, context);
+    eglDestroySurface(display, target);
+    eglTerminate(display);
+  }
   zx_ui_close();
   zx_dispose(&runtime);
   zx_run_providers_dispose(providers);
