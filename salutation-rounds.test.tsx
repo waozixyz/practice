@@ -24,8 +24,10 @@ function skips(count: number): string[] {
 
 // The intro and the first round take 13 skips, a later round 11 and one more to
 // go on. The app starts with 2 rounds and remembers the number chosen.
-const runs: { name: string; clicks: string[]; rounds: number; seconds?: number }[] = [
+const runs: { name: string; clicks: string[]; rounds: number; seconds?: number; rest?: number }[] = [
   { name: "2 rounds to begin with", clicks: skips(25), rounds: 2 },
+  // The closing rest is two breaths of 8 seconds and ends without a click.
+  { name: "the closing rest runs out", clicks: skips(24), rounds: 2, rest: 18000 },
   {
     name: "2 rounds chosen in the second",
     clicks: [open, more, done, ...skips(13), open, fewer, done, ...skips(12)],
@@ -108,6 +110,7 @@ function frame(): boolean {
     }
     click(action);
     at++;
+    if (at === clicks.length) since += runs[run].rest ?? 0;
     return true;
   }
   const summary = result.value;

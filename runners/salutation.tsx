@@ -33,6 +33,7 @@ import {
   defaultRepetitions,
   defaultStartSeconds,
   phaseClosing,
+  phaseDone,
   phaseIntro,
   phaseRounds,
   salutationAdvance,
@@ -91,9 +92,11 @@ function figureFrame(width: number, height: number): FigureFrame {
   // The introduction holds Mountain while only the breath bar advances.
   // Changing character clears shown, and a resize still reframes the pose.
   // sequence() in figure/salutation.c finishes the prayer transition at
-  // tick 96. Keep the final pose while the two closing breaths continue.
-  const revision = guide.phase === phaseIntro ? -1 :
-    guide.phase === phaseClosing && guide.ticks >= 96 ? -2 : paint.value;
+  // tick 96. Keep the final pose while the two closing breaths continue and
+  // for the frame that ends the session, which has no pose of its own.
+  const resting = guide.phase === phaseDone ||
+    (guide.phase === phaseClosing && guide.ticks >= 96);
+  const revision = guide.phase === phaseIntro ? -1 : resting ? -2 : paint.value;
   if (
     shown !== undefined &&
     shownPaint === revision &&
@@ -106,10 +109,10 @@ function figureFrame(width: number, height: number): FigureFrame {
   shownWidth = width;
   shownHeight = height;
   const record = poseAt(
-    guide.phase,
+    resting ? phaseClosing : guide.phase,
     state.step,
     salutationOtherSide(state) ? 1 : 0,
-    guide.phase === phaseRounds ? state.stepTicks : guide.ticks,
+    guide.phase === phaseRounds ? state.stepTicks : resting ? 96 : guide.ticks,
     salutationBreathSeconds(state) * 60,
     salutationStepSeconds(state) * 60,
     state.character,
