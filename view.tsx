@@ -32,7 +32,13 @@ import {
 } from "./state";
 import { AchievementAlert } from "./achievement-alert";
 import { linkedRunner } from "./links";
-import { closePracticePreferences, Home, PracticeProfile, shownCard } from "./home";
+import {
+  closePracticePreferences,
+  Home,
+  openPracticeAwards,
+  PracticeProfile,
+  shownCard
+} from "./home";
 import { homeBannerFrame, homeBannerMoving } from "./banner";
 import { documents } from "ziran/storage/documents";
 import { PictureResults, Results } from "./results";
@@ -625,6 +631,27 @@ function practiceNotice(locale: () => number): Element {
   return notice;
 }
 
+// Building it anew with the view would lose the badge that it shows.
+let awardAlert: Element | undefined;
+
+function practiceAwardAlert(): Element {
+  if (awardAlert === undefined) {
+    awardAlert = (
+      <AchievementAlert
+        locale={() => appLocale()}
+        enabled={achievementAlertPreference}
+        scope={() => {
+          const context = practiceUnlockContext();
+          return context !== undefined && context.current() ? context.key : "";
+        }}
+        take={takePracticeAwardAlert}
+        open={openPracticeAwards}
+      />
+    );
+  }
+  return awardAlert;
+}
+
 function sessionTitle(locale: number): string {
   if (configured.value === "workout") {
     return workoutTitle(locale);
@@ -968,17 +995,7 @@ export function App(props: {
         )
       ) : (
         <div className="practice-full">
-          {props.externalAchievementAlerts === true ? undefined : (
-            <AchievementAlert
-              locale={props.locale}
-              enabled={achievementAlertPreference}
-              scope={() => {
-                const context = practiceUnlockContext();
-                return context !== undefined && context.current() ? context.key : "";
-              }}
-              take={takePracticeAwardAlert}
-            />
-          )}
+          {props.externalAchievementAlerts === true ? undefined : practiceAwardAlert()}
           {practiceNotice(props.locale)}
           {shopOpen() && (screen.value === "home" || screen.value === "customize") ? (
             <SkinShop locale={props.locale} dark={workoutDark}

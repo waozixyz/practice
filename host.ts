@@ -1,3 +1,4 @@
+import type { Resource } from "ziran";
 import type { SkinPurchase } from "./skin-products";
 import type { AwardLedger } from "waozi/entity/profile";
 import type { AccountScope } from "ziran/storage/accounts";
@@ -9,11 +10,18 @@ import type { Details } from "./sessions";
 
 export type HabitReceipt = () => "pending" | "added" | "failed";
 
+/** What a host adds to earned badges: their pictures and a page for each. */
+export interface BadgeHost {
+  art: (id: string) => Resource | undefined;
+  open: (id: string) => void;
+}
+
 /** A presentation host never opens or syncs a second Practice replica. */
 export interface PracticeHost {
   preferences?: {
     legacySetting: (key: string) => string | undefined;
     externalAchievementAlerts?: boolean;
+    badges?: BadgeHost;
     offerHabit?: (target: LinkTarget, name: string) => (() => HabitReceipt) | undefined;
     ledger?: AwardLedger;
   };

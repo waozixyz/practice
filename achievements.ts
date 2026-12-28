@@ -56,7 +56,7 @@ const definitions = catalog.ok
   ? (catalog.value as { achievements: Definition[] }).achievements
   : undefined;
 
-function definition(id: string): Definition | undefined {
+export function practiceAward(id: string): Definition | undefined {
   if (definitions !== undefined) {
     for (let i = 0; i < definitions.length; i++) {
       if (definitions[i].id === id) {
@@ -68,21 +68,20 @@ function definition(id: string): Definition | undefined {
 }
 
 export function practiceAwardId(id: string): boolean {
-  return definition(id) !== undefined;
+  return practiceAward(id) !== undefined;
 }
 
+export function practiceAwardTitle(id: string, locale: number): string {
+  const award = practiceAward(id);
+  return award === undefined ? "" : t(locale, award.title_key);
+}
+
+/** What a screen reader says about new awards, with every full name. */
 export function practiceAwardMessage(ids: string[], locale: number): string {
-  const latest = definition(ids[ids.length - 1]);
-  if (latest === undefined) {
-    return "";
-  }
-  const label = t(locale, "achievement_unlocked");
-  return (
-    label +
-    (ids.length > 1 ? " · " + String(ids.length) : "") +
-    " — " +
-    t(locale, latest.title_key)
-  );
+  const names = ids.map((id) => practiceAwardTitle(id, locale)).filter((name) => name !== "");
+  return names.length === 0
+    ? ""
+    : t(locale, "achievement_unlocked") + " — " + names.join(", ");
 }
 
 function fact(session: Session): Fact | undefined {

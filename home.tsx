@@ -429,6 +429,13 @@ achievements.register(
   practiceAchievementApp((locale) => readAchievements(locale).data)
 );
 
+/** The awards on this app's own profile. */
+export function openPracticeAwards(): void {
+  goHome();
+  screen.value = "profile";
+  achievements.select("practice");
+}
+
 export function PracticeProfile(props: { locale: () => number }) {
   const locale = props.locale;
   return (

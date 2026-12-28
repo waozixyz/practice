@@ -1,0 +1,108 @@
+/* A round picture with its name on a small plate across the lower rim. The box
+   around it only leaves room for the shadow and lets every touch through. */
+.practice-award {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px 8px;
+  pointer-events: none;
+}
+.practice-award.is-start {
+  justify-content: flex-start;
+}
+/* Three classes stay ahead of the button and text rules of every app that
+   shows this. */
+.practice-award.ziran-popover button.practice-award-open {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  animation: practice-award-in 260ms ease-out both;
+}
+.practice-award.ziran-popover button.practice-award-open.is-leaving {
+  animation: practice-award-out 260ms ease-in both;
+}
+.mui-reduced-motion .practice-award.ziran-popover button.practice-award-open {
+  animation: none;
+}
+.practice-award.ziran-popover button.practice-award-open:focus-visible {
+  outline: var(--mui-focus-width) solid var(--mui-primary-ink, var(--mui-primary-main));
+  outline-offset: 2px;
+}
+@keyframes practice-award-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes practice-award-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.practice-award-stack {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+}
+.practice-award-badge {
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border: 2px solid var(--mui-surface);
+  border-radius: 50%;
+  background: var(--mui-primary-container);
+  color: var(--mui-primary-on-container);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+/* Earlier badges look out from behind the newest one. */
+.practice-award-badge + .practice-award-badge {
+  margin-left: -29px;
+}
+.practice-award-badge img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+}
+.practice-award.ziran-popover .practice-award-name {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: -10px 0 0;
+  padding: 1px 7px 2px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--mui-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+  color: var(--mui-text);
+  font-size: var(--mui-font-11);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}

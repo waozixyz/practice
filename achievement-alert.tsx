@@ -1,10 +1,13 @@
-import { signal } from "ziran";
-import { Snackbar } from "ziran/mui/snackbar";
+import { signal, viewport } from "ziran";
+import { languageDirections } from "ziran/i18n/languages";
 import { Switch } from "ziran/mui/switch";
-import { practiceAwardMessage } from "./achievements";
+import "ziran/ui/popover";
+import type { BadgeHost } from "./host";
+import { AchievementIcon } from "./achievement-icon";
+import { practiceAward, practiceAwardMessage, practiceAwardTitle } from "./achievements";
 import { practiceAwardsIdle } from "./state";
 import { t } from "./locale";
-import { closeToastLabel } from "./toast";
+import "./achievement-alert.css";
 
 export function AchievementAlertPreference(props: {
   locale: () => number;
@@ -33,59 +36,135 @@ export function AchievementAlertPreference(props: {
   );
 }
 
+const visible = 3000;
+const fade = 260;
+// A badge that misses its end by this much was not on screen.
+const absent = 1000;
+const boxWidth = 164;
+
+// The newest badge last, so that it lies on top of at most two others.
+function stack(ids: string[]): string[] {
+  return ids.slice(Math.max(0, ids.length - 3));
+}
+
+// Many translations name a badge "Meditation · 5 results". The picture tells
+// the count apart, and the badge's own page has the whole name.
+function shortName(id: string, locale: number): string {
+  return practiceAwardTitle(id, locale).split(" · ")[0];
+}
+
 export function AchievementAlert(props: {
   locale: () => number;
   enabled: () => boolean | undefined;
   scope: () => string;
   take: () => string[] | undefined;
+  open: BadgeHost["open"];
+  art?: BadgeHost["art"];
 }) {
-  const message = signal("");
+  const badges = signal<string[]>([]);
+  const leaving = signal(false);
   let scope = "";
   let lastPoll = -1;
+  let since = -1;
+  const newest = () => badges.value[badges.value.length - 1] ?? "";
+  const start = () => languageDirections[props.locale()] === "rtl";
   function close(): void {
-    message.value = "";
+    badges.value = [];
+    leaving.value = false;
+    since = -1;
+  }
+  function picture(id: string) {
+    const art = props.art?.(id);
+    return (
+      <div key={id} className="practice-award-badge">
+        {art === undefined ? (
+          <AchievementIcon source={practiceAward(id)?.icon_source ?? ""} />
+        ) : (
+          <img src={art} alt="" width={44} height={44} />
+        )}
+      </div>
+    );
+  }
+  function shownFrame(time: number) {
+    if (since < 0 || time > since + visible + fade + absent) {
+      since = time;
+      leaving.value = false;
+    }
+    if (time >= since + visible + fade) {
+      close();
+      return true;
+    }
+    if (time >= since + visible && !leaving.value) {
+      leaving.value = true;
+      return true;
+    }
+    return { nextFrame: since + visible + (leaving.value ? fade : 0) };
   }
   return (
     <div
       onFrame={(time) => {
-        if (message.value === "" && !practiceAwardsIdle()) {
+        if (badges.value.length > 0) {
+          // A practice that starts, another account and the setting end it.
+          if (
+            practiceAwardsIdle() &&
+            props.enabled() === true &&
+            props.scope() === scope
+          ) {
+            return shownFrame(time);
+          }
+          close();
+          return true;
+        }
+        if (!practiceAwardsIdle()) {
           return { nextFrame: time + 150 };
         }
-        if (
-          message.value === "" &&
-          lastPoll >= 0 &&
-          time >= lastPoll &&
-          time - lastPoll < 1000
-        ) {
+        if (lastPoll >= 0 && time >= lastPoll && time - lastPoll < 1000) {
           return { nextFrame: lastPoll + 1000 };
         }
         lastPoll = time;
-        const selected = props.scope();
-        const clear = selected !== scope || props.enabled() !== true;
-        scope = selected;
-        let changed = false;
-        if (clear && message.value !== "") {
-          close();
-          changed = true;
+        scope = props.scope();
+        const ids = scope === "" ? undefined : props.take();
+        if (ids !== undefined && props.enabled() === true) {
+          badges.value = ids.filter((id) => practiceAward(id) !== undefined);
         }
-        if (scope !== "" && message.value === "") {
-          const ids = props.take();
-          if (ids !== undefined && props.enabled() === true) {
-            message.value = practiceAwardMessage(ids, props.locale());
-            changed = message.value !== "" || changed;
-          }
-        }
-        return changed || { nextFrame: time + 1000 };
+        return badges.value.length > 0 || { nextFrame: time + 1000 };
       }}
     >
-      <Snackbar
+      <div
         id="practice-achievement-alert"
-        open={() => message.value !== ""}
-        message={() => message.value}
-        onClose={close}
-        autoHideDuration={10000}
-        closeLabel={closeToastLabel}
-      />
+        className={
+          start() ? "ziran-popover practice-award is-start" : "ziran-popover practice-award"
+        }
+        role="status"
+        aria-live="polite"
+        popover="manual"
+        popoverPersistent={true}
+        popoverPlacement="bottom-end"
+        popoverOpen={badges.value.length > 0}
+        popoverX={start() ? 0 : viewport().width - boxWidth}
+        popoverY={0}
+        width={boxWidth}
+        onDismiss={close}
+      >
+        <button
+          id="practice-achievement-open"
+          type="button"
+          className={
+            leaving.value ? "practice-award-open is-leaving" : "practice-award-open"
+          }
+          aria-label={practiceAwardMessage(badges.value, props.locale())}
+          onClick={() => {
+            const id = newest();
+            close();
+            if (id !== "") props.open(id);
+          }}
+        >
+          <div className="practice-award-stack">{stack(badges.value).map(picture)}</div>
+          <div id="practice-achievement-name" className="practice-award-name">
+            {shortName(newest(), props.locale())}
+          </div>
+        </button>
+      </div>
     </div>
   );
 }

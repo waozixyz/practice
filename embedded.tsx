@@ -157,6 +157,8 @@ function preparePracticeTab(
         enabled={host.alertPreference}
         scope={() => host.unlockContext()?.key ?? ""}
         take={() => (practiceAwardsIdle() ? host.takeAwardAlert() : undefined)}
+        art={host.preferences?.badges?.art}
+        open={(id) => host.preferences?.badges?.open(id)}
       />
     )
   };
