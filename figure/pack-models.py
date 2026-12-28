@@ -38,6 +38,31 @@ def compact_png(image):
                      struct.pack('>I', zlib.crc32(chunk)), image[pos:]))
 
 
+def prune_accessors(doc):
+    """Drop geometry left behind when the guide meshes were restyled."""
+    # Additional extensions may carry their own accessor references.
+    if set(doc.get('extensionsUsed', [])) - {'VRM', 'KHR_materials_unlit'}:
+        raise ValueError('Review accessor references for new guide extensions')
+    refs = []
+    for mesh in doc['meshes']:
+        for primitive in mesh['primitives']:
+            if 'indices' in primitive:
+                refs.append((primitive, 'indices'))
+            for attrs in [primitive['attributes'], *primitive.get('targets', [])]:
+                refs.extend((attrs, key) for key in attrs)
+    for skin in doc.get('skins', []):
+        if 'inverseBindMatrices' in skin:
+            refs.append((skin, 'inverseBindMatrices'))
+    for animation in doc.get('animations', []):
+        for sampler in animation['samplers']:
+            refs.extend(((sampler, 'input'), (sampler, 'output')))
+    used = sorted({obj[key] for obj, key in refs})
+    remap = {old: new for new, old in enumerate(used)}
+    doc['accessors'] = [doc['accessors'][i] for i in used]
+    for obj, key in refs:
+        obj[key] = remap[obj[key]]
+
+
 def compact(source, body):
     magic, version, length, size, kind = struct.unpack_from('<4sIII4s', source)
     if (magic, version, length, kind) != (b'glTF', 2, len(source), b'JSON'):
@@ -71,6 +96,7 @@ def compact(source, body):
         texture['source'] = images.setdefault(texture['source'], len(images))
     doc['images'] = [doc['images'][i] for i in images]
 
+    prune_accessors(doc)
     # Remap every binary reference including sparse morph target accessors.
     views = {}
     def remap(obj):
