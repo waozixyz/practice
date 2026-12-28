@@ -219,9 +219,10 @@ function buildScene(id: string, entry: Scene) {
   // the distant environment around the platform when the viewer leans.
   return (
     <div className="practice-home-art" aria-hidden="true" style={"height:" + height + "px;"}>
-      {/* Three shades a 2×2 sample grid per target pixel. Keep the phone's
-          scene at logical resolution and composite text and controls natively. */}
+      {/* Render the phone scene once per logical pixel. Text and controls
+          are composited at the native display resolution. */}
       <Canvas id={"practice-banner-" + id} flat dpr={entry.android ? 1 : undefined}
+        gl={entry.android ? {antialias: false} : undefined}
         camera={{position: [0, 1.42, 6], lookAt: [0, index === 2 ? .98 : .8, 0],
           fov: 2 * Math.atan(span / 12) * 180 / Math.PI, near: .1, far: 56}}
         style={"width:100%;height:" + height + "px;pointer-events:none;"}
