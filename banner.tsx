@@ -1,21 +1,17 @@
 import { bannerDelta, bannerResting, wakeBanner } from "./banner-clock";
 import { native, signal, viewport } from "ziran";
-import type { Element, Resource, PointerEvent } from "ziran";
+import type { Element, PointerEvent } from "ziran";
 import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
 import type { PracticeKey } from "./registry";
-import astralSpirit from "./content/banners/astral_projection-spirit.webp";
-import { bannerLayers } from "./banner-layers";
-import lakeDay from "./content/banners/workout-lake-day.webp";
-import lakeNight from "./content/banners/workout-lake-night.webp";
-import coast from "./content/banners/workout-coast.webp";
-import squat from "./content/banners/workout-squat.webp";
-import lunge from "./content/banners/workout-lunge.webp";
-
-import { Canvas, type CameraProps } from "ziran/three/fiber";
+import { Canvas } from "ziran/three/fiber";
+import { astralModel, Daybed } from "./runners/astral_scene";
+import { Stage } from "./banner-stage";
+import { Water } from "./banner-water";
+import { Landscape } from "./banner-landscape";
+import { BannerPerson } from "./banner-people";
 import { Atmosphere } from "./banner-atmosphere";
-import { Terrain } from "./banner-terrain";
 import { BannerEffects } from "./banner-effects";
 
 const motion = signal(true);
@@ -93,24 +89,6 @@ function bannerIndex(key: PracticeKey): number {
 
 function illustrationFor(key: PracticeKey, short: boolean): number {
   return short ? 7 : bannerIndex(key);
-}
-
-// Only the static artwork is needed to prepare a tab. Its shaders run when it becomes visible.
-export function appendBannerImages(
-  images: Resource[],
-  dark: boolean,
-  key: PracticeKey,
-  id: string
-): void {
-  if (id === "workout" || id === "workout-custom") {
-    images.push(id === "workout-custom" ? coast : dark ? lakeNight : lakeDay);
-    images.push(id === "workout-custom" ? squat : lunge);
-    return;
-  }
-  const layers = bannerLayers(illustrationFor(key, id === "workout-short"), dark);
-  images.push(layers.scene);
-  images.push(layers.figure);
-  if (key === "astral_projection") images.push(astralSpirit);
 }
 
 export function bannerHeight(yoga = false) {
@@ -200,80 +178,64 @@ export function Banner(props: {
   return node;
 }
 
+function AstralGuide(props: { seconds: () => number }) {
+  const lift = () => 0.66 + 0.05 * Math.sin(props.seconds() * 0.72);
+  return (
+    <group position={[0, .215, 0]} rotation={[0, -.12, 0]}>
+      <Daybed />
+      {astralModel("Rest")}
+      <group position={[0, lift(), 0]} rotation={[0, 0, -.05]}>
+        {astralModel("Spirit")}
+      </group>
+      <group position={[-.21, .16, 0]} rotation={[0, 0, Math.PI / 2]}
+        scale={[lift(), 1, 1]}>
+        {astralModel("Cord")}
+      </group>
+    </group>
+  );
+}
+
 function buildScene(id: string, entry: Scene) {
   const { index, dark, width, height } = entry;
   const custom = id === "workout-custom";
-  const layers = bannerLayers(index, dark);
-  const landscape = index !== 6 ? layers.scene : custom ? coast : dark ? lakeNight : lakeDay;
-  const figure = index !== 6 ? layers.figure : custom ? squat : lunge;
-  const pose = index === 6 ? { aspect: 1, feet: 0.865, height: 0.655 } : layers.pose;
-  // The bath and breathing guide are crops of a 2:1 composition. Scale their
-  // effects in exactly the same coordinates as the cutouts on narrow screens.
-  const boardH = index === 0 ? Math.min(height, width * 0.94) : height;
-  const boardW = pose ? width : 2 * boardH;
-  let left: number, top: number, w: number, h: number;
-  if (pose) {
-    let feet = height * pose.feet;
-    const limit = index === 2 ? feet - Math.max(100, 56 + (height - 56) * 0.17)
-      : index === 6 ? height - 100 : height;
-    h = Math.min(height * pose.height, width * (index === 6 ? 0.81 : 0.86) / pose.aspect, limit);
-    w = h * pose.aspect;
-    if (index === 5) feet = (height + 1.23 * h) / 2;
-    left = (width - w) / 2;
-    top = feet - h;
-  } else {
-    const crop = index === 0 ? [0.2936, 0.4453, 0.4837, 0.4909]
-      : dark ? [0.4219, 0.3646, 0.1491, 0.6354] : [0.4036, 0.2565, 0.1908, 0.7435];
-    left = boardW * crop[0];
-    top = boardH * crop[1];
-    w = boardW * crop[2];
-    h = boardH * crop[3];
-  }
-  // Clear the cropped treetop in portrait and leave sky above the Yoga ridge.
-  const inset = index === 2 && width + 32 < height * 1.1 ? 0.17 * height : 0;
-  const body = index === 5 ? h * 0.56 : h;
   const seconds = () => motion.value ? phases[index] : 0;
   let shown = -1;
-  // The camera tracks a point on the floor. Offsetting its frustum by the
-  // same distance cancels travel at z=0 for the ground, shadow and subject.
-  const camera = (): CameraProps => {
-    const pan = entry.active && motion.value ? -shiftX * Math.min(12, width * 0.024) : 0;
-    return {
-      position: [pan, 0, height], lookAt: [pan, 0, 0],
-      fov: 2 * Math.atan(0.5) * 180 / Math.PI, near: 1, far: height * 6,
-      view: { fullWidth: width, fullHeight: height, width, height, offsetX: -pan, offsetY: 0 }
-    };
-  };
+  const angle = () => entry.active && motion.value ? shiftX * .046 : 0;
+  const extent = index === 5 ? 2.3 : index === 0 ? 1.95 : 1.48;
+  const span = Math.max(index === 2 ? 3.08 : 2.58, extent * height / width);
+  // The camera and near geometry share a single stationary frame. Turn only
+  // the distant environment around the platform when the viewer leans.
   return (
     <div className="practice-home-art" aria-hidden="true" style={"height:" + height + "px;"}>
-      <Canvas id={"practice-banner-" + id} flat camera={camera}
+      <Canvas id={"practice-banner-" + id} flat
+        camera={{position: [0, 1.42, 6], lookAt: [0, index === 2 ? .98 : .8, 0],
+          fov: 2 * Math.atan(span / 12) * 180 / Math.PI, near: .1, far: 56}}
         style={"width:100%;height:" + height + "px;pointer-events:none;"}
         onFrame={() => {
           if (!entry.active || !homeBannerMoving()) return false;
-          const tick = Math.floor(seconds() * 30);
+          const tick = Math.floor(seconds() * 24);
           if (shown === tick) return false;
           shown = tick;
           return { scene: true as const };
         }}
       >
-        <group position={[0, 0, -3 * height]} scale={4}>
-          <Atmosphere index={index} dark={dark} width={width + 32} height={height}
-            seconds={seconds} hour={Math.max(0, localMinute(now()) - 1) / 60} />
+        <ambientLight intensity={dark ? 1.03 : 1.21} color={dark ? "#acbfff" : "#e2efff"} />
+        <directionalLight position={[-3,4,4]} color={dark ? "#ffdfc5" : "#fff1df"}
+          intensity={dark ? 1.34 : 1.78} />
+        <directionalLight position={[3,2,-4]} color={dark ? "#8be7ff" : "#ffd399"} intensity={1.4} />
+        <Atmosphere index={custom ? 8 : index} dark={dark} width={width} height={height}
+          seconds={seconds} hour={Math.max(0, localMinute(now()) - 1) / 60} />
+        <group rotation={[0, angle(), 0]}>
+          <Landscape index={index} custom={custom} dark={dark} />
         </group>
-        <group position={[0, -inset / 2, 0]}>
-          <Terrain index={index} custom={custom} dark={dark} texture={landscape}
-            width={Math.max(width + 32, height * (index === 6 ? 1.6 : 2))}
-            height={height - inset} distance={height} seconds={seconds} />
-        </group>
-        <group position={[0, -(height - boardH) * 0.4, 0]}>
-          <mesh position={[left + w / 2 - boardW / 2, boardH / 2 - (top + h - body / 2), 0]}
-            renderOrder={5}>
-            <planeGeometry args={[w, body]} />
-            <meshBasicMaterial map={figure} transparent depthWrite={false} />
-          </mesh>
-          <BannerEffects index={index} dark={dark} width={boardW} height={boardH}
-            left={left} top={top} figureWidth={w} figureHeight={h} seconds={seconds} />
-        </group>
+        <Water index={index} dark={dark} seconds={seconds} />
+        <Stage index={index} custom={custom} dark={dark} seconds={seconds} />
+        <BannerEffects index={index} dark={dark} seconds={seconds} />
+        {index === 5 ? <AstralGuide seconds={seconds} /> : (
+          <group position={[0,index === 1 ? .13 : index === 2 ? .015 : 0,0]}>
+            <BannerPerson index={index} custom={custom} seconds={seconds} />
+          </group>
+        )}
       </Canvas>
       <div className="practice-art-fade" style={"top:" + (height - 100) + "px;"} />
     </div>

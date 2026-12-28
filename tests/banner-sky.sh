@@ -8,9 +8,10 @@ echo "Images in $out"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 sdk=../../ziran/ziran
+python3 figure/pack-models.py assets/figure "$work/assets/figure"
 "$sdk/ziran" build banner-sky.test.tsx --target native -o "$work/sky"
 HOME=$work XDG_DATA_HOME=$work XDG_CONFIG_HOME=$work XDG_CACHE_HOME=$work \
-XDG_RUNTIME_DIR=$work XDG_STATE_HOME=$work XMODIFIERS=@im=none \
+XDG_RUNTIME_DIR=$work XDG_STATE_HOME=$work XMODIFIERS=@im=none ZIRAN_ASSETS_BESIDE_EXECUTABLE=1 \
   "$sdk/tools/refuse-user-data" xvfb-run -a -s '-screen 0 1920x1080x24 -nolisten tcp' \
   unshare -Urn sh -eu -c '
     "$1" & pid=$!

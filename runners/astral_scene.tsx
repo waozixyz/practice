@@ -7,7 +7,7 @@ import lake from "../content/banners/astral_projection-scene.webp";
 // has its own transform, and only Rope Exit needs to load the braid.
 const names = ["Rest", "Spirit", "Cord", "Rope"];
 const models: Record<string, Element> = {};
-function model(name: string): Element {
+export function astralModel(name: string): Element {
   if (!models[name]) {
     models[name] = (
       <SkinnedModel bytes={figures} hiddenMeshes={names.filter((n) => n !== name)} />
@@ -16,7 +16,7 @@ function model(name: string): Element {
   return models[name];
 }
 
-function Daybed() {
+export function Daybed() {
   return (
     <group>
       <mesh
@@ -162,16 +162,16 @@ export function AstralScene(props: {
             depthWrite={false}
           />
         </mesh>
-        {model("Rest")}
+        {astralModel("Rest")}
         <group position={[0, lift(), 0]} rotation={[tilt(), turn(), -0.05]}>
-          {model("Spirit")}
+          {astralModel("Spirit")}
         </group>
         <group
           position={[-0.21, 0.16, 0]}
           rotation={[0, 0, Math.PI / 2]}
           scale={[lift(), 1, 1]}
         >
-          {model("Cord")}
+          {astralModel("Cord")}
         </group>
         <mesh
           position={[
@@ -185,7 +185,7 @@ export function AstralScene(props: {
         </mesh>
         {rope ? (
           <group position={[-0.33, 0.26, 0.24]} rotation={[0, 0, 1.45]}>
-            {model("Rope")}
+            {astralModel("Rope")}
           </group>
         ) : null}
         {body ? (

@@ -4,7 +4,7 @@ import { figureFileReady, figureRead } from "./runners/figure";
 import { PlaybackPreference } from "./runners/controls";
 import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
-import { parseJson, signal, viewport, type Resource, type Element } from "ziran";
+import { parseJson, signal, viewport, type Element } from "ziran";
 import { accountDocuments } from "ziran/storage/accounts";
 import {
   documents,
@@ -47,7 +47,6 @@ import { PracticeOffer } from "./downloads";
 import {
   Banner,
   bannerHeight,
-  appendBannerImages,
   hoverBanner,
   leaveBanner
 } from "./banner";
@@ -348,27 +347,6 @@ function chooseKind(value: string): void {
   }
 }
 
-function bannerPreloads(dark: boolean, currentKind: number, index: number): Resource[] {
-  const images: Resource[] = [];
-  // The carousel mounts only immediate neighbours. Warm the opposite card
-  // before the first swipe, including the Astral Projection layers.
-  const cards = categoryCards[currentKind - 1];
-  if (cards.length === 4) {
-    const opposite = cards[(index + 2) % cards.length];
-    appendBannerImages(images, dark, opposite.entry.key, opposite.id);
-  }
-  for (let kind = 1; kind <= categoryCards.length; kind++) {
-    if (kind !== currentKind && categoryCards[kind - 1].length > 0) {
-      const card = landingCard(kind);
-      appendBannerImages(images, dark, card.entry.key, card.id);
-      if (kind === kindMeditation && card.entry.key !== "astral_projection") {
-        appendBannerImages(images, dark, "astral_projection", "astral_projection");
-      }
-    }
-  }
-  return images;
-}
-
 function selectedIndex(current: HomeCard, cards: HomeCard[]): number {
   for (let i = 0; i < cards.length; i++) {
     if (cards[i].id === current.id) {
@@ -635,12 +613,6 @@ export function Home(props: {
   const kind = current.entry.kind;
   const cards = categoryCards[kind - 1];
   const index = selectedIndex(current, cards);
-  // The host consumes one set of hints. Until the account and document are
-  // ready the selected card is provisional, so leave that request pending.
-  const preload =
-    homeScope === undefined || homeOpening
-      ? undefined
-      : () => bannerPreloads(props.dark(), kind, index);
   return (
     <div className="practice-home" onFrame={(time) => homeFrame(time, character)}>
       {navigation(kind, locale)}
@@ -700,7 +672,6 @@ export function Home(props: {
           label={() => t(locale(), "tab_practice")}
           previousLabel={() => t(locale(), "practice_home_previous")}
           nextLabel={() => t(locale(), "practice_home_next")}
-          preloadImages={preload}
           index={() => index}
           count={() => cards.length}
           scope={() => (practiceSettingsScope() ?? "") + "/" + String(kind)}

@@ -32,10 +32,10 @@ Back and signs out to verify the original guest history.
 
 ## Frame checks
 
-Each Practice banner uses one native Three canvas. The off-axis perspective
-camera keeps the foreground, subject and shadow fixed at z=0. The lake or
-slope meets the foreground along a shared edge and recedes toward the ridge.
-Only the active scene advances its shader clock.
+Each Practice banner uses one native Three canvas. A fixed perspective camera
+keeps the platform, contact shadow, props and guide together. Pointer movement
+or device tilt turns the distant terrain. The lake has its own horizontal
+surface and wave shader. Only the active scene advances at up to 24 Hz.
 
 Workout caches its account identity until scope, owner or node changes. The
 once-per-second checkpoint guard precedes repeated identity checks; every actual
@@ -48,9 +48,9 @@ python3 tests/banner-frames.py --parallax-only
 sh tests/banner-gallery.sh
 ```
 
-The first checks camera matrices, retained frames, host rebuilds and reduced
+The first checks terrain and platform transforms, retained frames, host rebuilds and reduced
 motion on private Xvfb. The gallery compares rendered pixels at both ends of
-the camera track and checks both themes for all nine cards at two widths.
+the tilt range and checks both themes for all nine cards at two widths.
 
 FigureScene reads pose, camera, boxes and opacity through live producers. The
 runners solve a pose once for a given playback revision and canvas size, and
@@ -311,29 +311,16 @@ In Sound, add up to eight recordings in the same formats, preview them and
 select separate inhale, exhale and bell cues. Removing a recording returns
 its cues to their built-in sounds. The hold cue always uses the bundled clip.
 
-Home banners compose independent landscape and figure layers. The 3-Minute
-Workout, Tai Chi, Sun Salutation, Meditation and Astral Projection cards fit
-the entire pose to the visible width. The active landscape pans gently with
-time and pointer movement while the subject and contact shadow stay planted. The GLES fragment shader
-in `content/banner_sky.c` shades the entire sky layer at its displayed size. The
-native provider supplies clock-dependent lighting and two periodic noise fields
-for the high haze and lower cloud banks. The sun, moon and ice bath vapour remain separate
-RGBA layers. The nine cards have their own
-light placement, tint and travel. The lunar phase follows the date. Lighting
-for Steady Box Breath stays outside the guide. The custom workout shares
-its foreground with the regular workout and has a separate twilight sky.
-Animation pauses while the home is hidden, keeps its phase on return and updates
-cloud drift at 8 Hz. The system or profile
-reduced motion setting freezes the same layers in place.
+Home banners use posed VRM guides and the Astral Projection runner’s glTF
+models. The ice bath, cushion, yoga mat and daybed sit on the same stone
+platform as their occupants. `banner-atmosphere.tsx` shades clouds and sky
+at the displayed resolution. `banner-effects.tsx` adds steam and the four
+four-second phases of the Steady Box Breath guide. Animation pauses when
+Home is hidden and respects the reduced motion setting.
 
-The Steady Box Breath banner keeps its original light and dark box geometry,
-four glowing corners behind the figure and a marker in front. Its marker follows
-the four four-second phases clockwise at 30 Hz, sharing the banner's pause and
-reduced-motion preference while the sky keeps its lower painting rate.
-
-The shared Material carousel crops the animated painting and its layers together
-below the four category tabs. The active card animates while both neighbors
-retain their layered previews. A horizontal drag moves this strip directly.
+The shared Material carousel clips each scene below the four category tabs.
+The active card animates while both neighbors
+retain their previews. A horizontal drag moves this strip directly.
 The counter shows the position within the selected category. Settings and
 the current install or start action stay below the pager during transitions.
 Each tab remembers its selected practice in the selected preference scope.

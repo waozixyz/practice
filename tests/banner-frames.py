@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run through desktop_run under the shared benchmark lock."""
+"""Exercise real banner scenes and breathing sessions through desktop_run."""
 import argparse
 import hashlib
 import json
@@ -68,7 +68,10 @@ if options.breathing_only or options.parallax_only:
     if (output / "fixture-package/zx-html.so").is_file() and not html.exists():
         html.symlink_to('fixture-package/zx-html.so')
     if options.parallax_only:
-        for mode in (5, 4, 0):
+        run('pack-models', ['python3', practice / 'figure/pack-models.py',
+                            practice / 'assets/figure', output / 'assets/figure'], cwd=practice)
+        env['ZIRAN_ASSETS_BESIDE_EXECUTABLE'] = '1'
+        for mode in (5, 4, 0, 2):
             print(run('parallax-' + str(mode), [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a',
                       output / 'native', output / 'fixture-package' / config['image'], mode], cwd=practice))
         raise SystemExit(0)

@@ -1,17 +1,3 @@
-import spirit from "./content/banners/astral_projection-spirit.webp";
-
-interface EffectsProps {
-  index: number;
-  dark: boolean;
-  width: number;
-  height: number;
-  left: number;
-  top: number;
-  figureWidth: number;
-  figureHeight: number;
-  seconds: () => number;
-}
-
 const planeVertex = `
 varying vec2 vUv;
 void main() {
@@ -39,7 +25,6 @@ for (let i = 0; i < 28; i++) {
 
 const steamVertex = `
 uniform float elapsed;
-uniform vec2 board;
 varying vec2 radial;
 varying float density;
 float hash(float n) { return fract(sin(n * 12.9898 + 7.0) * 43758.5453); }
@@ -56,8 +41,8 @@ void main() {
   float radius = (0.022 + 0.075 * age) * (0.75 + 0.5 * hash(seed+8.0));
   density = smoothstep(0.0, 0.1, age) * (1.0-age) * (1.0-0.6*age);
   radial = position.xy;
-  vec2 p = board * vec2(x-0.5, 0.5-y) + radial * radius * board.y;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 0.0, 1.0);
+  vec2 p = vec2(4.5*(x-.5), .63+(.655-y)*2.35) + radial*radius*1.7;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, .49, 1.0);
 }`;
 
 const steamFragment = `
@@ -109,40 +94,20 @@ void main() {
                       min(1.0,halo+0.86*line+dots));
 }`;
 
-const motion = `
-uniform float elapsed;
-varying vec2 vUv;
-vec2 offset() { return vec2(0.003*sin(elapsed*0.36),0.0075*sin(elapsed*0.48)); }
-`;
-const cordFragment = motion + `
-void main() {
-  vec2 shift = offset();
-  float t = ((1.0-vUv.y)*1.1-0.14-shift.y)/(0.66-shift.y);
-  float x = 320.0*shift.x*(1.0-t)+6.0*sin(t*6.283185+elapsed*0.4)*sin(t*3.141593);
-  float d = abs(64.0*vUv.x-32.0-x);
-  float a = 0.686*max(0.0,1.0-d/2.0)+0.314*max(0.0,1.0-d/8.0);
-  gl_FragColor = vec4(1.0,0.973,0.753,a*step(0.0,t)*step(t,1.0));
-}`;
-const spiritFragment = motion + `
-uniform sampler2D portrait;
-void main() {
-  vec2 uvSpirit = (vUv-0.5)*vec2(1.02,0.56/0.54)+0.5-offset()*vec2(1.0,-1.0/0.54);
-  if (any(greaterThan(abs(uvSpirit-0.5),vec2(0.5)))) discard;
-  gl_FragColor = texture2D(portrait,uvSpirit);
-}`;
-
-export function BannerEffects(props: EffectsProps) {
-  const { index, width, height, figureWidth: w, figureHeight: h } = props;
-  const x = props.left + w / 2 - width / 2;
-  const y = height / 2 - props.top;
-  const contact = index === 4 ? 0.945 : index === 6 ? 0.97 : 0.988;
-  const breathing = {
+export function BannerEffects(props: { index: number; dark: boolean; seconds: () => number }) {
+  const { index, dark } = props;
+  const radius = index === 0 ? .99 : index === 1 ? .65 : index === 5 ? 1.11 : .58;
+  const uniforms = {
     elapsed: { value: props.seconds },
-    board: { value: [width, height] },
-    night: { value: props.dark ? 1 : 0 }
+    night: { value: dark ? 1 : 0 }
   };
   return (
     <group>
+      <mesh position={[0, index === 2 ? .016 : .001, 0]} rotation={[-Math.PI/2,0,0]} renderOrder={3}>
+        <planeGeometry args={[radius*2.55, radius*1.95]} />
+        <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
+          fragmentShader={shadowFragment} />
+      </mesh>
       {index === 0 ? (
         <mesh renderOrder={6} frustumCulled={false}>
           <bufferGeometry>
@@ -150,37 +115,18 @@ export function BannerEffects(props: EffectsProps) {
             <bufferAttribute attach="index" args={[triangles, 1]} />
           </bufferGeometry>
           <shaderMaterial transparent depthWrite={false} vertexShader={steamVertex}
-            fragmentShader={steamFragment} uniforms={breathing} />
+            fragmentShader={steamFragment} uniforms={uniforms} />
         </mesh>
-      ) : index === 3 ? (
-        <mesh renderOrder={6}>
-          <planeGeometry args={[width * 0.375, height * 0.75]} />
+      ) : null}
+      {index === 3 ? (
+        <mesh position={[0, 1, -.45]} renderOrder={6}>
+          <planeGeometry args={[2.25, 2.25]} />
           <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
-            fragmentShader={boxFragment} uniforms={breathing} />
+            fragmentShader={boxFragment} uniforms={{
+              elapsed: { value: props.seconds }, board: { value: [640,320] }, night: { value: dark ? 1 : 0 }
+            }} />
         </mesh>
-      ) : (
-        <mesh position={[x, y - h * contact, 0]} renderOrder={3}>
-          <planeGeometry args={[w, h * 0.07]} />
-          <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
-            fragmentShader={shadowFragment} />
-        </mesh>
-      )}
-      {index === 5 ? (
-        <group>
-          <mesh position={[x - 0.11 * w, y - 0.45 * h, 0]} renderOrder={6}>
-            <planeGeometry args={[w * 0.2, h * 1.1]} />
-            <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
-              fragmentShader={cordFragment} uniforms={{ elapsed: { value: props.seconds } }} />
-          </mesh>
-          <mesh position={[x, y - 0.04 * h, 0]} renderOrder={7}>
-            <planeGeometry args={[w * 1.02, h * 0.56]} />
-            <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
-              fragmentShader={spiritFragment} uniforms={{
-                elapsed: { value: props.seconds }, portrait: { value: spirit }
-              }} />
-          </mesh>
-        </group>
-      ) : undefined}
+      ) : null}
     </group>
   );
 }

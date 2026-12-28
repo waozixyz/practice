@@ -43,34 +43,28 @@ static const Scene3dDraw *layer(const Scene3d *scene, int order) {
   return NULL;
 }
 
-// Project through the actual camera, including its off-axis frustum. At the
-// ground plane a unit of world space is a pixel, regardless of camera travel.
-static float screen_x(const Scene3d *scene, float x, float z) {
-  float distance = scene->camera_position[2] - z;
-  return 0.5f * scene->width *
-         ((x - scene->camera_position[0]) * scene->projection[0] / distance -
-          scene->projection[8]);
-}
-
 static void check_ground(int card) {
   static const char *names[] = {"workout", "workout-short", "taichi", "sunsalutation",
                                 "meditation", "astral_projection", "whm", "patterns"};
   const Scene3d *scene = &banner(names[card])->scene;
-  const Scene3dDraw *ground = layer(scene, 2), *body = layer(scene, 5);
-  assert(body->material->has_map && body->world[14] == 0);
-  assert(ground->world[14] == 0 && ground->geometry->vertex_count == 4);
-  for (int i = 0; i < 4; ++i) {
-    const float *v = ground->geometry->positions + 3 * i;
-    assert(v[2] == 0 && fabsf(screen_x(scene, v[0], v[2]) - v[0]) < .001f);
+  const Scene3dDraw *ground = layer(scene, 2), *shadow = layer(scene, 3);
+  assert(ground->geometry->vertex_count > 96 && ground->material->has_map);
+  assert(ground->world[12] == 0 && ground->world[14] == 0);
+  assert(shadow->world[12] == 0 && shadow->world[14] == 0);
+  assert(fabsf(ground->world[13] + .2f) < .0001f);
+  assert(scene->camera_position[0] == 0 && !scene->orthographic);
+  // The guide is a real glTF body, including on cards with transparent effects.
+  size_t vertices = 0;
+  for (size_t i = 0; i < scene->draw_count; ++i) {
+    const Scene3dDraw *draw = &scene->draws[i];
+    for (size_t u = 0; u < draw->material->uniform_count; ++u) {
+      if (!strcmp(draw->material->uniforms[u].name, "jointPalette")) {
+        assert(draw->world[12] == 0 && draw->world[14] == 0);
+        vertices += draw->geometry->vertex_count;
+      }
+    }
   }
-  if (card < 6) assert(layer(scene, 3)->world[14] == body->world[14]);
-  if (card == 5) {
-    const Scene3dDraw *spirit = layer(scene, 7);
-    assert(fabsf(spirit->world[12]) < 1 && fabsf(body->world[12]) < 1);
-    float top = spirit->world[13] + spirit->geometry->positions[1];
-    float bottom = body->world[13] - body->geometry->positions[1];
-    assert(fabsf(top + bottom) < 4);
-  }
+  assert(vertices > 1000);
 }
 
 static double cpu_ms(void) {
@@ -149,10 +143,9 @@ int main(int argc, char **argv) {
             check_ground(3);
           }
           scene = &banner("sunsalutation")->scene;
-          float land = screen_x(scene, 0, layer(scene, 0)->geometry->positions[2]);
-          float sky = screen_x(scene, 0, layer(scene, -10)->world[14]);
-          printf("%d night=%d side=%d pan=%.2f sky=%.2f\n", width, night, side, land, sky);
-          assert(-side * land > 2 && fabsf(sky) > fabsf(land));
+          float turn = layer(scene, -2)->world[8];
+          printf("%d night=%d side=%d landscape=%.4f\n", width, night, side, turn);
+          assert(side * turn > .04f && layer(scene, 2)->world[8] == 0);
         }
         click("dark");
       }
@@ -194,7 +187,7 @@ int main(int argc, char **argv) {
       click("cycle-art-next");
       double change = elapsed_ms() - start;
       const char *name = names[(pass + 3) % 9];
-      assert(layer(&banner(name)->scene, 5)->world[14] == 0);
+      assert(layer(&banner(name)->scene, 2)->world[14] == 0);
       double peak = 0, total = 0;
       for (int i = 0; i < 60; i++) {
         start = cpu_ms();
@@ -225,7 +218,7 @@ int main(int argc, char **argv) {
       printf("image_hash %llu\n", (unsigned long long)image_hash());
       fflush(stdout);
       assert(updates == (baseline ? 120 : 0));
-      assert(baseline ? changed == 120 : (changed >= 58 && changed <= 62));
+      assert(baseline ? changed == 120 : (changed >= 46 && changed <= 50));
       time += 2500;
       click("dark");
     }
@@ -240,7 +233,7 @@ int main(int argc, char **argv) {
   }
   if (!baseline) {
     check_ground(0);
-    assert(fabsf(banner("workout")->scene.camera_position[0]) > 1);
+    assert(fabsf(layer(&banner("workout")->scene, -2)->world[8]) > .04f);
   }
   assert(image_hash() != rest_hash);
   printf("pointer_hash %llu\n", (unsigned long long)image_hash());
@@ -250,7 +243,7 @@ int main(int argc, char **argv) {
   for (int i = 1; i <= 120; ++i) {
     zx_ui_frame(time + i * (1000.0 / 60));
   }
-  if (!baseline) assert(fabsf(banner("workout")->scene.camera_position[0]) < .01f);
+  if (!baseline) assert(fabsf(layer(&banner("workout")->scene, -2)->world[8]) < .001f);
   printf("return_hash %llu\n", (unsigned long long)image_hash());
   time += 2500;
   click("reduced");

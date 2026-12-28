@@ -101,7 +101,7 @@ function sculpt(id: number) {
   for (let side = -1; side <= 1; side += 2) {
     for (let i = 0; i < 10; i++) {
       const z = -15 - random()*3;
-      mass(side*(2+i*1.75),-.54,z,2.9,.37 + Math.min(i,3)*.11 + random()*.32,
+      mass(side*(2+i*1.75),-.54,z,3.2,1.1 + Math.min(i,3)*.22 + random()*.66,
            1.65,distant,10,random()*.46-.23);
     }
     if (floating) {
@@ -116,11 +116,11 @@ function sculpt(id: number) {
     }
     for (let i = 0; i < 7; i++) {
       const z = -9.6 - random()*2.7;
-      const x = side * (3.25+i*1.53+random()*.53);
+      const x = side * (2.31+i*1.53+random()*.53);
       const w = id === 1 ? .46+random()*.48 : id === 8 ? .76+random()*.72 :
         snow ? 1.08+random()*1.05 : 1.8+random()*1.4;
       const h = .62 + random()*.36 + (i === (side < 0 ? 2 : 4) ? .46 : 0);
-      const height = snow || id === 1 ? h * 1.18 : h;
+      const height = h * (snow ? 2.35 : id === 1 ? 2.16 : cliff ? 1.65 : 1.85);
       mass(x,-.5,z,w,height,1.35,summit,12,random()*.52-.26);
       if (id === 0 || id === 1) {
         mass(x+side*.64,-.5,z+.62,w*.58,height*.83,.76,summit,9,-side*.21);
@@ -128,7 +128,7 @@ function sculpt(id: number) {
     }
     for (let i = 0; i < 3; i++) {
       const z = [-7.8,-5.75,-6.45][i];
-      const x = side * ([3.74,6.46,8.85][i] + random()*.61);
+      const x = side * ([2.96,6.46,8.85][i] + random()*.61);
       const w = i === 0 ? 1.43 : 2.26;
       const h = (i === 0 ? .46 : id === 6 ? .97 : .7) + random()*.22;
       const turf = id === 2 ? ridge : snow || cliff ? cap : bud;
@@ -136,7 +136,7 @@ function sculpt(id: number) {
       if (id !== 8) {
         for (let k = 0; k < 9; k++) {
           const t = random()*1.34-.67;
-          const height = (.25+random()*(cliff ? .34 : .6))*(i === 0 ? .66 : 1)*(id === 4 ? 1.25 : 1);
+          const height = (.25+random()*(cliff ? .34 : .6))*(i === 0 ? .9 : 1)*(id === 4 ? 1.25 : 1);
           tree(x+t*w,-.55+h*(.96-.52*Math.abs(t)),z+random()*.26,height);
         }
       } else {
@@ -151,12 +151,12 @@ function sculpt(id: number) {
   return { vertices, uv, indices };
 }
 
-export function Landscape(props: { index: number; custom: boolean; dark: boolean; seconds: () => number }) {
+export function Landscape(props: { index: number; custom: boolean; dark: boolean }) {
   const id = props.custom && props.index === 6 ? 8 : props.index;
   const { vertices, uv, indices } = sculpt(id);
   const fog = palettes[id][0];
   return (
-    <mesh>
+    <mesh renderOrder={-2}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[vertices, 3]} />
         <bufferAttribute attach="attributes-uv" args={[uv, 2]} />

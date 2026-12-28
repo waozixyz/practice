@@ -125,13 +125,28 @@ const scenes = [
     clouds: [0.28, 0.17, 0.65, -0.005],
     light: [0.51, 0.38, -0.4, 82]
   },
+  // Custom workout
+  {
+    palette: [0x835682, 0xff9964, 0xffb260, 0xffdaba, 0xb66e82, 0xffefb4, 0xff8a52],
+    source: [0.68, 0.19, 0.064, -0.04],
+    band: [0.03, 0.35, 0.74, 2.4],
+    clouds: [0.32, 0.11, 0.74, 0.0065],
+    light: [0.38, 0.55, 0, 91]
+  },
+  {
+    palette: [0x140f37, 0x773d65, 0xd7796d, 0xb27483, 0x3b2f62, 0xffe7cf, 0xffae94],
+    source: [0.29, 0.15, 0.047, 0.035],
+    band: [0.04, 0.37, 0.75, 2.1],
+    clouds: [0.28, 0.14, 0.68, 0.005],
+    light: [0.4, 0.35, 0.42, 92]
+  },
 ];
 
 const vertex = `
 varying vec2 skyUV;
 void main() {
   skyUV = vec2(uv.x, 1.0 - uv.y);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = vec4(position.xy, .99999, 1.0);
 }`;
 
 const fragment = `
@@ -222,8 +237,8 @@ export function Atmosphere(props: {
   const scene = scenes[props.index * 2 + (props.dark ? 1 : 0)];
   const colors = scene.palette;
   return (
-    <mesh position={[0, 0, 0]} renderOrder={-10}>
-      <planeGeometry args={[props.width, props.height]} />
+    <mesh frustumCulled={false} renderOrder={-10}>
+      <planeGeometry args={[2, 2]} />
       <shaderMaterial
         side={FrontSide}
         depthWrite={false}
