@@ -15,7 +15,6 @@ import { Atmosphere } from "./banner-atmosphere";
 import { BannerEffects } from "./banner-effects";
 
 const motion = signal(true);
-let lastTime = -1;
 let activeBanner = -1;
 const phases: number[] = [];
 for (let i = 0; i <= practices.length; i++) phases.push(0);
@@ -23,7 +22,6 @@ let targetX = 0;
 let filteredX = 0;
 let shiftX = 0;
 
-let swipeUntil = -1;
 let lastTilt = -1;
 let tiltX = 0;
 
@@ -68,13 +66,12 @@ export function homeBannerFrame(
   const changed = motion.value !== enabled;
   motion.value = enabled;
   const delta = bannerDelta(time, enabled);
-  lastTime = time;
   if (!enabled) {
-    swipeUntil = lastTilt = -1;
+    lastTilt = -1;
     tiltX = targetX = filteredX = shiftX = 0;
     return changed;
   }
-  if (bannerResting() || time < swipeUntil) return changed;
+  if (bannerResting()) return changed;
   moveLayers(delta, time, android);
   if (activeBanner >= 0 && delta > 0 && delta <= 500) phases[activeBanner] += delta / 1000;
   return changed;
@@ -113,10 +110,9 @@ export function hoverBanner(event: PointerEvent): boolean {
   if (!motion.value) {
     return false;
   }
-  if (event.pointerType === "touch") {
-    swipeUntil = lastTime + 180;
-    return false;
-  }
+  // Native paging already suspends scene callbacks until the snap completes.
+  // A single-card tab still needs to breathe while a finger moves over it.
+  if (event.pointerType === "touch") return false;
   const height = bannerHeight(activeBanner === 2),
     y = event.clientY;
   if (y < 0 || y > height) {
