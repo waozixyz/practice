@@ -51,12 +51,12 @@ import {
   salutationGuideNext,
   salutationInit,
   salutationSideKey,
-  salutationStepBreaths,
+  plankStep,
+  salutationBreathDirection,
   salutationStepKey,
   salutationStepSeconds,
   secondsMax,
   secondsMin,
-  sideNone,
   stepCount,
   type SalutationGuide,
   type SalutationState
@@ -150,10 +150,13 @@ function figure(width: number, height: number): Element {
 let state: SalutationState;
 let guide: SalutationGuide;
 let startedAt = 0;
-let lastTime = 0;
+let lastTime = -1;
 let paused = false;
 let finished = false;
-let spoken = "";
+let spokenPhase = -1;
+let spokenRound = -1;
+let spokenStep = -1;
+let spokenBreath = -1;
 const voiceKeys = [
   "mountain_start",
   "salute",
@@ -171,16 +174,23 @@ const voiceKeys = [
 
 function narrate(): void {
   if (startedAt === 0) return;
+  // Only the intro and plank have multiple voice cues within one pose.
+  // Keep ordinary ticks free of string formatting and progress calculations.
+  const rounds = guide.phase === phaseRounds;
+  const breath = guide.phase === phaseIntro ? salutationGuideBreathIndex(guide, state)
+    : rounds && state.step === plankStep && state.stepTicks >= salutationBreathSeconds(state) * 60 ? 1 : 0;
+  if (spokenPhase === guide.phase && spokenBreath === breath &&
+      (!rounds || (spokenStep === state.step && spokenRound === state.repetition))) return;
+  spokenPhase = guide.phase;
+  spokenBreath = breath;
+  spokenStep = state.step;
+  spokenRound = state.repetition;
   let key = "sun_salutation_voice_closing";
-  let position = String(guide.phase);
   if (guide.phase === phaseIntro) {
-    const breath = salutationGuideBreathIndex(guide, state);
     key = "sun_salutation_voice_intro_" + String(breath + 1);
-    position += ":" + String(breath);
-  } else if (guide.phase === phaseRounds) {
-    const breath = salutationBreathAt(state);
+  } else if (rounds) {
     let suffix = voiceKeys[state.step];
-    if (state.step === 4 && breath.direction === breathIn) {
+    if (state.step === plankStep && breath === 1) {
       suffix = "plank_hold";
     } else if (salutationOtherSide(state) && state.step === 3) {
       suffix = "lunge_left";
@@ -188,28 +198,18 @@ function narrate(): void {
       suffix = "step_forward_left";
     }
     key = "sun_salutation_voice_" + suffix;
-    position +=
-      ":" +
-      String(state.repetition) +
-      ":" +
-      String(state.step) +
-      ":" +
-      String(breath.direction);
   }
-  if (position !== spoken) {
-    spoken = position;
-    if (guide.phase === phaseRounds && state.repetition > 0) {
-      say(
-        "sunsalutation",
-        key,
-        salutationBreathSeconds(state),
-        currentBreath().direction === breathIn
-          ? "sun_salutation_voice_breathe_in"
-          : "sun_salutation_voice_breathe_out"
-      );
-    } else {
-      say("sunsalutation", key);
-    }
+  if (rounds && state.repetition > 0) {
+    say(
+      "sunsalutation",
+      key,
+      salutationBreathSeconds(state),
+      salutationBreathDirection(state.step, breath) === breathIn
+        ? "sun_salutation_voice_breathe_in"
+        : "sun_salutation_voice_breathe_out"
+    );
+  } else {
+    say("sunsalutation", key);
   }
 }
 
@@ -249,13 +249,13 @@ export function salutationStart(): void {
   guide = { phase: phaseIntro, ticks: 0, tickFraction: 0 };
   shown = undefined;
   startedAt = 0;
-  lastTime = 0;
+  lastTime = -1;
   paused = false;
   finished = false;
   exitOpen.value = false;
   configOpen.value = false;
   appearanceOpen.value = false;
-  spoken = "";
+  spokenPhase = -1;
   paint.value = paint.value + 1;
 }
 
@@ -360,7 +360,7 @@ export function salutationFrame(time: number): boolean {
   }
   const held = pendingCharacter >= 0 || paused || exitOpen.value || appearanceOpen.value || shown === undefined;
   // A paused seek can resume before the replacement guide mounts.
-  if (!held && !finished && spoken === "") narrate();
+  if (!held && !finished && spokenPhase < 0) narrate();
   sessionMusic("sunsalutation", !finished, held);
   if (held) {
     pauseNarration();
@@ -368,10 +368,10 @@ export function salutationFrame(time: number): boolean {
     resumeNarration();
   }
   if (finished || held) {
-    lastTime = 0;
+    lastTime = -1;
     return false;
   }
-  if (lastTime === 0) {
+  if (lastTime < 0) {
     // The pose is already mounted. Starting the clock changes no controls.
     lastTime = time;
     return false;
@@ -383,8 +383,7 @@ export function salutationFrame(time: number): boolean {
   lastTime = time;
   const phase = guide.phase;
   const step = state.step;
-  const side = salutationBackLeg(state);
-  const back = canBack();
+  const repetition = state.repetition;
   if (advanceSeconds(seconds)) {
     if (!finished) {
       narrate();
@@ -395,7 +394,7 @@ export function salutationFrame(time: number): boolean {
       finished ||
       guide.phase !== phase ||
       state.step !== step ||
-      (!inPicture.value && (salutationBackLeg(state) !== side || canBack() !== back))
+      state.repetition !== repetition
     );
   }
   return false;
@@ -451,8 +450,8 @@ function canBack(): boolean {
 }
 
 function afterSeek(): void {
-  lastTime = 0;
-  spoken = "";
+  lastTime = -1;
+  spokenPhase = -1;
   if (paused) {
     stopNarration();
   } else {
@@ -497,7 +496,7 @@ function pauseToggle(): void {
     resumeNarration();
     narrate();
   }
-  lastTime = 0;
+  lastTime = -1;
   paint.value = paint.value + 1;
 }
 
@@ -527,7 +526,7 @@ function setCharacter(value: number): void {
       shown = undefined;
     } else pendingCharacter = value;
   }
-  lastTime = 0;
+  lastTime = -1;
   repaint();
 }
 
@@ -553,7 +552,7 @@ export function salutationRunnerBack(): void {
     goHome();
     return;
   }
-  lastTime = 0;
+  lastTime = -1;
   exitOpen.value = !exitOpen.value;
 }
 
@@ -781,7 +780,7 @@ export function salutationProgress() {
 
 export function salutationPause() {
   if (!paused) pauseToggle();
-  lastTime = 0;
+  lastTime = -1;
 }
 
 export function salutationRestore(data: unknown) {

@@ -16,7 +16,7 @@ let pendingCharacter = -1, ready = true;
 function figureRead() {return ready;}
 let shownPaint = -1, shownWidth = 0, shownHeight = 0;
 const phaseIntro = 0, phaseRounds = 1, phaseClosing = 2;
-let spoken = "existing", guide = {phase: phaseIntro, ticks: 0};
+let spokenPhase = phaseIntro, guide = {phase: phaseIntro, ticks: 0};
 function salutationOtherSide() {return false;}
 function salutationBreathSeconds() {return 4;}
 function salutationStepSeconds() {return 6;}
@@ -25,7 +25,7 @@ function viewFrame(record) {return record;}
 function salutationSettings() {return {character:1};}
 function figureFileReady(character) {events.push(["read", character]); return false;}
 function now() {return 1234;}
-function narrate() {spoken = "current"; events.push("cue");}
+function narrate() {spokenPhase = guide.phase; events.push("cue");}
 function repaint() {paint.value++;}
 function setNumberSetting() {}
 function sessionMusic(key, active, held) { events.push(held); }
@@ -36,7 +36,7 @@ function completedRounds() {return 0;}
 function goHome() {throw Error("lost active session");}
 ${js}
 return {salutationStart, stepBack, stepForward, figureFrame, appearanceOpen, guide, repaint, setCharacter, salutationPackControlsVisible, configOpen, inPicture, salutationFrame, salutationCanPicture, salutationRunnerBack, pauseToggle, exitOpen,
-  start() {shown = undefined; startedAt = lastTime = 0;},
+  start() {shown = undefined; startedAt = 0; lastTime = -1;},
   ready(value) {ready = value;}, current: () => state.character,
   pose() {shown = {};}, lastTime: () => lastTime};`);
 const coldEvents = [];
@@ -110,7 +110,7 @@ const picker = createGuide([]);
 picker.appearanceOpen.value = true;
 assert(!picker.salutationCanPicture());
 assert.equal(picker.salutationFrame(4000), false);
-assert.equal(picker.lastTime(), 0);
+assert.equal(picker.lastTime(), -1);
 picker.salutationRunnerBack();
 assert(!picker.appearanceOpen.value && !picker.exitOpen.value);
 assert.equal(picker.salutationFrame(6000), false);

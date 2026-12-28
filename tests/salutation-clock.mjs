@@ -14,9 +14,13 @@ new Function("exports", compile("salutation_rules.ts"))(rules);
 const runner = new Function("exports", "require", compile("salutation.tsx") + `
 return {salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
   guide: () => guide, state: () => state, paint: () => paint.value};`);
-function session() {
+function session(firstFrame = 100) {
   const cues = [], awards = [];
-  let poses = 0;
+  let poses = 0, breathReads = 0;
+  const tracked = {...rules, salutationBreathAt(state) {
+    breathReads++;
+    return rules.salutationBreathAt(state);
+  }};
   const host = { inPicture: {value: false},
     signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
     native: () => () => ({pose: ++poses}), viewFrame: record => record,
@@ -24,12 +28,12 @@ function session() {
     pauseNarration() {}, resumeNarration() {}, stopNarration() {},
     say: (_, key) => cues.push(key), finishSession: (...args) => awards.push(args)
   };
-  const app = runner({}, path => path === "./salutation_rules" ? rules : host);
+  const app = runner({}, path => path === "./salutation_rules" ? tracked : host);
   app.salutationStart();
   const pose = () => app.figureFrame(360, 450);
   pose();
-  app.salutationFrame(100);
-  return {...app, pose, poses: () => poses, cues, awards};
+  app.salutationFrame(firstFrame);
+  return {...app, pose, breathReads: () => breathReads, poses: () => poses, cues, awards};
 }
 const fast = session();
 fast.stepForward();
@@ -80,3 +84,22 @@ assert.equal(rest.pose(), still, "resting Mountain remains still as breath advan
 rest.setCharacter(1);
 assert.notEqual(rest.pose(), still);
 console.log("PASS closing transition, stationary rest, stale frame and guide switch");
+
+const zero = session(0);
+zero.salutationFrame(250);
+assert.equal(zero.guide().ticks, 15, "first frame at zero must count toward the intro");
+assert.equal(fast.breathReads(), 0, "steady Mountain narration needs no breath progress reads");
+const voice = session();
+for (const at of [8000, 16000, 24000, 32000, 40000, 48000, 56000, 63999, 64000, 64001, 72000]) {
+  voice.salutationFrame(100 + at);
+}
+assert.deepEqual(voice.cues, ["intro_1", "intro_2", "intro_3", "mountain_start", "salute", "fold",
+  "lunge_right", "plank", "plank_hold", "knees_chest_chin"].map(key => "sun_salutation_voice_" + key));
+const skipped = session();
+skipped.salutationFrame(100 + 32000); // First salute.
+assert.equal(skipped.salutationFrame(100 + 128000), true, "same step in next round updates the controls");
+assert.equal(skipped.state().repetition, 1);
+assert.deepEqual(skipped.cues.slice(-2), ["sun_salutation_voice_salute", "sun_salutation_voice_salute"]);
+skipped.salutationFrame(100 + 140000);
+assert.equal(skipped.cues.at(-1), "sun_salutation_voice_lunge_left");
+console.log("PASS zero timestamp, steady narration, plank hold and skipped round");
