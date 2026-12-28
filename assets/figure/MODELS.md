@@ -18,8 +18,8 @@ the course timeline or the Workout keyframes (`figure/vrm.c`).
   - woman: `adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979`
   - man: `7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f`
 - Files here, SHA-256:
-  - `woman.vrm`: `6395e121c2610e423ec2a715308812cd89850753083e632528b9ca6cdef27032`
-  - `man.vrm`: `be8dd8ae2711206635633fca8b66a50da3376d0956802c9dd92508be60bb531f`
+  - `woman.vrm`: `e438b1bc493930cc9aa44db4c083f2c123900576af0bf5680da21a4b1f61ea16`
+  - `man.vrm`: `58f15fc15bc6468b8d0d13bae0af63d31d65e54b82a9713b4791537ad795c40e`
 - Format: VRM 0.x (glTF 2.0 binary with the `VRM` extension), PNG
   textures and the VRM humanoid skeleton.
 - Packaged apps get smaller copies from `figure/pack-models.py`. They hold only the
@@ -49,9 +49,16 @@ Reproduce both from the original dressed figures with
 `python3 figure/refine-rig.py ORIGINAL_FIGURE_DIRECTORY assets/figure`.
 Then run `python3 figure/style-guide.py` with NumPy once per file, passing
 `assets/figure/woman.vrm` and `assets/figure/man.vrm` in turn.
-It bakes the review’s expression, chestnut highlights, fabric folds and lotus
-into portable glTF geometry. The man has a swept fringe, a blue jersey with
-gold trim and a linen Tai Chi wrap. Scene lights stay live as the guides turn.
+The unstyled inputs are also available at revision `22886530` in `assets/figure`.
+
+The authoring script opens the eyelids and rebuilds the irises and catchlights
+on the original curved eye surfaces. Concentric rings carry the dark pupils,
+radial colours and lower crescents. The eye joints and expression channels
+follow the new vertices. Vertex colours add cheek warmth and bands of copper
+light across the layered hair. Gold piping follows the training chevrons,
+crossed facings, sashes and cuffs. Seam vertices share interpolated skin
+weights across colour boundaries. All original image data stays intact.
+Scene lights stay live as the guides turn.
 Both authoring steps check their input hashes before writing.
 
 For Android, `figure/pack-models.py` copies each rig, mesh and sampled texture
