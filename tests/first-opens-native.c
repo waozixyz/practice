@@ -148,6 +148,23 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 4; i++) {
     frame();
   }
+  const char *actions[] = {"skin-chest", "skin-shop", "practice-statistics",
+                           "practice-preferences", "practice-customize-whm"};
+  for (size_t i = 0; i < sizeof actions / sizeof *actions; ++i) {
+    int at = find(actions[i]);
+    assert(at >= 0);
+    const Node *button = &zx_ui.bundle->node[at];
+    assert(button->w >= 44 && button->h >= 44);
+    zx_ui_pointer_move(button->x + button->w / 2, button->y + button->h / 2);
+    frame();
+    button = &zx_ui.bundle->node[find(actions[i])];
+    const Style *style = &zx_ui.bundle->style[button->style_id];
+    printf("hover %s cursor=%d background=%lx color=%lx\n", actions[i],
+           zx_ui.bundle->scene.cursor, (unsigned long)style->bg, (unsigned long)style->color);
+    assert(zx_ui.bundle->scene.cursor == CURSOR_POINTER);
+    assert(style->bg == STYLE_TRANSPARENT && style->color == 0xffffff);
+  }
+  zx_ui_pointer_leave();
   if (getenv("PRACTICE_SWITCH")) {
     click("skin-shop");
     frame();

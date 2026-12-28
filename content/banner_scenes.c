@@ -29,7 +29,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xd5efff,
         .glow_strength = 0.52,
         .tilt = 0,
-        .star_field = 83.0,
     },
     {
         /* whm dark */
@@ -57,7 +56,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0x8ccaff,
         .glow_strength = 0.37,
         .tilt = -0.36,
-        .star_field = 83.0,
     },
     {
         /* meditation light */
@@ -84,7 +82,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xffcd9c,
         .glow_strength = 0.62,
         .tilt = 0,
-        .star_field = 60.0,
     },
     {
         /* meditation dark */
@@ -112,7 +109,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xe9b2a5,
         .glow_strength = 0.34,
         .tilt = 0.43,
-        .star_field = 60.0,
     },
     {
         /* sunsalutation light */
@@ -140,7 +136,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xffd680,
         .glow_strength = 0.71,
         .tilt = 0,
-        .star_field = 75.0,
     },
     {
         /* sunsalutation dark */
@@ -169,7 +164,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0x94bdff,
         .glow_strength = 0.29,
         .tilt = -0.57,
-        .star_field = 75.0,
     },
     {
         /* patterns light */
@@ -196,7 +190,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xfff3bb,
         .glow_strength = 0.41,
         .tilt = 0,
-        .star_field = 70.0,
     },
     {
         /* patterns dark */
@@ -224,7 +217,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xbcb2ff,
         .glow_strength = 0.44,
         .tilt = 0,
-        .star_field = 96.0,
     },
     {
         /* taichi light */
@@ -251,7 +243,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xffe1a8,
         .glow_strength = 0.45,
         .tilt = 0,
-        .star_field = 90.0,
     },
     {
         /* taichi dark */
@@ -279,7 +270,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xabacfc,
         .glow_strength = 0.41,
         .tilt = 0.15,
-        .star_field = 90.0,
     },
     {
         /* astral_projection light */
@@ -306,7 +296,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xf8a684,
         .glow_strength = 0.57,
         .tilt = 0,
-        .star_field = 105.0,
     },
     {
         /* astral_projection dark */
@@ -334,7 +323,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xb59cff,
         .glow_strength = 0.48,
         .tilt = -0.32,
-        .star_field = 105.0,
     },
     {
         /* workout light */
@@ -361,7 +349,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xffdfa1,
         .glow_strength = 0.58,
         .tilt = 0,
-        .star_field = 66.0,
     },
     {
         /* workout dark */
@@ -389,7 +376,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0x77dbd4,
         .glow_strength = 0.38,
         .tilt = 0.6,
-        .star_field = 66.0,
     },
     {
         /* workout-short light */
@@ -416,7 +402,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xffecab,
         .glow_strength = 0.57,
         .tilt = 0,
-        .star_field = 100.0,
     },
     {
         /* workout-short dark */
@@ -444,7 +429,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0x9dbdda,
         .glow_strength = 0.38,
         .tilt = -0.4,
-        .star_field = 100.0,
     },
     {
         /* workout-custom light */
@@ -471,7 +455,6 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xff9d6b,
         .glow_strength = 0.58,
         .tilt = 0,
-        .star_field = 66.0,
     },
     {
         /* workout-custom dark */
@@ -499,6 +482,5 @@ const PracticeSkyScenery practice_banner_scenery[PRACTICE_SKY_COUNT * 2] = {
         .halo = 0xf0abdb,
         .glow_strength = 0.38,
         .tilt = 0.6,
-        .star_field = 66.0,
     },
 };

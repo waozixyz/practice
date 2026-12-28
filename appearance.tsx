@@ -26,7 +26,7 @@ export function PaletteIcon() {
 }
 
 export function BackgroundChoices(props: { figure?: boolean; locale: number; selected: number; select: (index: number) => void }) {
-  const labels = props.figure ? figureBackgroundLabels : ["skin_theme", "skin_starry", "skin_twilight", "skin_sunrise"];
+  const labels = props.figure ? figureBackgroundLabels : ["skin_theme", "skin_night_sky", "skin_twilight", "skin_sunrise"];
   return (
     <div className={props.figure ? "skin-backgrounds figure-places" : "skin-backgrounds"}>
       {labels.map((key, i) => (

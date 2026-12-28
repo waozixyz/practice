@@ -14,13 +14,6 @@
   min-width: 44px;
   height: 44px;
   padding: 8px;
-  border-radius: 22px;
-  background: rgba(4, 18, 39, 0.72);
-  color: white;
-  border: 1px solid rgba(196, 230, 255, 0.32);
-}
-.practice-home .skin-tools #skin-chest {
-  color: #e7d4b7;
 }
 .skin-stack,
 .skin-field,

@@ -477,11 +477,7 @@ button.practice-breath-button.mui-outlined:enabled {
   background: rgba(4, 18, 39, 0.72);
 }
 .mui .practice-home .mui-carousel-pager button.mui-carousel-arrow:enabled:hover,
-.mui .practice-home .mui-carousel-pager button.mui-carousel-arrow:enabled:active,
-.practice-home #practice-statistics:hover,
-.practice-home #practice-statistics:active,
-.practice-home #practice-preferences:hover,
-.practice-home #practice-preferences:active {
+.mui .practice-home .mui-carousel-pager button.mui-carousel-arrow:enabled:active {
   background: #224567;
 }
 .practice-offer {
@@ -524,16 +520,18 @@ button.practice-breath-button.mui-outlined:enabled {
   overflow-wrap: anywhere;
 }
 .practice-home .practice-offer-row button.practice-configure {
-  background: var(--mui-surface-container);
-  border: 1px solid var(--mui-outline);
-  color: var(--mui-text);
   font-weight: 500;
 }
-.practice-home .practice-offer-row button.practice-configure:hover {
-  background: var(--mui-hover);
-}
-.practice-home .practice-offer-row button.practice-configure:active {
-  background: var(--mui-pressed);
+.practice-home .practice-offer-row button.practice-configure,
+.practice-home #skin-chest,
+.practice-home #skin-shop,
+.practice-home #practice-statistics,
+.practice-home #practice-preferences {
+  appearance: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #ffffff;
 }
 .practice-home #practice-kinds {
   margin: 0;
@@ -1500,10 +1498,6 @@ button.practice-breath-button.mui-outlined:enabled {
   min-width: 44px;
   height: 44px;
   padding: 10px;
-  border-radius: 22px;
-  background: rgba(4, 18, 39, 0.72);
-  border: 1px solid rgba(196, 230, 255, 0.32);
-  color: #ffffff;
 }
 .practice-home #practice-statistics {
   right: 68px;

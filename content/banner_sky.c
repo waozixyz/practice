@@ -10,14 +10,6 @@
 #define SKY_PI 3.141592653589793
 #define NOISE_SIDE SKY_LOOKUP
 
-typedef struct {
-  int hip;
-  double ra, dec;
-  int magnitude;
-} PracticeBannerStar;
-
-#include "banner_stars.h"
-
 static double step(double edge0, double edge1, double value) {
   double t = (value - edge0) / (edge1 - edge0);
   if (t <= 0) {
@@ -76,9 +68,7 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
   PracticeSky sky = {0};
   sky.night = s->night;
   sky.alpine = s->alpine;
-  sky.seconds = seconds;
   sky.horizon_line = s->horizon_line;
-  sky.star_field = s->star_field;
   double turn = (hour - 6) / 12;
   sky.arc = turn - floor(turn);
   int rising = sky.arc < 0.5;
@@ -94,7 +84,6 @@ PracticeSky practice_sky_at(const PracticeSkyScenery *s, double hour, double uni
     sky.light = rgb(s->light);
     sky.glow = rgb(s->halo);
     sky.glow_strength = s->glow_strength;
-    sky.stars = 1 - 0.55 * sky.twilight;
     sky.cloud_rim = mix(sky.glow, rim, 0.6 * sky.twilight);
   } else {
     PracticeSkyColor rim = rising ? twilight : mix(twilight, rgb(0xff7a3d), 0.5);
@@ -146,13 +135,10 @@ PracticeSky practice_breath_sky(int background) {
   scene.light_x = 0.82;
   scene.light_y = 0.86;
   scene.travel = 0;
-  scene.star_field = twilight ? 69 : 92;
   scene.glow_strength = sunrise ? 0.75 : twilight ? 0.38 : 0.14;
   scene.halo = sunrise ? 0xfff5cb : twilight ? 0xd47cab : 0x6493d8;
   PracticeSky sky = practice_sky_at(&scene, sunrise ? 6.5 : twilight ? 19 : 0, 0, 0,
                                     (PracticeBannerView){0, 0, 1, 1});
-  sky.full_sky = 1;
-  sky.stars = sunrise ? 0 : twilight ? 0.32 : 1;
   sky.zenith = rgb(sunrise ? 0x86cbea : twilight ? 0x24214e : 0x040923);
   sky.middle = rgb(sunrise ? 0xffe5cf : twilight ? 0x493d78 : 0x132852);
   sky.horizon = rgb(sunrise ? 0xffdc94 : twilight ? 0x834571 : 0x345b86);
@@ -163,67 +149,6 @@ PracticeSky practice_breath_sky(int background) {
     sky.twilight = 0.28;
   }
   return sky;
-}
-
-static void paint_stars(const PracticeSky *s, PracticeBannerCanvas c) {
-  double radians = 0.0174532925199433, centre = 3 * radians;
-  double sin_centre = sin(centre), cos_centre = cos(centre),
-         half_width = tan(46 * radians);
-  double scale_x = c.width / c.view.width, scale_y = c.height / c.view.height;
-  for (size_t index = 0;
-       index < sizeof practice_banner_stars / sizeof *practice_banner_stars; index++) {
-    const PracticeBannerStar *star = &practice_banner_stars[index];
-    double declination = star->dec * radians,
-           ascension = (star->ra - s->star_field) * radians;
-    double depth =
-        sin_centre * sin(declination) + cos_centre * cos(declination) * cos(ascension);
-    if (depth <= 0.3) {
-      continue;
-    }
-    double u = 0.5 - cos(declination) * sin(ascension) / (2 * half_width * depth);
-    double elevation =
-        cos_centre * sin(declination) - sin_centre * cos(declination) * cos(ascension);
-    double v = s->horizon_line * 0.45 - elevation / (half_width * depth);
-    if (s->full_sky) {
-      v = 0.40 + (v - 0.45 * s->horizon_line) * 1.36;
-    }
-    double haze = step(s->horizon_line, s->horizon_line - 0.12, v);
-    if (s->full_sky) {
-      // Give the counter and phase label room in the star field itself.
-      haze *= step(0.08, 0.24, hypot(u - 0.5, v - 0.46));
-    }
-    double px = (u - c.view.left) * scale_x - 0.5,
-           py = (v - c.view.top) * scale_y - 0.5;
-    if (haze <= 0 || px < -2 || py < -2 || px > c.width + 1 || py > c.height + 1) {
-      continue;
-    }
-    double pace = 1.1 + 2.4 * hash(star->hip, 0, 7);
-    double flicker =
-        0.7 + 0.3 * sin(s->seconds * pace + hash(star->hip, 0, 8) * 2 * SKY_PI);
-    double brightness =
-        0.46 * pow(10, (530.0 - star->magnitude) / 640) * flicker * haze * s->stars;
-    /* Store the subcell position and brightness in BA. Adjacent cells share
-       the position so the shader can evaluate the halo with one fetch. */
-    int x = (int)floor(px + .5), y = (int)floor(py + .5);
-    for (int row = y - 1; row <= y + 1; row++) {
-      for (int column = x - 1; column <= x + 1; column++) {
-        if (row < 0 || row >= c.height || column < 0 || column >= c.width) {
-          continue;
-        }
-        unsigned char *cell = c.pixels + ((size_t)row * c.width + column) * 4;
-        double dx = px - column, dy = py - row;
-        double distance = dx * dx + dy * dy;
-        if (cell[2]) {
-          double old_x = ((cell[3] & 15) - 7.5) / 5, old_y = ((cell[3] >> 4) - 7.5) / 5;
-          if (old_x * old_x + old_y * old_y <= distance) {
-            continue;
-          }
-        }
-        cell[2] = (unsigned char)(255 * fmin(1, sqrt(brightness) * .6) + .5);
-        cell[3] = (unsigned char)((int)(dx * 5 + 8) | ((int)(dy * 5 + 8) << 4));
-      }
-    }
-  }
 }
 
 void practice_disc_paint(const PracticeSky *s, PracticeBannerCanvas c) {
@@ -254,8 +179,7 @@ void practice_disc_paint(const PracticeSky *s, PracticeBannerCanvas c) {
       if (cover <= 0) {
         continue;
       }
-      // Evaluate the rotated terminator only inside the tiny disc. Opaque
-      // earthshine hides background stars on the unlit side of the moon.
+      // Evaluate the rotated terminator only inside the moon disc.
       PracticeSkyColor light = s->light;
       if (s->night) {
         double u = x * s->axis_x + y * s->axis_y;
@@ -349,7 +273,7 @@ static void noise_fill(PracticeSkyPainter *p) {
   p->noise_ready = 1;
 }
 
-/* RG stores periodic noise, BA the projected Hipparcos star field.
+/* RG stores two scales of periodic cloud noise.
    UV spans the entire overscanned layer independently of lookup dimensions. */
 static const char fragment[] =
     "float cloud(vec2 p, vec4 band, vec4 drift, vec4 style) {\n"
@@ -382,36 +306,13 @@ static const char fragment[] =
     "  float amount = data[3].w*glow*glow + "
     "smoothstep(.4,1.,down)*rim/(1.+5.*d.x*d.x);\n"
     "  air = mix(air,data[3].rgb,min(amount,1.));\n"
-    "  if (data[7].w > 0.) {\n"
-    // Two scales of the periodic sky noise break up the diagonal band of starlight.
-    "    if (alpine) {\n"
-    "      vec2 q=p-vec2(.5*aspect,.16);\n"
-    "      vec2 dust=textureLod(image,q*.8,0.).rg;\n"
-    "      float mist=textureLod(image,q*3.7,0.).g;\n"
-    "      float band=q.y+.28*q.x+.12*(dust.x-.5);\n"
-    "      float haze=smoothstep(.28,.76,dust.y*.7+mist*.3)/(1.+170.*band*band);\n"
-    "      air+=vec3(.13,.15,.24)*haze;\n"
-    "    }\n"
-    // Keep angular distances isotropic when the banner changes shape. The
-    // catalogue covers two height units across. Crop about its centre and
-    // wrap extra-wide views before the integer texture lookup.
-    "    float starX=data[4].w>0. ? uv.x : fract(.5+.5*(p.x-.5*aspect));\n"
-    "    vec2 grid=vec2(starX,p.y*.5)*vec2(textureSize(image,0));\n"
-    "    vec2 star=texelFetch(image,ivec2(grid),0).ba;\n"
-    "    float code=floor(star.y*255.+.5);\n"
-    "    vec2 offset=(vec2(mod(code,16.),floor(code/16.))-7.5)/5.;\n"
-    "    vec2 dist=(fract(grid)-.5-offset)*vec2(data[4].w>0. ? aspect : 2.,2.)/128.;\n"
-    "    float r2=dot(dist,dist)*90000.;\n"
-    // Full-screen stars have a small pixel-sized core, even in portrait. Fade
-    // the halo before the edge of its three-cell lookup neighbourhood.
-    "    if (alpine || data[4].w>0.) {\n"
-    "      float scale=alpine ? extent.y/height : clamp(extent.y,320.,1000.);\n"
-    "      r2=dot(dist,dist)*scale*scale*2.;\n"
-    "    }\n"
-    "    float intensity=star.x*star.x*(2.5/(1.+r2)+.3/(1.+.12*r2));\n"
-    "    if (alpine || data[4].w>0.) intensity*=1.-smoothstep(4.,32.,r2);\n"
-    "    air=mix(air,vec3(.933,.953,1.),min(1.,intensity));\n"
-    "  }\n"
+    // Thin high clouds catch the same light as the lower banks. Stretch the
+    // noise along the horizon and move it with the most distant cloud layer.
+    "  vec2 high=p*vec2(.48,1.65)+data[17].xy;\n"
+    "  vec2 veil=textureLod(image,high,0.).rg;\n"
+    "  float mist=smoothstep(.4,.84,veil.r*.72+veil.g*.28);\n"
+    "  float softness=(1.-smoothstep(.25,.85,down))*(.08+.14*glow);\n"
+    "  air=mix(air,data[5].rgb,softness*mist);\n"
     // Draw the light in height units. Its terminator and edge stay circular
     // across portrait, ultrawide and fractional display scales.
     "  if (alpine) {\n"
@@ -458,20 +359,16 @@ void practice_sky_fragment(PracticeSkyPainter *p, const PracticeSky *s,
     noise_fill(p);
   }
   memcpy(pixels, p->lookup, sizeof p->lookup);
-  if (s->night) {
-    paint_stars(s,
-                (PracticeBannerCanvas){{0, 0, 1, 2}, SKY_LOOKUP, SKY_LOOKUP, pixels});
-  }
   double reach = s->light_radius > 0 ? s->light_radius * (s->night ? 3.4 : 5) : 0.52;
   if (s->alpine) reach = s->night ? .12 : .18;
   float params[20][4] = {{COLOR(s->zenith), s->horizon_line + .03},
                          {COLOR(s->middle), s->horizon_line},
                          {COLOR(s->horizon), s->twilight},
                          {COLOR(s->glow), s->glow_strength},
-                         {COLOR(s->cloud_shade), s->full_sky},
+                         {COLOR(s->cloud_shade), 0},
                          {COLOR(s->cloud_light), s->alpine},
                          {COLOR(s->cloud_rim), s->moon_shadow},
-                         {s->light_x, s->light_y, 1 / (reach * reach), s->stars}};
+                         {s->light_x, s->light_y, 1 / (reach * reach), s->night}};
   for (int i = 0; i < 3; i++) {
     PracticeSkyCloudLayer l = s->layers[i];
     float layer[4][4] = {{l.top, l.bottom, l.scale_x, l.scale_y},

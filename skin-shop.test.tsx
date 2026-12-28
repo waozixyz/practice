@@ -52,7 +52,7 @@ function verify() {
     if (!equip(flower) || equippedLook().background !== sky) throw "Background setting";
   }
   flower.background = 1;
-  if (!equip(flower)) throw "Preview starry Lotus";
+  if (!equip(flower)) throw "Preview Lotus at night";
   if (!equip(savedLook(5)) || equippedLook().background !== 1 || !equip(savedLook(0)))
     throw "Sky lost when changing skins";
   if (!savePalette(0x654321, 0x123456)) throw "Save palette";

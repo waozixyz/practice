@@ -967,7 +967,7 @@ place_pavilion|Лунная беседка
 place_garden|Сад с водопадом
 place_studio|Студия у моря
 skin_background|Фон
-skin_starry|Звёздное небо
+skin_night_sky|Ночное небо
 skin_twilight|Сумерки
 skin_sunrise|Восход солнца
 skin_custom|Свой цвет

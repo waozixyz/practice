@@ -967,7 +967,7 @@ place_pavilion|Měsíční pavilon
 place_garden|Zahrada s vodopádem
 place_studio|Studio u moře
 skin_background|Pozadí
-skin_starry|Hvězdná obloha
+skin_night_sky|Noční obloha
 skin_twilight|Soumrak
 skin_sunrise|Východ slunce
 skin_custom|Vlastní barva

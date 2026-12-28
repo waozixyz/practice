@@ -967,7 +967,7 @@ place_pavilion|Moonlit pavilion
 place_garden|Waterfall garden
 place_studio|Coastal studio
 skin_background|Background
-skin_starry|Starry sky
+skin_night_sky|Night sky
 skin_twilight|Twilight
 skin_sunrise|Sunrise
 skin_custom|Custom color

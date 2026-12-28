@@ -967,7 +967,7 @@ place_pavilion|Mondpavillon
 place_garden|Wasserfallgarten
 place_studio|Küstenstudio
 skin_background|Hintergrund
-skin_starry|Sternenhimmel
+skin_night_sky|Nachthimmel
 skin_twilight|Dämmerung
 skin_sunrise|Sonnenaufgang
 skin_custom|Eigene Farbe

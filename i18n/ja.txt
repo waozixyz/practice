@@ -967,7 +967,7 @@ place_pavilion|月夜の東屋
 place_garden|滝の庭園
 place_studio|海辺のスタジオ
 skin_background|背景
-skin_starry|星空
+skin_night_sky|夜空
 skin_twilight|黄昏
 skin_sunrise|日の出
 skin_custom|カスタムカラー

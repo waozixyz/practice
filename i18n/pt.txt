@@ -967,7 +967,7 @@ place_pavilion|Pavilhão ao luar
 place_garden|Jardim com cascata
 place_studio|Estúdio à beira-mar
 skin_background|Fundo
-skin_starry|Céu estrelado
+skin_night_sky|Céu noturno
 skin_twilight|Crepúsculo
 skin_sunrise|Nascer do sol
 skin_custom|Cor personalizada

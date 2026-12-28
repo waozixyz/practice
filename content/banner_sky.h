@@ -13,7 +13,6 @@ typedef struct {
   double light_x, light_y, travel;
   uint32_t light, halo;
   double glow_strength, tilt;
-  double star_field;
 } PracticeSkyScenery;
 
 typedef struct {
@@ -37,8 +36,7 @@ typedef struct {
   PracticeSkyColor light, glow;
   double glow_strength, moon_shadow, axis_x, axis_y;
   int moon_waning;
-  double stars, star_field, seconds;
-  int full_sky, alpine;
+  int alpine;
   PracticeSkyColor cloud_light, cloud_shade, cloud_rim;
   PracticeSkyCloudLayer layers[3];
 } PracticeSky;

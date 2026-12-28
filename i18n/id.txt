@@ -64,7 +64,7 @@ place_pavilion|Paviliun rembulan
 place_garden|Taman air terjun
 place_studio|Studio tepi laut
 skin_background|Latar belakang
-skin_starry|Langit berbintang
+skin_night_sky|Langit malam
 skin_twilight|Senja
 skin_sunrise|Matahari terbit
 skin_custom|Warna khusus

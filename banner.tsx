@@ -58,7 +58,7 @@ for (let index = 0; index <= practices.length; index++) {
 }
 let activeBanner = -1;
 let pendingSky: { index: number; dark: boolean } | undefined;
-// Only the slow cloud drift and star shimmer use this clock. The cord,
+// Only the slow cloud drift uses this clock. The cord,
 // steam and marker keep their own 30 Hz cadence.
 const skyRate = 8;
 interface Snapshot {

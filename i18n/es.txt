@@ -967,7 +967,7 @@ place_pavilion|Pabellón lunar
 place_garden|Jardín con cascada
 place_studio|Estudio costero
 skin_background|Fondo
-skin_starry|Cielo estrellado
+skin_night_sky|Cielo nocturno
 skin_twilight|Crepúsculo
 skin_sunrise|Amanecer
 skin_custom|Color personalizado

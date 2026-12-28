@@ -967,7 +967,7 @@ place_pavilion|月下亭台
 place_garden|瀑布庭园
 place_studio|海滨练习室
 skin_background|背景
-skin_starry|星空
+skin_night_sky|夜空
 skin_twilight|暮色
 skin_sunrise|日出
 skin_custom|自定义颜色

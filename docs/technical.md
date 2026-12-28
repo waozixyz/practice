@@ -321,14 +321,14 @@ Workout, Tai Chi, Sun Salutation, Meditation and Astral Projection cards fit
 the entire pose to the visible width. The active landscape pans gently with
 time and pointer movement while the subject and contact shadow stay planted. The GLES fragment shader
 in `content/banner_sky.c` shades the entire sky layer at its displayed size. The
-native provider supplies clock-dependent lighting, two periodic cloud noise fields
-and projected Hipparcos stars. The sun, moon and ice bath vapour remain separate
+native provider supplies clock-dependent lighting and two periodic noise fields
+for the high haze and lower cloud banks. The sun, moon and ice bath vapour remain separate
 RGBA layers. The nine cards have their own
 light placement, tint and travel. The lunar phase follows the date. Lighting
 for Steady Box Breath stays outside the guide. The custom workout shares
 its foreground with the regular workout and has a separate twilight sky.
 Animation pauses while the home is hidden, keeps its phase on return and updates
-cloud drift and star shimmer at 8 Hz. The system or profile
+cloud drift at 8 Hz. The system or profile
 reduced motion setting freezes the same layers in place.
 
 The Steady Box Breath banner keeps its original light and dark box geometry,

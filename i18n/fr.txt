@@ -967,7 +967,7 @@ place_pavilion|Pavillon au clair de lune
 place_garden|Jardin en cascade
 place_studio|Studio côtier
 skin_background|Arrière-plan
-skin_starry|Ciel étoilé
+skin_night_sky|Ciel nocturne
 skin_twilight|Crépuscule
 skin_sunrise|Lever du soleil
 skin_custom|Couleur personnalisée
