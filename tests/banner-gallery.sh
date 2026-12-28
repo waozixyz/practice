@@ -19,7 +19,7 @@ XDG_RUNTIME_DIR=$work XDG_STATE_HOME=$work XMODIFIERS=@im=none ZIRAN_ASSETS_BESI
     id=$(timeout 20 xdotool search --sync --onlyvisible --name "^Practice gallery$")
     xdotool windowmove "$id" 0 0
     for w in 960 390; do
-      for i in 0 2 4 6 8 10 12 14 16; do
+      for i in 0 2 4 6 8 10 12 14 16 18; do
         h=$((700+i))
         xdotool windowsize "$id" "$w" "$h"
         sleep .65

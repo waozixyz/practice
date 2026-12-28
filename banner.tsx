@@ -125,6 +125,7 @@ export function hoverBanner(event: PointerEvent): boolean {
 // A card keeps one set of layer elements and callbacks while it rotates
 // between the centre and either neighbour. Only its animation ownership moves.
 interface Scene {
+  yogaCharacter: number;
   android: boolean;
   index: number;
   dark: boolean;
@@ -137,6 +138,7 @@ interface Scene {
 const scenes: Record<string, Scene> = {};
 
 export function Banner(props: {
+  yogaCharacter?: number;
   android?: boolean;
   active: boolean;
   practice: PracticeKey;
@@ -150,11 +152,13 @@ export function Banner(props: {
   const id = props.id;
   const width = viewport().width;
   const height = bannerHeight(index === 2);
+  const yogaCharacter = index === 2 && props.yogaCharacter === 1 ? 1 : 0;
   const prior = scenes[id];
   if (
     prior &&
     prior.node &&
     prior.index === index &&
+    prior.yogaCharacter === yogaCharacter &&
     prior.android === !!props.android &&
     prior.dark === dark &&
     prior.width === width &&
@@ -165,6 +169,7 @@ export function Banner(props: {
     return prior.node;
   }
   const entry: Scene = {
+    yogaCharacter,
     android: !!props.android,
     index,
     dark,
@@ -214,7 +219,7 @@ function buildScene(id: string, entry: Scene) {
   const landscape = Landscape({index, custom, dark});
   const equipment = Equipment({index, dark, seconds});
   // Construct the rig once per card. Its pose and eyelids read the live clock.
-  const guide = index === 5 ? AstralGuide({seconds}) : BannerPerson({index, custom, seconds});
+  const guide = index === 5 ? AstralGuide({seconds}) : BannerPerson({index, custom, seconds, yogaCharacter: entry.yogaCharacter});
   // The translucent second figure needs an extra depth pass. Keep the
   // surrounding text and controls at display resolution on every card.
   const phoneDpr = index === 5 ? .875 : 1;

@@ -9,8 +9,9 @@ const js = ts.transpileModule(source, {fileName: "banner-people.tsx", compilerOp
   jsx: ts.JsxEmit.React, jsxFactory: "element"
 }}).outputText;
 const api = {};
-let eyes, alpha;
+let eyes, alpha, model;
 function loadFigure(character, wardrobe, frame, blink, opacity) {
+  model = [character, wardrobe];
   eyes = blink;
   alpha = opacity;
 }
@@ -45,3 +46,34 @@ for (const spirit of [false, true]) {
   assert.equal(alpha, spirit ? .64 : 1);
 }
 console.log("PASS six blinking guides, closed Patterns eyes, ice bath slow opening and closed Astral eyes");
+
+// Exercise the real scene cache with a fixed card ID across guide switches.
+const banner = {};
+const scene = ts.transpileModule(readFileSync(new URL("../banner.tsx", import.meta.url), "utf8"), {
+  fileName: "banner.tsx", compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+    jsx: ts.JsxEmit.React, jsxFactory: "element"
+  }
+}).outputText;
+const deps = {
+  ...api, practices: ["whm", "meditation", "sunsalutation"].map(key => ({key})),
+  signal: value => ({value}), viewport: () => ({width: 390, height: 800}),
+  practiceIsHosted: () => true, now: () => 0, localMinute: () => 0,
+  Platform() {}, Landscape() {}, Equipment() {}
+};
+new Function("exports", "require", "element", scene)(banner, () => deps, () => ({}));
+function card(practice, yogaCharacter) {
+  return banner.Banner({practice, id: practice, yogaCharacter, active: true,
+    dark: () => false, short: () => false});
+}
+const first = card("sunsalutation", 0);
+assert.equal(first, card("sunsalutation", 0));
+const second = card("sunsalutation", 1);
+assert.notEqual(first, second);
+assert.deepEqual(model, [1, "salutation"]);
+assert.equal(second, card("sunsalutation", 1));
+assert.notEqual(second, card("sunsalutation", 0));
+assert.deepEqual(model, [0, "salutation"]);
+assert.equal(card("meditation", 0), card("meditation", 1));
+assert.deepEqual(model, [0, "workout"]);
+console.log("PASS Yoga guide switches rebuild only the selected banner");

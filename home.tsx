@@ -474,13 +474,14 @@ function caption(card: HomeCard, language: number) {
 
 const slides: Record<string, { art: Element; text: Element; node: Element }> = {};
 
-function slide(card: HomeCard, active: boolean, props: HomeProps) {
+function slide(card: HomeCard, active: boolean, props: HomeProps, character: number) {
   // Banner must see every activation, even when its scene moves intact from
   // a neighboring slot. Reuse the section only after updating the live scene.
   const art = Banner({
     android: props.android(),
     active,
     practice: card.entry.key,
+    yogaCharacter: character,
     dark: props.dark,
     short: () => card.routine === 1,
     id: card.id
@@ -618,11 +619,11 @@ interface HomeProps {
 let lastCarousel: {
   scope: string | undefined;
   kind: number;
-  live: { index: number; props: HomeProps };
+  live: { index: number; props: HomeProps; character: number };
   node: Element;
 } | undefined;
 
-function homeCarousel(current: HomeCard, props: HomeProps) {
+function homeCarousel(current: HomeCard, props: HomeProps, character: number) {
   const scope = homeScope;
   const kind = current.entry.kind;
   const cards = categoryCards[kind - 1];
@@ -630,9 +631,10 @@ function homeCarousel(current: HomeCard, props: HomeProps) {
   if (lastCarousel && lastCarousel.scope === scope && lastCarousel.kind === kind) {
     lastCarousel.live.index = index;
     lastCarousel.live.props = props;
+    lastCarousel.live.character = character;
     return lastCarousel.node;
   }
-  const live = { index, props };
+  const live = { index, props, character };
   const node = Carousel({
     id: "practice-home-carousel",
     state: carousel,
@@ -649,7 +651,7 @@ function homeCarousel(current: HomeCard, props: HomeProps) {
         chooseCard(cards[next]);
       }
     },
-    render: (index, active) => slide(cards[index], active, live.props)
+    render: (index, active) => slide(cards[index], active, live.props, live.character)
   });
   lastCarousel = { scope, kind, live, node };
   return node;
@@ -729,7 +731,7 @@ export function Home(props: HomeProps) {
         role="tabpanel"
         aria-labelledby={"practice-kinds-tab-" + String(kind)}
       >
-        {homeCarousel(current, props)}
+        {homeCarousel(current, props, character)}
         {homeSkinTools(current.entry.key, locale())}
         <button
           id="practice-statistics"

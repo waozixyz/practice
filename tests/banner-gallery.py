@@ -7,7 +7,7 @@ from PIL import Image
 
 out = Path(sys.argv[1])
 names = ['whm', 'meditation', 'yoga', 'patterns', 'taichi', 'astral',
-         'workout', 'short', 'custom']
+         'workout', 'short', 'custom', 'yoga-second']
 for width in (960, 390):
     for i, name in enumerate(names):
         height = 700 + 2 * i - (210 if width == 960 else 218)
@@ -18,6 +18,14 @@ for width in (960, 390):
             return np.asarray(image, dtype=np.int16)[:height]
 
         left, right, night = map(frame, ('left', 'right', 'night'))
+        if name in ('yoga', 'yoga-second'):
+            # Both guides use the same scene ID. Check the different shirt
+            # lengths at the waist in both themes to catch a stale rig.
+            for image in (left, right, night):
+                waist = image[int(.44*height):int(.50*height), width//2-13:width//2+13]
+                r, g, b = waist.transpose(2, 0, 1)
+                skin = ((r > g + 12) & (r > b + 17)).mean()
+                assert (skin > .35 if name == 'yoga' else skin < .1), (width, name, skin)
         change = np.abs(left - right).max(axis=2)
         # Sample the contact line and the stone ahead of it. The lake beside
         # the circular platform has independent waves, even at the bottom edge.

@@ -28,9 +28,9 @@ function blink(t: number) {
   return .5 + .5 * Math.cos(Math.PI * (age - .16) / .16);
 }
 
-export function BannerPerson(props: { index: number; custom: boolean; seconds: () => number }) {
+export function BannerPerson(props: { index: number; yogaCharacter?: number; custom: boolean; seconds: () => number }) {
   const index = props.index;
-  const man = index === 0 || index === 3 || index === 4;
+  const man = index === 0 || index === 3 || index === 4 || (index === 2 && props.yogaCharacter === 1);
   const scale = man && index !== 3 ? 0.96 : 1.04;
   // Ground offsets measured from the posed soles (seat and ankles for
   // meditation). The parent supplies any mat or cushion elevation.
@@ -44,7 +44,8 @@ export function BannerPerson(props: { index: number; custom: boolean; seconds: (
   const eyelids = () => index === 0 ? bathBlink(props.seconds()) : blink(props.seconds() + offset);
   const frame = { pose: poseFor(card, 0) };
   let shown = 0;
-  const model = loadFigure(man ? 1 : 0, index === 4 ? "taichi" : "workout", () => {
+  const wardrobe = index === 4 ? "taichi" : index === 2 ? "salutation" : "workout";
+  const model = loadFigure(man ? 1 : 0, wardrobe, () => {
     const t = props.seconds();
     if (t !== shown) {
       frame.pose = poseFor(card, t);

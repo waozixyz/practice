@@ -7,10 +7,12 @@ import "./practice.css";
 // there are no controls covering the contact points in the captured frames.
 function gallery() {
   const variant = viewport().height % 100;
-  const index = Math.floor(variant / 2) % 9;
+  const secondGuide = variant === 18 || variant === 19;
+  const index = secondGuide ? 2 : Math.floor(variant / 2) % 9;
   const key = practices[Math.min(6, index)].key;
   return Banner({
     active: true,
+    yogaCharacter: secondGuide ? 1 : 0,
     practice: key,
     dark: () => variant % 2 !== 0,
     short: () => index === 7,
