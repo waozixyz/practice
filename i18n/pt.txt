@@ -1,3 +1,5 @@
+practice_switch_day|Mudar para o modo diurno
+practice_switch_night|Mudar para o modo noturno
 exercise_wim_hof|Respiração Wim Hof
 exercise_meditation|Meditação
 exercise_sun_salutation|Saudação ao sol

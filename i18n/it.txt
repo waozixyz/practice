@@ -1,3 +1,5 @@
+practice_switch_day|Passa alla modalità giorno
+practice_switch_night|Passa alla modalità notte
 sun_salutation_character_woman|Donna
 sun_salutation_character_label|Personaggio
 sun_salutation_character_man|Uomo

@@ -1,3 +1,5 @@
+practice_switch_day|주간 모드로 전환
+practice_switch_night|야간 모드로 전환
 exercise_wim_hof|윔 호프 호흡법
 exercise_meditation|명상
 exercise_sun_salutation|태양 경배

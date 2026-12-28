@@ -1,3 +1,5 @@
+practice_switch_day|Включить дневной режим
+practice_switch_night|Включить ночной режим
 exercise_wim_hof|Дыхание Вима Хофа
 exercise_meditation|Медитация
 exercise_sun_salutation|Приветствие солнцу

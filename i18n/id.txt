@@ -1,3 +1,5 @@
+practice_switch_day|Beralih ke mode siang
+practice_switch_night|Beralih ke mode malam
 sun_salutation_character_woman|Wanita
 sun_salutation_character_label|Karakter
 sun_salutation_character_man|Pria

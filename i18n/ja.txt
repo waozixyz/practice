@@ -1,3 +1,5 @@
+practice_switch_day|昼間モードに切り替える
+practice_switch_night|夜間モードに切り替える
 exercise_wim_hof|ヴィム・ホフ呼吸法
 exercise_meditation|瞑想
 exercise_sun_salutation|太陽礼拝

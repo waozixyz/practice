@@ -18,6 +18,7 @@ import { savedWorkouts } from "./runners/workout_plans";
 import { presetTimeline } from "./runners/workout_rules";
 import { workoutText } from "./runners/workout_locale";
 import {
+  applyProfileStyle,
   createAchievements,
   ProfilePicture,
   profilePicture,
@@ -607,6 +608,8 @@ export function Home(props: {
 }) {
   const locale = props.locale;
   const current = selectedCard();
+  const dark = props.dark();
+  const themeLabel = t(locale(), dark ? "practice_switch_day" : "practice_switch_night");
   const scope = homeScope;
   const wardrobe = figureWardrobe(current.entry.key);
   const character = wardrobe === undefined ? -1 : figureCharacter(wardrobe);
@@ -708,6 +711,26 @@ export function Home(props: {
               stroke="currentColor"
               fill="none"
               stroke-width={2}
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <button
+          className="mui-text"
+          id="practice-theme"
+          aria-label={themeLabel}
+          title={themeLabel}
+          onClick={() => applyProfileStyle("mode", props.dark() ? 1 : 2)}
+        >
+          <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden={true}>
+            <path
+              d={dark
+                ? "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"
+                : "M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"}
+              stroke="currentColor"
+              fill="none"
+              stroke-width={1.8}
               stroke-linecap="round"
               stroke-linejoin="round"
             />

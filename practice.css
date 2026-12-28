@@ -480,6 +480,7 @@ button.practice-breath-button.mui-outlined:enabled {
 .practice-home #skin-chest,
 .practice-home #skin-shop,
 .practice-home #practice-statistics,
+.practice-home #practice-theme,
 .practice-home #practice-preferences {
   appearance: none;
   background: transparent;
@@ -1447,6 +1448,7 @@ button.practice-breath-button.mui-outlined:enabled {
   position: relative;
 }
 .practice-home #practice-statistics,
+.practice-home #practice-theme,
 .practice-home #practice-preferences {
   position: absolute;
   top: 66px;
@@ -1457,6 +1459,10 @@ button.practice-breath-button.mui-outlined:enabled {
   padding: 10px;
 }
 .practice-home #practice-statistics {
+  right: 122px;
+}
+.practice-home #practice-theme {
+  cursor: pointer;
   right: 68px;
 }
 .practice-empty-axis,

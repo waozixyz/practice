@@ -1,3 +1,5 @@
+practice_switch_day|切换到日间模式
+practice_switch_night|切换到夜间模式
 exercise_wim_hof|Wim Hof 呼吸
 exercise_meditation|冥想
 exercise_sun_salutation|拜日式

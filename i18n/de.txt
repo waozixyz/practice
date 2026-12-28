@@ -1,3 +1,5 @@
+practice_switch_day|Zum Tagmodus wechseln
+practice_switch_night|Zum Nachtmodus wechseln
 exercise_wim_hof|Wim-Hof-Atmung
 exercise_meditation|Meditation
 exercise_sun_salutation|Sonnengruß

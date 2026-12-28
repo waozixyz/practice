@@ -1,3 +1,5 @@
+practice_switch_day|Přepnout na denní režim
+practice_switch_night|Přepnout na noční režim
 exercise_wim_hof|Wim Hofovo dýchání
 exercise_meditation|Meditace
 exercise_sun_salutation|Pozdrav slunci
