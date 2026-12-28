@@ -533,6 +533,9 @@ button.practice-breath-button.mui-outlined:enabled {
   box-shadow: none;
   color: #ffffff;
 }
+.practice.mui-light .practice-home .practice-offer-row button.practice-configure {
+  color: var(--mui-text);
+}
 .practice-home #practice-kinds {
   margin: 0;
   min-height: 56px;

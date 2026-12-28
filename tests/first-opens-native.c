@@ -162,7 +162,15 @@ int main(int argc, char **argv) {
     printf("hover %s cursor=%d background=%lx color=%lx\n", actions[i],
            zx_ui.bundle->scene.cursor, (unsigned long)style->bg, (unsigned long)style->color);
     assert(zx_ui.bundle->scene.cursor == CURSOR_POINTER);
-    assert(style->bg == STYLE_TRANSPARENT && style->color == 0xffffff);
+    assert(style->bg == STYLE_TRANSPARENT);
+    if (strcmp(actions[i], "practice-customize-whm") == 0) {
+      int title = find("practice-title-whm");
+      assert(title >= 0);
+      unsigned ink = zx_ui.bundle->style[zx_ui.bundle->node[title].style_id].color;
+      assert(style->color == (ink < 0x808080 ? ink : 0xffffff));
+    } else {
+      assert(style->color == 0xffffff);
+    }
   }
   zx_ui_pointer_leave();
   if (getenv("PRACTICE_SWITCH")) {

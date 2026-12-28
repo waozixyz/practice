@@ -10,9 +10,9 @@
 - Animate layered Lotus petals, Tidal waves, Ember trails, Orbit lights and Bloom spirals around the count. Classic stays unchanged.
 - Close the gap above the Practice navigation and show the palette only where appearance options are available.
 - Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.
-- Replace the flickering stars with soft, drifting clouds. Show white Practice controls without background panels.
+- Replace the flickering stars with soft, drifting clouds. Show white icons over the scene and keep Customize readable on light and dark themes.
 - Avoid refreshing linked habits when awards change with no Practice sessions.
-- Yoga leaves more sky above the pose, with fine stars, a shaded moon and drifting clouds.
+- Yoga leaves more sky above the pose, with a shaded moon and drifting clouds.
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 - Sun Salutation prepares the selected figure, keeps the opening pose steady during voice checks and pauses while switching figures.
