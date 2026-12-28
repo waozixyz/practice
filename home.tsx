@@ -473,6 +473,7 @@ function caption(card: HomeCard, language: number) {
 }
 
 function Slide(props: {
+  android: boolean;
   active: boolean;
   card: HomeCard;
   locale: () => number;
@@ -487,6 +488,7 @@ function Slide(props: {
       aria-labelledby={"practice-title-" + card.id}
     >
       <Banner
+        android={props.android}
         active={props.active}
         practice={card.entry.key}
         dark={props.dark}
@@ -689,6 +691,7 @@ export function Home(props: {
           }}
           render={(index, active) => (
             <Slide
+              android={props.android()}
               active={active}
               card={cards[index]}
               locale={locale}

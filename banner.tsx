@@ -129,6 +129,7 @@ export function hoverBanner(event: PointerEvent): boolean {
 // A card keeps one set of layer elements and callbacks while it rotates
 // between the centre and either neighbour. Only its animation ownership moves.
 interface Scene {
+  android: boolean;
   index: number;
   dark: boolean;
   width: number;
@@ -140,6 +141,7 @@ interface Scene {
 const scenes: Record<string, Scene> = {};
 
 export function Banner(props: {
+  android?: boolean;
   active: boolean;
   practice: PracticeKey;
   dark: () => boolean;
@@ -157,6 +159,7 @@ export function Banner(props: {
     prior &&
     prior.node &&
     prior.index === index &&
+    prior.android === !!props.android &&
     prior.dark === dark &&
     prior.width === width &&
     prior.height === height &&
@@ -166,6 +169,7 @@ export function Banner(props: {
     return prior.node;
   }
   const entry: Scene = {
+    android: !!props.android,
     index,
     dark,
     width,
@@ -208,11 +212,18 @@ function buildScene(id: string, entry: Scene) {
   const size = [1.2, 1.51, 1, 1, 1, 1.09, 1.08, 1][index];
   const extent = index === 5 ? 2.48 : index === 0 ? 2.16 : index === 1 ? 1.77 : 1.48;
   const span = Math.max(index === 2 ? 3.08 : 2.58, extent * height / width);
+  // Keep immutable subtrees by identity, including when this card moves
+  // between carousel slots. A theme or size change creates a new scene.
+  const platform = Platform({index, custom, dark});
+  const landscape = Landscape({index, custom, dark});
+  const equipment = Equipment({index, dark, seconds});
   // The camera and near geometry share a single stationary frame. Turn only
   // the distant environment around the platform when the viewer leans.
   return (
     <div className="practice-home-art" aria-hidden="true" style={"height:" + height + "px;"}>
-      <Canvas id={"practice-banner-" + id} flat
+      {/* Three shades a 2×2 sample grid per target pixel. Keep the phone's
+          scene at logical resolution and composite text and controls natively. */}
+      <Canvas id={"practice-banner-" + id} flat dpr={entry.android ? 1 : undefined}
         camera={{position: [0, 1.42, 6], lookAt: [0, index === 2 ? .98 : .8, 0],
           fov: 2 * Math.atan(span / 12) * 180 / Math.PI, near: .1, far: 56}}
         style={"width:100%;height:" + height + "px;pointer-events:none;"}
@@ -231,12 +242,12 @@ function buildScene(id: string, entry: Scene) {
         <Atmosphere index={custom ? 8 : index} dark={dark} width={width} height={height}
           seconds={seconds} hour={Math.max(0, localMinute(now()) - 1) / 60} />
         <group rotation={[0, angle(), 0]}>
-          <Landscape index={index} custom={custom} dark={dark} />
+          {landscape}
         </group>
         <Water index={index} dark={dark} seconds={seconds} />
-        <Platform index={index} custom={custom} dark={dark} />
+        {platform}
         <group scale={size}>
-          <Equipment index={index} dark={dark} seconds={seconds} />
+          {equipment}
           <BannerEffects index={index} dark={dark} seconds={seconds} />
           {index === 5 ? <AstralGuide seconds={seconds} /> : (
             <group position={[0, index === 1 ? .13 : index === 2 ? .015 : 0, 0]}>

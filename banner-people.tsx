@@ -20,9 +20,13 @@ function local(parent: Quaternion, child: Quaternion): Quaternion {
 
 function direction(yaw: number, pitch: number, roll: number): Quaternion {
   const y = yaw * half, x = pitch * half, z = roll * half;
-  return multiply([0, Math.sin(y), 0, Math.cos(y)], multiply(
-    [Math.sin(x), 0, 0, Math.cos(x)], [0, 0, Math.sin(z), Math.cos(z)]
-  ));
+  // YXZ Euler order. Compose the axes directly without temporary quaternions.
+  const sx = Math.sin(x), cx = Math.cos(x), sy = Math.sin(y), cy = Math.cos(y);
+  const sz = Math.sin(z), cz = Math.cos(z);
+  return [
+    cy * sx * cz + sy * cx * sz, sy * cx * cz - cy * sx * sz,
+    cy * cx * sz - sy * sx * cz, cy * cx * cz + sy * sx * sz
+  ];
 }
 
 // Match the four sides of the breathing trail, including both holds.

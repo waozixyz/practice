@@ -43,17 +43,17 @@ function Bath(props: { dark: boolean; seconds: () => number }) {
   }
   return (
     <group>
-      <mesh position={[0, 0.335, 0]}>
+      <mesh sceneImmutable={true} position={[0, 0.335, 0]}>
         <cylinderGeometry args={[0.79, 0.745, 0.67, 68, 1, 1]} />
         <shaderMaterial vertexShader={grain} fragmentShader={wood} side={DoubleSide}
           uniforms={{ night: { value: props.dark ? 1 : 0 } }} />
       </mesh>
-      <mesh position={[0, 0.67, 0]} rotation={[-Math.PI/2, 0, 0]}>
+      <mesh sceneImmutable={true} position={[0, 0.67, 0]} rotation={[-Math.PI/2, 0, 0]}>
         <ringGeometry args={[0.74, 0.8, 68]} />
         <meshLambertMaterial color="#f2b777" />
       </mesh>
       <Water index={0} dark={props.dark} seconds={props.seconds} bath />
-      {ice}
+      <group sceneImmutable={true}>{ice}</group>
     </group>
   );
 }
@@ -63,7 +63,7 @@ export function Platform(props: { index: number; custom: boolean; dark: boolean 
   const surface = stone[custom ? 8 : index];
   const gold = dark ? "#bfa371" : "#c58540";
   return (
-    <group>
+    <group sceneImmutable={true}>
       <mesh position={[0, -0.2, 0]} renderOrder={2}>
         <cylinderGeometry args={[2.14, 2.02, 0.39, 96]} />
         <meshLambertMaterial color={dark ? "#364262" : surface} map={limestone} />
@@ -88,7 +88,7 @@ export function Equipment(props: { index: number; dark: boolean; seconds: () => 
     <group>
       {index === 0 ? <Bath dark={dark} seconds={props.seconds} /> : null}
       {index === 1 ? (
-        <group>
+        <group sceneImmutable={true}>
           <mesh position={[0, .065, 0]} scale={[.49,.09,.4]}>
             <sphereGeometry args={[1, 40, 16]} />
             <meshLambertMaterial color="#9a3547" />
@@ -100,7 +100,7 @@ export function Equipment(props: { index: number; dark: boolean; seconds: () => 
         </group>
       ) : null}
       {index === 2 ? (
-        <mesh position={[0,.005,0]}>
+        <mesh sceneImmutable={true} position={[0,.005,0]}>
           <boxGeometry args={[.83,.018,2.0]} />
           <meshLambertMaterial color="#a14a62" />
         </mesh>

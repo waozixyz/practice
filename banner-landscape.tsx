@@ -162,7 +162,7 @@ export function Landscape(props: { index: number; custom: boolean; dark: boolean
   const geometry = sculpt(id);
   const fog = palettes[id][0];
   return (
-    <mesh renderOrder={-2}>
+    <mesh sceneImmutable={true} renderOrder={-2}>
       <bufferGeometry geometryBuffer={geometry} />
       <shaderMaterial side={DoubleSide} toneMapped={false} vertexShader={vertex} fragmentShader={fragment}
         uniforms={{
