@@ -7,7 +7,7 @@ import { practices } from "./registry";
 import type { PracticeKey } from "./registry";
 import { Canvas } from "ziran/three/fiber";
 import { astralModel, Daybed } from "./runners/astral_scene";
-import { Stage } from "./banner-stage";
+import { Equipment, Platform } from "./banner-stage";
 import { Water } from "./banner-water";
 import { Landscape } from "./banner-landscape";
 import { BannerPerson } from "./banner-people";
@@ -203,7 +203,10 @@ function buildScene(id: string, entry: Scene) {
   const seconds = () => motion.value ? phases[index] : 0;
   let shown = -1;
   const angle = () => entry.active && motion.value ? shiftX * .046 : 0;
-  const extent = index === 5 ? 2.3 : index === 0 ? 1.95 : 1.48;
+  // Frame shorter poses with their equipment and shadows. The pivot is the
+  // shared point of contact, so a larger seated guide stays on the cushion.
+  const size = [1.2, 1.51, 1, 1, 1, 1.09, 1.08, 1][index];
+  const extent = index === 5 ? 2.48 : index === 0 ? 2.16 : index === 1 ? 1.77 : 1.48;
   const span = Math.max(index === 2 ? 3.08 : 2.58, extent * height / width);
   // The camera and near geometry share a single stationary frame. Turn only
   // the distant environment around the platform when the viewer leans.
@@ -231,13 +234,16 @@ function buildScene(id: string, entry: Scene) {
           <Landscape index={index} custom={custom} dark={dark} />
         </group>
         <Water index={index} dark={dark} seconds={seconds} />
-        <Stage index={index} custom={custom} dark={dark} seconds={seconds} />
-        <BannerEffects index={index} dark={dark} seconds={seconds} />
-        {index === 5 ? <AstralGuide seconds={seconds} /> : (
-          <group position={[0,index === 1 ? .13 : index === 2 ? .015 : 0,0]}>
-            <BannerPerson index={index} custom={custom} seconds={seconds} />
-          </group>
-        )}
+        <Platform index={index} custom={custom} dark={dark} />
+        <group scale={size}>
+          <Equipment index={index} dark={dark} seconds={seconds} />
+          <BannerEffects index={index} dark={dark} seconds={seconds} />
+          {index === 5 ? <AstralGuide seconds={seconds} /> : (
+            <group position={[0, index === 1 ? .13 : index === 2 ? .015 : 0, 0]}>
+              <BannerPerson index={index} custom={custom} seconds={seconds} />
+            </group>
+          )}
+        </group>
       </Canvas>
       <div className="practice-art-fade" style={"top:" + (height - 100) + "px;"} />
     </div>

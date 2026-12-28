@@ -58,7 +58,7 @@ function Bath(props: { dark: boolean; seconds: () => number }) {
   );
 }
 
-export function Stage(props: { index: number; custom: boolean; dark: boolean; seconds: () => number }) {
+export function Platform(props: { index: number; custom: boolean; dark: boolean }) {
   const { index, custom, dark } = props;
   const surface = stone[custom ? 8 : index];
   const gold = dark ? "#bfa371" : "#c58540";
@@ -78,6 +78,14 @@ export function Stage(props: { index: number; custom: boolean; dark: boolean; se
           <meshBasicMaterial color={gold} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+export function Equipment(props: { index: number; dark: boolean; seconds: () => number }) {
+  const { index, dark } = props;
+  return (
+    <group>
       {index === 0 ? <Bath dark={dark} seconds={props.seconds} /> : null}
       {index === 1 ? (
         <group>

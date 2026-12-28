@@ -35,13 +35,14 @@ void main() {
   float seed = id * 11.0 + mod(floor(cycle), 4096.0) * 313.0;
   float climb = age * (1.7 - 0.7 * age);
   float sway = sin(age * (4.0 + 3.0 * hash(seed+4.0)) + 6.283185 * hash(seed+5.0));
-  float x = 0.39 + 0.22 * hash(seed+3.0) + 0.012 * age * sway
-          + 0.022 * climb * (0.3 + 1.4 * hash(seed+6.0));
-  float y = 0.655 - 0.42 * climb * (0.55 + 0.45 * hash(seed+7.0));
-  float radius = (0.022 + 0.075 * age) * (0.75 + 0.5 * hash(seed+8.0));
-  density = smoothstep(0.0, 0.1, age) * (1.0-age) * (1.0-0.6*age);
+  // Let vapour drift from either side of the bath, clear of the face.
+  float side = mod(id, 2.)*2. - 1.;
+  float x = side * (.24 + .31 * hash(seed+3.) + .08 * climb) + .045 * age * sway;
+  float y = .63 + climb * (.27 + .48 * hash(seed+7.));
+  float radius = (.055 + .12 * age) * (.75 + .5 * hash(seed+8.));
+  density = .45 * smoothstep(0., .12, age) * (1.-age) * (1.-.6*age);
   radial = position.xy;
-  vec2 p = vec2(4.5*(x-.5), .63+(.655-y)*2.35) + radial*radius*1.7;
+  vec2 p = vec2(x, y) + radial * vec2(1.4, .83) * radius;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, .49, 1.0);
 }`;
 

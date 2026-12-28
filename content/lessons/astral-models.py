@@ -45,7 +45,9 @@ def model(floating):
     sweep, oval = figure.sweep, figure.oval
     skin, silk, hair, trim, shade = (
         ('acfdf1', '49e5de', '238eaa', 'fff7bc', '206788') if floating else
-        ('f5ba91', '7652ae', '362441', 'ffce7c', '482760'))
+        ('ffd1ad', '64419a', '241635', 'ffd876', '492451'))
+    glint = '8bfaf1' if floating else '93537c'
+    lining = '2368a6' if floating else '35205f'
     # Wrap dress with a turned collar, a sash and a fluted hem.
     sweep(silk, [(-.566, .121, 0, .045, .07), (-.53, .115, 0, .098, .166),
                  (-.465, .112, 0, .112, .176), (-.405, .12, 0, .127, .166),
@@ -60,6 +62,22 @@ def model(floating):
                               (.688, .063, .074, .176, .009),
                               (.714, .061, .074, .18, .016)]:
         sweep(trim, [(x, y, 0, h, w), (x + band, y, 0, h, w)], 32)
+    # The split overdress follows the skirt profile. A gold piping line
+    # lies on each folded edge rather than crossing the open hem.
+    skirt = [(-.22,.114,.099,.143), (-.05,.113,.127,.19), (.04,.104,.119,.193),
+             (.19,.093,.106,.178), (.38,.096,.105,.154), (.48,.083,.093,.155),
+             (.61,.068,.081,.167), (.684,.063,.073,.178)]
+    for side in (-1, 1):
+        for angle, color, radius in ((.81, lining, .018), (.69, trim, .0045)):
+            edge = []
+            for x, y, h, w in skirt:
+                bend = angle + .34 * x + .09 * sin(x * 10)
+                edge.append((x, y + h*cos(bend), side*w*sin(bend), radius, radius))
+            sweep(color, edge, 8)
+    sweep(lining, [(-.258,.115,0,.101,.145), (-.228,.115,0,.101,.145)], 32)
+    # A cabochon at the sash and a tucked petal clasp above each ear.
+    oval(trim, -.243,.222,0,.031,.012,.038)
+    oval(glint, -.243,.232,0,.019,.009,.024)
     oval(skin, -.576, .133, 0, .1, .054, .061)
     # A slightly raised chin, brow, nose, lips and closed lids in profile.
     sweep(skin, [(-.842, .163, 0, 0, 0), (-.81, .17, 0, .069, .063),
@@ -78,6 +96,21 @@ def model(floating):
         oval(hair, -.718, .252, side * .048, .004, .008, .02)
         oval(skin, -.718, .161, side * .081, .021, .014, .01)
         oval(trim, -.702, .151, side * .09, .008, .009, .007)
+        for petal in range(5):
+            angle = tau * petal / 5
+            oval(trim, -.768+.019*cos(angle), .193+.019*sin(angle), side*.104,
+                 .012, .012, .006)
+        oval(glint, -.768, .193, side*.111, .012, .012, .007)
+        # Short tapered fringe over the temple, with a narrow lit edge.
+        for lock in range(3):
+            fringe = []
+            for i in range(12):
+                t = i / 11
+                width = .018 * (1-t*t)
+                fringe.append((-.843 + t*(.129-.015*lock),
+                               .23 + .043*sin(pi*t) - .021*lock - .037*t*t,
+                               side*(.026+.052*t+.013*lock), width, .83*width))
+            sweep(hair if lock != 1 else shade, fringe, 8)
         # Long locks settle on the pillow or stream behind the hovering head.
         for strand in range(4):
             sections = []
@@ -89,11 +122,16 @@ def model(floating):
                                  + .013 * sin(11 * t + strand) - (.06 * t if floating else 0),
                                  side * (.058 + .015 * strand + .033 * t), radius, radius))
             sweep(hair if strand % 2 == 0 else shade, sections, 8)
+            if strand == 3:
+                sweep(glint, [(x, y+.009, z+side*r*.94, r*.14, r*.12)
+                              for x, y, z, r, _ in sections], 6)
         # Relaxed arms with flared cuffs. Hands and feet are separate forms.
         z = side * .205
         sweep(silk, [(-.54, .113, .72 * z, 0, 0), (-.501, .114, .78 * z, .065, .063),
                      (-.429, .096, .86 * z, .064, .062), (-.32, .072, z, .063, .059),
                      (-.248, .056, z, .055, .054), (-.24, .056, z, .02, .02)])
+        sweep(lining, [(-.314, .071, z, .066, .061), (-.271, .061, z, .061, .059)])
+        sweep(trim, [(-.316, .071, z, .067, .062), (-.309, .07, z, .067, .062)])
         sweep(trim, [(-.27, .061, z, .061, .059), (-.254, .058, z, .06, .058)])
         sweep(skin, [(-.26, .053, z, .042, .044), (-.186, .049, z, .041, .04),
                      (-.044, .031, z, .024, .026), (.018, .026, z, .021, .039),
