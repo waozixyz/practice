@@ -15,7 +15,7 @@ const appearanceOpen = {value:false}, configOpen = {value:false}, inPicture = {v
 let pendingCharacter = -1, ready = true;
 function figureRead() {return ready;}
 let shownPaint = -1, shownWidth = 0, shownHeight = 0;
-const phaseIntro = 0, phaseRounds = 1, phaseClosing = 2;
+const phaseIntro = 0, phaseRounds = 1, phaseClosing = 2, phaseDone = 3;
 let spokenPhase = phaseIntro, guide = {phase: phaseIntro, ticks: 0};
 function salutationOtherSide() {return false;}
 function salutationBreathSeconds() {return 4;}
@@ -93,7 +93,13 @@ const moving = poses.figureFrame(365, 460);
 assert.notEqual(moving, changed);
 poses.repaint();
 assert.notEqual(poses.figureFrame(365, 460), moving);
-console.log("PASS still introduction, resize, new character and moving poses");
+poses.guide.phase = 2;
+poses.guide.ticks = 96;
+const finalPose = poses.figureFrame(365, 460);
+poses.guide.phase = 3;
+poses.repaint();
+assert.equal(poses.figureFrame(365, 460), finalPose, "keep the closing pose on completion");
+console.log("PASS still introduction, resize, new character, moving poses and final rest");
 
 const seeking = [];
 const replacement = createGuide(seeking);
