@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const ts = createRequire(new URL("../../../ziran/ziran/package.json", import.meta.url))("typescript");
 const source = readFileSync(new URL("../home.tsx", import.meta.url), "utf8");
-const body = source.slice(source.indexOf("const homeCards:"), source.indexOf("function bannerPreloads"));
+const body = source.slice(source.indexOf("const homeCards:"), source.indexOf("function selectedIndex"));
 const code = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
 let scope, ready = false, failed = false;
 const writes = [];
@@ -13,7 +13,7 @@ const env = {
     (key, activity) => ({ key, activity, kind: [1, 1, 2, 1, 3, 1, 4][activity] })
   ),
   practiceSettingsScope: () => scope, signal: value => ({value}), carouselState: () => ({}),
-  closeStatistics() {}, documents() {}, numberSetting: (_, value) => value,
+  wakeBanner() {}, closeStatistics() {}, documents() {}, numberSetting: (_, value) => value,
   parseJson: text => ({ value: JSON.parse(text) }),
   accountDocuments: (_, {owner}) => ({
     ready: () => ready, failed: () => false,
