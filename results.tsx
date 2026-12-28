@@ -377,6 +377,14 @@ function RoundList(props: RoundProps) {
   );
 }
 
+// All workout routines share an activity ID. A resumed run can even finish
+// from a different card, so use the name captured when the workout started.
+export function resultTitle(summary: ResultSummary, activityName: (activity: number) => string): string {
+  return summary.activity === 6 && summary.title !== ""
+    ? summary.title
+    : activityName(summary.activity);
+}
+
 export function PictureResults(props: ResultsProps) {
   const summary = result.value;
   if (summary === undefined) {
@@ -399,7 +407,7 @@ export function PictureResults(props: ResultsProps) {
   return (
     <PictureFinished
       locale={locale}
-      title={props.activityName(summary.activity)}
+      title={resultTitle(summary, props.activityName)}
       primary={primary}
       secondary={secondary}
     />
@@ -470,7 +478,7 @@ export function Results(props: ResultsProps) {
     return null;
   }
   const width = Math.min(600, viewport().width - 32);
-  const title = props.activityName(summary.activity);
+  const title = resultTitle(summary, props.activityName);
   const saved = summary.sessionId !== "";
   const pending = saved && writeStatus.value === "unavailable";
   const failed =

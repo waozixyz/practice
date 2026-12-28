@@ -2,7 +2,7 @@
 ## Unreleased
 - Sun Salutation: choose a guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
-- The 7- and 3-minute workouts start directly. The workout voice works offline in four languages.
+- The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages.
 - Breathing: refreshed circles, a seated guide for Breathing Patterns and an optional tone for breath holds.
 - Wim Hof: double tap anywhere to breathe. Completed breaths count again.
 - Astral Projection: short lessons in 3D.

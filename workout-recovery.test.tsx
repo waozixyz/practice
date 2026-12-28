@@ -3,6 +3,8 @@ import { documents } from "ziran/storage/documents";
 import { setMiniPlayerHost } from "./picture-in-picture";
 import { App, startExercise } from "./view";
 import { activeAccount, result, screen, snapshot, startPractice, writeStatus } from "./state";
+import { resultTitle } from "./results";
+import { t } from "./locale";
 import { practiceSettingsScope } from "./settings";
 import {
   changeWorkoutCheckpoint, readWorkoutCheckpoint, workoutCheckpointText
@@ -12,6 +14,7 @@ import {
 // clicks what each CLICK line names. Killing it mid-workout interrupts the run.
 const mode = documents("practice").read("recovery-test").text;
 if (mode === "") throw "Run tests/workout-recovery.py";
+const finishing = mode === "finish" || mode === "finish-full";
 const pump = startPractice();
 // As inside Breeze, which floats a minimized session itself.
 setMiniPlayerHost(() => undefined);
@@ -60,12 +63,21 @@ function frame(): boolean {
   const changed = pump();
   if (!snapshot.value.data) return changed;
   // Not one frame may say that a stored workout failed to save.
-  if (mode === "finish" && screen.value === "results") {
+  if (finishing && screen.value === "results") {
     expect(result.value?.sessionId !== "", "A save in progress was shown as failed");
     expect(writeStatus.value === "ok" || writeStatus.value === "unavailable", "Workout save failed");
   }
   if (phase === 0) {
-    if (mode === "finish") endRun();
+    if (mode === "customize") {
+      // The app has restarted since each of the two saves.
+      const workouts = snapshot.value.data.days.filter((day) => day.activity === 6);
+      expect(workouts.length === 2, "Expected both workouts after restart");
+      expect(workouts.some((day) => day.details.item === "workout_short" &&
+        day.details.title === "3-Minute Workout"), "Missing short workout in history");
+      expect(workouts.some((day) => day.details.item === "workout_full" &&
+        day.details.title === "7-Minute Workout"), "Missing full workout in history");
+    }
+    if (finishing) endRun();
     expect(startExercise(mode === "short" ? "workout-short" : "workout"), "Workout did not open");
     phase = 1;
     return true;
@@ -103,18 +115,23 @@ function frame(): boolean {
     expect(!!bounds("practice-minimize"), "Pausing removed the minimize button");
     print("DONE resumed");
     phase = 10;
-  } else if (mode === "finish" && phase === 1 && asked) {
+  } else if (finishing && phase === 1 && asked) {
     if (click("workout-resume")) phase = 11;
-  } else if (mode === "finish" && phase === 11 && screen.value === "results" && writeStatus.value === "ok") {
+  } else if (finishing && phase === 11 && screen.value === "results" && writeStatus.value === "ok") {
     const stored = snapshot.value.data.days.filter((day) => day.id === result.value?.sessionId);
     expect(stored.length === 1, "The workout was not stored once");
+    const summary = result.value;
+    if (!summary) throw "Missing workout results";
+    const expected = mode === "finish" ? "3-Minute Workout" : "7-Minute Workout";
+    expect(resultTitle(summary, () => t(0, "exercise_workout")) === expected, "Wrong results title: " + expected);
+    expect(stored[0].details.title === expected, "Wrong saved title: " + expected);
     if (click("practice-results-done")) phase = 12;
-  } else if (mode === "finish" && phase === 12 && screen.value === "home") {
+  } else if (finishing && phase === 12 && screen.value === "home") {
     expect(startExercise("workout"), "Workout did not open again");
     phase = 13;
-  } else if (mode === "finish" && phase === 13) {
+  } else if (finishing && phase === 13) {
     expect(!asked && playing, "Asked to save a workout that is stored");
-    print("DONE finished once");
+    print("DONE finished once " + mode);
     phase = 10;
   } else if (mode === "customize" && phase === 1) {
     screen.value = "customize";
