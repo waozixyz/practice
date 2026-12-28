@@ -86,7 +86,7 @@ export function figureRead(character: number): boolean {
 export function loadFigure(
   character: number,
   wardrobe: Wardrobe,
-  frame: () => FigureFrame | undefined
+  frame: () => { pose: HumanoidPose } | undefined
 ): Element {
   const path = files[character];
   const bytes = figureAsset(character);

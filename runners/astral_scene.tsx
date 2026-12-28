@@ -1,15 +1,18 @@
 import type { Element } from "ziran";
 import { Canvas, DoubleSide, SkinnedModel, type Vector3 } from "ziran/three/fiber";
+import { RecliningGuide } from "../banner-people";
 import figures from "../content/lessons/astral-models.bin";
 import lake from "../content/banners/astral_projection-scene.webp";
 
 // Retain the glTF buffers across cues, seeks and lesson changes. Each mesh
 // has its own transform, and only Rope Exit needs to load the braid.
-const names = ["Rest", "Spirit", "Cord", "Rope"];
+const names = ["Cord", "Rope"];
 const models: Record<string, Element> = {};
 export function astralModel(name: string): Element {
   if (!models[name]) {
-    models[name] = (
+    models[name] = name === "Rest" || name === "Spirit" ? (
+      <RecliningGuide spirit={name === "Spirit"} />
+    ) : (
       <SkinnedModel bytes={figures} hiddenMeshes={names.filter((n) => n !== name)} />
     );
   }

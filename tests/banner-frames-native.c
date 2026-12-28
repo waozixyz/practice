@@ -94,23 +94,25 @@ static void check_ground(int card) {
   assert(scene->camera_position[0] == 0 && !scene->orthographic);
   // The guide is a real glTF body, including on cards with transparent effects.
   size_t vertices = 0;
+  float low = 100, high = -100;
   for (size_t i = 0; i < scene->draw_count; ++i) {
     const Scene3dDraw *draw = &scene->draws[i];
     for (size_t u = 0; u < draw->material->uniform_count; ++u) {
       const Scene3dUniform *uniform = &draw->material->uniforms[u];
-      if (card == 5) {
-        // The unskinned Rest and Spirit nodes are centred. The cord is offset.
-        if (!strcmp(uniform->name, "nodeMatrix") && uniform->count == 16 &&
-            draw->world[12] == 0 && draw->world[14] == 0) {
-          vertices += draw->geometry->vertex_count;
+      if (!strcmp(uniform->name, "jointPalette")) {
+        if (card == 5) {
+          low = fminf(low, draw->world[13]);
+          high = fmaxf(high, draw->world[13]);
+        } else {
+          assert(draw->world[12] == 0);
+          assert(fabsf(draw->world[14] - (card == 6 ? -.708f : 0)) < .001f);
         }
-      } else if (!strcmp(uniform->name, "jointPalette")) {
-        assert(draw->world[12] == 0 && draw->world[14] == 0);
         vertices += draw->geometry->vertex_count;
       }
     }
   }
   assert(vertices > 1000);
+  if (card == 5) assert(high - low > .5f);
 }
 
 static double cpu_ms(void) {
