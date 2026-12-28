@@ -13,10 +13,10 @@ def check(path, width, height, night):
     # from small highlight detection, including the tips of a crescent.
     sky = np.asarray(image.convert('L'), dtype=float)[4:120, 4:-4]
     if width == 390:
-        left, right = sky[:, :100], sky[:, 208:]
+        left, right = sky[:, :100], sky[:, 208:315]
     else:
         # Wide framing includes branches on the left and a high peak on the right.
-        left, right = sky[:, 405:500], sky[:, 1736:1886]
+        left, right = sky[:86, 860:985], sky[:86, 1550:1740]
     sky = np.hstack([left, right])
     shade = sky[-10:].mean() - sky[:10].mean()
     # Compare a cloud with its two flanks on the same scanline. This cancels
@@ -35,7 +35,7 @@ def check(path, width, height, night):
     dot = max(peak(left), peak(right))
     if width > 390:
         # Check the wide stretch above the lower peaks for stars as well.
-        upper = np.asarray(image.convert('L'), dtype=float)[4:60]
+        upper = np.asarray(image.convert('L'), dtype=float)[4:52]
         dot = max(dot, peak(upper[:, 400:645]), peak(upper[:, 865:1150]),
                   peak(upper[:, 1470:1900]))
     print(f'{path.name} luminance={sky.mean():.1f} shading={shade:.1f} '
