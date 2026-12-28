@@ -1,6 +1,5 @@
 # Changelog
 ## Unreleased
-- Sun Salutation no longer closes the app when it runs to its end.
 - Sun Salutation: choose a guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
 - The 7- and 3-minute workouts start directly. The workout voice works offline in four languages.
