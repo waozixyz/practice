@@ -166,6 +166,8 @@
 .practice-runner.salutation-runner {
   gap: 8px;
 }
+.practice-full.breath-night,
+.practice-full.breath-sunrise,
 .salutation-runner.breath-night,
 .salutation-runner.breath-sunrise {
   --muted: var(--mui-text-secondary);

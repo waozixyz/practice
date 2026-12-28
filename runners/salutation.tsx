@@ -1,5 +1,6 @@
 import { PaletteIcon, FigureAppearance, resetFigureAppearance, figureBackground } from "../appearance";
-import { BreathBackground, breathTheme } from "./breath-background";
+import { FigureBackground } from "./figure-background";
+import { breathTheme } from "./breath-background";
 import {
   RunnerBar,
   PlaybackControls,
@@ -566,7 +567,7 @@ export function SalutationRunner(props: {
     const width = pictureSize();
     return (
       <div className={breathTheme(background)} style="position:relative;">
-        <BreathBackground background={background} preview={miniPlayer.value && !systemPicture.value} />
+        <FigureBackground background={background} preview={miniPlayer.value && !systemPicture.value} />
         <PicturePractice title={title} status={headingText(locale)} picture={figure(width, width)} />
       </div>
     );
@@ -583,9 +584,9 @@ export function SalutationRunner(props: {
   );
   return (
     <div>
-      {/* Sky colors belong to the stage. Dialogs inherit the app surface and ink. */}
+      {/* Scene colors belong to the stage. Dialogs inherit the app surface and ink. */}
       <div className={"practice-runner salutation-runner" + breathTheme(background)}>
-        <BreathBackground background={background} />
+        <FigureBackground background={background} />
         <RunnerBar
           id="practice-salutation"
           title={

@@ -12,8 +12,14 @@ if (!mode) throw "Run tests/workout-recovery.py";
 const pump = startPractice();
 const restore = mode.startsWith("restore-");
 const practice = restore ? mode.slice(8) : mode;
+const width = practice === "workout-short" ? 720 : 390;
 const tai = practice === "taichi";
-const wardrobe = tai ? "taichi" : "workout";
+const sun = practice === "sunsalutation";
+const wardrobe = sun ? "salutation" : tai ? "taichi" : "workout";
+const prefix = sun ? "sun" : wardrobe;
+const place = sun ? 3 : tai || practice === "workout-custom" ? 2 : 1;
+const pause = sun ? "practice-salutation-pause" : tai ? "practice-taichi-pause" : "workout-pause";
+const stage = sun ? "practice-salutation-stage" : tai ? "practice-taichi-figure" : "workout-figure";
 let step = 0;
 let wait = 0;
 function click(id: string) {
@@ -24,11 +30,11 @@ function click(id: string) {
 function frame(): boolean {
   const changed = pump();
   if (!snapshot.value.data || step > 9) return changed;
-  if (++wait < 18) return true;
+  if (++wait < 30) return true;
   wait = 0;
-  const card = "custom-" + wardrobe + "_character";
+  const card = "custom-" + prefix + "_character";
   if (restore) {
-    if (step === 0 && (figureCharacter(wardrobe) !== 1 || figureBackground(wardrobe) !== 2)) throw "Choices lost on restart";
+    if (step === 0 && (figureCharacter(wardrobe) !== 1 || figureBackground(wardrobe) !== place)) throw "Choices lost on restart";
     if (step === 0) {
       addHomeBackup([practice]);
     } else if (step === 1) {
@@ -54,9 +60,9 @@ function frame(): boolean {
   } else if (step === 1) {
     if (tai) click("practice-taichi-item-0");
     else if (mode === "workout-custom") click("workout-play-0");
-    else if (!bounds("workout-pause") || bounds("skin-dialog")) throw "Timed start blocked";
+    else if (!bounds(pause) || bounds("skin-dialog")) throw "Timed start blocked";
   } else if (step === 2) {
-    click(tai ? "practice-taichi-pause" : "workout-pause");
+    click(pause);
   } else if (step === 3) {
     click("practice-" + wardrobe + "-skins");
   } else if (step === 4) {
@@ -66,20 +72,24 @@ function frame(): boolean {
     if (figureCharacter(wardrobe) !== 1) throw "Guide not saved";
     click("skin_background");
   } else if (step === 6) {
-    click("skin-background-2");
+    click("skin-background-" + place);
   } else if (step === 7) {
-    if (figureBackground(wardrobe) !== 2) throw "Sky not saved";
-    click(wardrobe + "-guide");
+    if (figureBackground(wardrobe) !== place) throw "Scene not saved";
+    click(prefix + "-guide");
   } else if (step === 8) {
+    // Capturing the newly selected scene can delay delivery of the tab click.
+    if (bounds("skin-background-" + place)) return true;
     if (!bounds(card + "-1")) throw "Palette closed";
     practiceBack();
   } else {
-    if (bounds(card + "-1") || !bounds(tai ? "practice-taichi-figure" : "workout-figure")) throw "Session lost";
+    if (bounds(card + "-1") || !bounds(stage)) throw "Session lost";
+    const image = bounds("practice-place-" + place);
+    if (!image || image.width < width || image.height < 760) throw "Scene does not fill the window";
     print("DONE appearance " + mode);
   }
   step++;
   return true;
 }
-export default <window title="Practice workout recovery test" w={390} h={760}>
+export default <window title="Practice workout recovery test" w={width} h={760}>
   <App frame={frame} locale={() => 0} />
 </window>;

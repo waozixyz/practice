@@ -963,6 +963,9 @@ skin_pause|일시 정지
 skin_play|재생
 skin_save|외형 저장
 skin_theme|테마
+place_pavilion|달빛 정자
+place_garden|폭포 정원
+place_studio|바닷가 스튜디오
 skin_background|배경
 skin_starry|별이 빛나는 하늘
 skin_twilight|황혼

@@ -963,6 +963,9 @@ skin_pause|Pause
 skin_play|Lecture
 skin_save|Enregistrer l’apparence
 skin_theme|Thème
+place_pavilion|Pavillon au clair de lune
+place_garden|Jardin en cascade
+place_studio|Studio côtier
 skin_background|Arrière-plan
 skin_starry|Ciel étoilé
 skin_twilight|Crépuscule

@@ -963,6 +963,9 @@ skin_pause|Пауза
 skin_play|Воспроизвести
 skin_save|Сохранить оформление
 skin_theme|Тема
+place_pavilion|Лунная беседка
+place_garden|Сад с водопадом
+place_studio|Студия у моря
 skin_background|Фон
 skin_starry|Звёздное небо
 skin_twilight|Сумерки

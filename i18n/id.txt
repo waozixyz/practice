@@ -60,6 +60,9 @@ skin_pause|Jeda
 skin_play|Putar
 skin_save|Simpan tampilan
 skin_theme|Tema
+place_pavilion|Paviliun rembulan
+place_garden|Taman air terjun
+place_studio|Studio tepi laut
 skin_background|Latar belakang
 skin_starry|Langit berbintang
 skin_twilight|Senja

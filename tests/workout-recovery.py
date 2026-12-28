@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_err
         try:
             display_env = dict(env, DISPLAY=':' + display.stdout.readline().strip())
             if appearance:
-                for mode in ('workout', 'workout-short', 'workout-custom', 'taichi'):
+                for mode in ('workout', 'workout-short', 'workout-custom', 'taichi', 'sunsalutation'):
                     profile = data / mode
                     (profile / 'ziran/practice').mkdir(parents=True)
                     isolated = dict(display_env, HOME=str(profile), XDG_DATA_HOME=str(profile),

@@ -963,6 +963,9 @@ skin_pause|Pozastavit
 skin_play|Přehrát
 skin_save|Uložit vzhled
 skin_theme|Motiv
+place_pavilion|Měsíční pavilon
+place_garden|Zahrada s vodopádem
+place_studio|Studio u moře
 skin_background|Pozadí
 skin_starry|Hvězdná obloha
 skin_twilight|Soumrak

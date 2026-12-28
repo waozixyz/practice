@@ -60,6 +60,20 @@ function YogaMat() {
   );
 }
 
+// Keep the shadow on the floor as the guide turns, steps or lowers into a pose.
+function GroundShadow(props: { position: Point }) {
+  return (
+    <group position={[props.position[0], -0.012, props.position[2]]}>
+      {[0.65, 0.49, 0.33].map((radius) => (
+        <mesh key={radius} rotation={[-Math.PI / 2, 0, 0]} scale={[radius, radius, 1]}>
+          <circleGeometry args={[1, 40]} />
+          <meshBasicMaterial color="#0b1724" transparent opacity={0.11} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function FigureScene(props: {
   id: string;
   width: number;
@@ -103,7 +117,7 @@ export function FigureScene(props: {
       <ambientLight color="#e2efff" intensity={1.38} />
       <directionalLight position={[-3, 4, 4]} color="#fff1df" intensity={2.05} />
       <directionalLight position={[3, 2, -4]} color="#ffcf88" intensity={1.15} />
-      {props.yoga ? <YogaMat /> : null}
+      {props.yoga ? <YogaMat /> : <GroundShadow position={props.frame().position} />}
       {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
         <mesh
           key={index}

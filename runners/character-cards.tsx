@@ -1,6 +1,6 @@
 import { native, viewport, type Element } from "ziran";
 import { figureFileReady, figureRead, loadFigure, type FigureFrame, type Wardrobe } from "./figure";
-import { BreathBackground } from "./breath-background";
+import { FigureBackground } from "./figure-background";
 import { FigureScene } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
 import { phaseIntro } from "./salutation_rules";
@@ -104,7 +104,7 @@ export function CharacterCards(props: {
           onClick={() => props.onSelect(index)}
         >
           <div style="position:relative;overflow:hidden;border-radius:10px;pointer-events:none;">
-            <BreathBackground background={props.background ?? 0} preview />
+            <FigureBackground background={props.background ?? 0} preview />
             <div style="position:relative;">{portrait(index, props.wardrobe, props.id)}</div>
           </div>
           <span>{label}</span>

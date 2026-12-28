@@ -963,6 +963,9 @@ skin_pause|暂停
 skin_play|播放
 skin_save|保存外观
 skin_theme|主题
+place_pavilion|月下亭台
+place_garden|瀑布庭园
+place_studio|海滨练习室
 skin_background|背景
 skin_starry|星空
 skin_twilight|暮色

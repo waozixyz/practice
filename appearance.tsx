@@ -5,6 +5,7 @@ import { numberSetting, setNumberSetting } from "./settings";
 import type { Wardrobe } from "./runners/figure";
 import { CharacterCards } from "./runners/character-cards";
 import { BreathBackground } from "./runners/breath-background";
+import { FigureBackground, figureBackgroundLabels } from "./runners/figure-background";
 import "./skin-shop.css";
 
 export function PaletteIcon() {
@@ -24,10 +25,11 @@ export function PaletteIcon() {
   );
 }
 
-export function BackgroundChoices(props: { locale: number; selected: number; select: (index: number) => void }) {
+export function BackgroundChoices(props: { figure?: boolean; locale: number; selected: number; select: (index: number) => void }) {
+  const labels = props.figure ? figureBackgroundLabels : ["skin_theme", "skin_starry", "skin_twilight", "skin_sunrise"];
   return (
-    <div className="skin-backgrounds">
-      {["skin_theme", "skin_starry", "skin_twilight", "skin_sunrise"].map((key, i) => (
+    <div className={props.figure ? "skin-backgrounds figure-places" : "skin-backgrounds"}>
+      {labels.map((key, i) => (
         <button
           key={key}
           id={"skin-background-" + i}
@@ -35,7 +37,9 @@ export function BackgroundChoices(props: { locale: number; selected: number; sel
           className={props.selected === i ? "skin-tile skin-selected" : "skin-tile"}
           onClick={() => props.select(i)}
         >
-          <div className="skin-scene"><BreathBackground background={i} preview={true} /></div>
+          <div className="skin-scene">
+            {props.figure ? <FigureBackground background={i} preview /> : <BreathBackground background={i} preview />}
+          </div>
           {t(props.locale, key)}
         </button>
       ))}
@@ -43,11 +47,11 @@ export function BackgroundChoices(props: { locale: number; selected: number; sel
   );
 }
 
-const skyTab = signal(false);
+const backgroundTab = signal(false);
 const selection = signal(0);
 
 export function resetFigureAppearance(): void {
-  skyTab.value = false;
+  backgroundTab.value = false;
 }
 
 export function figureWardrobe(key: string): Wardrobe | undefined {
@@ -92,14 +96,14 @@ export function FigureAppearance(props: {
       onCancel={props.close}>
       <h2>{t(l, "skin_looks")}</h2>
       <div className="skin-tabs">
-        <button id={key + "-guide"} className={skyTab.value ? "mui-text" : "mui-tonal"}
-          aria-pressed={!skyTab.value} onClick={() => { skyTab.value = false; }}>{character}</button>
-        <button id="skin_background" className={skyTab.value ? "mui-tonal" : "mui-text"}
-          aria-pressed={skyTab.value} onClick={() => { skyTab.value = true; }}>{t(l, "skin_background")}</button>
+        <button id={key + "-guide"} className={backgroundTab.value ? "mui-text" : "mui-tonal"}
+          aria-pressed={!backgroundTab.value} onClick={() => { backgroundTab.value = false; }}>{character}</button>
+        <button id="skin_background" className={backgroundTab.value ? "mui-tonal" : "mui-text"}
+          aria-pressed={backgroundTab.value} onClick={() => { backgroundTab.value = true; }}>{t(l, "skin_background")}</button>
       </div>
       <DialogBody>
-        {skyTab.value ? (
-          <BackgroundChoices locale={l} selected={figureBackground(wardrobe)} select={(index) => {
+        {backgroundTab.value ? (
+          <BackgroundChoices figure locale={l} selected={figureBackground(wardrobe)} select={(index) => {
             setNumberSetting(key + "_background", index, 0, 3);
             selection.value++;
           }} />

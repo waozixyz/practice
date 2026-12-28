@@ -963,6 +963,9 @@ skin_pause|一時停止
 skin_play|再生
 skin_save|外観を保存
 skin_theme|テーマ
+place_pavilion|月夜の東屋
+place_garden|滝の庭園
+place_studio|海辺のスタジオ
 skin_background|背景
 skin_starry|星空
 skin_twilight|黄昏

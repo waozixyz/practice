@@ -1,5 +1,6 @@
 import { FigureAppearance, PaletteIcon, figureBackground, resetFigureAppearance } from "./appearance";
-import { BreathBackground, breathTheme } from "./runners/breath-background";
+import { FigureBackground } from "./runners/figure-background";
+import { breathTheme } from "./runners/breath-background";
 import { closeSkins, previewMoving, shopOpen, skinFrame, SkinShop } from "./skin-shop";
 import { wakeBanner } from "./banner-clock";
 import { soundError } from "./personal-sounds";
@@ -634,11 +635,11 @@ function activeGuide(): "taichi" | "workout" | undefined {
 
 function PictureRunner(props: { locale: () => number }) {
   const guide = activeGuide();
-  const sky = guide === undefined ? 0 : figureBackground(guide);
-  if (sky === 0) return <Runner locale={props.locale} />;
+  const background = guide === undefined ? 0 : figureBackground(guide);
+  if (background === 0) return <Runner locale={props.locale} />;
   return (
-    <div className={breathTheme(sky)} style="position:relative;">
-      <BreathBackground background={sky} preview={miniPlayer.value && !systemPicture.value} />
+    <div className={breathTheme(background)} style="position:relative;">
+      <FigureBackground background={background} preview={miniPlayer.value && !systemPicture.value} />
       <Runner locale={props.locale} />
     </div>
   );
@@ -646,11 +647,11 @@ function PictureRunner(props: { locale: () => number }) {
 
 function SessionRunner(props: { locale: () => number }) {
   const guide = activeGuide();
-  const sky = guide === undefined ? 0 : figureBackground(guide);
+  const background = guide === undefined ? 0 : figureBackground(guide);
   return (
     <div>
-      <div className={"practice-full" + breathTheme(sky)}>
-        <BreathBackground background={sky} />
+      <div className={"practice-full" + breathTheme(background)}>
+        <FigureBackground background={background} />
         {configured.value === "workout" ||
         configured.value === "taichi" ||
         configured.value === "astral_projection" ? (

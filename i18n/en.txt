@@ -963,6 +963,9 @@ skin_pause|Pause
 skin_play|Play
 skin_save|Save appearance
 skin_theme|Theme
+place_pavilion|Moonlit pavilion
+place_garden|Waterfall garden
+place_studio|Coastal studio
 skin_background|Background
 skin_starry|Starry sky
 skin_twilight|Twilight

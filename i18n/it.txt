@@ -60,6 +60,9 @@ skin_pause|Pausa
 skin_play|Riproduci
 skin_save|Salva aspetto
 skin_theme|Tema
+place_pavilion|Padiglione lunare
+place_garden|Giardino con cascata
+place_studio|Studio sul mare
 skin_background|Sfondo
 skin_starry|Cielo stellato
 skin_twilight|Crepuscolo

@@ -963,6 +963,9 @@ skin_pause|Pausar
 skin_play|Reproduzir
 skin_save|Salvar aparência
 skin_theme|Tema
+place_pavilion|Pavilhão ao luar
+place_garden|Jardim com cascata
+place_studio|Estúdio à beira-mar
 skin_background|Fundo
 skin_starry|Céu estrelado
 skin_twilight|Crepúsculo

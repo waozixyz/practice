@@ -963,6 +963,9 @@ skin_pause|Pause
 skin_play|Abspielen
 skin_save|Aussehen speichern
 skin_theme|Farbschema
+place_pavilion|Mondpavillon
+place_garden|Wasserfallgarten
+place_studio|Küstenstudio
 skin_background|Hintergrund
 skin_starry|Sternenhimmel
 skin_twilight|Dämmerung
