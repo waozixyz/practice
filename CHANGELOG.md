@@ -17,7 +17,7 @@
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 - Sun Salutation prepares the selected figure, keeps the opening pose steady during voice checks and pauses while switching figures.
 - Drag the Practice banner with a mouse to switch exercises on desktop.
-- The practice carousel reuses banner layers, captions and tabs, and prepares the fourth banner when a frame is free.
+- All nine Practice banners keep the person and ground together while the water, mountains and sky move in depth.
 - Removed the screen-awake reminder from Android practice settings.
 - Tilt moves the scenery. The astral figure floats gently. The Wim Hof guide bows his head in Meditation and demonstrates Breathing Patterns.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.

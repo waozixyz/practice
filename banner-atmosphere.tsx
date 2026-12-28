@@ -1,6 +1,6 @@
 import { FrontSide } from "ziran/three/fiber";
 
-// Day/night pairs from content/banner_scenes.c. Positions run down from the top.
+// Day/night pairs for each practice. Positions run down from the top.
 // Palette: zenith, horizon, twilight, cloud light/shade, disc and halo (sRGB).
 // Source: x, y, radius, travel. Band: top, bottom, scale, stretch.
 // Clouds: cover, softness, opacity, wind. Light: horizon line, glow, tilt, seed.

@@ -492,7 +492,6 @@ function caption(card: HomeCard, language: number) {
 }
 
 function Slide(props: {
-  opposite?: PracticeEntry["key"];
   active: boolean;
   card: HomeCard;
   locale: () => number;
@@ -508,7 +507,6 @@ function Slide(props: {
     >
       <Banner
         active={props.active}
-        opposite={props.opposite}
         practice={card.entry.key}
         dark={props.dark}
         short={() => card.routine === 1}
@@ -715,11 +713,6 @@ export function Home(props: {
           }}
           render={(index, active) => (
             <Slide
-              opposite={
-                active && cards.length === 4
-                  ? cards[(index + 2) % 4].entry.key
-                  : undefined
-              }
               active={active}
               card={cards[index]}
               locale={locale}

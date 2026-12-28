@@ -57,18 +57,11 @@ function frame(time: number): boolean {
   const selected = lessons[lesson];
   const header = "practice-astral-lesson-" + lesson;
   if (phase === 0) {
-    const spirit = box("practice-astral-spirit");
-    const rest = box("practice-banner-person-astral_projection");
-    for (const b of [spirit, rest]) {
-      if (Math.abs(2 * b.x + b.width - viewport().width) > 3) throw "Off-center banner";
-    }
-    if (
-      viewport().width !== (desktop ? 960 : 360) ||
-      Math.abs(spirit.y + rest.y + rest.height - bannerHeight()) > 4
-    ) {
-      throw "Astral art must be vertically centered";
-    }
-    print("BANNER " + viewport().width + " " + spirit.y + " " + (rest.y + rest.height));
+    const banner = box("practice-banner-astral_projection");
+    if (viewport().width !== (desktop ? 960 : 360) ||
+        Math.abs(2 * banner.x + banner.width - viewport().width) > 3 ||
+        Math.abs(banner.height - bannerHeight()) > 1) throw "Off-center Astral canvas";
+    print("BANNER " + viewport().width + " " + banner.y + " " + (banner.y + banner.height));
     openPractice("astral_projection");
     astralStart();
   } else if (phase === 1) {

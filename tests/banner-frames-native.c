@@ -1,6 +1,7 @@
 #include "zx/ui/internal.h"
 #include "zx/runner.h"
 #include "ui/tree.h"
+#include "ui/scene3d_internal.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -11,71 +12,65 @@
 void zx_host_prepare(ZxRuntime *);
 void zx_view_prepare(ZxRuntime *);
 
-static uint64_t hash_bytes(uint64_t hash, const void *data, size_t length) {
-  const unsigned char *bytes = data;
-  for (size_t i = 0; i < length; ++i) {
-    hash = (hash ^ bytes[i]) * UINT64_C(1099511628211);
-  }
-  return hash;
+static Scene3dNode *banner(const char *name) {
+  char id[96];
+  snprintf(id, sizeof id, "practice-banner-%s", name);
+  int index = ui_node_find(zx_ui.bundle, id);
+  assert(index >= 0);
+  Scene3dNode *root = zx_ui.bundle->node[index].scene3d;
+  assert(root && root->scene.draw_count >= 6 && root->rendered_hash);
+  return root;
 }
 
 static uint64_t image_hash(void) {
-  uint64_t hash = UINT64_C(14695981039346656037);
-  App *scene = &zx_ui.bundle->scene;
-  for (int i = 0; i < scene->nimage; ++i) {
-    AppImage image = scene->image[i];
-    assert(app_load_image(&image));
-    int bounds[] = {image.x, image.y, image.w, image.h};
-    hash = hash_bytes(hash, bounds, sizeof bounds);
-    hash = hash_bytes(hash, image.bytes, image.length);
+  Bundle *b = zx_ui.bundle;
+  for (int i = 0; i < b->scene.nimage; ++i) {
+    const Scene3d *scene = b->scene.image[i].scene3d;
+    if (scene) return scene3d_frame_hash(scene);
   }
-  return hash;
+  assert(0 && "Missing Three canvas");
+  return 0;
 }
 
-static float layer_offset(const char *layer, const char *card) {
-  char id[96];
-  snprintf(id, sizeof id, "practice-banner-%s-%s", layer, card);
-  int node = ui_node_find(zx_ui.bundle, id);
-  assert(node >= 0);
-  return zx_ui.bundle->node[node].image.frame_x;
+static const Scene3dDraw *layer(const Scene3d *scene, int order) {
+  for (size_t i = 0; i < scene->draw_count; ++i) {
+    if (scene->draws[i].render_order == order) return &scene->draws[i];
+  }
+  fprintf(stderr, "Missing %d of %zu draws:", order, scene->draw_count);
+  for (size_t i = 0; i < scene->draw_count; ++i) fprintf(stderr, " %d", scene->draws[i].render_order);
+  fputc(10, stderr);
+  assert(0 && "Missing scene layer");
+  return NULL;
+}
+
+// Project through the actual camera, including its off-axis frustum. At the
+// ground plane a unit of world space is a pixel, regardless of camera travel.
+static float screen_x(const Scene3d *scene, float x, float z) {
+  float distance = scene->camera_position[2] - z;
+  return 0.5f * scene->width *
+         ((x - scene->camera_position[0]) * scene->projection[0] / distance -
+          scene->projection[8]);
 }
 
 static void check_ground(int card) {
   static const char *names[] = {"workout", "workout-short", "taichi", "sunsalutation",
                                 "meditation", "astral_projection", "whm", "patterns"};
-  const char *name = names[card];
-  float floor_x = 0;
-  assert(layer_offset("person", name) == floor_x);
-  if (card < 6) {
-    assert(layer_offset("shadow", name) == floor_x);
-    assert(fabsf(layer_offset("scene", name)) <= 7);
+  const Scene3d *scene = &banner(names[card])->scene;
+  const Scene3dDraw *ground = layer(scene, 2), *body = layer(scene, 5);
+  assert(body->material->has_map && body->world[14] == 0);
+  assert(ground->world[14] == 0 && ground->geometry->vertex_count == 4);
+  for (int i = 0; i < 4; ++i) {
+    const float *v = ground->geometry->positions + 3 * i;
+    assert(v[2] == 0 && fabsf(screen_x(scene, v[0], v[2]) - v[0]) < .001f);
   }
+  if (card < 6) assert(layer(scene, 3)->world[14] == body->world[14]);
   if (card == 5) {
-    int cord = ui_node_find(zx_ui.bundle, "practice-astral-cord");
-    assert(cord >= 0 && zx_ui.bundle->node[cord].image.frame_x == floor_x);
-    int spirit = ui_node_find(zx_ui.bundle, "practice-astral-spirit");
-    assert(spirit >= 0);
-    assert(fabsf(zx_ui.bundle->node[spirit].image.frame_y) <= 1.5f);
-    assert(fabsf(zx_ui.bundle->node[spirit].image.frame_x) <= 1.1f);
+    const Scene3dDraw *spirit = layer(scene, 7);
+    assert(fabsf(spirit->world[12]) < 1 && fabsf(body->world[12]) < 1);
+    float top = spirit->world[13] + spirit->geometry->positions[1];
+    float bottom = body->world[13] - body->geometry->positions[1];
+    assert(fabsf(top + bottom) < 4);
   }
-}
-
-// An enclosing host can rebuild on the very frame that publishes a new sky.
-// Inspect the actual scene resource, not just the painter's live handle.
-static int check_sky(void) {
-  Bundle *b = zx_ui.bundle;
-  int node = ui_node_find(b, "practice-banner-sky-sunsalutation");
-  assert(node >= 0);
-  for (int i = 0; i < b->scene.nimage; i++) {
-    AppImage image = b->scene.image[i];
-    if (image.owner_node != node + 1) continue;
-    assert(image.w > 0 && image.h > 0);
-    assert(app_load_image(&image) && image.bytes && image.length > 8);
-    assert(!strcmp(image.mime, "image/x-ziran-fragment"));
-    return image.resource;
-  }
-  assert(0 && "missing Yoga sky");
-  return 0;
 }
 
 static double cpu_ms(void) {
@@ -145,27 +140,19 @@ int main(int argc, char **argv) {
       zx_ui_resize(width, sizes[size][1]);
       zx_ui_frame(time += 17);
       for (int night = 0; night < 2; night++) {
-        int terrain = ui_node_find(zx_ui.bundle, "practice-banner-scene-sunsalutation");
-        assert(terrain >= 0);
-        Node initial = zx_ui.bundle->node[terrain];
-        assert(abs(initial.w - 2 * initial.h) <= 2);
+        const Scene3d *scene = &banner("sunsalutation")->scene;
+        assert(scene->width == width && scene->height > 0);
         for (int side = -1; side <= 1; side += 2) {
           zx_ui_pointer_move(side < 0 ? 1 : width - 2, 190);
           for (int i = 0; i < 48; i++) {
             zx_ui_frame(time += 17);
-            Node *n = &zx_ui.bundle->node[terrain];
-            assert(n->w == initial.w && n->h == initial.h && n->y == initial.y);
-            assert(n->x + n->image.frame_x <= 0);
-            assert(n->x + n->image.frame_x + n->w >= width);
             check_ground(3);
           }
-          float land = layer_offset("scene", "sunsalutation");
-          float sky = layer_offset("sky", "sunsalutation");
-          printf("%d night=%d side=%d landscape=%dx%d pan=%.2f sky=%.2f\n",
-                 width, night, side, initial.w, initial.h, land, sky);
-          fflush(stdout);
-          assert(-side * land > 2 && -side * sky > 0 && fabsf(sky) < fabsf(land));
-          check_sky();
+          scene = &banner("sunsalutation")->scene;
+          float land = screen_x(scene, 0, layer(scene, 0)->geometry->positions[2]);
+          float sky = screen_x(scene, 0, layer(scene, -10)->world[14]);
+          printf("%d night=%d side=%d pan=%.2f sky=%.2f\n", width, night, side, land, sky);
+          assert(-side * land > 2 && fabsf(sky) > fabsf(land));
         }
         click("dark");
       }
@@ -180,10 +167,11 @@ int main(int argc, char **argv) {
     click("rebuild");
     for (int i = 0; i < 3; i++) click("art");
     for (int night = 0; night < 2; night++) {
-      int previous = check_sky(), changes = 0;
+      uint64_t previous = image_hash();
+      int changes = 0;
       for (int i = 0; i < 30; i++) {
         zx_ui_frame(time += 33);
-        int current = check_sky();
+        uint64_t current = image_hash();
         changes += previous != current;
         previous = current;
       }
@@ -206,7 +194,7 @@ int main(int argc, char **argv) {
       click("cycle-art-next");
       double change = elapsed_ms() - start;
       const char *name = names[(pass + 3) % 9];
-      assert(layer_offset("person", name) == 0);
+      assert(layer(&banner(name)->scene, 5)->world[14] == 0);
       double peak = 0, total = 0;
       for (int i = 0; i < 60; i++) {
         start = cpu_ms();
@@ -237,14 +225,13 @@ int main(int argc, char **argv) {
       printf("image_hash %llu\n", (unsigned long long)image_hash());
       fflush(stdout);
       assert(updates == (baseline ? 120 : 0));
-      assert(changed == (baseline ? 120 : 0));
+      assert(baseline ? changed == 120 : (changed >= 58 && changed <= 62));
       time += 2500;
       click("dark");
     }
     click("custom");
   }
-  // Mouse parallax must keep the existing pixels and geometry while using
-  // retained image frames rather than rebuilding the surrounding view.
+  // Move just the retained scene without rebuilding the surrounding view.
   uint64_t rest_hash = image_hash();
   zx_ui_pointer_move(380, 200);
   unsigned long pointer_before = zx_ui_update_count();
@@ -253,7 +240,7 @@ int main(int argc, char **argv) {
   }
   if (!baseline) {
     check_ground(0);
-    assert(fabsf(layer_offset("scene", "workout")) > 1);
+    assert(fabsf(banner("workout")->scene.camera_position[0]) > 1);
   }
   assert(image_hash() != rest_hash);
   printf("pointer_hash %llu\n", (unsigned long long)image_hash());
@@ -263,7 +250,7 @@ int main(int argc, char **argv) {
   for (int i = 1; i <= 120; ++i) {
     zx_ui_frame(time + i * (1000.0 / 60));
   }
-  assert(image_hash() == rest_hash);
+  if (!baseline) assert(fabsf(banner("workout")->scene.camera_position[0]) < .01f);
   printf("return_hash %llu\n", (unsigned long long)image_hash());
   time += 2500;
   click("reduced");

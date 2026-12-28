@@ -32,30 +32,25 @@ Back and signs out to verify the original guest history.
 
 ## Frame checks
 
-The Workout home illustration groups its figure and CSS shadow in one layout
-layer. It keeps their existing layout and leaves parallax to the image layers'
-paint-only frame callbacks. The container does not return image offsets: those
-request a complete view rebuild without moving the container, even at zero.
+Each Practice banner uses one native Three canvas. The off-axis perspective
+camera keeps the foreground, subject and shadow fixed at z=0. The lake or
+slope meets the foreground along a shared edge and recedes toward the ridge.
+Only the active scene advances its shader clock.
 
 Workout caches its account identity until scope, owner or node changes. The
 once-per-second checkpoint guard precedes repeated identity checks; every actual
 write, including forced pause and seek checkpoints, still checks ownership.
 
-Run the native regression from the canonical Practice checkout through
-`desktop_run`, under the coordinator's shared benchmark lock:
+Run these checks from the canonical Practice checkout through `desktop_run`.
 
 ```sh
-python3 tests/banner-frames.py
+python3 tests/banner-frames.py --parallax-only
+sh tests/banner-gallery.sh
 ```
 
-The test uses the actual Banner, native providers and UI frame dispatcher on a
-private Xvfb display. It checks 120 idle frames for each Workout card and theme,
-plus mouse parallax, return to rest and reduced motion. Optional
-`--before-banner FILE` and `--before-workout FILE`
-arguments compare saved original sources through the compiler overlay and
-deterministic checkpoint write traces. The banner comparison also checks image
-bytes and geometry. Artifacts stay outside Git; `--output DIRECTORY` selects
-their location. CPU timings are local diagnostics, not phone performance results.
+The first checks camera matrices, retained frames, host rebuilds and reduced
+motion on private Xvfb. The gallery compares rendered pixels at both ends of
+the camera track and checks both themes for all nine cards at two widths.
 
 FigureScene reads pose, camera, boxes and opacity through live producers. The
 runners solve a pose once for a given playback revision and canvas size, and

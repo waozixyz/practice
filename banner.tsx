@@ -1,6 +1,6 @@
 import { bannerDelta, bannerResting, wakeBanner } from "./banner-clock";
 import { native, signal, viewport } from "ziran";
-import type { Element, ImageHandle, Resource, PointerEvent } from "ziran";
+import type { Element, Resource, PointerEvent } from "ziran";
 import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
@@ -13,62 +13,16 @@ import coast from "./content/banners/workout-coast.webp";
 import squat from "./content/banners/workout-squat.webp";
 import lunge from "./content/banners/workout-lunge.webp";
 
-interface BannerFrame {
-  sky: ImageHandle;
-  disc?: ImageHandle;
-  discLeft: number;
-  discTop: number;
-  discSize: number;
-  steam?: ImageHandle;
-  cord?: ImageHandle;
-  lift: number;
-  drift: number;
-  skyHeight: number;
-  outline?: ImageHandle;
-  marker?: ImageHandle;
-}
+import { Canvas, type CameraProps } from "ziran/three/fiber";
+import { Atmosphere } from "./banner-atmosphere";
+import { Terrain } from "./banner-terrain";
+import { BannerEffects } from "./banner-effects";
 
-interface BannerPainter {
-  (): ImageHandle;
-  (
-    index: number,
-    night: number,
-    seconds: number,
-    unixTime: number,
-    hour: number,
-    width: number,
-    skySeconds: number
-  ): BannerFrame;
-}
-const createPainter: () => BannerPainter = native("practice.banner");
-const paint = createPainter();
-// A single retained alpha mask lets contact shadows share the floor translation.
-const shadow = paint();
-// Only the active painting advances. Switching slides must not dirty a paused sky.
-const ticks: number[] = [];
 const motion = signal(true);
 let lastTime = -1;
-// Keep the phase of each sky with its native canvas. Remounting a tab or
-// changing the selected card can then reuse both paused neighbours.
-
-const phases: number[] = [];
-for (let index = 0; index <= practices.length; index++) {
-  phases.push(0);
-  ticks.push(0);
-}
 let activeBanner = -1;
-let pendingSky: { index: number; dark: boolean } | undefined;
-// Only the slow cloud drift uses this clock. The cord,
-// steam and marker keep their own 30 Hz cadence.
-const skyRate = 8;
-interface Snapshot {
-  dark: boolean;
-  width: number;
-  moving: boolean;
-  frame: BannerFrame;
-}
-const snapshots: (Snapshot | undefined)[] = [];
-for (let i = 0; i < phases.length; i++) snapshots.push(undefined);
+const phases: number[] = [];
+for (let i = 0; i <= practices.length; i++) phases.push(0);
 let targetX = 0;
 let filteredX = 0;
 let shiftX = 0;
@@ -122,44 +76,9 @@ export function homeBannerFrame(
     tiltX = targetX = filteredX = shiftX = 0;
     return changed;
   }
-  // Slide the retained images while dragging. Avoid sensor round trips and
-  // fresh sky, steam and marker textures until the swipe has settled.
   if (bannerResting() || time < swipeUntil) return changed;
   moveLayers(delta, time, android);
-  if (activeBanner === 6) return changed;
-  if (activeBanner < 0 || delta <= 0 || delta > 500) {
-    return changed;
-  }
-  const before = phases[activeBanner];
-  const after = before + delta / 1000;
-  phases[activeBanner] = after;
-  if (
-    ((activeBanner === 0 || activeBanner === 3 || activeBanner === 5) &&
-      Math.floor(before * 30) !== Math.floor(after * 30)) ||
-    Math.floor(before * skyRate) !== Math.floor(after * skyRate)
-  ) {
-    ticks[activeBanner]++;
-  } else if (pendingSky && !changed) {
-    // The first rotation mounts the fourth card. Prepare its paused painter
-    // on a frame where the visible sky and marker are already up to date.
-    const { index, dark } = pendingSky;
-    pendingSky = undefined;
-    const width = Math.min(
-      896,
-      sceneWidth(viewport().width, bannerHeight(index === 2), index)
-    );
-    const saved = snapshots[index];
-    if (!saved || saved.dark !== dark || saved.width !== width || !saved.moving) {
-      snapshots[index] = {
-        dark,
-        width,
-        moving: true,
-        frame: frameFor(index, dark, width)
-      };
-    }
-  }
-  // The visible image callbacks publish each new handle directly. Only a
-  // change in which layers are mounted requires rebuilding the home screen.
+  if (activeBanner >= 0 && delta > 0 && delta <= 500) phases[activeBanner] += delta / 1000;
   return changed;
 }
 
@@ -176,7 +95,7 @@ function illustrationFor(key: PracticeKey, short: boolean): number {
   return short ? 7 : bannerIndex(key);
 }
 
-// Only the static artwork is needed to prepare a tab. Never advance its painter.
+// Only the static artwork is needed to prepare a tab. Its shaders run when it becomes visible.
 export function appendBannerImages(
   images: Resource[],
   dark: boolean,
@@ -192,20 +111,6 @@ export function appendBannerImages(
   images.push(layers.scene);
   images.push(layers.figure);
   if (key === "astral_projection") images.push(astralSpirit);
-}
-
-function frameFor(index: number, dark: boolean, width: number): BannerFrame {
-  const unixTime = now();
-  const seconds = phases[index];
-  return paint(
-    index,
-    dark ? 1 : 0,
-    index === 5 && !motion.value ? 0 : seconds,
-    unixTime,
-    Math.max(0, localMinute(unixTime) - 1) / 60,
-    width,
-    Math.floor(seconds * skyRate) / skyRate
-  );
 }
 
 export function bannerHeight(yoga = false) {
@@ -241,14 +146,6 @@ export function hoverBanner(event: PointerEvent): boolean {
   return false;
 }
 
-function sceneWidth(width: number, height: number, index: number) {
-  // Registered breathing layers share a 2:1 canvas. Independent landscapes
-  // cover their own viewport so the sky and figure keep their framing.
-  const aspect = index === 0 || index === 3 ? 2 : 0;
-  const margin = Math.ceil(Math.min(8, width * 0.015)) + 1;
-  return Math.max(width + 2 * margin, Math.ceil(height * aspect));
-}
-
 // A card keeps one set of layer elements and callbacks while it rotates
 // between the centre and either neighbour. Only its animation ownership moves.
 interface Scene {
@@ -263,24 +160,15 @@ interface Scene {
 const scenes: Record<string, Scene> = {};
 
 export function Banner(props: {
-  opposite?: PracticeKey;
   active: boolean;
   practice: PracticeKey;
   dark: () => boolean;
   short: () => boolean;
   id: string;
 }) {
-  // Each neighbour captures the same layered sky as the active card once.
-  // Only the active card advances its painter on subsequent frames.
   const index = illustrationFor(props.practice, props.short());
   const dark = props.dark();
-  if (props.active) {
-    activeBanner = index;
-    pendingSky =
-      props.opposite === undefined
-        ? undefined
-        : { index: bannerIndex(props.opposite), dark };
-  }
+  if (props.active) activeBanner = index;
   const id = props.id;
   const width = viewport().width;
   const height = bannerHeight(index === 2);
@@ -313,370 +201,81 @@ export function Banner(props: {
 }
 
 function buildScene(id: string, entry: Scene) {
-  const { index, dark, height: artHeight } = entry;
-  const illustration = index;
-  const layers = bannerLayers(illustration, dark);
-  const pose = illustration === 6 ? undefined : layers.pose;
-  // Only horizontal overscan is needed. Keep subpixel positions through to
-  // the compositor and move every contact point at the same depth.
-  const travel = Math.min(8, entry.width * 0.015);
-  const workout = id === "workout" || id === "workout-custom";
-  const artWidth = sceneWidth(entry.width, artHeight, index);
-  const height = workout || pose ? artHeight : Math.floor(artWidth / 2);
-  const width = Math.min(896, artWidth);
-  // The viewer tracks the foreground. Distant light moves least, the
-  // landscape crosses it faster, and the guide stays with its shadow.
-  const sky = -0.18;
-  const terrain = -0.85;
-  const pan = () => shiftX * travel;
-  // Every mounted callback contributes to the host deadline, including both
-  // retained neighbours. Keep their last painted offsets while resting.
-  const sleep = (time: number) => ({ nextFrame: time + 1000 });
-  const offset = (depth: number, source?: ImageHandle) => {
-    if (!entry.active) {
-      return false;
-    }
-    return { offsetX: motion.value ? pan() * depth : 0, offsetY: 0, source };
-  };
-  const scene = workout
-    ? id === "workout-custom"
-      ? coast
-      : dark
-        ? lakeNight
-        : lakeDay
-    : layers.scene;
-  // Each landscape is one continuous painting. Translate the whole texture
-  // inside the overscan, never neighbouring crops of the same mountain.
-  const yoga = illustration === 2;
-  const aspect = workout ? 1536 / 961 : 2;
-  // The upper-left tree is cut by the top of the source. Reveal it only
-  // once the painting reaches the top edge. Otherwise crop to the clear 79%.
-  const minimumWidth = yoga
-    ? Math.max(height * 1.62, Math.min(artWidth / 0.79, height * 2))
-    : height * aspect;
-  const landscapeWidth = Math.ceil(Math.max(artWidth, minimumWidth));
-  const landscapeHeight = landscapeWidth / aspect;
-  const landscapeLeft = yoga
-    ? Math.max(artWidth - landscapeWidth, (artWidth - landscapeWidth) / 2 - landscapeWidth * 0.105)
-    : (artWidth - landscapeWidth) / 2;
-  // Crop around the ridge on wide screens. Bottom alignment hides the sky.
-  const extraHeight = landscapeHeight - height;
-  const landscapeTop = yoga
-    ? -Math.max(extraHeight, 0) * 0.16 - Math.min(extraHeight, 0)
-    : -extraHeight * (workout ? 0.72 : 0.35);
-  const landscape = (
-    <img
-      draggable="false"
-      className="practice-banner-layer"
-      id={"practice-banner-scene-" + id}
-      style={"left:" + landscapeLeft + "px;top:" + landscapeTop + "px;width:" +
-        landscapeWidth + "px;height:" + landscapeHeight + "px;object-fit:cover;"}
-      src={scene}
-      onFrame={(time) => homeBannerMoving() && entry.active ? offset(terrain) : sleep(time)}
-      alt=""
-    />
-  );
-  if (workout) {
-    const custom = id === "workout-custom";
-    const size = Math.min(artHeight * 0.655, entry.width * 0.81, artHeight - 100);
-    const left = (entry.width - size) / 2;
-    const top = artHeight * 0.865 - size;
-    return (
-      <div
-        className="practice-home-art"
-        aria-hidden="true"
-        style={"height:" + artHeight + "px;"}
-      >
-        <div
-          className="practice-banner-layer"
-          style={
-            "height:100%;width:" +
-            artWidth +
-            "px;left:" +
-            (entry.width - artWidth) / 2 +
-            "px;"
-          }
-        >
-          {landscape}
-        </div>
-        <div
-          className="practice-banner-layer"
-          style={
-            "width:" +
-            size +
-            "px;height:" +
-            size +
-            "px;left:" +
-            left +
-            "px;top:" +
-            top +
-            "px;"
-          }
-        >
-          <img
-            src={shadow}
-            alt=""
-            draggable="false"
-            id={"practice-banner-shadow-" + id}
-            className={
-              custom ? "practice-shadow practice-squat-shadow" : "practice-shadow"
-            }
-          />
-          <img
-            draggable="false"
-            className="practice-banner-layer"
-            id={"practice-banner-person-" + id}
-            style="width:100%;height:100%;"
-            src={custom ? squat : lunge}
-            alt=""
-          />
-        </div>
-        <div className="practice-art-fade" style={"top:" + (artHeight - 100) + "px;"} />
-      </div>
-    );
+  const { index, dark, width, height } = entry;
+  const custom = id === "workout-custom";
+  const layers = bannerLayers(index, dark);
+  const landscape = index !== 6 ? layers.scene : custom ? coast : dark ? lakeNight : lakeDay;
+  const figure = index !== 6 ? layers.figure : custom ? squat : lunge;
+  const pose = index === 6 ? { aspect: 1, feet: 0.865, height: 0.655 } : layers.pose;
+  // The bath and breathing guide are crops of a 2:1 composition. Scale their
+  // effects in exactly the same coordinates as the cutouts on narrow screens.
+  const boardH = index === 0 ? Math.min(height, width * 0.94) : height;
+  const boardW = pose ? width : 2 * boardH;
+  let left: number, top: number, w: number, h: number;
+  if (pose) {
+    let feet = height * pose.feet;
+    const limit = index === 2 ? feet - Math.max(100, 56 + (height - 56) * 0.17)
+      : index === 6 ? height - 100 : height;
+    h = Math.min(height * pose.height, width * (index === 6 ? 0.81 : 0.86) / pose.aspect, limit);
+    w = h * pose.aspect;
+    if (index === 5) feet = (height + 1.23 * h) / 2;
+    left = (width - w) / 2;
+    top = feet - h;
+  } else {
+    const crop = index === 0 ? [0.2936, 0.4453, 0.4837, 0.4909]
+      : dark ? [0.4219, 0.3646, 0.1491, 0.6354] : [0.4036, 0.2565, 0.1908, 0.7435];
+    left = boardW * crop[0];
+    top = boardH * crop[1];
+    w = boardW * crop[2];
+    h = boardH * crop[3];
   }
-  let feet = pose ? height * pose.feet : height;
-  if (yoga) {
-    // Keep the mat on the terrace as more of the painting comes into view.
-    feet = Math.max(feet, Math.min(height * 0.93, landscapeTop + landscapeHeight * 0.67));
-  }
-  const headroom = yoga ? Math.max(100, 56 + (height - 56) * 0.17) : 0;
-  const figureHeight = pose
-    ? Math.min(height * pose.height, (entry.width * 0.86) / pose.aspect, yoga ? feet - headroom : height)
-    : height;
-  // The Astral spirit starts 23% above the figure box. Centre the combined
-  // 1.23-height pair, including when a narrow screen limits its width.
-  if (illustration === 5) feet = (height + 1.23 * figureHeight) / 2;
-  const figureWidth = pose ? figureHeight * pose.aspect : artWidth;
-  const figureLeft = (artWidth - figureWidth) / 2;
-  // Cropped breathing sprites retain the original full-canvas registration
-  // without decoding and compositing the transparent margins on every slide.
-  const personStyle =
-    illustration === 0
-      ? "left:29.36%;top:44.53%;width:48.37%;height:49.09%;"
-      : illustration === 3
-        ? dark
-          ? "left:42.19%;top:36.46%;width:14.91%;height:63.54%;"
-          : "left:40.36%;top:25.65%;width:19.08%;height:74.35%;"
-        : "left:" +
-          figureLeft +
-          "px;top:" +
-          (feet - figureHeight * (illustration === 5 ? 0.56 : 1)) +
-          "px;width:" +
-          figureWidth +
-          "px;height:" +
-          figureHeight * (illustration === 5 ? 0.56 : 1) +
-          "px;";
-  const contact = feet - figureHeight * (illustration === 4 ? 0.055 : 0.012);
-  let lastTick = -1;
-  // On carousel rotation reuse the exact last published texture for each
-  // slide. Its phase can be ahead of the last paint by a fractional tick.
-  const snapshot = snapshots[index];
-  let cached =
-    snapshot &&
-    snapshot.width === width &&
-    snapshot.dark === dark &&
-    snapshot.moving === motion.value
-      ? snapshot.frame
-      : undefined;
-  if (cached) lastTick = ticks[index];
-  const frame = (): BannerFrame => {
-    const previous = cached;
-    if (previous !== undefined && (!entry.active || lastTick === ticks[index])) {
-      return previous;
-    }
-    lastTick = ticks[index];
-    const next = frameFor(index, dark, width);
-    snapshots[index] = { dark, width, moving: motion.value, frame: next };
-    // A host rebuild takes precedence over onFrame source updates. Retire the
-    // native subtree with its old image IDs when publishing new pixels.
-    entry.node = undefined;
-    cached = next;
-    return next;
+  // Clear the cropped treetop in portrait and leave sky above the Yoga ridge.
+  const inset = index === 2 && width + 32 < height * 1.1 ? 0.17 * height : 0;
+  const body = index === 5 ? h * 0.56 : h;
+  const seconds = () => motion.value ? phases[index] : 0;
+  let shown = -1;
+  // The camera tracks a point on the floor. Offsetting its frustum by the
+  // same distance cancels travel at z=0 for the ground, shadow and subject.
+  const camera = (): CameraProps => {
+    const pan = entry.active && motion.value ? -shiftX * Math.min(12, width * 0.024) : 0;
+    return {
+      position: [pan, 0, height], lookAt: [pan, 0, 0],
+      fov: 2 * Math.atan(0.5) * 180 / Math.PI, near: 1, far: height * 6,
+      view: { fullWidth: width, fullHeight: height, width, height, offsetX: -pan, offsetY: 0 }
+    };
   };
-  // The painter describes a square disc on a 2:1 reference canvas.
-  const lightSize = frame().discSize * 2 * height;
-  const lightLeft = (frame().discLeft + frame().discSize / 2) * artWidth - lightSize / 2;
-  const lightTop = frame().discTop * height;
   return (
-    <div
-      className="practice-home-art"
-      aria-hidden="true"
-      style={"height:" + String(artHeight) + "px;"}
-    >
-      <div
-        className="practice-banner-scene"
-        style={
-          "width:" +
-          String(artWidth) +
-          "px;height:" +
-          String(height) +
-          "px;left:" +
-          String((entry.width - artWidth) / 2) +
-          "px;top:" +
-          String((artHeight - height) / 2) +
-          "px;"
-        }
+    <div className="practice-home-art" aria-hidden="true" style={"height:" + height + "px;"}>
+      <Canvas id={"practice-banner-" + id} flat camera={camera}
+        style={"width:100%;height:" + height + "px;pointer-events:none;"}
+        onFrame={() => {
+          if (!entry.active || !homeBannerMoving()) return false;
+          const tick = Math.floor(seconds() * 30);
+          if (shown === tick) return false;
+          shown = tick;
+          return { scene: true as const };
+        }}
       >
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          id={"practice-banner-sky-" + id}
-          style={"width:100%;height:" + String(frame().skyHeight * 100) + "%;"}
-          src={frame().sky}
-          onFrame={(time) =>
-            homeBannerMoving() && entry.active ? offset(sky, frame().sky) : sleep(time)
-          }
-          alt=""
-        />
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          when={frame().disc !== undefined}
-          id={"practice-banner-disc-" + id}
-          style={
-            "left:" +
-            lightLeft +
-            "px;top:" +
-            lightTop +
-            "px;width:" +
-            lightSize +
-            "px;height:" +
-            lightSize +
-            "px;"
-          }
-          src={frame().disc}
-          onFrame={(time) => {
-            if (!entry.active || !homeBannerMoving()) {
-              return sleep(time);
-            }
-            const next = frame();
-            return {
-              offsetX: pan() * sky + ((next.discLeft + next.discSize / 2) * artWidth - lightSize / 2 - lightLeft),
-              offsetY: next.discTop * height - lightTop,
-              source: next.disc
-            };
-          }}
-          alt=""
-        />
-        {pose ? (
-          <div className="practice-banner-layer" style="width:100%;height:100%;">
-            {landscape}
-            {dark ? <div className="practice-night-shade" /> : undefined}
-            <img
-              src={shadow}
-              alt=""
-              draggable="false"
-              id={"practice-banner-shadow-" + id}
-              className="practice-shadow"
-              style={
-                "left:" +
-                figureLeft +
-                "px;top:" +
-                (contact - figureHeight * 0.035) +
-                "px;width:" +
-                figureWidth +
-                "px;height:" +
-                figureHeight * 0.07 +
-                "px;"
-              }
-            />
-          </div>
-        ) : (
-          landscape
-        )}
-        {illustration === 5 ? (
-          <div
-            className="practice-banner-layer"
-            style={
-              "left:" +
-              figureLeft +
-              "px;top:" +
-              (feet - figureHeight) +
-              "px;width:" +
-              figureWidth +
-              "px;height:" +
-              figureHeight +
-              "px;"
-            }
-          >
-            <img
-              className="practice-banner-layer"
-              draggable="false"
-              alt=""
-              id="practice-astral-cord"
-              style="left:29%;top:-10%;width:20%;height:110%;"
-              src={frame().cord}
-              onFrame={(time) =>
-                entry.active && homeBannerMoving()
-                  ? { source: frame().cord, offsetX: 0, offsetY: 0 }
-                  : sleep(time)
-              }
-            />
-            <img
-              className="practice-banner-layer"
-              draggable="false"
-              alt=""
-              id="practice-astral-spirit"
-              style="left:0;top:-23%;width:100%;height:54%;"
-              src={astralSpirit}
-              onFrame={(time) =>
-                entry.active && homeBannerMoving()
-                  ? {
-                      offsetX: frame().drift * figureWidth,
-                      offsetY: frame().lift * figureHeight
-                    }
-                  : sleep(time)
-              }
-            />
-          </div>
-        ) : undefined}
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          style={personStyle}
-          id={"practice-banner-person-" + id}
-          src={layers.figure}
-          alt=""
-        />
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          id={"practice-banner-outline-" + id}
-          when={frame().outline !== undefined}
-          style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
-          src={frame().outline}
-          alt=""
-        />
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          id={"practice-banner-marker-" + id}
-          when={frame().marker !== undefined}
-          style="left:31.25%;top:12.5%;width:37.5%;height:75%;"
-          src={frame().marker}
-          onFrame={(time) =>
-            homeBannerMoving() && entry.active ? offset(0, frame().marker) : sleep(time)
-          }
-          alt=""
-        />
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          id={"practice-banner-steam-" + id}
-          style="left:23.8%;top:10.5%;width:52.4%;height:68%;"
-          when={frame().steam !== undefined}
-          src={frame().steam}
-          onFrame={(time) =>
-            homeBannerMoving() && entry.active ? offset(0, frame().steam) : sleep(time)
-          }
-          alt=""
-        />
-      </div>
-      <div
-        className="practice-art-fade"
-        style={"top:" + String(artHeight - 100) + "px;"}
-      />
+        <group position={[0, 0, -3 * height]} scale={4}>
+          <Atmosphere index={index} dark={dark} width={width + 32} height={height}
+            seconds={seconds} hour={Math.max(0, localMinute(now()) - 1) / 60} />
+        </group>
+        <group position={[0, -inset / 2, 0]}>
+          <Terrain index={index} custom={custom} dark={dark} texture={landscape}
+            width={Math.max(width + 32, height * (index === 6 ? 1.6 : 2))}
+            height={height - inset} distance={height} seconds={seconds} />
+        </group>
+        <group position={[0, -(height - boardH) * 0.4, 0]}>
+          <mesh position={[left + w / 2 - boardW / 2, boardH / 2 - (top + h - body / 2), 0]}
+            renderOrder={5}>
+            <planeGeometry args={[w, body]} />
+            <meshBasicMaterial map={figure} transparent depthWrite={false} />
+          </mesh>
+          <BannerEffects index={index} dark={dark} width={boardW} height={boardH}
+            left={left} top={top} figureWidth={w} figureHeight={h} seconds={seconds} />
+        </group>
+      </Canvas>
+      <div className="practice-art-fade" style={"top:" + (height - 100) + "px;"} />
     </div>
   );
 }
