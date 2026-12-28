@@ -45,6 +45,7 @@ export interface SalutationBreath {
 export interface SalutationStepResult {
   state: SalutationState;
   completed: number;
+  remaining: number;
 }
 
 export interface SalutationGuide {
@@ -224,11 +225,11 @@ export function salutationForward(state: SalutationState): SalutationStepResult 
   };
   // Fewer rounds chosen on the way: enough are done, so this pose is the last.
   if (state.repetition >= state.repetitions) {
-    return { state: next, completed: 1 };
+    return { state: next, completed: 1, remaining: 0 };
   }
   if (state.step >= stepCount - 1) {
     if (state.repetition >= state.repetitions - 1) {
-      return { state: next, completed: 1 };
+      return { state: next, completed: 1, remaining: 0 };
     }
     // The round ended in Mountain pose; the next one rises from it.
     next.repetition += 1;
@@ -236,7 +237,7 @@ export function salutationForward(state: SalutationState): SalutationStepResult 
   } else {
     next.step += 1;
   }
-  return { state: next, completed: 0 };
+  return { state: next, completed: 0, remaining: 0 };
 }
 
 export function salutationBack(state: SalutationState): SalutationState {
@@ -265,7 +266,7 @@ export function salutationAdvance(
   elapsedSeconds: number
 ): SalutationStepResult {
   if (!(elapsedSeconds > 0)) {
-    return { state, completed: 0 };
+    return { state, completed: 0, remaining: 0 };
   }
   // Even a full day away cannot exceed the longest possible session.
   let seconds = elapsedSeconds;
@@ -300,26 +301,18 @@ export function salutationAdvance(
     remaining -= needed;
     const forward = salutationForward(current);
     if (forward.completed !== 0) {
+      forward.remaining = (remaining + fraction) / 60;
       return forward;
     }
     current = forward.state;
   }
   current.tickFraction = fraction;
-  return { state: current, completed: 0 };
+  return { state: current, completed: 0, remaining: 0 };
 }
 
 // The intro and the rest breathe at the first round's gentle tempo.
 export function salutationGuideBreathSeconds(state: SalutationState): number {
-  return salutationBreathSeconds({
-    character: state.character,
-    step: state.step,
-    repetition: 0,
-    repetitions: state.repetitions,
-    startSeconds: state.startSeconds,
-    endSeconds: state.endSeconds,
-    stepTicks: 0,
-    tickFraction: 0
-  });
+  return Math.max(firstRoundSeconds, salutationSettings(state).start);
 }
 
 export function salutationGuideBreaths(phase: number): number {

@@ -16,7 +16,7 @@ let pendingCharacter = -1, ready = true;
 function figureRead() {return ready;}
 let shownPaint = -1, shownWidth = 0, shownHeight = 0;
 const phaseIntro = 0, phaseRounds = 1, phaseClosing = 2;
-let spoken = "", guide = {phase: phaseIntro, ticks: 0};
+let spoken = "existing", guide = {phase: phaseIntro, ticks: 0};
 function salutationOtherSide() {return false;}
 function salutationBreathSeconds() {return 4;}
 function salutationStepSeconds() {return 6;}
@@ -25,7 +25,7 @@ function viewFrame(record) {return record;}
 function salutationSettings() {return {character:1};}
 function figureFileReady(character) {events.push(["read", character]); return false;}
 function now() {return 1234;}
-function narrate() {events.push("cue");}
+function narrate() {spoken = "current"; events.push("cue");}
 function repaint() {paint.value++;}
 function setNumberSetting() {}
 function sessionMusic(key, active, held) { events.push(held); }

@@ -292,12 +292,14 @@ function salutationFinish(): void {
 // Move the intro, the rounds or the rest on by `seconds`; the intro hands
 // its overflow to the first round and the rest ends at the results.
 function advanceSeconds(seconds: number): boolean {
+  const previousGuide = guide;
+  const previousState = state;
   guide = salutationGuideFor(guide, state);
   if (guide.phase !== phaseRounds) {
     const guided = salutationGuideAdvance(guide, state, seconds);
     guide = guided.guide;
     if (guide.phase === phaseClosing || guide.phase === phaseIntro) {
-      return true;
+      return guide.phase !== previousGuide.phase || guide.ticks !== previousGuide.ticks;
     }
     if (guide.phase !== phaseRounds) {
       salutationFinish();
@@ -312,8 +314,14 @@ function advanceSeconds(seconds: number): boolean {
   state = next.state;
   if (next.completed !== 0) {
     beginClosing();
+    // A delayed frame may include part or all of the closing rest.
+    guide = salutationGuideAdvance(guide, state, next.remaining).guide;
+    if (guide.phase !== phaseClosing) salutationFinish();
+    return true;
   }
-  return true;
+  // Keep fractional time without evaluating a duplicate pose on fast displays.
+  return previousGuide.phase !== guide.phase || previousState.step !== state.step ||
+    previousState.repetition !== state.repetition || previousState.stepTicks !== state.stepTicks;
 }
 
 // Saving and closing a minimized session both keep only finished rounds.
@@ -344,9 +352,10 @@ export function salutationFrame(time: number): boolean {
       return false;
     }
     startedAt = now();
-    narrate();
   }
   const held = pendingCharacter >= 0 || paused || exitOpen.value || appearanceOpen.value || shown === undefined;
+  // A paused seek can resume before the replacement guide mounts.
+  if (!held && !finished && spoken === "") narrate();
   sessionMusic("sunsalutation", !finished, held);
   if (held) {
     pauseNarration();

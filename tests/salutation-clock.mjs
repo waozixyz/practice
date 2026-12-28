@@ -1,0 +1,68 @@
+// Exercise the runner with its real rules and a deterministic display clock.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+const ts = createRequire(new URL("../../../ziran/ziran/package.json", import.meta.url))("typescript");
+function compile(name) {
+  const source = readFileSync(new URL("../runners/" + name, import.meta.url), "utf8");
+  return ts.transpileModule(source, { fileName: name, compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React
+  }}).outputText;
+}
+const rules = {};
+new Function("exports", compile("salutation_rules.ts"))(rules);
+const runner = new Function("exports", "require", compile("salutation.tsx") + `
+return {salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
+  guide: () => guide, state: () => state, paint: () => paint.value};`);
+function session() {
+  const cues = [], awards = [];
+  let poses = 0;
+  const host = { inPicture: {value: false},
+    signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
+    native: () => () => ({pose: ++poses}), viewFrame: record => record,
+    figureFileReady() {}, figureRead: () => true, sessionMusic() {},
+    pauseNarration() {}, resumeNarration() {}, stopNarration() {},
+    say: (_, key) => cues.push(key), finishSession: (...args) => awards.push(args)
+  };
+  const app = runner({}, path => path === "./salutation_rules" ? rules : host);
+  app.salutationStart();
+  const pose = () => app.figureFrame(360, 450);
+  pose();
+  app.salutationFrame(100);
+  return {...app, pose, poses: () => poses, cues, awards};
+}
+const fast = session();
+fast.stepForward();
+fast.salutationFrame(200);
+fast.pose();
+const start = fast.poses();
+for (let frame = 1; frame <= 120; frame++) {
+  fast.salutationFrame(200 + frame * 1000 / 120);
+  fast.pose();
+}
+console.log("120 frames, ticks", fast.state().stepTicks, "pose solves", fast.poses() - start);
+const late = session();
+const rounds = rules.salutationDurationSeconds(late.state());
+const breath = rules.salutationGuideBreathSeconds(late.state());
+const closing = 100 + (rounds + rules.introBreaths * breath) * 1000;
+late.salutationFrame(closing + 250);
+console.log("250 ms into closing, ticks", late.guide().ticks);
+const seek = session();
+seek.pauseToggle();
+seek.stepForward();
+seek.setCharacter(1);
+seek.pauseToggle();
+seek.pose();
+seek.salutationFrame(500);
+console.log("cues after paused seek and replacement", seek.cues);
+assert.equal(fast.state().stepTicks, 60);
+assert.equal(fast.poses() - start, 60);
+assert.equal(late.guide().ticks, 15);
+late.salutationFrame(closing + rules.closingBreaths * breath * 1000);
+assert.equal(late.awards.length, 1);
+const ended = session();
+ended.salutationFrame(closing + 20000);
+ended.salutationFrame(closing + 21000);
+assert.equal(ended.awards.length, 1);
+assert.deepEqual(ended.cues, ["sun_salutation_voice_intro_1"]);
+assert.deepEqual(seek.cues, ["sun_salutation_voice_intro_1", "sun_salutation_voice_mountain_start"]);
