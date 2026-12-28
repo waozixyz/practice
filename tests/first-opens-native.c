@@ -145,7 +145,10 @@ int main(int argc, char **argv) {
   zx_ui_open(&r);
   zx_ui_resize(390, 780);
   stamp = 1000;
+  /* The settings and home document workers use real time. Let them run
+   * between startup frames before sampling the first button's hit box. */
   for (int i = 0; i < 4; i++) {
+    usleep(16000);
     frame();
   }
   const char *actions[] = {"skin-chest", "skin-shop", "practice-statistics",
