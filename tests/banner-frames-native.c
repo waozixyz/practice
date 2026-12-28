@@ -267,7 +267,7 @@ int main(int argc, char **argv) {
       printf("image_hash %llu\n", (unsigned long long)image_hash());
       fflush(stdout);
       assert(updates == (baseline ? 120 : 0));
-      assert(baseline ? changed == 120 : (changed >= 46 && changed <= 50));
+      assert(changed == 120);
       time += 2500;
       click("dark");
     }
@@ -331,7 +331,7 @@ int main(int argc, char **argv) {
         printf("painted card %d night %d: %d of 90 frames, %lu rebuilds\n",
                card, theme, changed, zx_ui_update_count() - before);
         fflush(stdout);
-        assert(changed > 0 && image_hash() != still);
+        assert(changed == 90 && image_hash() != still);
         assert(zx_ui_update_count() == before);
         click("reduced");
         click("dark");

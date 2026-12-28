@@ -218,7 +218,7 @@ function buildScene(id: string, entry: Scene) {
         style={"width:100%;height:" + height + "px;pointer-events:none;"}
         onFrame={() => {
           if (!entry.active || !homeBannerMoving()) return false;
-          const tick = Math.floor(seconds() * 24);
+          const tick = seconds();
           if (shown === tick) return false;
           shown = tick;
           return { scene: true as const };

@@ -59,18 +59,25 @@ function blink(t: number) {
 }
 
 function poseFor(index: number, custom: boolean, t: number): HumanoidPose {
-  const bath = index === 0;
+  const bath = index === 0, seated = index === 1;
   const breath = bath ? Math.sin(t * Math.PI / 2) : index === 3 ? boxBreath(t) : Math.sin(t * 1.18);
   const flow = Math.sin(t * .82);
   const pulse = Math.sin(t * 2.1);
   const lean = bath ? 15 : index === 6 ? -5 + 3 * pulse : 0;
   const twist = index === 4 ? 15 * flow : index === 7 ? 5 * pulse : 0;
   const bend = index === 2 ? 8 * flow : 0;
-  const spine = direction(twist, lean + breath * (bath ? 3 : 1.8), bend);
+  const spine = direction(twist, lean + breath * (bath ? 3 : seated ? 4 : 1.8), bend);
   const pose: HumanoidPose = {
     spine, head: direction(twist * .35, bath ? -9 - 2 * breath : -4 - breath, -bend * .4)
   };
   if (bath) pose.chest = direction(0, 2.5 * breath, 0);
+  if (seated) {
+    // The ribcage follows the spine. Ease the chin down on the inhale so
+    // the guide keeps her gaze steady as her shoulders lift and settle.
+    pose.chest = direction(0, 3 * Math.sin(t * 1.18 - .18), 0);
+    pose.head = direction(0, -4 - 5 * breath, 0);
+  }
+  const shoulders = seated ? multiply(spine, pose.chest) : spine;
   for (const side of [1, -1]) {
     const name = side === 1 ? "left" : "right";
     // The T-pose's left arm points along -X, forward is -Z.
@@ -78,7 +85,7 @@ function poseFor(index: number, custom: boolean, t: number): HumanoidPose {
       const upper = direction(-side * out, 0, side * down);
       const lower = direction(-side * reach, 0, side * drop);
       // Keep the bath and seated arm directions independent of the spine.
-      pose[name + "UpperArm"] = index < 2 ? local(spine, upper) : upper;
+      pose[name + "UpperArm"] = index < 2 ? local(shoulders, upper) : upper;
       pose[name + "LowerArm"] = local(upper, lower);
     }
     function leg(thigh: number, shin: number, turn: number, spread: number) {
@@ -99,7 +106,7 @@ function poseFor(index: number, custom: boolean, t: number): HumanoidPose {
       pose[name + "UpperLeg"] = upper;
       pose[name + "LowerLeg"] = local(upper, lower);
       pose[name + "Foot"] = direction(0, -45, 0);
-      arm(34, 65 - breath, 52, 26 + breath);
+      arm(34, 65 - 2 * breath, 52, 26 + 2 * breath);
       pose[name + "Hand"] = direction(0, 0, -side * 20);
     } else if (index === 2) {
       arm(12, -64 + 7 * breath, 12, -82 + 5 * breath);

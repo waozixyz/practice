@@ -1,4 +1,4 @@
-// Sample the actual eyelid callbacks at the banner's 24 Hz cadence.
+// Sample the actual eyelid callbacks at the banner's 60 Hz cadence.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -9,8 +9,9 @@ const js = ts.transpileModule(source, {fileName: "banner-people.tsx", compilerOp
   jsx: ts.JsxEmit.React, jsxFactory: "element"
 }}).outputText;
 const api = {};
-let eyes, alpha;
+let eyes, alpha, current;
 function loadFigure(character, wardrobe, frame, blink, opacity) {
+  current = frame;
   eyes = blink;
   alpha = opacity;
 }
@@ -21,13 +22,26 @@ for (const card of [1, 2, 3, 4, 6, 7, 8]) {
   t = 0;
   assert.equal(eyes(), 0);
   let closed = false, count = 0, partial = 0;
-  for (let frame = 0; frame < 16.7 * 24; frame++) {
-    t = frame / 24;
+  for (let frame = 0; frame < 16.7 * 60; frame++) {
+    t = frame / 60;
     const value = eyes();
     assert.ok(value >= 0 && value <= 1);
     if (value > 0 && value < 1) partial++;
     if (value === 1 && !closed) count++;
     closed = value === 1;
+  }
+  if (card === 1) {
+    const at = time => { t = time; return current().pose; };
+    const inhale = at(Math.PI / 2 / 1.18), exhale = at(Math.PI * 1.5 / 1.18);
+    const pitch = q => 360 * Math.atan2(q[0], q[3]) / Math.PI;
+    const range = joint => pitch(inhale[joint]) - pitch(exhale[joint]);
+    assert.ok(range("spine") > 7.9 && range("chest") > 5.8);
+    assert.ok(Math.abs(range("spine") + range("chest") + range("head")) < 4.1);
+    for (const side of ["left", "right"]) {
+      for (const bone of ["UpperLeg", "LowerLeg", "Foot"]) {
+        assert.deepEqual(inhale[side + bone], exhale[side + bone]);
+      }
+    }
   }
   assert.equal(count, 4);
   assert.ok(partial >= 16);

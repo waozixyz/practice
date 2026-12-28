@@ -1,4 +1,5 @@
 #include "banner.h"
+#include "zx/scene3d_values.h"
 #ifdef __ANDROID__
 #include "ui/radial_gauge.h"
 #endif
@@ -251,7 +252,54 @@ static ZxValue create_pace(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return gauge_painter(r, draw_pace);
 }
 
+/* The terrain is fixed after sculpting. Share one immutable indexed mesh
+ * across animation frames, theme changes and remounts. */
+static ZxValue landscape(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  if (count != 3 || args[0].type != ZX_ARRAY || args[1].type != ZX_ARRAY ||
+      args[2].type != ZX_ARRAY) {
+    zx_error("Practice landscape needs positions, colors and triangle indices");
+  }
+  ZxHeap *positions = args[0].heap, *colors = args[1].heap, *indices = args[2].heap;
+  size_t vertices = positions->length / 3;
+  if (!vertices || positions->length % 3 || colors->length != 2 * vertices ||
+      !indices->length || indices->length % 3) {
+    zx_error("Invalid Practice landscape geometry");
+  }
+  Scene3dGeometry *mesh;
+  ZxValue buffer = zx_scene3d_buffer(r, &mesh);
+  mesh->vertex_count = vertices;
+  mesh->index_count = indices->length;
+  mesh->positions = calloc(positions->length, sizeof *mesh->positions);
+  mesh->uvs = calloc(colors->length, sizeof *mesh->uvs);
+  mesh->indices = calloc(indices->length, sizeof *mesh->indices);
+  if (!mesh->positions || !mesh->uvs || !mesh->indices) {
+    zx_error("Cannot allocate Practice landscape");
+  }
+  for (size_t channel = 0; channel < 2; channel++) {
+    const ZxHeap *array = args[channel].heap;
+    float *out = channel ? mesh->uvs : mesh->positions;
+    for (size_t i = 0; i < array->length; i++) {
+      ZxValue item = array->items[i];
+      if (item.type != ZX_NUMBER || !isfinite((float)item.number)) {
+        zx_error("Invalid Practice landscape vertex");
+      }
+      out[i] = (float)item.number;
+    }
+  }
+  for (size_t i = 0; i < indices->length; i++) {
+    ZxValue item = indices->items[i];
+    if (item.type != ZX_NUMBER || !(item.number >= 0 && item.number < vertices) ||
+        item.number != floor(item.number)) {
+      zx_error("Invalid Practice landscape index");
+    }
+    mesh->indices[i] = (uint32_t)item.number;
+  }
+  return buffer;
+}
+
 void zx_practice_banner_register(ZxRuntime *r) {
+  zx_register_native(r, "practice.landscape", landscape);
   zx_register_native(r, "practice.breath", create_breath);
   zx_register_native(r, "practice.breathSky", create_breath_sky);
   zx_register_native(r, "practice.pace", create_pace);

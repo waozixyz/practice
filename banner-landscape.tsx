@@ -1,3 +1,4 @@
+import { native } from "ziran";
 import { DoubleSide } from "ziran/three/fiber";
 
 // Mist, distant ridge, bedrock, sunlit ledge, canopy shadow and new growth.
@@ -45,7 +46,8 @@ void main() {
 // The same radial faults continue through successive layers of a rock face.
 type Profile = number[][];
 // The palette and camera can change without rebuilding the terrain arrays.
-const terrain: { vertices: number[]; uv: number[]; indices: number[] }[] = [];
+const landscape: (positions: number[], colors: number[], indices: number[]) => object = native("practice.landscape");
+const terrain: object[] = [];
 function sculpt(id: number) {
   if (terrain[id]) return terrain[id];
   const [, ridge, stone, cap, leaf, bud] = palettes[id];
@@ -151,21 +153,17 @@ function sculpt(id: number) {
       }
     }
   }
-  terrain[id] = { vertices, uv, indices };
+  terrain[id] = landscape(vertices, uv, indices);
   return terrain[id];
 }
 
 export function Landscape(props: { index: number; custom: boolean; dark: boolean }) {
   const id = props.custom && props.index === 6 ? 8 : props.index;
-  const { vertices, uv, indices } = sculpt(id);
+  const geometry = sculpt(id);
   const fog = palettes[id][0];
   return (
     <mesh renderOrder={-2}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[vertices, 3]} />
-        <bufferAttribute attach="attributes-uv" args={[uv, 2]} />
-        <bufferAttribute attach="index" args={[indices, 1]} />
-      </bufferGeometry>
+      <bufferGeometry geometryBuffer={geometry} />
       <shaderMaterial side={DoubleSide} toneMapped={false} vertexShader={vertex} fragmentShader={fragment}
         uniforms={{
           mist: { value: [(fog >> 16)/255, ((fog >> 8) & 255)/255, (fog & 255)/255] },
