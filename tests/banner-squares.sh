@@ -19,9 +19,17 @@ XDG_RUNTIME_DIR=$work XDG_STATE_HOME=$work XMODIFIERS=@im=none ZIRAN_ASSETS_BESI
     trap '\''kill "$pid"; wait "$pid" || true'\'' EXIT
     id=$(timeout 20 xdotool search --sync --onlyvisible --name "^Soft Square$")
     xdotool windowmove "$id" 0 0
-    sleep 1
-    import -window "$id" "$2/day.png"
+    capture() {
+      for attempt in $(seq 1 30); do
+        sleep .3
+        import -window "$id" "$1"
+        if [ "$(identify -format %k "$1")" -gt 1000 ]; then return; fi
+      done
+      exit 1
+    }
+    capture "$2/day.png"
     xdotool windowsize "$id" 390 845
     sleep 1
-    import -window "$id" "$2/night.png"
+    capture "$2/night.png"
+    test "$(identify -format %h "$2/night.png")" = 845
   ' sh "$work/gallery" "$out"

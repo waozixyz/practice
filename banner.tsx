@@ -248,7 +248,7 @@ function buildScene(id: string, entry: Scene) {
         {platform}
         <group scale={size}>
           {equipment}
-          <BannerEffects index={index} dark={dark} seconds={seconds} />
+          <BannerEffects aspect={width / height} index={index} dark={dark} seconds={seconds} />
           {index === 5 ? guide : (
             <group position={[0, index === 1 || index === 3 ? .13 : index === 2 ? .015 : 0, 0]}>
               {guide}

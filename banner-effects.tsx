@@ -62,6 +62,7 @@ const squareCorners = corners.slice(0, 36);
 const squareTriangles = triangles.slice(0, 18);
 const squareVertex = `
 uniform float elapsed;
+uniform float unit;
 varying vec2 local;
 varying float sizeMark;
 varying float fade;
@@ -76,7 +77,7 @@ void main() {
   float a = .09*travel;
   vec2 offset = mat2(cos(a),sin(a),-sin(a),cos(a))*local;
   vec2 drift = vec2(mark.x*travel,mark.y*u+6.*sin(3.141593*u));
-  vec2 p = vec2(0.,.63)+.0049*(drift+(fade > 0. ? offset : vec2(0.)));
+  vec2 p = vec2(0.,.63)+unit*(drift+(fade > 0. ? offset : vec2(0.)));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p,.34,1.);
 }`;
 
@@ -95,7 +96,7 @@ void main() {
   gl_FragColor = vec4((ink*line+vec3(29.,65.,68.)*rim)/(255.*max(.0001,line+rim)),line+rim);
 }`;
 
-export function BannerEffects(props: { index: number; dark: boolean; seconds: () => number }) {
+export function BannerEffects(props: { aspect: number; index: number; dark: boolean; seconds: () => number }) {
   const { index, dark } = props;
   const radius = index === 0 ? .99 : index === 1 || index === 3 ? .65 : index === 5 ? 1.11 : .58;
   const uniforms = {
@@ -126,7 +127,11 @@ export function BannerEffects(props: { index: number; dark: boolean; seconds: ()
             <bufferAttribute attach="index" args={[squareTriangles, 1]} />
           </bufferGeometry>
           <shaderMaterial transparent depthWrite={false} vertexShader={squareVertex}
-            fragmentShader={squareFragment} uniforms={uniforms} />
+            fragmentShader={squareFragment} uniforms={{
+              elapsed: uniforms.elapsed, night: uniforms.night,
+              // Leave room for the full 160-unit flight on portrait screens.
+              unit: { value: .0049 * Math.min(1, props.aspect * .95) }
+            }} />
         </mesh>
       ) : null}
     </group>
