@@ -44,12 +44,11 @@ static void check_ground(int card) {
   static const char *names[] = {"workout", "workout-short", "taichi", "sunsalutation",
                                 "meditation", "astral_projection", "whm", "patterns"};
   const char *name = names[card];
-  float floor_x = layer_offset("ground", name);
-  assert(floor_x == 0);
+  float floor_x = 0;
   assert(layer_offset("person", name) == floor_x);
   if (card < 6) {
     assert(layer_offset("shadow", name) == floor_x);
-    assert(fabsf(layer_offset("scene", name)) <= 6);
+    assert(fabsf(layer_offset("scene", name)) <= 7);
   }
   if (card == 5) {
     int cord = ui_node_find(zx_ui.bundle, "practice-astral-cord");
@@ -138,6 +137,41 @@ int main(int argc, char **argv) {
   assert(zx_ui.bundle->scene.nimage > 0);
   assert(zx_ui.frames.count > 1);
   double time = 1000;
+  if (baseline == 5) {
+    for (int i = 0; i < 3; i++) click("art");
+    const int sizes[][2] = {{390, 780}, {1911, 865}, {800, 800}, {320, 700}};
+    for (int size = 0; size < 4; ++size) {
+      int width = sizes[size][0];
+      zx_ui_resize(width, sizes[size][1]);
+      zx_ui_frame(time += 17);
+      for (int night = 0; night < 2; night++) {
+        int terrain = ui_node_find(zx_ui.bundle, "practice-banner-scene-sunsalutation");
+        assert(terrain >= 0);
+        Node initial = zx_ui.bundle->node[terrain];
+        assert(abs(initial.w - 2 * initial.h) <= 2);
+        for (int side = -1; side <= 1; side += 2) {
+          zx_ui_pointer_move(side < 0 ? 1 : width - 2, 190);
+          for (int i = 0; i < 48; i++) {
+            zx_ui_frame(time += 17);
+            Node *n = &zx_ui.bundle->node[terrain];
+            assert(n->w == initial.w && n->h == initial.h && n->y == initial.y);
+            assert(n->x + n->image.frame_x <= 0);
+            assert(n->x + n->image.frame_x + n->w >= width);
+            check_ground(3);
+          }
+          float land = layer_offset("scene", "sunsalutation");
+          float sky = layer_offset("sky", "sunsalutation");
+          printf("%d night=%d side=%d landscape=%dx%d pan=%.2f sky=%.2f\n",
+                 width, night, side, initial.w, initial.h, land, sky);
+          fflush(stdout);
+          assert(-side * land > 2 && -side * sky > 0 && fabsf(sky) < fabsf(land));
+          check_sky();
+        }
+        click("dark");
+      }
+    }
+    goto finish;
+  }
   if (baseline == 3) {
     check_breathing();
     goto finish;

@@ -373,6 +373,9 @@ static const char fragment[] =
     "  vec3 air = mix(data[0].rgb,data[1].rgb,min(down/.55,1.));\n"
     "  air = mix(air,data[2].rgb,max((down-.55)/.45,0.));\n"
     "  vec2 light = data[7].xy*vec2(aspect,1.);\n"
+    // Cropping around the terrace raises the ridge in landscape windows.
+    // Keep the light above it, in the same height units as the disc radius.
+    "  if (alpine) light.y=mix(light.y,.095,smoothstep(1.2,2.,aspect));\n"
     "  vec2 d = p-light;\n"
     "  float glow = 1./(1.+dot(d,d)*data[7].z);\n"
     "  float rim = data[2].w*.55;\n"
@@ -389,11 +392,15 @@ static const char fragment[] =
     "      float haze=smoothstep(.28,.76,dust.y*.7+mist*.3)/(1.+170.*band*band);\n"
     "      air+=vec3(.13,.15,.24)*haze;\n"
     "    }\n"
-    "    vec2 grid=vec2(uv.x,p.y*.5)*vec2(textureSize(image,0));\n"
+    // Keep angular distances isotropic when the banner changes shape. The
+    // catalogue covers two height units across. Crop about its centre and
+    // wrap extra-wide views before the integer texture lookup.
+    "    float starX=data[4].w>0. ? uv.x : fract(.5+.5*(p.x-.5*aspect));\n"
+    "    vec2 grid=vec2(starX,p.y*.5)*vec2(textureSize(image,0));\n"
     "    vec2 star=texelFetch(image,ivec2(grid),0).ba;\n"
     "    float code=floor(star.y*255.+.5);\n"
     "    vec2 offset=(vec2(mod(code,16.),floor(code/16.))-7.5)/5.;\n"
-    "    vec2 dist=(fract(grid)-.5-offset)*vec2(aspect,2.)/128.;\n"
+    "    vec2 dist=(fract(grid)-.5-offset)*vec2(data[4].w>0. ? aspect : 2.,2.)/128.;\n"
     "    float r2=dot(dist,dist)*90000.;\n"
     // Full-screen stars have a small pixel-sized core, even in portrait. Fade
     // the halo before the edge of its three-cell lookup neighbourhood.

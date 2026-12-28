@@ -86,7 +86,7 @@ function moveLayers(delta: number, time: number, android: boolean) {
   if (android && (lastTilt < 0 || time - lastTilt >= 45)) {
     const sample = native("window.tilt") as () => { x: number; y: number };
     const x = sample().x;
-    if (Math.abs(x - tiltX) > 0.025) tiltX = x;
+    if (Math.abs(x - tiltX) > 0.025) tiltX = Math.max(-1, Math.min(1, x));
     lastTilt = time;
   }
   const target = android ? tiltX : targetX;
@@ -144,10 +144,9 @@ export function homeBannerFrame(
     // on a frame where the visible sky and marker are already up to date.
     const { index, dark } = pendingSky;
     pendingSky = undefined;
-    const pose = bannerLayers(index, dark).pose;
     const width = Math.min(
       896,
-      sceneWidth(viewport().width, bannerHeight(index === 2), pose ? 1.65 : 2)
+      sceneWidth(viewport().width, bannerHeight(index === 2), index)
     );
     const saved = snapshots[index];
     if (!saved || saved.dark !== dark || saved.width !== width || !saved.moving) {
@@ -242,7 +241,10 @@ export function hoverBanner(event: PointerEvent): boolean {
   return false;
 }
 
-function sceneWidth(width: number, height: number, aspect: number) {
+function sceneWidth(width: number, height: number, index: number) {
+  // Registered breathing layers share a 2:1 canvas. Independent landscapes
+  // cover their own viewport so the sky and figure keep their framing.
+  const aspect = index === 0 || index === 3 ? 2 : 0;
   const margin = Math.ceil(Math.min(8, width * 0.015)) + 1;
   return Math.max(width + 2 * margin, Math.ceil(height * aspect));
 }
@@ -319,17 +321,14 @@ function buildScene(id: string, entry: Scene) {
   // the compositor and move every contact point at the same depth.
   const travel = Math.min(8, entry.width * 0.015);
   const workout = id === "workout" || id === "workout-custom";
-  const artWidth = sceneWidth(entry.width, artHeight, workout ? 1.3 : pose ? 1.65 : 2);
+  const artWidth = sceneWidth(entry.width, artHeight, index);
   const height = workout || pose ? artHeight : Math.floor(artWidth / 2);
   const width = Math.min(896, artWidth);
-  const ridge = -0.68;
-  const trees = -0.37;
-  const sky = -0.92;
-  // The ground is the camera anchor. Only scenery behind it shifts.
-  const pan = () =>
-    pose
-      ? (0.18 * Math.sin(phases[index] * 0.34) + 0.82 * shiftX) * travel
-      : shiftX * travel;
+  // The viewer tracks the foreground. Distant light moves least, the
+  // landscape crosses it faster, and the guide stays with its shadow.
+  const sky = -0.18;
+  const terrain = -0.85;
+  const pan = () => shiftX * travel;
   // Every mounted callback contributes to the host deadline, including both
   // retained neighbours. Keep their last painted offsets while resting.
   const sleep = (time: number) => ({ nextFrame: time + 1000 });
@@ -346,61 +345,39 @@ function buildScene(id: string, entry: Scene) {
         ? lakeNight
         : lakeDay
     : layers.scene;
-  // The painted scenery is a single transparent texture. Sample it through
-  // adjoining windows at its original scale, with boundaries in water or
-  // on the paths behind the figure. Share the same rounded edges on all hosts.
-  // The terrace painting starts with a tree cropped at its top left. Frame
-  // the clear 79% of its width so the distant peaks can sit below open sky.
+  // Each landscape is one continuous painting. Translate the whole texture
+  // inside the overscan, never neighbouring crops of the same mountain.
   const yoga = illustration === 2;
-  const ridgeTop = yoga ? Math.round(height * 0.19) : 0;
-  const terrainHeight = height - ridgeTop;
-  const bleed = yoga ? Math.ceil((artWidth * 21) / 79) : 0;
-  const plane = (
-    name: string,
-    depth: number,
-    top: number,
-    bottom: number,
-    left: number,
-    right: number
-  ) => {
-    const x = Math.round(left * artWidth),
-      y = Math.round(top * terrainHeight);
-    const w = Math.round(right * artWidth) - x,
-      h = Math.round(bottom * terrainHeight) - y;
-    return (
-      <div
-        className="practice-banner-window"
-        style={"left:" + x + "px;top:" + (ridgeTop + y) + "px;width:" + w + "px;height:" + h + "px;"}
-      >
-        <img
-          draggable="false"
-          className="practice-banner-layer"
-          id={"practice-banner-" + name + "-" + id}
-          style={
-            "left:" +
-            (-x - bleed) +
-            "px;top:" +
-            -y +
-            "px;width:" +
-            (artWidth + bleed) +
-            "px;height:" +
-            terrainHeight +
-            "px;"
-          }
-          src={scene}
-          onFrame={
-            depth ? (time) => (homeBannerMoving() ? offset(depth) : sleep(time)) : undefined
-          }
-          alt=""
-        />
-      </div>
-    );
-  };
+  const aspect = workout ? 1536 / 961 : 2;
+  // The upper-left tree is cut by the top of the source. Reveal it only
+  // once the painting reaches the top edge. Otherwise crop to the clear 79%.
+  const minimumWidth = yoga
+    ? Math.max(height * 1.62, Math.min(artWidth / 0.79, height * 2))
+    : height * aspect;
+  const landscapeWidth = Math.ceil(Math.max(artWidth, minimumWidth));
+  const landscapeHeight = landscapeWidth / aspect;
+  const landscapeLeft = yoga
+    ? Math.max(artWidth - landscapeWidth, (artWidth - landscapeWidth) / 2 - landscapeWidth * 0.105)
+    : (artWidth - landscapeWidth) / 2;
+  // Crop around the ridge on wide screens. Bottom alignment hides the sky.
+  const extraHeight = landscapeHeight - height;
+  const landscapeTop = yoga
+    ? -Math.max(extraHeight, 0) * 0.16 - Math.min(extraHeight, 0)
+    : -extraHeight * (workout ? 0.72 : 0.35);
+  const landscape = (
+    <img
+      draggable="false"
+      className="practice-banner-layer"
+      id={"practice-banner-scene-" + id}
+      style={"left:" + landscapeLeft + "px;top:" + landscapeTop + "px;width:" +
+        landscapeWidth + "px;height:" + landscapeHeight + "px;object-fit:cover;"}
+      src={scene}
+      onFrame={(time) => homeBannerMoving() && entry.active ? offset(terrain) : sleep(time)}
+      alt=""
+    />
+  );
   if (workout) {
     const custom = id === "workout-custom";
-    // All three paintings put the ground just below 70%. Scale the
-    // athlete independently so her feet stay on it even on portrait displays.
-    const floor = custom ? 0.71 : 0.735;
     const size = Math.min(artHeight * 0.655, entry.width * 0.81, artHeight - 100);
     const left = (entry.width - size) / 2;
     const top = artHeight * 0.865 - size;
@@ -420,8 +397,7 @@ function buildScene(id: string, entry: Scene) {
             "px;"
           }
         >
-          {plane("scene", ridge, 0, floor, 0, 1)}
-          {plane("ground", 0, floor, 1, 0, 1)}
+          {landscape}
         </div>
         <div
           className="practice-banner-layer"
@@ -459,10 +435,11 @@ function buildScene(id: string, entry: Scene) {
       </div>
     );
   }
-  const horizon = illustration === 0 ? 0.39 : 0.74;
-  // Terrace edges, waterlines and trails in the source paintings.
-  const ground = [0.49, 0.66, 0.59, 0.86, 0.6, 0.61, 0, 0.56][illustration];
   let feet = pose ? height * pose.feet : height;
+  if (yoga) {
+    // Keep the mat on the terrace as more of the painting comes into view.
+    feet = Math.max(feet, Math.min(height * 0.93, landscapeTop + landscapeHeight * 0.67));
+  }
   const headroom = yoga ? Math.max(100, 56 + (height - 56) * 0.17) : 0;
   const figureHeight = pose
     ? Math.min(height * pose.height, (entry.width * 0.86) / pose.aspect, yoga ? feet - headroom : height)
@@ -517,9 +494,10 @@ function buildScene(id: string, entry: Scene) {
     cached = next;
     return next;
   };
-  const lightLeft = frame().discLeft * artWidth;
+  // The painter describes a square disc on a 2:1 reference canvas.
+  const lightSize = frame().discSize * 2 * height;
+  const lightLeft = (frame().discLeft + frame().discSize / 2) * artWidth - lightSize / 2;
   const lightTop = frame().discTop * height;
-  const lightSize = frame().discSize * artWidth;
   return (
     <div
       className="practice-home-art"
@@ -574,7 +552,7 @@ function buildScene(id: string, entry: Scene) {
             }
             const next = frame();
             return {
-              offsetX: pan() * sky + (next.discLeft * artWidth - lightLeft),
+              offsetX: pan() * sky + ((next.discLeft + next.discSize / 2) * artWidth - lightSize / 2 - lightLeft),
               offsetY: next.discTop * height - lightTop,
               source: next.disc
             };
@@ -583,8 +561,7 @@ function buildScene(id: string, entry: Scene) {
         />
         {pose ? (
           <div className="practice-banner-layer" style="width:100%;height:100%;">
-            {plane("scene", ridge, 0, ground, 0, 1)}
-            {plane("ground", 0, ground, 1, 0, 1)}
+            {landscape}
             {dark ? <div className="practice-night-shade" /> : undefined}
             <img
               src={shadow}
@@ -606,19 +583,7 @@ function buildScene(id: string, entry: Scene) {
             />
           </div>
         ) : (
-          <div className="practice-banner-layer" style="width:100%;height:100%;">
-            {illustration === 0 ? (
-              <div className="practice-banner-layer" style="width:100%;height:100%;">
-                {plane("west", trees, 0, horizon, 0, 0.145)}
-                {plane("ridge", ridge, 0, horizon, 0.145, 0.546)}
-                {plane("east", trees, 0, horizon, 0.546, 1)}
-              </div>
-            ) : (
-              plane("ridge", ridge, 0, horizon, 0, 1)
-            )}
-            {plane("shore", trees, horizon, ground, 0, 1)}
-            {plane("ground", 0, ground, 1, 0, 1)}
-          </div>
+          landscape
         )}
         {illustration === 5 ? (
           <div

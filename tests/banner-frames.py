@@ -15,6 +15,7 @@ parser.add_argument('--output', type=Path)
 parser.add_argument('--before-banner', type=Path)
 parser.add_argument('--before-workout', type=Path)
 parser.add_argument('--breathing-only', action='store_true', help='Check retained breathing images without timing banners')
+parser.add_argument('--parallax-only', action='store_true', help='Check fixed geometry and sky movement without benchmarks')
 options = parser.parse_args()
 practice = Path(__file__).resolve().parents[1]
 sdk = practice.parents[1] / 'ziran/ziran'
@@ -61,11 +62,16 @@ for library in config['libraries']:
     if 'path' in library:
         library['path'] = str(output / 'fixture-package' / library['path'])
 (output / 'providers.json').write_text(json.dumps(config, indent=2) + '\n')
-if options.breathing_only:
+if options.breathing_only or options.parallax_only:
     # The native harness loads the packaged DOM provider next to its executable.
     html = output / 'zx-html.so'
-    if not html.exists():
+    if (output / "fixture-package/zx-html.so").is_file() and not html.exists():
         html.symlink_to('fixture-package/zx-html.so')
+    if options.parallax_only:
+        for mode in (5, 4, 0):
+            print(run('parallax-' + str(mode), [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a',
+                      output / 'native', output / 'fixture-package' / config['image'], mode], cwd=practice))
+        raise SystemExit(0)
     command = [sdk / 'tools/refuse-user-data', 'xvfb-run', '-a', 'unshare', '-Urn',
                output / 'native', output / 'fixture-package' / config['image'], 3]
     with tempfile.TemporaryDirectory(dir=output) as data:
