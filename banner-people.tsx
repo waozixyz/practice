@@ -44,6 +44,20 @@ function bathBlink(t: number) {
   return .5 - .5 * Math.cos((phase - 10) * Math.PI);
 }
 
+// Vary the gaps between blinks. Close quickly, then ease the lids open
+// a little more slowly. Use scene time so paused guides stay still.
+function blink(t: number) {
+  const phase = t % 16.7;
+  let age = phase - 2.4;
+  if (phase >= 14.8) age = phase - 14.8;
+  else if (phase >= 9.5) age = phase - 9.5;
+  else if (phase >= 6.4) age = phase - 6.4;
+  if (age < 0 || age >= .32) return 0;
+  if (age < .1) return .5 - .5 * Math.cos(Math.PI * age / .1);
+  if (age < .16) return 1;
+  return .5 + .5 * Math.cos(Math.PI * (age - .16) / .16);
+}
+
 function poseFor(index: number, custom: boolean, t: number): HumanoidPose {
   const bath = index === 0;
   const breath = bath ? Math.sin(t * Math.PI / 2) : index === 3 ? boxBreath(t) : Math.sin(t * 1.18);
@@ -130,6 +144,8 @@ export function BannerPerson(props: { index: number; custom: boolean; seconds: (
   if (index === 3) y = 0;
   if (index === 4) y = -0.091;
   if (index === 6) y = props.custom ? -0.336 : -0.291;
+  const offset = (props.custom ? 8 : index) * .17;
+  const eyelids = () => index === 0 ? bathBlink(props.seconds()) : blink(props.seconds() + offset);
   const frame = { pose: poseFor(index, props.custom, 0) };
   let shown = 0;
   const model = loadFigure(man ? 1 : 0, index === 4 ? "taichi" : "workout", () => {
@@ -139,7 +155,7 @@ export function BannerPerson(props: { index: number; custom: boolean; seconds: (
       shown = t;
     }
     return frame;
-  }, index === 0 ? () => bathBlink(props.seconds()) : undefined);
+  }, eyelids);
   return (
     <group position={[0, y, index === 0 ? -.59 : 0]} rotation={[0, Math.PI, 0]} scale={scale}>
       {model}

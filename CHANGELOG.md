@@ -17,7 +17,7 @@
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 - Sun Salutation prepares the selected figure, keeps the opening pose steady during voice checks and pauses while switching figures.
 - Drag the Practice banner with a mouse to switch exercises on desktop.
-- Switch day and night beside Settings. Follow a clear breathing path, rest with the guide in the ice bath and see a translucent figure in Astral Projection.
+- Switch day and night beside Settings. Guides blink naturally. Follow a smaller breathing box, rest in the ice bath and see a translucent figure in Astral Projection.
 - Removed the screen-awake reminder from Android practice settings.
 - Tilt moves the scenery. The astral figure floats gently. The Wim Hof guide bows his head in Meditation and demonstrates Breathing Patterns.
 - The first sound of a practice no longer waits on the sound server, so the page does not stall.

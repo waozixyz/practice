@@ -120,8 +120,8 @@ export function BannerEffects(props: { index: number; dark: boolean; seconds: ()
         </mesh>
       ) : null}
       {index === 3 ? (
-        <mesh position={[0, 1.065, .55]} renderOrder={6}>
-          <planeGeometry args={[1.9, 1.9]} />
+        <mesh position={[0, 1.21, .55]} renderOrder={6}>
+          <planeGeometry args={[1.48, 1.48]} />
           <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
             fragmentShader={boxFragment} uniforms={{
               elapsed: { value: props.seconds }, board: { value: [640,320] }, night: { value: dark ? 1 : 0 }
