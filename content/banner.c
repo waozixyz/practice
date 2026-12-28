@@ -252,49 +252,202 @@ static ZxValue create_pace(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return gauge_painter(r, draw_pace);
 }
 
-/* The terrain is fixed after sculpting. Share one immutable indexed mesh
- * across animation frames, theme changes and remounts. */
+typedef struct {
+  double rise, radius;
+  unsigned color;
+} Contour;
+
+typedef struct {
+  Scene3dGeometry *mesh;
+  uint32_t seed;
+  unsigned colors[6];
+} Terrain;
+
+static double terrain_random(Terrain *t) {
+  t->seed = (t->seed * 16807ULL) % 2147483647;
+  return t->seed / 2147483647.0;
+}
+
+/* Count first, then write directly into the immutable buffer. Only the
+ * profiles and segment counts determine topology, never the random draws. */
+static void mass(Terrain *t, double x, double y, double z, double w, double h, double d,
+                 const Contour *profile, int rows, int count, double lean) {
+  Scene3dGeometry *m = t->mesh;
+  if (!m->positions) {
+    m->vertex_count += rows * count;
+    for (int j = 1; j < rows; j++)
+      m->index_count += 3 * count * ((profile[j].radius > 0) + (profile[j - 1].radius > 0));
+    return;
+  }
+  double phase = terrain_random(t) * 6.28;
+  // Reuse angular terms across all layers of the same rock face.
+  double cs[count], sn[count], ripple[count], offset[count];
+  for (int i = 0; i < count; i++) {
+    double a = i * 6.283185 / count + phase;
+    cs[i] = cos(a);
+    sn[i] = sin(a);
+    ripple[i] = .94 + .11 * sin(3 * a + phase);
+    offset[i] = .048 * cos(5 * a);
+  }
+  for (int j = 0; j < rows; j++) {
+    double rise = profile[j].rise, radius = profile[j].radius;
+    unsigned color = profile[j].color;
+    uint32_t base = m->vertex_count;
+    for (int i = 0; i < count; i++) {
+      double r = radius * (ripple[i] + .12 * terrain_random(t));
+      double fault = radius * (offset[i] + .05 * (terrain_random(t) - .5));
+      uint32_t b = base + i, c = base + (i + 1) % count;
+      m->positions[3 * b] = x + w * (r * cs[i] + lean * rise);
+      m->positions[3 * b + 1] = y + h * (rise + fault);
+      m->positions[3 * b + 2] = z + d * r * sn[i];
+      m->uvs[2 * b] = color >> 8;
+      m->uvs[2 * b + 1] = color & 255;
+      if (j && radius > 0) {
+        m->indices[m->index_count++] = b - count;
+        m->indices[m->index_count++] = b;
+        m->indices[m->index_count++] = c;
+      }
+      if (j && profile[j - 1].radius > 0) {
+        m->indices[m->index_count++] = b - count;
+        m->indices[m->index_count++] = c;
+        m->indices[m->index_count++] = c - count;
+      }
+    }
+    m->vertex_count += count;
+  }
+}
+
+#define CONTOURS(a) (a), (sizeof(a) / sizeof((a)[0]))
+
+static void tree(Terrain *t, int round, double x, double y, double z, double h) {
+  unsigned stone = t->colors[2], leaf = t->colors[4], bud = t->colors[5];
+  const Contour crown[] = {{0, 0, leaf}, {.32, 1, leaf}, {.74, .82, bud}, {1, 0, bud}};
+  const Contour pine[] = {{0, 1, leaf}, {.48, .48, leaf}, {.43, .78, bud}, {1, 0, leaf}};
+  const Contour trunk[] = {{0, 1, stone}, {1, .63, stone}};
+  mass(t, x, y, z, h * .055, h * .56, h * .055, CONTOURS(trunk), 4, 0);
+  if (round) {
+    mass(t, x, y + h * .28, z, h * .43, h * .74, h * .37, CONTOURS(crown), 7, 0);
+    mass(t, x + h * .26, y + h * .3, z + .04, h * .3, h * .51, h * .27, CONTOURS(crown), 5, 0);
+  } else {
+    mass(t, x, y + h * .15, z, h * .24, h * .85, h * .24, CONTOURS(pine), 6, 0);
+  }
+}
+
+static void sculpt(Terrain *t, int id) {
+  t->seed = 157 + id * 31;
+  unsigned ridge = t->colors[1], stone = t->colors[2], cap = t->colors[3], leaf = t->colors[4],
+           bud = t->colors[5];
+  int round = id == 3 || id == 7 || id == 5 || id == 1;
+  int snow = id == 0 || id == 2, floating = id == 5;
+  int cliff = id == 6 || id == 8;
+  int dome = id == 1 || id == 4 || id == 7;
+  const Contour distant[] = {{0, 1, ridge}, {.55, dome ? .8 : .48, ridge}, {1, 0, ridge}};
+  const int summit_rows = cliff ? 7 : 4;
+  const Contour *summit =
+      snow ? (const Contour[]){{0, 1, stone}, {.47, .55, stone}, {.62, .42, cap}, {1, 0, cap}}
+      : cliff
+          ? (const Contour[]){{0, 1, stone},     {.34, .76, stone}, {.4, .74, cap},
+                              {.46, .65, stone}, {.89, .59, stone}, {.94, .58, cap},
+                              {1, 0, cap}}
+          : (const Contour[]){
+                {0, 1, stone}, {.48, id == 1 ? .88 : .72, stone}, {.81, .53, leaf}, {1, 0, cap}};
+  const Contour boulder[] = {{0, 1, stone}, {.62, .79, stone}, {1, 0, cap}};
+  // Positions are spaced by x / camera distance to hold the valley open
+  // across aspect ratios. The lower slopes continue beneath the lake.
+  for (int side = -1; side <= 1; side += 2) {
+    for (int i = 0; i < 10; i++) {
+      double z = -15 - terrain_random(t) * 3;
+      double height = 1.1 + (i < 3 ? i : 3) * .22 + terrain_random(t) * .66;
+      mass(t, side * (2 + i * 1.75), -.54, z, 3.2, height, 1.65, CONTOURS(distant), 10,
+           terrain_random(t) * .46 - .23);
+    }
+    if (floating) {
+      const Contour shard[] = {
+          {0, 0, stone}, {.54, .76, stone}, {.78, 1, ridge}, {.87, .96, cap}, {1, 0, cap}};
+      for (int i = 0; i < 4; i++) {
+        double x = side * (const double[]){4.5, 2.65, 7.6, 6.6}[i],
+               z = (const double[]){-6.7, -8, -8.4, -5.4}[i];
+        double w = (const double[]){1.24, .46, 1.5, .37}[i],
+               y = (const double[]){.61, .27, .46, .82}[i] + side * .09;
+        mass(t, x, y - w * .54, z, w, w * .54, w * .58, CONTOURS(shard), 10, side * .14);
+        for (int k = 0; k < 3; k++)
+          tree(t, round, x + side * w * (k * .32 - .2), y - .09 * w, z,
+               w * (.22 + terrain_random(t) * .25));
+      }
+      continue;
+    }
+    for (int i = 0; i < 7; i++) {
+      double z = -9.6 - terrain_random(t) * 2.7;
+      double x = side * (2.31 + i * 1.53 + terrain_random(t) * .53);
+      double w = id == 1   ? .46 + terrain_random(t) * .48
+                 : id == 8 ? .76 + terrain_random(t) * .72
+                 : snow    ? 1.08 + terrain_random(t) * 1.05
+                           : 1.8 + terrain_random(t) * 1.4;
+      double h = .62 + terrain_random(t) * .36 + (i == (side < 0 ? 2 : 4) ? .46 : 0);
+      double height = h * (snow ? 2.35 : id == 1 ? 2.16 : cliff ? 1.65 : 1.85);
+      mass(t, x, -.5, z, w, height, 1.35, summit, summit_rows, 12, terrain_random(t) * .52 - .26);
+      if (id == 0 || id == 1) {
+        mass(t, x + side * .64, -.5, z + .62, w * .58, height * .83, .76, summit, summit_rows, 9,
+             -side * .21);
+      }
+    }
+    for (int i = 0; i < 3; i++) {
+      double z = (const double[]){-7.8, -5.75, -6.45}[i];
+      double x = side * ((const double[]){2.96, 6.46, 8.85}[i] + terrain_random(t) * .61);
+      double w = i == 0 ? 1.43 : 2.26;
+      double h = (i == 0 ? .46 : id == 6 ? .97 : .7) + terrain_random(t) * .22;
+      unsigned turf = id == 2 ? ridge : snow || cliff ? cap : bud;
+      const Contour bank[] = {{0, 1, stone}, {.46, .87, stone}, {.6, .8, turf}, {1, 0, turf}};
+      mass(t, x, -.49, z, w, h, 1.12, CONTOURS(bank), 13, 0);
+      if (id != 8) {
+        for (int k = 0; k < 9; k++) {
+          double lateral = terrain_random(t) * 1.34 - .67;
+          double height = (.25 + terrain_random(t) * (cliff ? .34 : .6)) * (i == 0 ? .9 : 1) *
+                          (id == 4 ? 1.25 : 1);
+          tree(t, round, x + lateral * w, -.55 + h * (.96 - .52 * fabs(lateral)),
+               z + terrain_random(t) * .26, height);
+        }
+      } else {
+        for (int k = 0; k < 3; k++)
+          mass(t, x + side * k * .46, -.25, z, .38 + terrain_random(t) * .26, 1.33 - .34 * k, .55,
+               summit, summit_rows, 8, 0);
+      }
+      for (int k = 0; k < 6; k++) {
+        double r = .12 + terrain_random(t) * .32;
+        double bx = x + w * (terrain_random(t) * 2 - 1);
+        mass(t, bx, -.36, z + 1 + terrain_random(t) * .16, r, r * .92, r * .45, CONTOURS(boulder),
+             6, 0);
+      }
+    }
+  }
+}
+
+#undef CONTOURS
+
 static ZxValue landscape(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)self;
-  if (count != 3 || args[0].type != ZX_ARRAY || args[1].type != ZX_ARRAY ||
-      args[2].type != ZX_ARRAY) {
-    zx_error("Practice landscape needs positions, colors and triangle indices");
+  if (count != 2 || args[0].type != ZX_NUMBER || !(args[0].number >= 0 && args[0].number <= 8) ||
+      args[0].number != floor(args[0].number) || args[1].type != ZX_ARRAY ||
+      args[1].heap->length != 6)
+    zx_error("Invalid Practice landscape scene or palette");
+  Terrain terrain = {0};
+  for (int i = 0; i < 6; i++) {
+    ZxValue color = args[1].heap->items[i];
+    if (color.type != ZX_NUMBER || !(color.number >= 0 && color.number <= 0xffffff))
+      zx_error("Invalid Practice landscape color");
+    terrain.colors[i] = (unsigned)color.number;
   }
-  ZxHeap *positions = args[0].heap, *colors = args[1].heap, *indices = args[2].heap;
-  size_t vertices = positions->length / 3;
-  if (!vertices || positions->length % 3 || colors->length != 2 * vertices ||
-      !indices->length || indices->length % 3) {
-    zx_error("Invalid Practice landscape geometry");
-  }
-  Scene3dGeometry *mesh;
-  ZxValue buffer = zx_scene3d_buffer(r, &mesh);
-  mesh->vertex_count = vertices;
-  mesh->index_count = indices->length;
-  mesh->positions = calloc(positions->length, sizeof *mesh->positions);
-  mesh->uvs = calloc(colors->length, sizeof *mesh->uvs);
-  mesh->indices = calloc(indices->length, sizeof *mesh->indices);
-  if (!mesh->positions || !mesh->uvs || !mesh->indices) {
+  int id = (int)args[0].number;
+  ZxValue buffer = zx_scene3d_buffer(r, &terrain.mesh);
+  Scene3dGeometry *mesh = terrain.mesh;
+  sculpt(&terrain, id);
+  mesh->positions = malloc(3 * mesh->vertex_count * sizeof *mesh->positions);
+  mesh->uvs = malloc(2 * mesh->vertex_count * sizeof *mesh->uvs);
+  mesh->indices = malloc(mesh->index_count * sizeof *mesh->indices);
+  if (!mesh->positions || !mesh->uvs || !mesh->indices)
     zx_error("Cannot allocate Practice landscape");
-  }
-  for (size_t channel = 0; channel < 2; channel++) {
-    const ZxHeap *array = args[channel].heap;
-    float *out = channel ? mesh->uvs : mesh->positions;
-    for (size_t i = 0; i < array->length; i++) {
-      ZxValue item = array->items[i];
-      if (item.type != ZX_NUMBER || !isfinite((float)item.number)) {
-        zx_error("Invalid Practice landscape vertex");
-      }
-      out[i] = (float)item.number;
-    }
-  }
-  for (size_t i = 0; i < indices->length; i++) {
-    ZxValue item = indices->items[i];
-    if (item.type != ZX_NUMBER || !(item.number >= 0 && item.number < vertices) ||
-        item.number != floor(item.number)) {
-      zx_error("Invalid Practice landscape index");
-    }
-    mesh->indices[i] = (uint32_t)item.number;
-  }
+  mesh->vertex_count = mesh->index_count = 0;
+  sculpt(&terrain, id);
   return buffer;
 }
 
