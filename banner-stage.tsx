@@ -87,7 +87,7 @@ export function Equipment(props: { index: number; dark: boolean; seconds: () => 
   return (
     <group>
       {index === 0 ? <Bath dark={dark} seconds={props.seconds} /> : null}
-      {index === 1 ? (
+      {index === 1 || index === 3 ? (
         <group sceneImmutable={true}>
           <mesh position={[0, .065, 0]} scale={[.49,.09,.4]}>
             <sphereGeometry args={[1, 40, 16]} />

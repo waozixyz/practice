@@ -19,7 +19,7 @@ new Function("exports", "require", "element", js)(api, () => ({loadFigure, nativ
   return () => ({});
 }}), () => null);
 let t = 0;
-for (const card of [1, 2, 3, 4, 6, 7, 8]) {
+for (const card of [1, 2, 4, 6, 7, 8]) {
   api.BannerPerson({index: card === 8 ? 6 : card, custom: card === 8, seconds: () => t});
   t = 0;
   assert.equal(eyes(), 0);
@@ -35,6 +35,8 @@ for (const card of [1, 2, 3, 4, 6, 7, 8]) {
   assert.equal(count, 4);
   assert.ok(partial >= 16);
 }
+api.BannerPerson({index: 3, custom: false, seconds: () => t});
+assert.equal(eyes, 1);
 api.BannerPerson({index: 0, custom: false, seconds: () => t});
 assert.deepEqual([0, 7, 9, 11, 12].map(time => { t = time; return eyes(); }), [1, 1, 0, 1, 1]);
 for (const spirit of [false, true]) {
@@ -42,4 +44,4 @@ for (const spirit of [false, true]) {
   assert.equal(eyes, 1);
   assert.equal(alpha, spirit ? .64 : 1);
 }
-console.log("PASS seven blinking guides, ice bath slow opening and closed Astral eyes");
+console.log("PASS six blinking guides, closed Patterns eyes, ice bath slow opening and closed Astral eyes");

@@ -205,8 +205,8 @@ function buildScene(id: string, entry: Scene) {
   const angle = () => entry.active && motion.value ? shiftX * .046 : 0;
   // Frame shorter poses with their equipment and shadows. The pivot is the
   // shared point of contact, so a larger seated guide stays on the cushion.
-  const size = [1.2, 1.51, 1, 1, 1, 1.09, 1.08, 1][index];
-  const extent = index === 5 ? 2.48 : index === 0 ? 2.16 : index === 1 ? 1.77 : 1.48;
+  const size = [1.2, 1.51, 1, 1.51, 1, 1.09, 1.08, 1][index];
+  const extent = index === 5 ? 2.48 : index === 0 ? 2.16 : index === 1 || index === 3 ? 1.77 : 1.48;
   const span = Math.max(index === 2 ? 3.08 : 2.58, extent * height / width);
   // Keep immutable subtrees by identity, including when this card moves
   // between carousel slots. A theme or size change creates a new scene.
@@ -250,7 +250,7 @@ function buildScene(id: string, entry: Scene) {
           {equipment}
           <BannerEffects index={index} dark={dark} seconds={seconds} />
           {index === 5 ? guide : (
-            <group position={[0, index === 1 ? .13 : index === 2 ? .015 : 0, 0]}>
+            <group position={[0, index === 1 || index === 3 ? .13 : index === 2 ? .015 : 0, 0]}>
               {guide}
             </group>
           )}

@@ -397,21 +397,19 @@ static void banner_leg(TaiChiVrmPose *pose, int side, double thigh, double shin,
   rotate_bone(pose, leg + 2, lower, direction(side * turn, 0, 0));
 }
 
-/* Match all four sides of the breathing trail, including the two holds. */
-static double box_breath(double time) {
-  double phase = fmod(time, 16);
-  if (phase < 4) return -cos(phase * TAICHI_PI / 4);
-  if (phase < 8) return 1;
-  if (phase < 12) return cos((phase - 8) * TAICHI_PI / 4);
-  return -1;
-}
-
 TaiChiVrmPose banner_vrm_pose(int card, double time) {
   TaiChiVrmPose pose = {.scale = 1};
   TaiChiQuat *q = pose.rotation;
   for (int i = 0; i < TAI_CHI_VRM_BONES; i++) q[i] = taichi_identity();
-  double breath = card == 0 ? sin(time * TAICHI_PI / 2)
-                           : card == 3 ? box_breath(time) : sin(time * 1.18);
+  if (card == 3) {
+    // Traverse the seated pose in both directions, freezing every joint on holds.
+    double t = fmod(time, 16);
+    double phase = t < 4 ? t / 4 : t < 8 ? 1 : t < 12 ? (12 - t) / 4 : 0;
+    pose = banner_vrm_pose(1, (1.5 + phase) * TAICHI_PI / 1.18);
+    q[RIGHT_FOOT] = direction(0, -61, 0);
+    return pose;
+  }
+  double breath = card == 0 ? sin(time * TAICHI_PI / 2) : sin(time * 1.18);
   double flow = sin(time * .82), pulse = sin(time * 2.1);
   double twist = card == 4 ? 15 * flow : card == 7 ? 5 * pulse : 0;
   double bend = card == 2 ? 8 * flow : 0;
@@ -450,10 +448,6 @@ TaiChiVrmPose banner_vrm_pose(int card, double time) {
       q[hand] = direction(0, 0, -side * 20);
     } else if (card == 2) {
       banner_arm(&pose, side, shoulder, 12, -64 + 7 * breath, 12, -82 + 5 * breath);
-    } else if (card == 3) {
-      banner_arm(&pose, side, shoulder, 32, 52 - 4 * breath, 159,
-                 (side == 1 ? 8 : 23) - 2 * breath);
-      q[hand] = direction(-side * 22, side * 76, -side * 9);
     } else if (card == 4) {
       double sweep = side * flow;
       banner_leg(&pose, side, 24, -18, 16, 19);

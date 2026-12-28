@@ -28,6 +28,20 @@ int main(void) {
       assert(!memcmp(&inhale.rotation[i], &exhale.rotation[i], sizeof(TaiChiQuat)));
     }
   }
+  for (int tick = 0; tick <= 32 * 60; tick++) {
+    double t = (tick % 960) / 60.0;
+    double phase = fmin(1, fmax(0, fmin(t, 12 - t) / 4));
+    TaiChiVrmPose seated = banner_vrm_pose(1, (1.5 + phase) * TAICHI_PI / 1.18);
+    TaiChiVrmPose box = banner_vrm_pose(3, tick / 60.0);
+    for (int i = 0; i < TAI_CHI_VRM_BONES; i++) {
+      if (!strcmp(taichi_vrm_bone_names[i], "rightFoot")) {
+        assert(fabs(pitch_change(box, seated, "rightFoot") + 16) < 1e-8);
+      } else {
+        TaiChiQuat a = box.rotation[i], b = seated.rotation[i];
+        assert(a.x*b.x + a.y*b.y + a.z*b.z + a.w*b.w > 1 - 1e-12);
+      }
+    }
+  }
   for (int card = 0; card < 10; card++) {
     TaiChiVrmPose last = banner_vrm_pose(card, 0);
     for (int tick = 1; tick <= 16 * 60; tick++) {

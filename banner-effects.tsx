@@ -56,48 +56,48 @@ void main() {
   gl_FragColor = vec4(tint.rgb, tint.a * density * a * a);
 }`;
 
-const boxFragment = `
-varying vec2 vUv;
+// Three indexed quads share the steam corner layout. Collapse each quad
+// outside its lifetime so the holds and inhale shade no pixels.
+const squareCorners = corners.slice(0, 36);
+const squareTriangles = triangles.slice(0, 18);
+const squareVertex = `
 uniform float elapsed;
-uniform float night;
-uniform vec2 board;
-float glow(float d, float radius) {
-  float a = max(0.0, 1.0 - d*d/(radius*radius));
-  return a*a*a;
-}
+varying vec2 local;
+varying float sizeMark;
+varying float fade;
 void main() {
-  vec2 screen = vec2(vUv.x, 1.0-vUv.y) * vec2(0.375,0.75) + vec2(0.3125,0.125);
-  vec2 origin = vec2(0.3655,0.2275);
-  float unit = max(0.6, board.y / 320.0);
-  vec2 size = vec2(0.269,0.5125) * board / unit;
-  vec2 p = (screen-origin) * board / unit;
-  vec2 q = abs(p-size*0.5)-size*0.5;
-  float d = length(max(q,0.0)) + max(0.0,-max(q.x,q.y));
-  float corner = length(q);
-  vec2 uvBox = clamp(p/size,0.0,1.0);
-  // Clockwise perimeter in edge units keeps the trail continuous across zero.
-  float edge = q.x > q.y ? (uvBox.x > 0.5 ? 1.0+uvBox.y : 4.0-uvBox.y)
-                         : (uvBox.y > 0.5 ? 3.0-uvBox.x : uvBox.x);
-  float head = mod(elapsed*0.25,4.0);
-  float trail = 1.0-smoothstep(0.0,0.42,mod(head-edge,4.0));
-  vec2 marker = clamp(1.5-abs(head-vec2(1.5,2.5)),0.0,1.0);
-  float r = length(p-marker*size);
-  float beat = 1.0-4.0*fract(head)*(1.0-fract(head));
-  float radius = 4.4+0.9*beat*beat;
-  float halo = 0.22*glow(d,5.0)+0.58*trail*glow(d,9.0)+0.5*glow(corner,12.0)
-             + 0.46*glow(r,radius*4.8)+0.92*glow(r,radius*2.6);
-  float line = 1.0-smoothstep(0.12,1.12,d-0.43*trail);
-  float dots = 1.0-smoothstep(-0.5,0.5,min(corner-3.2,r-radius));
-  float core = 1.0-smoothstep(-0.5,0.5,min(corner-2.3,r-radius+1.0));
-  vec3 ink = mix(vec3(1.0,0.96,0.76),vec3(1.0,0.81,0.51),night);
-  vec3 color = mix(vec3(1.0,0.68,0.2),ink,line*(1.0-dots));
-  gl_FragColor = vec4(mix(color,vec3(1.0,0.99,0.92),max(core,line*trail)),
-                      min(1.0,halo+0.86*line+dots));
+  float id = position.z;
+  float u = clamp((mod(elapsed,16.0)-8.0-.78*id)/2.44,0.,1.);
+  vec3 mark = id < .5 ? vec3(160.,60.,1.) : id < 1.5 ? vec3(138.,19.,.84) : vec3(114.,43.,.71);
+  float travel = u*(1.56-.56*u);
+  fade = smoothstep(0.,1.,min(u/.32,(1.-u)/.38));
+  sizeMark = mark.z*(.54+.46*smoothstep(0.,.62,u));
+  local = position.xy*(9.*sizeMark+3.);
+  float a = .09*travel;
+  vec2 offset = mat2(cos(a),sin(a),-sin(a),cos(a))*local;
+  vec2 drift = vec2(mark.x*travel,mark.y*u+6.*sin(3.141593*u));
+  vec2 p = vec2(0.,.63)+.0049*(drift+(fade > 0. ? offset : vec2(0.)));
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p,.34,1.);
+}`;
+
+const squareFragment = `
+uniform float night;
+varying vec2 local;
+varying float sizeMark;
+varying float fade;
+void main() {
+  vec2 q = abs(local)-5.*sizeMark;
+  float d = abs(length(max(q,0.))+min(max(q.x,q.y),0.)-4.*sizeMark);
+  float aa = max(.5,.5*fwidth(d));
+  float line = (1.-smoothstep(.875-aa,.875+aa,d))*fade*mix(.92,.8,night);
+  float rim = (1.-smoothstep(1.5-aa,1.5+aa,d))*.42*fade*(1.-night)*(1.-line);
+  vec3 ink = mix(vec3(255.,249.,230.),vec3(255.,233.,191.),night);
+  gl_FragColor = vec4((ink*line+vec3(29.,65.,68.)*rim)/(255.*max(.0001,line+rim)),line+rim);
 }`;
 
 export function BannerEffects(props: { index: number; dark: boolean; seconds: () => number }) {
   const { index, dark } = props;
-  const radius = index === 0 ? .99 : index === 1 ? .65 : index === 5 ? 1.11 : .58;
+  const radius = index === 0 ? .99 : index === 1 || index === 3 ? .65 : index === 5 ? 1.11 : .58;
   const uniforms = {
     elapsed: { value: props.seconds },
     night: { value: dark ? 1 : 0 }
@@ -120,12 +120,13 @@ export function BannerEffects(props: { index: number; dark: boolean; seconds: ()
         </mesh>
       ) : null}
       {index === 3 ? (
-        <mesh position={[0, 1.21, .55]} renderOrder={6}>
-          <planeGeometry args={[1.48, 1.48]} />
-          <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
-            fragmentShader={boxFragment} uniforms={{
-              elapsed: { value: props.seconds }, board: { value: [640,320] }, night: { value: dark ? 1 : 0 }
-            }} />
+        <mesh renderOrder={6} frustumCulled={false}>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[squareCorners, 3]} />
+            <bufferAttribute attach="index" args={[squareTriangles, 1]} />
+          </bufferGeometry>
+          <shaderMaterial transparent depthWrite={false} vertexShader={squareVertex}
+            fragmentShader={squareFragment} uniforms={uniforms} />
         </mesh>
       ) : null}
     </group>

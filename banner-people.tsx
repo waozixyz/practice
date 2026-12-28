@@ -31,13 +31,12 @@ function blink(t: number) {
 export function BannerPerson(props: { index: number; custom: boolean; seconds: () => number }) {
   const index = props.index;
   const man = index === 0 || index === 3 || index === 4;
-  const scale = man ? 0.96 : 1.04;
+  const scale = man && index !== 3 ? 0.96 : 1.04;
   // Ground offsets measured from the posed soles (seat and ankles for
   // meditation). The parent supplies any mat or cushion elevation.
   let y = -0.058;
   if (index === 0) y = -0.48;
-  if (index === 1) y = -0.871;
-  if (index === 3) y = 0;
+  if (index === 1 || index === 3) y = -0.871;
   if (index === 4) y = -0.091;
   if (index === 6) y = props.custom ? -0.336 : -0.291;
   const card = props.custom && index === 6 ? 8 : index;
@@ -52,7 +51,7 @@ export function BannerPerson(props: { index: number; custom: boolean; seconds: (
       shown = t;
     }
     return frame;
-  }, eyelids);
+  }, index === 3 ? 1 : eyelids);
   return (
     <group position={[0, y, index === 0 ? -.59 : 0]} rotation={[0, Math.PI, 0]} scale={scale}>
       {model}
