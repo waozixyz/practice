@@ -16,7 +16,7 @@
 - Embedded Practice skips repeated history reads when its documents are unchanged.
 - Sun Salutation shows completed rounds and duration before you save, discard or resume.
 - Sun Salutation prepares the selected figure, keeps the opening pose steady during voice checks and pauses while switching figures.
-- Practice guides move more smoothly and use less memory. Drag banners with a mouse on desktop. Single cards keep moving when touched.
+- Practice guides move more smoothly and use less memory. Reuse banner controls when swiping between practices. Drag banners with a mouse on desktop. Single cards keep moving when touched.
 - Switch day and night beside Settings. Guides blink naturally and the seated Meditation guide breathes more deeply. Follow a smaller breathing box, rest in the ice bath and see a translucent figure in Astral Projection.
 - Removed the screen-awake reminder from Android practice settings.
 - Tilt moves the scenery. The astral figure floats gently. The Wim Hof guide bows his head in Meditation and demonstrates Breathing Patterns.

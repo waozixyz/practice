@@ -472,32 +472,34 @@ function caption(card: HomeCard, language: number) {
   return node;
 }
 
-function Slide(props: {
-  android: boolean;
-  active: boolean;
-  card: HomeCard;
-  locale: () => number;
-  dark: () => boolean;
-}) {
-  const card = props.card;
-  const locale = props.locale;
-  return (
+const slides: Record<string, { art: Element; text: Element; node: Element }> = {};
+
+function slide(card: HomeCard, active: boolean, props: HomeProps) {
+  // Banner must see every activation, even when its scene moves intact from
+  // a neighboring slot. Reuse the section only after updating the live scene.
+  const art = Banner({
+    android: props.android(),
+    active,
+    practice: card.entry.key,
+    dark: props.dark,
+    short: () => card.routine === 1,
+    id: card.id
+  });
+  const text = caption(card, props.locale());
+  const prior = slides[card.id];
+  if (prior && prior.art === art && prior.text === text) return prior.node;
+  const node = (
     <section
       className="practice-hero"
       id={"practice-card-" + card.id}
       aria-labelledby={"practice-title-" + card.id}
     >
-      <Banner
-        android={props.android}
-        active={props.active}
-        practice={card.entry.key}
-        dark={props.dark}
-        short={() => card.routine === 1}
-        id={card.id}
-      />
-      {caption(card, locale())}
+      {art}
+      {text}
     </section>
   );
+  slides[card.id] = { art, text, node };
+  return node;
 }
 
 // Only the active card owns actions. A keyed change replaces its pack and
@@ -603,23 +605,77 @@ function navigation(kind: number, locale: () => number) {
   return node;
 }
 
-export function Home(props: {
+interface HomeProps {
   android: () => boolean;
   locale: () => number;
   onStart: (key: string) => void;
   dark: () => boolean;
   reducedMotion: () => boolean;
-}) {
+}
+
+// The stage and pager read their props on each scene build and input event.
+// Keep those bindings across swipes, but isolate each account and category.
+let lastCarousel: {
+  scope: string | undefined;
+  kind: number;
+  live: { index: number; props: HomeProps };
+  node: Element;
+} | undefined;
+
+function homeCarousel(current: HomeCard, props: HomeProps) {
+  const scope = homeScope;
+  const kind = current.entry.kind;
+  const cards = categoryCards[kind - 1];
+  const index = selectedIndex(current, cards);
+  if (lastCarousel && lastCarousel.scope === scope && lastCarousel.kind === kind) {
+    lastCarousel.live.index = index;
+    lastCarousel.live.props = props;
+    return lastCarousel.node;
+  }
+  const live = { index, props };
+  const node = Carousel({
+    id: "practice-home-carousel",
+    state: carousel,
+    label: () => t(live.props.locale(), "tab_practice"),
+    previousLabel: () => t(live.props.locale(), "practice_home_previous"),
+    nextLabel: () => t(live.props.locale(), "practice_home_next"),
+    index: () => live.index,
+    count: () => cards.length,
+    scope: () => (practiceSettingsScope() ?? "") + "/" + String(kind),
+    reducedMotion: () => live.props.reducedMotion(),
+    onChange: (next) => {
+      if (scope !== undefined && scope === practiceSettingsScope() &&
+          selectedCard().entry.kind === kind && cards[next] !== undefined) {
+        chooseCard(cards[next]);
+      }
+    },
+    render: (index, active) => slide(cards[index], active, live.props)
+  });
+  lastCarousel = { scope, kind, live, node };
+  return node;
+}
+
+// The chest and palette have practice-specific click handlers. Keep them
+// together with their translated labels, including across Workout routines.
+const skinTools: Record<string, { language: number; node: Element }> = {};
+
+function homeSkinTools(practice: string, language: number) {
+  const prior = skinTools[practice];
+  if (prior && prior.language === language) return prior.node;
+  const node = SkinButtons({ practice, locale: () => language });
+  (node as unknown as { nativeMemo: number[] }).nativeMemo = [];
+  skinTools[practice] = { language, node };
+  return node;
+}
+
+export function Home(props: HomeProps) {
   const locale = props.locale;
   const current = selectedCard();
   const dark = props.dark();
   const themeLabel = t(locale(), dark ? "practice_switch_day" : "practice_switch_night");
-  const scope = homeScope;
   const wardrobe = figureWardrobe(current.entry.key);
   const character = wardrobe === undefined ? -1 : figureCharacter(wardrobe);
   const kind = current.entry.kind;
-  const cards = categoryCards[kind - 1];
-  const index = selectedIndex(current, cards);
   return (
     <div className="practice-home" onFrame={(time) => homeFrame(time, character)}>
       {navigation(kind, locale)}
@@ -673,33 +729,8 @@ export function Home(props: {
         role="tabpanel"
         aria-labelledby={"practice-kinds-tab-" + String(kind)}
       >
-        <Carousel
-          id="practice-home-carousel"
-          state={carousel}
-          label={() => t(locale(), "tab_practice")}
-          previousLabel={() => t(locale(), "practice_home_previous")}
-          nextLabel={() => t(locale(), "practice_home_next")}
-          index={() => index}
-          count={() => cards.length}
-          scope={() => (practiceSettingsScope() ?? "") + "/" + String(kind)}
-          reducedMotion={props.reducedMotion}
-          onChange={(next) => {
-            if (scope !== undefined && scope === practiceSettingsScope() &&
-                selectedCard().entry.kind === kind && cards[next] !== undefined) {
-              chooseCard(cards[next]);
-            }
-          }}
-          render={(index, active) => (
-            <Slide
-              android={props.android()}
-              active={active}
-              card={cards[index]}
-              locale={locale}
-              dark={props.dark}
-            />
-          )}
-        />
-        <SkinButtons practice={current.entry.key} locale={locale} />
+        {homeCarousel(current, props)}
+        {homeSkinTools(current.entry.key, locale())}
         <button
           id="practice-statistics"
           className="mui-text"
