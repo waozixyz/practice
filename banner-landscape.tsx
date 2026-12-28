@@ -44,7 +44,10 @@ void main() {
 // Each row gives height, radius and pigment for a broken elliptical contour.
 // The same radial faults continue through successive layers of a rock face.
 type Profile = number[][];
+// The palette and camera can change without rebuilding the terrain arrays.
+const terrain: { vertices: number[]; uv: number[]; indices: number[] }[] = [];
 function sculpt(id: number) {
+  if (terrain[id]) return terrain[id];
   const [, ridge, stone, cap, leaf, bud] = palettes[id];
   const vertices: number[] = [], uv: number[] = [], indices: number[] = [];
   let seed = 157 + id * 31;
@@ -148,7 +151,8 @@ function sculpt(id: number) {
       }
     }
   }
-  return { vertices, uv, indices };
+  terrain[id] = { vertices, uv, indices };
+  return terrain[id];
 }
 
 export function Landscape(props: { index: number; custom: boolean; dark: boolean }) {

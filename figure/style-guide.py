@@ -16,6 +16,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'docs/movement'))
 from lotus import comb
 
 
+def fit_blink(doc, data):
+    # Match the eyelid travel to the enlarged sockets. Recess the new iris
+    # and catchlights under the skin when the upper and lower lids meet.
+    for group in doc['extensions']['VRM']['blendShapeMaster']['blendShapeGroups']:
+        if group['name'] != 'Blink':
+            continue
+        for bind in group['binds']:
+            for part in doc['meshes'][bind['mesh']]['primitives']:
+                target = part['targets'][bind['index']]['POSITION']
+                a = doc['accessors'][target]
+                offset = doc['bufferViews'][a['bufferView']]['byteOffset'] + a.get('byteOffset', 0)
+                delta = np.frombuffer(data, '<f4', a['count']*3, offset).reshape(-1, 3)
+                material = doc['materials'][part['material']]['name']
+                if 'EyeIris' in material or 'EyeHighlight' in material:
+                    delta[:, 2] += .006
+                else:
+                    delta[:, 1] *= 1.22
+                a.update(min=delta.min(axis=0).tolist(), max=delta.max(axis=0).tolist())
+
+
 def style(source):
     digest = hashlib.sha256(source).hexdigest()
     male = digest == '7a97368120e8d7e049d7af3e49bb1a09cc3378715b2746771ec7ac06c470e645'
@@ -304,6 +324,7 @@ def style(source):
                                                                 indices=attribute(indices.ravel(), 'SCALAR', True))]))
         doc['scenes'][0]['nodes'].append(len(doc['nodes']))
         doc['nodes'].append(dict(name='Lotus', mesh=len(doc['meshes'])-1, skin=hair['skin']))
+    fit_blink(doc, data)
     doc['buffers'][0]['byteLength'] = len(data)
     meta = json.dumps(doc, separators=(',', ':')).encode()
     meta += b' ' * (-len(meta) % 4)

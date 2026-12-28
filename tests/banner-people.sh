@@ -30,7 +30,7 @@ from PIL import Image
 # Expected bounds of warm skin and hair, in pixels at the fixed test camera.
 failures = []
 for i, (top, bottom, width) in {
-    0: (194, 309, 240), 1: (280, 494, 155), 2: (65, 475, 110),
+    0: (194, 319, 84), 1: (280, 494, 155), 2: (65, 475, 110),
     3: (100, 475, 100), 4: (120, 468, 155), 6: (155, 486, 135),
     7: (110, 470, 105), 8: (170, 475, 115)
 }.items():
@@ -41,6 +41,8 @@ for i, (top, bottom, width) in {
     xs, ys = zip(*points)
     bounds = min(ys), max(ys), max(xs) - min(xs)
     print(i, bounds)
+    if i == 0:  # Forearms enter the water inside the rim.
+        assert bounds[2] < 105, bounds
     if abs(bounds[0] - top) >= 12 or abs(bounds[1] - bottom) >= 10 or bounds[2] < width:
         failures.append(i)
 assert not failures, failures

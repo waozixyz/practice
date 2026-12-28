@@ -1,3 +1,5 @@
+import lattice from "./content/banners/noise.png";
+import { noiseField } from "./banner-noise";
 import { FrontSide } from "ziran/three/fiber";
 
 // Day/night pairs for each practice. Positions run down from the top.
@@ -155,19 +157,7 @@ uniform float seconds, hour, night, aspect;
 uniform vec3 zenith, horizon, twilight, cloudLight, cloudShade, disc, halo;
 uniform vec4 source, band, clouds, light;
 
-float hash(vec2 p) {
-  vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-
-float field(vec2 p) {
-  vec2 cell = floor(p), f = fract(p);
-  f = f*f*(3.0-2.0*f);
-  return mix(mix(hash(cell), hash(cell+vec2(1,0)), f.x),
-             mix(hash(cell+vec2(0,1)), hash(cell+1.0), f.x), f.y);
-}
-
+${noiseField}
 float billows(vec2 p) {
   mat2 turn = mat2(1.8, 1.2, -1.2, 1.8);
   vec2 detail = turn*p + vec2(0.0, seconds*.017);
@@ -237,7 +227,7 @@ export function Atmosphere(props: {
   const scene = scenes[props.index * 2 + (props.dark ? 1 : 0)];
   const colors = scene.palette;
   return (
-    <mesh frustumCulled={false} renderOrder={-10}>
+    <mesh frustumCulled={false} renderOrder={8}>
       <planeGeometry args={[2, 2]} />
       <shaderMaterial
         side={FrontSide}
@@ -246,6 +236,7 @@ export function Atmosphere(props: {
         vertexShader={vertex}
         fragmentShader={fragment}
         uniforms={{
+          lattice: { value: lattice },
           seconds: { value: props.seconds },
           hour: { value: props.hour },
           aspect: { value: props.width / props.height },

@@ -34,17 +34,29 @@ function boxBreath(t: number) {
   return -1;
 }
 
+// Mostly resting, with a slow look up on every third breath. The cosine
+// settles at both ends so that the eyelids never snap between expressions.
+function bathBlink(t: number) {
+  const phase = t % 12;
+  if (phase < 7.5 || phase >= 11) return 1;
+  if (phase < 8.5) return .5 + .5 * Math.cos((phase - 7.5) * Math.PI);
+  if (phase < 10) return 0;
+  return .5 - .5 * Math.cos((phase - 10) * Math.PI);
+}
+
 function poseFor(index: number, custom: boolean, t: number): HumanoidPose {
-  const breath = index === 3 ? boxBreath(t) : Math.sin(t * 1.18);
+  const bath = index === 0;
+  const breath = bath ? Math.sin(t * Math.PI / 2) : index === 3 ? boxBreath(t) : Math.sin(t * 1.18);
   const flow = Math.sin(t * .82);
   const pulse = Math.sin(t * 2.1);
-  const lean = index === 0 ? 16 : index === 6 ? -5 + 3 * pulse : 0;
+  const lean = bath ? 15 : index === 6 ? -5 + 3 * pulse : 0;
   const twist = index === 4 ? 15 * flow : index === 7 ? 5 * pulse : 0;
   const bend = index === 2 ? 8 * flow : 0;
-  const spine = direction(twist, lean + breath * 1.8, bend);
+  const spine = direction(twist, lean + breath * (bath ? 3 : 1.8), bend);
   const pose: HumanoidPose = {
-    spine, head: direction(twist * .35, (index === 0 ? -10 : -4) - breath, -bend * .4)
+    spine, head: direction(twist * .35, bath ? -9 - 2 * breath : -4 - breath, -bend * .4)
   };
+  if (bath) pose.chest = direction(0, 2.5 * breath, 0);
   for (const side of [1, -1]) {
     const name = side === 1 ? "left" : "right";
     // The T-pose's left arm points along -X, forward is -Z.
@@ -62,9 +74,11 @@ function poseFor(index: number, custom: boolean, t: number): HumanoidPose {
       pose[name + "LowerLeg"] = local(upper, lower);
       pose[name + "Foot"] = local(lower, direction(side * turn, 0, 0));
     }
-    if (index === 0) {
+    if (bath) {
       leg(92, -6, 14, 0);
-      arm(-7, 44, 27, 1);
+      // Elbows stay close to the ribs, with forearms reaching into the bath.
+      arm(44, 64 - 3 * breath, 102, 25);
+      pose[name + "Hand"] = direction(0, side * 24, side * 12);
     } else if (index === 1) {
       const upper = direction(side * 53, 96, 0);
       const lower = direction(side === 1 ? -64 : 82, 90, 0);
@@ -125,7 +139,7 @@ export function BannerPerson(props: { index: number; custom: boolean; seconds: (
       shown = t;
     }
     return frame;
-  });
+  }, index === 0 ? () => bathBlink(props.seconds()) : undefined);
   return (
     <group position={[0, y, index === 0 ? -.59 : 0]} rotation={[0, Math.PI, 0]} scale={scale}>
       {model}
@@ -146,7 +160,7 @@ export function RecliningGuide(props: { spirit: boolean }) {
     pose[name + "Foot"] = direction(side * 12, floating ? -22 : -9, 0);
   }
   const frame = { pose };
-  const guide = loadFigure(0, floating ? "taichi" : "workout", () => frame);
+  const guide = loadFigure(0, floating ? "taichi" : "workout", () => frame, 1, floating ? .64 : 1);
   return (
     <group>
       <group position={[.87, .12, 0]} rotation={[Math.PI / 2, 0, 0]}>

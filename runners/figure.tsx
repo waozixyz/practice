@@ -86,7 +86,9 @@ export function figureRead(character: number): boolean {
 export function loadFigure(
   character: number,
   wardrobe: Wardrobe,
-  frame: () => { pose: HumanoidPose } | undefined
+  frame: () => { pose: HumanoidPose } | undefined,
+  blink?: number | (() => number),
+  opacity = 1
 ): Element {
   const path = files[character];
   const bytes = figureAsset(character);
@@ -99,6 +101,8 @@ export function loadFigure(
     <SkinnedModel
       bytes={bytes}
       hiddenMeshes={hidden}
+      blink={blink}
+      opacity={opacity}
       pose={() => {
         const current = frame();
         return current === undefined ? restPose : current.pose;
