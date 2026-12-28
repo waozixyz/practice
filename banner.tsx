@@ -39,11 +39,13 @@ function moveLayers(delta: number, time: number, android: boolean) {
     if (Math.abs(x - tiltX) > 0.025) tiltX = Math.max(-1, Math.min(1, x));
     lastTilt = time;
   }
-  const target = android ? tiltX : targetX;
+  // A mouse can cross the entire window in one gesture. Limit its travel
+  // to one fifth of the physical tilt range and ease direction changes.
+  const target = android ? tiltX : targetX * .2;
   // Two low-pass stages ease into reversals. Duplicate ticks and suspended
   // tabs must never jump to centre or fast-forward across the whole scene.
   const elapsed = Math.min(40, delta);
-  const weight = elapsed / (110 + elapsed);
+  const weight = elapsed / ((android ? 110 : 165) + elapsed);
   filteredX += (target - filteredX) * weight;
   shiftX += (filteredX - shiftX) * weight;
   if (Math.abs(shiftX - target) < 0.0001 && Math.abs(filteredX - target) < 0.0001) {

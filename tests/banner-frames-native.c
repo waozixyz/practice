@@ -191,7 +191,8 @@ int main(int argc, char **argv) {
           scene = &banner("sunsalutation")->scene;
           float turn = layer(scene, -2)->world[8];
           printf("%d night=%d side=%d landscape=%.4f\n", width, night, side, turn);
-          assert(side * turn > .04f && layer(scene, 2)->world[8] == 0);
+          assert(side * turn > .008f && side * turn <= .0093f);
+          assert(layer(scene, 2)->world[8] == 0);
         }
         click("dark");
       }
@@ -279,7 +280,8 @@ int main(int argc, char **argv) {
   }
   if (!baseline) {
     check_ground(0);
-    assert(fabsf(layer(&banner("workout")->scene, -2)->world[8]) > .04f);
+    float turn = fabsf(layer(&banner("workout")->scene, -2)->world[8]);
+    assert(turn > .008f && turn <= .0093f);
   }
   assert(image_hash() != rest_hash);
   printf("pointer_hash %llu\n", (unsigned long long)image_hash());
