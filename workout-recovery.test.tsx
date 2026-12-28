@@ -2,7 +2,11 @@ import { bounds, print } from "ziran";
 import { documents } from "ziran/storage/documents";
 import { setMiniPlayerHost } from "./picture-in-picture";
 import { App, startExercise } from "./view";
-import { screen, snapshot, startPractice } from "./state";
+import { activeAccount, result, screen, snapshot, startPractice, writeStatus } from "./state";
+import { practiceSettingsScope } from "./settings";
+import {
+  changeWorkoutCheckpoint, readWorkoutCheckpoint, workoutCheckpointText
+} from "./runners/workout_recovery";
 
 // tests/workout-recovery.py runs this several times over one data folder and
 // clicks what each CLICK line names. Killing it mid-workout interrupts the run.
@@ -30,10 +34,38 @@ function expect(condition: boolean, message: string): void {
   if (!condition) throw message;
 }
 
+// Turn the interrupted run into one that ended after 75 seconds.
+function endRun(): void {
+  const account = activeAccount.value;
+  const scope = JSON.stringify([
+    practiceSettingsScope() ?? "", account?.owner ?? "", account?.node ?? ""
+  ]);
+  const text = workoutCheckpointText(scope);
+  const saved = readWorkoutCheckpoint(text);
+  if (!saved) throw "No interrupted workout to end";
+  const data = saved.data;
+  let left = 75000;
+  data.coverage.played = 0;
+  for (let i = 0; i < saved.timeline.steps.length; i++) {
+    data.coverage.ready[i] = 0;
+    data.coverage.work[i] = Math.min(left, saved.timeline.steps[i].work);
+    left -= data.coverage.work[i];
+    data.coverage.played += data.coverage.work[i];
+  }
+  data.finishing = true;
+  expect(changeWorkoutCheckpoint(scope, text, data) !== text, "Run did not end");
+}
+
 function frame(): boolean {
   const changed = pump();
   if (!snapshot.value.data) return changed;
+  // Not one frame may say that a stored workout failed to save.
+  if (mode === "finish" && screen.value === "results") {
+    expect(result.value?.sessionId !== "", "A save in progress was shown as failed");
+    expect(writeStatus.value === "ok" || writeStatus.value === "unavailable", "Workout save failed");
+  }
   if (phase === 0) {
+    if (mode === "finish") endRun();
     expect(startExercise(mode === "short" ? "workout-short" : "workout"), "Workout did not open");
     phase = 1;
     return true;
@@ -70,6 +102,19 @@ function frame(): boolean {
   } else if (mode === "resume" && phase === 6) {
     expect(!!bounds("practice-minimize"), "Pausing removed the minimize button");
     print("DONE resumed");
+    phase = 10;
+  } else if (mode === "finish" && phase === 1 && asked) {
+    if (click("workout-resume")) phase = 11;
+  } else if (mode === "finish" && phase === 11 && screen.value === "results" && writeStatus.value === "ok") {
+    const stored = snapshot.value.data.days.filter((day) => day.id === result.value?.sessionId);
+    expect(stored.length === 1, "The workout was not stored once");
+    if (click("practice-results-done")) phase = 12;
+  } else if (mode === "finish" && phase === 12 && screen.value === "home") {
+    expect(startExercise("workout"), "Workout did not open again");
+    phase = 13;
+  } else if (mode === "finish" && phase === 13) {
+    expect(!asked && playing, "Asked to save a workout that is stored");
+    print("DONE finished once");
     phase = 10;
   } else if (mode === "customize" && phase === 1) {
     screen.value = "customize";

@@ -334,15 +334,16 @@ function finishWorkout(current: Run): void {
   current.finishing = savable;
   checkpoint(current, true);
   run = undefined;
-  const written = finishSession(
+  finishSession(
     6,
     current.openedAt,
     [details.duration_seconds],
     details,
     savable,
-    current.id
+    current.id,
+    () => clearCheckpoint(current)
   );
-  if (written !== "" || !savable) {
+  if (!savable) {
     clearCheckpoint(current);
   }
 }
@@ -539,18 +540,15 @@ function leave(current: Run, keep: boolean): void {
     current.finishing = keep && details.duration_seconds >= 60;
     if (current.finishing) {
       checkpoint(current, true);
-    }
-    if (
-      !keep ||
-      details.duration_seconds < 60 ||
       saveSession(
         6,
         current.openedAt,
         [details.duration_seconds],
         details,
-        current.id
-      ) !== ""
-    ) {
+        current.id,
+        () => clearCheckpoint(current)
+      );
+    } else {
       clearCheckpoint(current);
     }
   }

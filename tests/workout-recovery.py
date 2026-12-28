@@ -85,9 +85,9 @@ with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_err
                     run(image, profile, isolated, mode)
                     run(image, profile, isolated, "restore-" + mode)
             else:
-                for mode in ('start', 'close', 'short', 'resume', 'customize'):
+                for mode in ('start', 'close', 'short', 'resume', 'finish', 'customize'):
                     run(image, data, display_env, mode)
-                print('PASS interrupted workout: close keeps, discard removes, resume continues')
+                print('PASS interrupted workout: close keeps, discard removes, resume continues, a finished one is saved once')
         finally:
             display.terminate()
             display.wait(timeout=10)

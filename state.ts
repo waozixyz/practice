@@ -352,6 +352,7 @@ function stop(): void {
   deferred = undefined;
   pendingPoll = undefined;
   pendingChange = undefined;
+  storing = undefined;
   readPending = false;
   initialSync = true;
   uploadPending = false;
@@ -807,6 +808,7 @@ export function startPractice(): () => boolean {
       writeStatus.value = connected.writeStatus();
       syncStatus.value = connected.syncStatus();
       finishDiscard();
+      finishStoring();
       return (
         selectionChanged ||
         changed ||
@@ -837,6 +839,7 @@ export function startPractice(): () => boolean {
     }
     syncFrame();
     finishDiscard();
+    finishStoring();
     return (
       accountsChanged ||
       changed ||
@@ -952,7 +955,8 @@ export function finishSession(
   rounds: number[],
   details: Details,
   savable: boolean,
-  id?: string
+  id?: string,
+  onStored?: () => void
 ): string {
   endProgress();
   stopSessionSounds();
@@ -967,21 +971,54 @@ export function finishSession(
     mood: 0
   };
   if (savable) {
-    summary.sessionId = saveSession(activity, startedAt, rounds, details, id);
+    summary.sessionId = saveSession(activity, startedAt, rounds, details, id, onStored);
   }
   result.value = summary;
   screen.value = "results";
   return summary.sessionId;
 }
 
+// A run that can be recovered keeps its copy until its session is stored.
+let storing: { id: string; done: () => void } | undefined;
+
+function accepted(status: Status, id: string, onStored?: () => void): string {
+  if (status !== "ok" && status !== "unavailable") {
+    return "";
+  }
+  if (onStored !== undefined) {
+    storing = { id, done: onStored };
+  }
+  return id;
+}
+
+function finishStoring(): void {
+  const waiting = storing;
+  if (waiting === undefined || writeStatus.value === "unavailable") {
+    return;
+  }
+  if (writeStatus.value !== "ok") {
+    storing = undefined;
+    return;
+  }
+  for (const day of snapshot.value.data?.days ?? []) {
+    if (day.id === waiting.id) {
+      storing = undefined;
+      waiting.done();
+      return;
+    }
+  }
+}
+
 // Store a run for the selected account without opening the results, as an
 // exit that keeps the session does; its id, or "" when nothing was kept.
+// onStored runs once the session is really in the store.
 export function saveSession(
   activity: number,
   startedAt: number,
   rounds: number[],
   details: Details,
-  sessionId?: string
+  sessionId?: string,
+  onStored?: () => void
 ): string {
   const id = sessionId ?? "practice-" + randomId();
   if (host !== undefined) {
@@ -989,10 +1026,7 @@ export function saveSession(
       return "";
     }
     writeStatus.value = host.create(id, activity, startedAt, rounds, details);
-    return writeStatus.value === "ok" ||
-      (sessionId === undefined && writeStatus.value === "unavailable")
-      ? id
-      : "";
+    return accepted(writeStatus.value, id, onStored);
   }
   if (replica === undefined || current === undefined || !current()) {
     return "";
@@ -1001,10 +1035,10 @@ export function saveSession(
     localAwardAlerts.push(ids);
   });
   const status = applyReceipt(receipt);
-  return status === "ok" ||
-    (sessionId === undefined && status === "unavailable" && receipt.poll !== undefined)
-    ? id
-    : "";
+  if (status === "unavailable" && receipt.poll === undefined) {
+    return "";
+  }
+  return accepted(status, id, onStored);
 }
 
 // Only the first saved session for this activity can offer a linked habit.
