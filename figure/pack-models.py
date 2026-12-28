@@ -4,6 +4,8 @@
 Their body image is the 1024 pixel one beside this file. The 2048 pixel original looks
 the same up to a figure 2500 pixels tall and takes four times the memory."""
 import argparse
+from functools import lru_cache
+import io
 import json
 from pathlib import Path
 import struct
@@ -63,7 +65,22 @@ def prune_accessors(doc):
         obj[key] = remap[obj[key]]
 
 
-def compact(source, body):
+@lru_cache(maxsize=16)
+def lossless_webp(content):
+    from PIL import Image
+    with Image.open(io.BytesIO(content)) as image:
+        if image.format != 'PNG' or image.mode != 'RGBA' or content[24] != 8:
+            raise ValueError('Expected 8-bit RGBA guide texture')
+        output = io.BytesIO()
+        image.save(output, 'WEBP', lossless=True, exact=True, method=6, quality=100)
+        output.seek(0)
+        with Image.open(output) as check:
+            if check.size != image.size or check.convert('RGBA').tobytes() != image.tobytes():
+                raise ValueError('WebP encoder did not preserve all guide pixels')
+        return output.getvalue()
+
+
+def compact(source, body, webp=False):
     magic, version, length, size, kind = struct.unpack_from('<4sIII4s', source)
     if (magic, version, length, kind) != (b'glTF', 2, len(source), b'JSON'):
         raise ValueError('Expected a GLB 2 model')
@@ -97,6 +114,14 @@ def compact(source, body):
     doc['images'] = [doc['images'][i] for i in images]
 
     prune_accessors(doc)
+    if webp:
+        for key in ('extensionsUsed', 'extensionsRequired'):
+            doc.setdefault(key, []).append('EXT_texture_webp')
+        for image in doc['images']:
+            image['mimeType'] = 'image/webp'
+        for texture in doc['textures']:
+            texture.setdefault('extensions', {})['EXT_texture_webp'] = {
+                'source': texture.pop('source')}
     # Remap every binary reference including sparse morph target accessors.
     views = {}
     def remap(obj):
@@ -122,7 +147,7 @@ def compact(source, body):
             content = body
             replaced += 1
         if i in pictures:
-            content = compact_png(content)
+            content = lossless_webp(content) if webp else compact_png(content)
         # Keep each view's stride and target. Identical immutable bytes can
         # share an aligned offset even when the accessors differ.
         if content not in offsets:
@@ -144,10 +169,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--webp', action='store_true', help='Use lossless EXT_texture_webp')
     args = parser.parse_args()
     if args.source.resolve() == args.output.resolve():
         parser.error('Use a separate Android staging directory')
     args.output.mkdir(parents=True, exist_ok=True)
     for filename in ('woman.vrm', 'man.vrm'):
         body = Path(__file__).with_name(Path(filename).stem + '-body.png').read_bytes()
-        (args.output / filename).write_bytes(compact((args.source / filename).read_bytes(), body))
+        (args.output / filename).write_bytes(compact((args.source / filename).read_bytes(), body, args.webp))

@@ -61,6 +61,8 @@ weights across colour boundaries. All original image data stays intact.
 Scene lights stay live as the guides turn.
 Both authoring steps check their input hashes before writing.
 
+The `--webp` option requires Pillow with lossless WebP and exact transparent RGB support. It checks every decoded RGBA byte and declares `EXT_texture_webp` as required. Use it with a host supporting that extension.
+
 For Android, `figure/pack-models.py` copies each rig, mesh and sampled texture
 into an application VRM. It excludes the gallery thumbnail, unused wardrobe
 textures and shader maps that `SkinnedModel` never reads. The full authoring
