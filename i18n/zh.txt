@@ -932,7 +932,7 @@ skin_active|使用中
 skin_use|使用皮肤
 skin_unlock|解锁
 skin_pay|支付 %s Dew
-skin_exclusive|仅限 Dew 购买
+skin_unavailable|此服务器不提供所示价格的商品。
 skin_spend|花费 %s 颗星星
 skin_confirm|确认购买
 skin_exchange|兑换
@@ -971,6 +971,5 @@ skin_custom|自定义颜色
 skin_retry|重新查询余额
 skin_failed|保存失败，请重试。
 skin_daily_hint|漏领不会重置进度。
-skin_remaining|购买后
 skin_next|下一份奖励
 skin_restore|恢复预览

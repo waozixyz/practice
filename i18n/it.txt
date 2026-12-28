@@ -29,7 +29,7 @@ skin_active|In uso
 skin_use|Usa stile
 skin_unlock|Sblocca
 skin_pay|Paga %s Dew
-skin_exclusive|Solo con Dew
+skin_unavailable|Questo server non offre questo articolo al prezzo indicato.
 skin_spend|Spendi %s stelle
 skin_confirm|Conferma acquisto
 skin_exchange|Scambia
@@ -68,6 +68,5 @@ skin_custom|Colore personalizzato
 skin_retry|Ricontrolla il saldo
 skin_failed|Salvataggio non riuscito. Riprova.
 skin_daily_hint|Se salti un giorno, mantieni i tuoi progressi.
-skin_remaining|Dopo l’acquisto
 skin_next|Prossima ricompensa
 skin_restore|Ripristina anteprima

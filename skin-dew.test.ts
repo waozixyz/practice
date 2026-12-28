@@ -39,6 +39,7 @@ export function main(): void {
   let dew = 45123456;
   let packPrice = 50000000;
   let partial = false;
+  let noProducts = false;
   let total = 0,
     tidal = 0,
     charges = 0,
@@ -68,6 +69,7 @@ export function main(): void {
         reads++;
         reply = offline
           ? { state: "offline" }
+          : noProducts ? { state: "owned", owned: false, prices: [] }
           : partial ? { state: "owned", owned: false, prices: [], emberOwned: true }
           : {
               state: "owned",
@@ -229,8 +231,15 @@ export function main(): void {
     "switch drops pending account"
   );
   check(skinDewBalance.value === undefined, "balance cleared on switch");
-  partial = true;
   offline = false;
+  noProducts = true;
+  refreshSkinDew();
+  unlockFrame();
+  buyEmber();
+  check(charges === 6 && !skinDewBusy.value && skinDewNotice.value === "skin_unavailable",
+    "a node without skin products cannot charge for Ember");
+  noProducts = false;
+  partial = true;
   refreshSkinDew();
   unlockFrame();
   check(emberOwned.value && !skinDewReady.value && !starSkinOwned(1), "standalone Ember despite missing star ledger");

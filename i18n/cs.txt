@@ -932,7 +932,7 @@ skin_active|Aktivní
 skin_use|Použít vzhled
 skin_unlock|Odemknout
 skin_pay|Zaplatit %s Dew
-skin_exclusive|Jen za Dew
+skin_unavailable|Tento server nenabízí položku za uvedenou cenu.
 skin_spend|Utratit %s hvězd
 skin_confirm|Potvrdit nákup
 skin_exchange|Směnit
@@ -971,6 +971,5 @@ skin_custom|Vlastní barva
 skin_retry|Znovu ověřit zůstatek
 skin_failed|Uložení se nezdařilo. Zkuste to znovu.
 skin_daily_hint|Vynecháním dne o svůj postup nepřijdete.
-skin_remaining|Po nákupu
 skin_next|Další odměna
 skin_restore|Obnovit náhled

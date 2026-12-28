@@ -151,6 +151,18 @@ int main(int argc, char **argv) {
   if (getenv("PRACTICE_SWITCH")) {
     click("skin-shop");
     frame();
+    for (int width = 320; width <= 390; width += 35) {
+      zx_ui_resize(width, 780);
+      frame();
+      int all = find("skin-filter-0"), mine = find("skin-filter-1"), wallet = find("skin-balance");
+      assert(all >= 0 && mine >= 0 && wallet >= 0);
+      const Node *nodes = zx_ui.bundle->node;
+      int middle = nodes[wallet].y + nodes[wallet].h / 2;
+      assert(nodes[all].y <= middle && middle < nodes[all].y + nodes[all].h);
+      assert(nodes[mine].y <= middle && middle < nodes[mine].y + nodes[mine].h);
+      assert(nodes[mine].x + nodes[mine].w <= nodes[wallet].x);
+      assert(nodes[wallet].x + nodes[wallet].w <= width);
+    }
     int tile = find("skin-tile-1");
     assert(tile >= 0);
     ScrollBox *box = ui_scroll_owner(zx_ui.bundle, tile, 1);
@@ -175,7 +187,8 @@ int main(int argc, char **argv) {
     click("skin-wallet-back");
     click("skin-tile-2");
     click("skin-apply");
-    assert(find("skin-confirm") >= 0);
+    assert(find("skin-confirm") >= 0 && find("skin-product") >= 0);
+    assert(find("skin-balance") < 0 && find("skin-payment-balance") >= 0);
     click("skin-cancel");
     click("skin-dialog-close");
     puts("PASS stable touch scroll, insufficient Stars and Ember confirmation");

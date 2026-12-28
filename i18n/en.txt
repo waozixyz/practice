@@ -932,7 +932,7 @@ skin_active|Equipped
 skin_use|Use skin
 skin_unlock|Unlock
 skin_pay|Pay %s Dew
-skin_exclusive|Dew exclusive
+skin_unavailable|This server does not offer this item at the displayed price.
 skin_spend|Spend %s stars
 skin_confirm|Confirm purchase
 skin_exchange|Exchange
@@ -971,6 +971,5 @@ skin_custom|Custom color
 skin_retry|Check balance again
 skin_failed|Could not save. Try again.
 skin_daily_hint|Missed days don’t reset your progress.
-skin_remaining|After purchase
 skin_next|Next reward
 skin_restore|Restore preview

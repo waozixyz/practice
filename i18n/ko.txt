@@ -932,7 +932,7 @@ skin_active|사용 중
 skin_use|스킨 적용
 skin_unlock|잠금 해제
 skin_pay|%s Dew 결제
-skin_exclusive|Dew 전용
+skin_unavailable|이 서버에서는 표시된 가격으로 이 상품을 구매할 수 없습니다.
 skin_spend|별 %s개 사용
 skin_confirm|구매 확정
 skin_exchange|교환
@@ -971,6 +971,5 @@ skin_custom|사용자 지정 색상
 skin_retry|잔액 다시 확인
 skin_failed|저장하지 못했습니다. 다시 시도해 주세요.
 skin_daily_hint|하루를 건너뛰어도 진행 상황은 유지됩니다.
-skin_remaining|구매 후
 skin_next|다음 보상
 skin_restore|미리보기 복원

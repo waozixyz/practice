@@ -1,12 +1,12 @@
 # Changelog
 
 ## Unreleased
-- Switch guides and skies in Tai Chi and Workout. Keep the Sun Salutation figure and mat above every sky and both previews visible when switching guides. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
+- Switch guides and skies in Tai Chi and Workout. Keep the Sun Salutation figure and mat above every sky and both previews visible when switching guides. Move smoothly into each Workout position, including after skips. Step into plank with hands planted and thighs clear of the torso. Keep push-ups aligned and hair clear of the wall and mat.
 - Start 7- and 3-minute workouts directly. Forward skips the opening countdown and keeps the first exercise. Custom Workout opens the editor. The guides wear jade with a lotus comb and ocean blue with gold trim. Workout uses the Sun Salutation voice offline in English, German, Spanish and Japanese.
 - Restore the last card for shortcuts, retry failed saves and keep guided exercises open on first launch.
 - Check the chosen guide voice first, keep it downloading alongside other packs and report failures.
 - Apply palette changes to all breathing skins immediately and keep the picker in place. Timed Meditation shows a larger circle.
-- Keep confirmed skins unlocked, show separate Stars and Dew icons and open Star packs when the balance is too low.
+- Keep Stars and Dew beside the skin filters. Preview the chosen circle and its price before buying. Explain when the server lacks the offer.
 - Animate layered Lotus petals, Tidal waves, Ember trails, Orbit lights and Bloom spirals around the count. Classic stays unchanged.
 - Close the gap above the Practice navigation and show the palette only where appearance options are available.
 - Wim Hof counts completed breaths again. Timed phases show plain digits. Breathing Patterns keeps its circle visible as the phase changes.

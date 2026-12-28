@@ -932,7 +932,7 @@ skin_active|Aktiv
 skin_use|Design verwenden
 skin_unlock|Freischalten
 skin_pay|%s Dew zahlen
-skin_exclusive|Nur für Dew
+skin_unavailable|Dieser Server bietet den Artikel nicht zum angezeigten Preis an.
 skin_spend|%s Sterne ausgeben
 skin_confirm|Kauf bestätigen
 skin_exchange|Tauschen
@@ -971,6 +971,5 @@ skin_custom|Eigene Farbe
 skin_retry|Guthaben erneut prüfen
 skin_failed|Speichern fehlgeschlagen. Versuch es erneut.
 skin_daily_hint|Dein Fortschritt bleibt auch bei Pausentagen erhalten.
-skin_remaining|Nach dem Kauf
 skin_next|Nächste Belohnung
 skin_restore|Vorschau wiederherstellen

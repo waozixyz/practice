@@ -25,7 +25,7 @@ let context: { key: string; current: () => boolean } | undefined;
 let cacheKey = "";
 let purchase: UnlockOperation | undefined;
 let balanceRead: UnlockOperation | undefined;
-let prices: ProductPrice[] = [];
+let prices: ProductPrice[] | undefined;
 let refresh = false;
 let pending: SkinPurchase | undefined;
 
@@ -64,7 +64,7 @@ export function selectSkinDew(selected: { key: string; current: () => boolean } 
   balanceRead?.cancel();
   balanceRead = undefined;
   skinDewBalance.value = undefined;
-  prices = [];
+  prices = undefined;
   context = selected;
   pending = undefined;
   refresh = false;
@@ -142,15 +142,15 @@ export function readSkinDew(result: UnlockOutcome): void {
   pending = undefined;
   skinDewBusy.value = false;
   skinDewReady.value = false;
-  prices = [];
+  prices = undefined;
   balanceRead?.cancel();
   balanceRead = startPracticeUnlock("balance");
   if (balanceRead === undefined) skinDewBalance.value = undefined;
   if (result.state === "owned") {
+    prices = result.prices;
     const value = skinEntitlements(result.practice);
     if (value !== undefined) {
       if (request !== undefined && reconciled(request, value)) skinDewNotice.value = "";
-      prices = result.prices;
       reconcile(value);
     } else if (result.emberOwned === true) {
       const before = account.value;
@@ -167,8 +167,12 @@ function begin(request: SkinPurchase): void {
     return;
   }
   const valid = skinPurchase(request);
-  if (!skinDewReady.value || valid === undefined ||
-      (dewUnits(valid.product) > 0 && !quoted(prices, valid.product))) {
+  if (valid !== undefined && dewUnits(valid.product) > 0 && prices !== undefined &&
+      !quoted(prices, valid.product)) {
+    skinDewNotice.value = "skin_unavailable";
+    return;
+  }
+  if (!skinDewReady.value || valid === undefined || prices === undefined) {
     skinDewNotice.value = "practice_unlock_error";
     return;
   }

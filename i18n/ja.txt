@@ -932,7 +932,7 @@ skin_active|使用中
 skin_use|スキンを使う
 skin_unlock|ロック解除
 skin_pay|%s Dewを支払う
-skin_exclusive|Dew限定
+skin_unavailable|このサーバーでは表示価格でこの商品を購入できません。
 skin_spend|スターを%s個使う
 skin_confirm|購入を確定
 skin_exchange|交換
@@ -971,6 +971,5 @@ skin_custom|カスタムカラー
 skin_retry|残高を再確認
 skin_failed|保存できませんでした。もう一度お試しください。
 skin_daily_hint|休んだ日があっても進み具合はリセットされません。
-skin_remaining|購入後
 skin_next|次の報酬
 skin_restore|プレビューを元に戻す

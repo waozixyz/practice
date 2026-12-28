@@ -29,7 +29,7 @@ skin_active|Sedang dipakai
 skin_use|Gunakan tampilan
 skin_unlock|Buka kunci
 skin_pay|Bayar %s Dew
-skin_exclusive|Hanya dengan Dew
+skin_unavailable|Server ini tidak menawarkan item ini dengan harga yang ditampilkan.
 skin_spend|Gunakan %s bintang
 skin_confirm|Konfirmasi pembelian
 skin_exchange|Tukar
@@ -68,6 +68,5 @@ skin_custom|Warna khusus
 skin_retry|Periksa lagi saldo
 skin_failed|Gagal menyimpan. Coba lagi.
 skin_daily_hint|Kemajuan tetap tersimpan meski ada hari yang terlewat.
-skin_remaining|Setelah pembelian
 skin_next|Hadiah berikutnya
 skin_restore|Pulihkan pratinjau

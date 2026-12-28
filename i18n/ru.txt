@@ -932,7 +932,7 @@ skin_active|Выбран
 skin_use|Применить облик
 skin_unlock|Разблокировать
 skin_pay|Заплатить %s Dew
-skin_exclusive|Только за Dew
+skin_unavailable|На этом сервере товар недоступен по указанной цене.
 skin_spend|Потратить звёзды × %s
 skin_confirm|Подтвердить покупку
 skin_exchange|Обменять
@@ -971,6 +971,5 @@ skin_custom|Свой цвет
 skin_retry|Проверить баланс ещё раз
 skin_failed|Не удалось сохранить. Попробуй ещё раз.
 skin_daily_hint|Если пропустишь день, прогресс сохранится.
-skin_remaining|После покупки
 skin_next|Следующая награда
 skin_restore|Восстановить предпросмотр
