@@ -67,9 +67,9 @@ float glow(float d, float radius) {
 }
 void main() {
   vec2 screen = vec2(vUv.x, 1.0-vUv.y) * vec2(0.375,0.75) + vec2(0.3125,0.125);
-  vec2 origin = mix(vec2(0.3625,0.2275),vec2(0.394,0.340),night);
+  vec2 origin = vec2(0.3655,0.2275);
   float unit = max(0.6, board.y / 320.0);
-  vec2 size = mix(vec2(0.269,0.5125),vec2(0.208,0.407),night) * board / unit;
+  vec2 size = vec2(0.269,0.5125) * board / unit;
   vec2 p = (screen-origin) * board / unit;
   vec2 q = abs(p-size*0.5)-size*0.5;
   float d = length(max(q,0.0)) + max(0.0,-max(q.x,q.y));
@@ -120,8 +120,8 @@ export function BannerEffects(props: { index: number; dark: boolean; seconds: ()
         </mesh>
       ) : null}
       {index === 3 ? (
-        <mesh position={[0, 1, -.45]} renderOrder={6}>
-          <planeGeometry args={[2.25, 2.25]} />
+        <mesh position={[0, 1.065, .55]} renderOrder={6}>
+          <planeGeometry args={[1.9, 1.9]} />
           <shaderMaterial transparent depthWrite={false} vertexShader={planeVertex}
             fragmentShader={boxFragment} uniforms={{
               elapsed: { value: props.seconds }, board: { value: [640,320] }, night: { value: dark ? 1 : 0 }
