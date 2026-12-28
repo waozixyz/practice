@@ -500,10 +500,33 @@ static ZxValue salutation_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return frame;
 }
 
+/* Emit only animated bones. SkinnedModel resets omitted joints to their bind
+ * rotation, including at zero crossings and during the two box holds. */
+static ZxValue banner_pose(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  double card = zx_check_number(args, count, 0, "practice.bannerPose");
+  double time = zx_check_number(args, count, 1, "practice.bannerPose");
+  if (!valid_integer(card, 0, 9) || !isfinite(time) || time < 0 || time > 1e12) {
+    zx_error("invalid banner pose");
+  }
+  TaiChiVrmPose pose = banner_vrm_pose((int)card, time);
+  ZxValue names[TAI_CHI_VRM_BONES], rotations[TAI_CHI_VRM_BONES];
+  size_t used = 0;
+  for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
+    TaiChiQuat q = pose.rotation[bone];
+    if (!q.x && !q.y && !q.z && q.w == 1) continue;
+    ZxValue values[] = {zx_number(q.x), zx_number(q.y), zx_number(q.z), zx_number(q.w)};
+    names[used] = zx_utf8(r, taichi_vrm_bone_names[bone]);
+    rotations[used++] = zx_array(r, values, 4);
+  }
+  return zx_object(r, names, rotations, used);
+}
+
 void zx_practice_register(ZxRuntime *r, void *host) {
   (void)host;
   zx_practice_preview_register(r);
   zx_practice_banner_register(r);
+  zx_register_native(r, "practice.bannerPose", banner_pose);
   zx_register_native(r, "practice.taiChiLoad", load);
   zx_register_native(r, "practice.workoutFrame", workout_frame);
   zx_register_native(r, "practice.workoutPlayer", workout_player);

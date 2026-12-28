@@ -12,6 +12,7 @@ typedef struct {
 } TaiChiVrmPose;
 
 extern const char *const taichi_vrm_bone_names[TAI_CHI_VRM_BONES];
+TaiChiVrmPose banner_vrm_pose(int card, double time);
 TaiChiVrmPose taichi_vrm_pose(const TaiChiSolved *, const TaiChiRig *, int male);
 
 TaiChiVrmPose workout_vrm_pose(WorkoutPlayback *, const WorkoutScene *, int male, bool paused);

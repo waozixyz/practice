@@ -368,3 +368,123 @@ TaiChiVrmPose workout_vrm_pose(WorkoutPlayback *player, const WorkoutScene *scen
   workout_hair(&pose, hair, dt, anchor, head, floor, wall);
   return pose;
 }
+
+/* Banner directions are YXZ rotations in the upright VRM frame. Use the same
+ * joint solver helpers as the workouts, keeping all intermediate turns local. */
+static TaiChiQuat direction(double yaw, double pitch, double roll) {
+  double x = pitch * TAICHI_DEGREE / 2, y = yaw * TAICHI_DEGREE / 2;
+  double z = roll * TAICHI_DEGREE / 2;
+  double sx = sin(x), cx = cos(x), sy = sin(y), cy = cos(y), sz = sin(z), cz = cos(z);
+  return (TaiChiQuat){cy * sx * cz + sy * cx * sz, sy * cx * cz - cy * sx * sz,
+                      cy * cx * sz - sy * sx * cz, cy * cx * cz + sy * sx * sz};
+}
+
+static void banner_arm(TaiChiVrmPose *pose, int side, TaiChiQuat shoulder,
+                       double out, double down, double reach, double drop) {
+  int arm = side == 1 ? LEFT_UPPER_ARM : RIGHT_UPPER_ARM;
+  TaiChiQuat upper = direction(-side * out, 0, side * down);
+  rotate_bone(pose, arm, shoulder, upper);
+  rotate_bone(pose, arm + 1, upper, direction(-side * reach, 0, side * drop));
+}
+
+static void banner_leg(TaiChiVrmPose *pose, int side, double thigh, double shin,
+                       double turn, double spread) {
+  int leg = side == 1 ? LEFT_UPPER_LEG : RIGHT_UPPER_LEG;
+  TaiChiQuat upper = direction(side * turn, thigh, -side * spread);
+  TaiChiQuat lower = direction(side * turn, shin, -side * spread);
+  pose->rotation[leg] = upper;
+  rotate_bone(pose, leg + 1, upper, lower);
+  rotate_bone(pose, leg + 2, lower, direction(side * turn, 0, 0));
+}
+
+/* Match all four sides of the breathing trail, including the two holds. */
+static double box_breath(double time) {
+  double phase = fmod(time, 16);
+  if (phase < 4) return -cos(phase * TAICHI_PI / 4);
+  if (phase < 8) return 1;
+  if (phase < 12) return cos((phase - 8) * TAICHI_PI / 4);
+  return -1;
+}
+
+TaiChiVrmPose banner_vrm_pose(int card, double time) {
+  TaiChiVrmPose pose = {.scale = 1};
+  TaiChiQuat *q = pose.rotation;
+  for (int i = 0; i < TAI_CHI_VRM_BONES; i++) q[i] = taichi_identity();
+  double breath = card == 0 ? sin(time * TAICHI_PI / 2)
+                           : card == 3 ? box_breath(time) : sin(time * 1.18);
+  double flow = sin(time * .82), pulse = sin(time * 2.1);
+  double twist = card == 4 ? 15 * flow : card == 7 ? 5 * pulse : 0;
+  double bend = card == 2 ? 8 * flow : 0;
+  double lean = card == 6 || card == 8 ? -5 + 3 * pulse : 0;
+  TaiChiQuat shoulder = taichi_identity();
+  if (card == 0) {
+    q[SPINE] = direction(0, 15 + 3 * breath, 0);
+    q[CHEST] = direction(0, 2.5 * breath, 0);
+    q[HEAD] = direction(0, -9 - 2 * breath, 0);
+    shoulder = q[SPINE];
+  } else if (card == 1) {
+    /* The chest follows the spine slightly later. Counter the movement at
+     * the chin and shoulders to keep her gaze steady and hands resting. */
+    q[SPINE] = direction(0, 4 * breath, 0);
+    q[CHEST] = direction(0, 3 * sin(time * 1.18 - .18), 0);
+    q[HEAD] = direction(0, -4 - 5 * breath, 0);
+    shoulder = taichi_multiply(q[SPINE], q[CHEST]);
+  } else if (card == 5 || card == 9) {
+    q[HEAD] = direction(-24, -4, 0);
+  } else {
+    q[SPINE] = direction(twist, lean + 1.8 * breath, bend);
+    q[HEAD] = direction(twist * .35, -4 - breath, -bend * .4);
+  }
+  for (int side = 1; side >= -1; side -= 2) {
+    int hand = side == 1 ? LEFT_HAND : RIGHT_HAND;
+    int leg = side == 1 ? LEFT_UPPER_LEG : RIGHT_UPPER_LEG;
+    if (card == 0) {
+      banner_leg(&pose, side, 92, -6, 14, 0);
+      banner_arm(&pose, side, shoulder, 44, 64 - 3 * breath, 102, 25);
+      q[hand] = direction(0, side * 24, side * 12);
+    } else if (card == 1) {
+      q[leg] = direction(side * 53, 96, 0);
+      rotate_bone(&pose, leg + 1, q[leg], direction(side == 1 ? -64 : 82, 90, 0));
+      q[leg + 2] = direction(0, -45, 0);
+      banner_arm(&pose, side, shoulder, 34, 65 - 2 * breath, 52, 26 + 2 * breath);
+      q[hand] = direction(0, 0, -side * 20);
+    } else if (card == 2) {
+      banner_arm(&pose, side, shoulder, 12, -64 + 7 * breath, 12, -82 + 5 * breath);
+    } else if (card == 3) {
+      banner_arm(&pose, side, shoulder, 32, 52 - 4 * breath, 159,
+                 (side == 1 ? 8 : 23) - 2 * breath);
+      q[hand] = direction(-side * 22, side * 76, -side * 9);
+    } else if (card == 4) {
+      double sweep = side * flow;
+      banner_leg(&pose, side, 24, -18, 16, 19);
+      banner_arm(&pose, side, shoulder, 38 - 8 * sweep, 31 - 9 * sweep, 85 - 13 * sweep,
+                 -6 - 25 * sweep);
+      q[hand] = direction(0, side * 32, -side * 14);
+    } else if (card == 5 || card == 9) {
+      int floating = card == 9;
+      banner_arm(&pose, side, shoulder, 0, floating ? 68 : 77, 0, floating ? 84 : 92);
+      q[leg] = direction(0, 0, -side * 3);
+      q[leg + 2] = direction(side * 12, floating ? -22 : -9, 0);
+    } else if (card == 6) {
+      if (side == 1) {
+        banner_leg(&pose, side, 68, -10, 28, 0);
+        banner_arm(&pose, side, shoulder, -46, 53 + 9 * pulse, 58, 40 - 12 * pulse);
+      } else {
+        banner_leg(&pose, side, -22, -55.3, -28, 0);
+        rotate_bone(&pose, RIGHT_FOOT, direction(28, -55.3, 0), direction(-8, 0, 0));
+        banner_arm(&pose, side, shoulder, 71, 54 - 9 * pulse, 107, -39 + 12 * pulse);
+      }
+    } else if (card == 7) {
+      if (side == 1) {
+        banner_leg(&pose, side, 97 + 10 * pulse, -18 + 8 * pulse, 22, 0);
+        banner_arm(&pose, side, shoulder, -44, 50 - 10 * pulse, 54, 53 + 9 * pulse);
+      } else {
+        banner_arm(&pose, side, shoulder, 65, 56 - 12 * pulse, 103, -48 - 10 * pulse);
+      }
+    } else if (card == 8) {
+      banner_leg(&pose, side, 66, -29, 28, 8);
+      banner_arm(&pose, side, shoulder, 75, 12 + 9 * pulse, 100, -9 + 10 * pulse);
+    }
+  }
+  return pose;
+}

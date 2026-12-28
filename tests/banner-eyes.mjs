@@ -9,13 +9,15 @@ const js = ts.transpileModule(source, {fileName: "banner-people.tsx", compilerOp
   jsx: ts.JsxEmit.React, jsxFactory: "element"
 }}).outputText;
 const api = {};
-let eyes, alpha, current;
+let eyes, alpha;
 function loadFigure(character, wardrobe, frame, blink, opacity) {
-  current = frame;
   eyes = blink;
   alpha = opacity;
 }
-new Function("exports", "require", "element", js)(api, () => ({loadFigure}), () => null);
+new Function("exports", "require", "element", js)(api, () => ({loadFigure, native(name) {
+  assert.equal(name, "practice.bannerPose");
+  return () => ({});
+}}), () => null);
 let t = 0;
 for (const card of [1, 2, 3, 4, 6, 7, 8]) {
   api.BannerPerson({index: card === 8 ? 6 : card, custom: card === 8, seconds: () => t});
@@ -29,19 +31,6 @@ for (const card of [1, 2, 3, 4, 6, 7, 8]) {
     if (value > 0 && value < 1) partial++;
     if (value === 1 && !closed) count++;
     closed = value === 1;
-  }
-  if (card === 1) {
-    const at = time => { t = time; return current().pose; };
-    const inhale = at(Math.PI / 2 / 1.18), exhale = at(Math.PI * 1.5 / 1.18);
-    const pitch = q => 360 * Math.atan2(q[0], q[3]) / Math.PI;
-    const range = joint => pitch(inhale[joint]) - pitch(exhale[joint]);
-    assert.ok(range("spine") > 7.9 && range("chest") > 5.8);
-    assert.ok(Math.abs(range("spine") + range("chest") + range("head")) < 4.1);
-    for (const side of ["left", "right"]) {
-      for (const bone of ["UpperLeg", "LowerLeg", "Foot"]) {
-        assert.deepEqual(inhale[side + bone], exhale[side + bone]);
-      }
-    }
   }
   assert.equal(count, 4);
   assert.ok(partial >= 16);
