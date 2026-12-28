@@ -722,6 +722,56 @@ static int report(void) {
   return failures?1:0;
 }
 #ifndef WORKOUT_TEST_BASELINE
+/* Sample the same ten milliseconds of setup motion in normal playback and
+   at the accelerated skip rate. Measure the solved figure at every change
+   of support, including the change from free hands to planted hands. */
+static void entry_tests(void) {
+  for(int skip=0;skip<=1;skip++) {
+    int joins=0,stops=0;
+    const double dt=0.010; // seconds along the route, independent of playback rate
+    double peak_accel=0,peak_wrist=0,min_speed=100;
+    for(int e=0;e<WORKOUT_MOVE_COUNT;e++)for(int v=0;v<4;v++) {
+      if(v&&!allowed(e,v))continue;
+      mode=v!=0;from=(WorkoutBlock){-1,0,0};to=(WorkoutBlock){e,v,30};cases++;
+      WorkoutPlayback player={0};WorkoutScene scene={0};
+      length=workout_finish_ms(e);current_phase=WORKOUT_PHASE_PREPARE;
+      workout_playback_scene(&player,&scene,to,from,current_phase,0,length,0,mode,0,1.43,0,false);
+      int exchange=length-access(e),step=skip?5:10,join=0;
+      TaiChiSolved a=scene.solved,b=a;
+      for(ms=step;ms<=exchange+access(e)/(skip?2:1);ms+=step) {
+        int index=player.access.index;
+        if(skip)workout_playback_scene(&player,&scene,to,from,WORKOUT_PHASE_WORK,0,30000,
+                                      240000,mode,0,1.43,ms,false);
+        else workout_playback_scene(&player,&scene,to,from,current_phase,ms,length,
+                                    ms,mode,0,1.43,ms,false);
+        valid(&scene);support(&scene);
+        TaiChiSolved c=scene.solved;
+        if(join) {
+          joins++;
+          double speed=fmax(taichi_distance3(a.pelvis,c.pelvis),
+                            taichi_distance3(a.neck_base,c.neck_base))/(2*dt);
+          min_speed=fmin(min_speed,speed);
+          if(speed<0.005)stops++;
+          check(speed>=0.005,"entry torso stops",speed,0.005);
+          double accel=2*taichi_distance3(b.neck_base,taichi_lerp3(a.neck_base,c.neck_base,0.5))/(dt*dt);
+          check(accel<1,"entry torso acceleration",accel,1);
+          peak_accel=fmax(peak_accel,accel);
+          for(int side=0;side<2;side++) {
+            double change=2*taichi_distance3(b.wrists[side],
+              taichi_lerp3(a.wrists[side],c.wrists[side],0.5))/dt;
+            peak_wrist=fmax(peak_wrist,change);
+            check(change<0.04,"entry wrist velocity change",change,0.04);
+          }
+        }
+        join=player.access.index!=index;a=b;b=c;
+      }
+    }
+    check(joins==99,"entry support changes sampled",joins,99);
+    printf("entry skip=%d joins=%d stops=%d min_speed=%.5f peak_accel=%.5f peak_wrist=%.5f\n",
+           skip,joins,stops,min_speed,peak_accel,peak_wrist);
+  }
+}
+
 static void flexion_test(void) {
   TaiChiRig rig=workout_rig();
   WorkoutPose pose=workout_standing();
@@ -829,6 +879,7 @@ static void squat_tests(void) {
 #endif
 int main(int argc,char **argv) {
 #ifndef WORKOUT_TEST_BASELINE
+  if(argc==1||(argc==2&&!strcmp(argv[1],"--entries"))) {entry_tests();if(argc==2)return report();}
   if(argc==1||(argc==2&&!strcmp(argv[1],"--push-ups"))) {push_up_tests();if(argc==2)return report();}
   if(argc==1||(argc==2&&!strcmp(argv[1],"--squats"))) {squat_tests();if(argc==2)return report();}
   if(argc==2&&!strcmp(argv[1],"--moving")) {moving_skip_tests();consecutive_custom_tests();frozen_work_skip_tests();camera_rate_tests();late_side_arrival_tests();return report();}

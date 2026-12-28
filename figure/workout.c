@@ -906,25 +906,52 @@ static int workout_block_support(int exercise) {
   return WORKOUT_SUPPORT_UPRIGHT;
 }
 
-static int workout_access_seconds(int exercise) {
-  int support = workout_block_support(exercise);
-  if (support == WORKOUT_SUPPORT_WALL || support == WORKOUT_SUPPORT_BACK) {
-    return 8;
-  }
-  if (support == WORKOUT_SUPPORT_HANDS) {
-    return 7;
-  }
-  if (support == WORKOUT_SUPPORT_SIDE) {
-    return 10;
-  }
-  if (support == WORKOUT_SUPPORT_BENCH) {
-    return 6;
-  }
-  return 2;
+// Time from standing, pelvis velocity (m/s), lean and side bend (degrees/s).
+// Keep the body moving through support changes. Only the two endpoints
+// come to rest, so each route also works in reverse on departure.
+typedef struct { int ms; double x, y, z, lean, bend; } WorkoutTransfer;
+typedef struct { const WorkoutTransfer *keys; int last; } WorkoutRoute;
+
+static WorkoutRoute workout_route(int exercise) {
+  static const WorkoutTransfer upright[] = {
+    {0}, {1000, 0.16, 0, 0, 0, 0}, { .ms = 2000 }};
+  static const WorkoutTransfer wall[] = {
+    {0}, {900, 0.035, -0.014, 0, 0, 0}, {2300, 0.035, 0, 0, 0, 0},
+    {3700, -0.022, -0.035, -0.075, 0, 0}, {5550, 0, -0.11, 0, 0, 0}, { .ms = 8000 }};
+  static const WorkoutTransfer hands[] = {
+    {0}, {500, 0.065, -0.13, 0.11, 16, 0}, {1100, 0, -0.38, -0.08, 72, 0},
+    {1800, 0.032, -0.025, -0.055, 0, 0}, {3300, 0, 0, -0.018, 0, 0},
+    {5200, 0, -0.03, 0, 0, 0}, {6100, 0, -0.03, 0, 0, 0}, { .ms = 7000 }};
+  static const WorkoutTransfer back[] = {
+    {0}, {1000, 0.065, -0.06, 0.19, 0, 0}, {2000, -0.025, -0.095, 0, 10, 0},
+    {3000, 0, -0.35, -0.15, 0, 0}, {4000, 0, -0.055, -0.092, -8, 0},
+    {5000, 0, -0.018, -0.055, -12, 0}, {6000, 0, 0, 0, -30, 0},
+    {7000, 0, 0, 0, -17, 0}, { .ms = 8000 }};
+  static const WorkoutTransfer bench[] = {
+    {0}, {1000, 0.065, -0.06, 0.12, 0, 0}, {2000, -0.025, -0.095, -0.035, -12, 0},
+    {3000, 0, -0.14, 0, 0, 0}, {4000, 0, 0, -0.055, 12, 0},
+    {5000, 0, 0.01, -0.07, 0, 0}, { .ms = 6000 }};
+  static const WorkoutTransfer side[] = {
+    {0}, {700, -0.065, -0.22, -0.04, 12, -12}, {1600, -0.024, -0.22, 0, 0, -34},
+    {2600, -0.04, -0.10, 0, 0, -17}, {3800, 0, 0, 0, 0, -5},
+    {5100, 0, 0, 0, 0, -2}, {6400, 0, 0, 0, 0, -1}, {7600, 0, 0, 0, 0, -1},
+    {8600, 0, 0.012, 0.04, 0, 0}, {9400, 0, 0, 0.03, 0, 0}, { .ms = 10000 }};
+#define ROUTE(keys) {keys, sizeof(keys) / sizeof(keys[0]) - 1}
+  static const WorkoutRoute routes[] = {
+    [WORKOUT_SUPPORT_UPRIGHT] = ROUTE(upright), [WORKOUT_SUPPORT_WALL] = ROUTE(wall),
+    [WORKOUT_SUPPORT_HANDS] = ROUTE(hands), [WORKOUT_SUPPORT_BACK] = ROUTE(back),
+    [WORKOUT_SUPPORT_BENCH] = ROUTE(bench), [WORKOUT_SUPPORT_SIDE] = ROUTE(side)};
+#undef ROUTE
+  return routes[workout_block_support(exercise)];
+}
+
+static int workout_access_ms(int exercise) {
+  WorkoutRoute route = workout_route(exercise);
+  return route.keys[route.last].ms;
 }
 
 int workout_finish_ms(int exercise) {
-  return workout_access_seconds(exercise) * 1000 + WORKOUT_EXCHANGE_MS;
+  return workout_access_ms(exercise) + WORKOUT_EXCHANGE_MS;
 }
 
 static double workout_ease(double u) {
@@ -1409,9 +1436,14 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
       return *anchor;
     }
     workout_access_feet(&pose, anchor, 0);
-    pose.pelvis.x = 0.045;
+    pose.pelvis.x = 0.012;
+    pose.lean = 4.0;
+    // Begin raising the arms as weight transfers onto the first foot.
+    for (int side = 0; side < 2; side++)
+      if (anchor->hands[side].mode == WORKOUT_AT_ARM)
+        pose.hands[side].at = taichi_lerp3(pose.hands[side].at, anchor->hands[side].at, 0.5);
     pose.pelvis.z = anchor->pelvis.z * 0.5;
-    pose.pelvis.y = 0.85;
+    pose.pelvis.y = 0.866;
     return pose;
   }
   if (support == WORKOUT_SUPPORT_WALL) {
@@ -1424,7 +1456,7 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
     // Step forward, squat, place both hands, then step each foot back.
     const double crouch_z = 0.16;
     pose.pelvis.z = crouch_z * 0.5;
-    pose.pelvis.y = 0.88;
+    pose.pelvis.y = 0.86;
     workout_foot(&pose, 0, 0.10, crouch_z, 7.0, 0.0, 0.0);
     if (index == 1) {
       return pose;
@@ -1432,6 +1464,7 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
     workout_foot(&pose, 1, -0.10, crouch_z - 0.08, -7.0, 0.0, 0.0);
     pose.pelvis = taichi_v3(0.0, 0.6, crouch_z - 0.04);
     pose.lean = 27.0;
+    workout_hands_at(&pose, WORKOUT_AT_ARM, 48.0, 16.0, 0.94);
     workout_knees(&pose, 0.52, 0.0, 0.85);
     if (index == 2) {
       return pose;
@@ -1570,32 +1603,40 @@ static WorkoutPose workout_access_key(WorkoutBlock block, WorkoutPose *anchor,
   return (block.variant == WORKOUT_CUSTOM_LEFT ? workout_mirror(pose) : pose);
 }
 
+// Add the velocity terms of a quintic Hermite curve to workout_ease.
+// Scaling by the segment duration gives both sides of each key the same
+// velocity and zero acceleration, even when the step lengths differ.
+static void workout_transfer(WorkoutPose *pose, WorkoutPose *key, WorkoutTransfer d,
+                             double weight, TaiChiRig *rig) {
+  TaiChiVec3 shift = taichi_v3(d.x, d.y, d.z);
+  pose->pelvis = taichi_add_scaled3(pose->pelvis, shift, weight);
+  pose->lean += weight * d.lean;
+  pose->bend += weight * d.bend;
+  // When switching reference frames, carry the free wrist with the trunk
+  // up to the reach. A hand already on the mat or bench stays fixed.
+  for (int side = 0; side < 2; side++) {
+    if (pose->hands[side].mode != WORKOUT_AT_WORLD || key->hands[side].mode == WORKOUT_AT_WORLD)
+      continue;
+    WorkoutTrunk trunk = workout_trunk_for(key, rig);
+    TaiChiVec3 hand = workout_hand_target(key, &trunk, side, rig);
+    TaiChiVec3 omega = taichi_v3(d.lean * TAICHI_DEGREE, 0, 0);
+    TaiChiVec3 axis = taichi_axis(trunk.pelvis_quat, 0, 0, 1);
+    omega = taichi_add_scaled3(omega, axis, -d.bend * TAICHI_DEGREE);
+    TaiChiVec3 velocity = taichi_add3(shift, taichi_cross3(omega, taichi_sub3(hand, key->pelvis)));
+    pose->hands[side].at = taichi_add_scaled3(pose->hands[side].at, velocity, weight);
+  }
+}
+
 static WorkoutPose workout_access_pose(WorkoutBlock block, int64_t time_ms,
                                        TaiChiRig *rig, WorkoutAccessCache *cache) {
-  int seconds = workout_access_seconds(block.exercise);
-  if (time_ms <= 0) {
-    return workout_standing();
-  }
-  if (time_ms >= seconds * 1000) {
-    return workout_custom_key(block, 0).pose;
-  }
-  // Spend more of the route on the supported steps under a low pelvis.
-  // The former equal one-second keys rushed the knees through these arcs.
-  static const int hands_ms[] = {500, 600, 700, 1500, 1900, 900, 900};
-  static const int wall_ms[] = {900, 1400, 1400, 1850, 2450};
-  static const int side_ms[] = {700, 900, 1000, 1200, 1300, 1300, 1200, 1000, 800, 600};
+  WorkoutRoute route = workout_route(block.exercise);
+  if (time_ms <= 0) return workout_standing();
+  if (time_ms >= route.keys[route.last].ms) return workout_custom_key(block, 0).pose;
   int support = workout_block_support(block.exercise);
-  const int *durations = support == WORKOUT_SUPPORT_HANDS ? hands_ms :
-                         support == WORKOUT_SUPPORT_SIDE ? side_ms :
-                         support == WORKOUT_SUPPORT_WALL ? wall_ms : NULL;
-  int segments = support == WORKOUT_SUPPORT_WALL ? 5 : seconds;
   int index = 0;
-  int duration = durations ? durations[0] : 1000;
-  while (time_ms >= duration && index + 1 < segments) {
-    time_ms -= duration;
-    index++;
-    duration = durations ? durations[index] : 1000;
-  }
+  while (time_ms >= route.keys[index + 1].ms) index++;
+  int duration = route.keys[index + 1].ms - route.keys[index].ms;
+  time_ms -= route.keys[index].ms;
   WorkoutPose source, destination;
   WorkoutPose *from, *to;
   if (cache && cache->initialized && cache->index == index &&
@@ -1614,6 +1655,36 @@ static WorkoutPose workout_access_pose(WorkoutBlock block, int64_t time_ms,
   }
   double u = (double)time_ms / duration;
   WorkoutPose pose = workout_path_pose(from, to, u, rig, true);
+  for (int end = 0; end < 2; end++) {
+    double t = end ? 1 - u : u, v = 1 - t;
+    double weight = (end ? -1 : 1) * duration * 0.001 * t * v*v*v * (1 + 3*t);
+    WorkoutTransfer d = route.keys[index + end];
+    if (support == WORKOUT_SUPPORT_SIDE && block.variant == WORKOUT_CUSTOM_LEFT) {
+      d.x = -d.x;
+      d.bend = -d.bend;
+    }
+    if (support == WORKOUT_SUPPORT_HANDS && index == 4 && end) {
+      // Match the ankle pivot used once both legs are extended.
+      TaiChiVec3 ankle = workout_placed_foot(to, 0, rig).ankle;
+      double run = to->pelvis.z - ankle.z;
+      d.lean = -d.y / run / TAICHI_DEGREE;
+      d.z = -d.y * (to->pelvis.y - ankle.y) / run;
+    }
+    workout_transfer(&pose, end ? to : from, d, weight, rig);
+  }
+  for (int side = 0; side < 2; side++) {
+    if (support == WORKOUT_SUPPORT_UPRIGHT && to->hands[side].mode == WORKOUT_AT_ARM) {
+      double reach = 2 * workout_ease((index + u) * 0.5) - index;
+      pose.hands[side].at = taichi_lerp3(from->hands[side].at, to->hands[side].at, reach);
+    }
+    // A relaxed step crests once instead of hovering at full clearance.
+    FootPose a = from->feet[side], b = to->feet[side];
+    if (a.pitch == 0 && b.pitch == 0 && a.lift == 0 && b.lift == 0 && pose.feet[side].lift > 0) {
+      double arc = 4 * u * (1 - u);
+      double cap = taichi_max(from->pelvis.y, to->pelvis.y) < 0.43 ? 0.035 : 0.13;
+      pose.feet[side].lift = arc * arc * arc * taichi_min(cap, 0.035 + 0.15 * taichi_hypot(b.x-a.x, b.z-a.z));
+    }
+  }
   if (support == WORKOUT_SUPPORT_HANDS) {
     if (index == 3 || index == 4) {
       // Keep the stepping ankle low and give it more time to pass the hip.
@@ -1668,7 +1739,7 @@ static WorkoutCustomFrame workout_sequence_frame(WorkoutBlock next, WorkoutBlock
                                                  WorkoutAccessCache *access,
                                                  WorkoutCursor *cursor, bool pose_needed) {
   if (phase == WORKOUT_PHASE_FINISH) {
-    int out = workout_access_seconds(prior.exercise) * 1000;
+    int out = workout_access_ms(prior.exercise);
     double opacity = 1 - workout_ease_range(elapsed_ms, out, out + WORKOUT_EXCHANGE_MS);
     if (cursor) *cursor = (WorkoutCursor){prior, WORKOUT_CURSOR_ACCESS,
         taichi_clamp(out - elapsed_ms, 0, out)};
@@ -1689,8 +1760,8 @@ static WorkoutCustomFrame workout_sequence_frame(WorkoutBlock next, WorkoutBlock
                                 .prop_opacity = 1.0};
   }
   // Departure, camera/prop exchange, and arrival never overlap.
-  int out = prior.exercise < 0 ? 0 : workout_access_seconds(prior.exercise) * 1000;
-  int in = workout_access_seconds(next.exercise) * 1000;
+  int out = prior.exercise < 0 ? 0 : workout_access_ms(prior.exercise);
+  int in = workout_access_ms(next.exercise);
   int exchange = length_ms < WORKOUT_EXCHANGE_MS ? length_ms / 3 : WORKOUT_EXCHANGE_MS;
   int available = length_ms - exchange;
   double scale = out + in > available ? (double)available / (out + in) : 1.0;
@@ -1925,7 +1996,7 @@ static WorkoutPicture workout_seek_picture(WorkoutPlayback *p, WorkoutPicture ta
         p->stage = WORKOUT_SEEK_SIDE_RETURN;p->motion_ms = 27600;p->motion_end_ms = 30000;
       } else {
         p->stage = WORKOUT_SEEK_ACCESS_OUT;
-        p->motion_ms = workout_access_seconds(p->motion_block.exercise) * 1000;
+        p->motion_ms = workout_access_ms(p->motion_block.exercise);
       }
     }
   } else if (p->stage == WORKOUT_SEEK_SIDE_RETURN) {
@@ -1936,7 +2007,7 @@ static WorkoutPicture workout_seek_picture(WorkoutPlayback *p, WorkoutPicture ta
     *cursor = (WorkoutCursor){p->motion_block, WORKOUT_CURSOR_ACTIVE, time};
     if (fabs(p->motion_ms - p->motion_end_ms) < 0.001) {
       p->stage = WORKOUT_SEEK_ACCESS_OUT;
-      p->motion_ms = workout_access_seconds(p->motion_block.exercise) * 1000;
+      p->motion_ms = workout_access_ms(p->motion_block.exercise);
     }
   } else if (p->stage == WORKOUT_SEEK_ACTIVE_OUT) {
     p->motion_ms = taichi_min(p->motion_end_ms, p->motion_ms + dt);
@@ -1944,7 +2015,7 @@ static WorkoutPicture workout_seek_picture(WorkoutPlayback *p, WorkoutPicture ta
     *cursor = (WorkoutCursor){p->motion_block, WORKOUT_CURSOR_ACTIVE, ceil(p->motion_ms)};
     if (p->motion_ms >= p->motion_end_ms) {
       p->stage = WORKOUT_SEEK_ACCESS_OUT;
-      p->motion_ms = workout_access_seconds(p->motion_block.exercise) * 1000;
+      p->motion_ms = workout_access_ms(p->motion_block.exercise);
     }
   } else if (p->stage == WORKOUT_SEEK_ACCESS_OUT) {
     p->motion_ms = taichi_max(0, p->motion_ms - dt * 2);
@@ -1985,7 +2056,7 @@ static WorkoutPicture workout_seek_picture(WorkoutPlayback *p, WorkoutPicture ta
       } else {
         p->motion_block = goal.block;
         p->motion_ms = 0;
-        double access = workout_access_seconds(goal.block.exercise) * 1000;
+        double access = workout_access_ms(goal.block.exercise);
         p->motion_end_ms = moving ? workout_next_anchor(goal.block,
             goal.time_ms + access / 2, &p->active) : -1;
         p->stage = WORKOUT_SEEK_ACCESS_IN;
@@ -1996,7 +2067,7 @@ static WorkoutPicture workout_seek_picture(WorkoutPlayback *p, WorkoutPicture ta
       workout_seek_depart(p, target);
     } else {
       double end = goal.kind == WORKOUT_CURSOR_ACCESS ? goal.time_ms :
-                   workout_access_seconds(p->motion_block.exercise) * 1000;
+                   workout_access_ms(p->motion_block.exercise);
       double distance = end - p->motion_ms;
       double step = dt * 2;
       if (moving && goal.kind == WORKOUT_CURSOR_ACTIVE && distance > 0 &&
