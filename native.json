@@ -1,5 +1,6 @@
 {
   "register": "zx_practice_register",
+  "services": ["graphics"],
   "sources": [
     "content/banner.c",
     "content/banner_sky.c",
