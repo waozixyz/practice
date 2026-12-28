@@ -66,3 +66,17 @@ ended.salutationFrame(closing + 21000);
 assert.equal(ended.awards.length, 1);
 assert.deepEqual(ended.cues, ["sun_salutation_voice_intro_1"]);
 assert.deepEqual(seek.cues, ["sun_salutation_voice_intro_1", "sun_salutation_voice_mountain_start"]);
+
+const rest = session();
+rest.salutationFrame(closing + 1500);
+const moving = rest.pose();
+rest.salutationFrame(closing + 1600);
+const still = rest.pose();
+assert.notEqual(still, moving);
+rest.salutationFrame(closing + 1590);
+rest.salutationFrame(closing + 2600);
+assert.equal(rest.guide().ticks, 156, "a stale frame must not rewind the clock");
+assert.equal(rest.pose(), still, "resting Mountain remains still as breath advances");
+rest.setCharacter(1);
+assert.notEqual(rest.pose(), still);
+console.log("PASS closing transition, stationary rest, stale frame and guide switch");

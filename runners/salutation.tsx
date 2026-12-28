@@ -90,7 +90,10 @@ let shownHeight = 0;
 function figureFrame(width: number, height: number): FigureFrame {
   // The introduction holds Mountain while only the breath bar advances.
   // Changing character clears shown, and a resize still reframes the pose.
-  const revision = guide.phase === phaseIntro ? -1 : paint.value;
+  // sequence() in figure/salutation.c finishes the prayer transition at
+  // tick 96. Keep the final pose while the two closing breaths continue.
+  const revision = guide.phase === phaseIntro ? -1 :
+    guide.phase === phaseClosing && guide.ticks >= 96 ? -2 : paint.value;
   if (
     shown !== undefined &&
     shownPaint === revision &&
@@ -374,10 +377,10 @@ export function salutationFrame(time: number): boolean {
     return false;
   }
   const seconds = Math.min(300, (time - lastTime) / 1000);
-  lastTime = time;
   if (seconds <= 0) {
     return false;
   }
+  lastTime = time;
   const phase = guide.phase;
   const step = state.step;
   const side = salutationBackLeg(state);
