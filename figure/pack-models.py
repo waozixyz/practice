@@ -40,10 +40,22 @@ def compact_png(image):
                      struct.pack('>I', zlib.crc32(chunk)), image[pos:]))
 
 
+def unique_records(records, indices):
+    # Include the complete descriptor, including any stride, bounds and sparse data.
+    seen, remap, result = {}, {}, []
+    for i in indices:
+        key = json.dumps(records[i], sort_keys=True, separators=(',', ':'))
+        if key not in seen:
+            seen[key] = len(result)
+            result.append(records[i])
+        remap[i] = seen[key]
+    return result, remap
+
+
 def prune_accessors(doc):
     """Drop geometry left behind when the guide meshes were restyled."""
     # Additional extensions may carry their own accessor references.
-    if set(doc.get('extensionsUsed', [])) - {'VRM', 'KHR_materials_unlit'}:
+    if set(doc.get('extensionsUsed', [])) - {'VRM', 'KHR_materials_unlit', 'EXT_texture_webp'}:
         raise ValueError('Review accessor references for new guide extensions')
     refs = []
     for mesh in doc['meshes']:
@@ -59,8 +71,7 @@ def prune_accessors(doc):
         for sampler in animation['samplers']:
             refs.extend(((sampler, 'input'), (sampler, 'output')))
     used = sorted({obj[key] for obj, key in refs})
-    remap = {old: new for new, old in enumerate(used)}
-    doc['accessors'] = [doc['accessors'][i] for i in used]
+    doc['accessors'], remap = unique_records(doc['accessors'], used)
     for obj, key in refs:
         obj[key] = remap[obj[key]]
 
@@ -138,7 +149,7 @@ def compact(source, body, webp=False):
     packed = bytearray()
     doc['bufferViews'] = [doc['bufferViews'][i] for i in views]
     pictures = {image['bufferView'] for image in doc['images']}
-    offsets = {}
+    contents = []
     replaced = 0
     for i, view in enumerate(doc['bufferViews']):
         offset = view.get('byteOffset', 0)
@@ -150,12 +161,21 @@ def compact(source, body, webp=False):
             content = lossless_webp(content) if webp else compact_png(content)
         # Keep each view's stride and target. Identical immutable bytes can
         # share an aligned offset even when the accessors differ.
-        if content not in offsets:
-            offsets[content] = len(packed)
-            packed.extend(content)
-            packed.extend(bytes(-len(packed) % 4))
-        view['byteOffset'] = offsets[content]
+        contents.append(content)
         view['byteLength'] = len(content)
+    # Keep similarly sized morph targets inside the same Deflate window.
+    offsets = {}
+    for content in sorted(set(contents), key=lambda item: (len(item), bytes(item))):
+        offsets[content] = len(packed)
+        packed.extend(content)
+        packed.extend(bytes(-len(packed) % 4))
+    for view, content in zip(doc['bufferViews'], contents):
+        view['byteOffset'] = offsets[content]
+    # Once identical bytes share offsets, their descriptors can also coincide.
+    table = doc['bufferViews']
+    doc['bufferViews'], views = unique_records(table, range(len(table)))
+    remap(doc)
+    prune_accessors(doc)
     if replaced != 1:
         raise ValueError('Expected one large body image')
     doc['buffers'][0]['byteLength'] = len(packed)

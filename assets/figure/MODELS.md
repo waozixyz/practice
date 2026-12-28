@@ -66,4 +66,6 @@ The `--webp` option requires Pillow with lossless WebP and exact transparent RGB
 For Android, `figure/pack-models.py` copies each rig, mesh and sampled texture
 into an application VRM. It excludes the gallery thumbnail, unused wardrobe
 textures and shader maps that `SkinnedModel` never reads. The full authoring
-files remain in `assets/figure`.
+files remain in `assets/figure`. The packer groups equally sized buffers so
+Deflate can reuse similar sequences. Two views or accessors share a record only
+when their complete descriptors match after offset and index remapping.
