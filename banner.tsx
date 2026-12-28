@@ -213,6 +213,8 @@ function buildScene(id: string, entry: Scene) {
   const platform = Platform({index, custom, dark});
   const landscape = Landscape({index, custom, dark});
   const equipment = Equipment({index, dark, seconds});
+  // Construct the rig once per card. Its pose and eyelids read the live clock.
+  const guide = index === 5 ? AstralGuide({seconds}) : BannerPerson({index, custom, seconds});
   // The camera and near geometry share a single stationary frame. Turn only
   // the distant environment around the platform when the viewer leans.
   return (
@@ -245,9 +247,9 @@ function buildScene(id: string, entry: Scene) {
         <group scale={size}>
           {equipment}
           <BannerEffects index={index} dark={dark} seconds={seconds} />
-          {index === 5 ? <AstralGuide seconds={seconds} /> : (
+          {index === 5 ? guide : (
             <group position={[0, index === 1 ? .13 : index === 2 ? .015 : 0, 0]}>
-              <BannerPerson index={index} custom={custom} seconds={seconds} />
+              {guide}
             </group>
           )}
         </group>
