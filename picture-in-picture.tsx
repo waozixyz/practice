@@ -11,6 +11,11 @@ export const systemPicture = signal(false);
 export const miniPlayer = signal(false);
 export const miniHidden = signal(false);
 export const miniExitOpen = signal(false);
+let checkpoint: (() => void) | undefined;
+export function onPictureTransition(save: () => void) {
+  checkpoint = save;
+}
+
 let minimize: (() => void) | undefined;
 
 export function setMiniPlayerHost(show: () => void): void {
@@ -18,6 +23,7 @@ export function setMiniPlayerHost(show: () => void): void {
 }
 
 export function expandMiniPlayer(): void {
+  if (miniPlayer.value) checkpoint?.();
   miniExitOpen.value = false;
   miniHidden.value = false;
   miniPlayer.value = false;
@@ -50,16 +56,18 @@ export function picturePreference(): boolean {
 function onPictureEvent(event: string): void {
   if (event === "action" && systemPicture.value) {
     primary?.run();
-  } else if (event === "picture") {
+  } else if (event === "picture" && enabled && !systemPicture.value) {
+    checkpoint?.();
     miniExitOpen.value = false;
     systemPicture.value = true;
     inPicture.value = true;
-  } else if (event === "restore") {
+  } else if (event === "restore" && systemPicture.value) {
+    checkpoint?.();
     systemPicture.value = false;
     inPicture.value = miniPlayer.value;
   } else if (event === "dismiss" && systemPicture.value) {
     systemPicture.value = false;
-    expandMiniPlayer();
+    inPicture.value = miniPlayer.value;
     const close = dismiss;
     dismiss = undefined;
     if (close !== undefined) {
@@ -75,9 +83,7 @@ export function syncPicture(
 ): void {
   const previous = primary?.label;
   primary = allow ? action : undefined;
-  if (close !== undefined || !inPicture.value) {
-    dismiss = close;
-  }
+  dismiss = allow ? close : undefined;
   if (supported === true && (allow !== enabled || previous !== primary?.label)) {
     enabled = allow;
     const configure = native("window.pictureInPicture") as (
@@ -92,6 +98,7 @@ export function syncPicture(
 // A tap on the minimize button asks to see the window. Leaving the session tab
 // follows the floating preference.
 export function minimizePractice(show = false): void {
+  checkpoint?.();
   miniExitOpen.value = false;
   miniHidden.value = !show && !picturePreference();
   miniPlayer.value = true;

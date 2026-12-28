@@ -1,3 +1,4 @@
+import { matches } from "../picture-progress";
 import { figureCharacter } from "../appearance";
 import { signal } from "ziran";
 import { viewport } from "ziran";
@@ -149,6 +150,7 @@ function repaint(): void {
 }
 
 export function taiChiStart(): void {
+  recovering = undefined;
   readingCourse?.cancel();
   readingCourse = undefined;
   refreshUnlocks();
@@ -222,11 +224,20 @@ function startItem(index: number, source: TaiChiCourse, owned: boolean): void {
   finished = false;
   courseOpen.value = false;
   spoken = -1;
-  narrate();
+  const draft = recovering;
+  recovering = undefined;
+  if (draft && draft.playing === index && draft.playback.duration === duration) {
+    playback = draft.playback;
+    startedAt = draft.startedAt;
+    paused = true;
+  } else {
+    narrate();
+  }
   repaint();
 }
 
 function closeUnlock(): void {
+  recovering = undefined;
   readingCourse?.cancel();
   readingCourse = undefined;
   lockedItem = -1;
@@ -974,4 +985,21 @@ export function TaiChiRunner(props: { locale: () => number }) {
       ) : undefined}
     </div>
   );
+}
+
+let recovering: { playing: number; playback: Playback; startedAt: number } | undefined;
+export function taiChiProgress() {
+  return playing >= 0 && !finished ? { playing, playback, startedAt } : undefined;
+}
+
+export function taiChiPause() {
+  if (taiChiCanPicture()) pauseToggle();
+}
+
+export function taiChiRestore(data: unknown) {
+  if (!matches(data, { playing, playback, startedAt }) || !course || !natives ||
+      data.playing < 0 || data.playing >= course.items.length || !Number.isInteger(data.playing) ||
+      data.playback.time < 0 || data.playback.time > data.playback.duration) return;
+  recovering = data;
+  play(data.playing);
 }

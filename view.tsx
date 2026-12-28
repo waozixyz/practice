@@ -20,7 +20,8 @@ import { Dialog } from "ziran/ui/dialog";
 import { Snackbar } from "ziran/mui/snackbar";
 import { cancelAccount } from "waozi/entity/profile";
 import { profileTheme, standaloneAccountsDue } from "waozi/entity/profile";
-import { goHome, openPractice } from "./state";
+import { beginProgress, trackProgress } from "./picture-progress";
+import { activeAccount, goHome, openPractice } from "./state";
 import {
   connectPracticeLinks,
   writeStatus,
@@ -36,6 +37,7 @@ import { homeBannerFrame, homeBannerMoving } from "./banner";
 import { documents } from "ziran/storage/documents";
 import { PictureResults, Results } from "./results";
 import {
+  onPictureTransition,
   enterPicture,
   inPicture,
   miniHidden,
@@ -58,6 +60,9 @@ import {
   WhmRunner,
   whmBack,
   whmFrame,
+  whmPause,
+  whmRestore,
+  whmProgress,
   whmStart,
   whmCanPicture,
   whmWaitingForBreath,
@@ -70,6 +75,9 @@ import {
   meditationFrame,
   meditationFrameDelay,
   meditationPrepare,
+  meditationPause,
+  meditationRestore,
+  meditationProgress,
   meditationStart,
   meditationCanPicture,
   meditationDismissPicture
@@ -79,6 +87,9 @@ import {
   patternsBack,
   patternsFrame,
   patternsPrepare,
+  patternsPause,
+  patternsRestore,
+  patternsProgress,
   patternsStart,
   patternsCanPicture,
   patternsDismissPicture
@@ -88,6 +99,9 @@ import {
   salutationRunnerBack,
   salutationFrame,
   salutationLeave,
+  salutationPause,
+  salutationRestore,
+  salutationProgress,
   salutationStart,
   salutationCanPicture,
   salutationPackControlsVisible
@@ -98,6 +112,9 @@ import {
   changeTaiChiGuide,
   taichiBack,
   taiChiFrame,
+  taiChiPause,
+  taiChiRestore,
+  taiChiProgress,
   taiChiStart,
   taiChiCanPicture
 } from "./runners/taichi";
@@ -105,6 +122,9 @@ import {
   AstralRunner,
   astralBack,
   astralFrame,
+  astralPause,
+  astralRestore,
+  astralProgress,
   astralStart,
   astralCanPicture,
   astralDismissPicture
@@ -115,6 +135,7 @@ import {
   changeWorkoutGuide,
   workoutBack,
   workoutFrame,
+  workoutPause,
   workoutStart,
   workoutCanPicture,
   workoutDismissPicture,
@@ -229,18 +250,23 @@ const guideOpen = signal(false);
 
 function openRunner(key: string, ahead = false): boolean {
   guideOpen.value = false;
+  const draft = ahead ? undefined : beginProgress(key, activeAccount.value);
   if (key === "whm") {
     whmStart();
+    if (draft) whmRestore(draft);
   } else if (key === "meditation") {
-    meditationStart();
+    meditationStart(draft);
   } else if (key === "patterns") {
-    patternsStart();
+    patternsStart(draft);
   } else if (key === "sunsalutation") {
     salutationStart();
+    if (draft) salutationRestore(draft);
   } else if (key === "taichi") {
     taiChiStart();
+    if (draft) taiChiRestore(draft);
   } else if (key === "astral_projection") {
     astralStart();
+    if (draft) astralRestore(draft);
   } else if (key === "workout" || key === "workout-short" || key === "workout-custom") {
     workoutStart(key === "workout-short" ? 1 : key === "workout-custom" ? 2 : 0, appLocale(), ahead);
     key = "workout";
@@ -450,9 +476,38 @@ function minimizeOffered(): boolean {
   return screen.value === "runner" && pictureAvailable(onAndroid());
 }
 
+function progress() {
+  const key = configured.value;
+  if (key === "meditation") return meditationProgress();
+  if (key === "patterns") return patternsProgress();
+  if (key === "whm") return whmProgress();
+  if (key === "sunsalutation") return salutationProgress();
+  if (key === "taichi") return taiChiProgress();
+  if (key === "astral_projection") return astralProgress();
+  // Workout maintains a separate checkpoint including its exercise plan.
+  return undefined;
+}
+
+onPictureTransition(() => {
+  if (screen.value === "runner") trackProgress(0, true, progress, true);
+});
+
+function pausePicture() {
+  const key = configured.value;
+  if (key === "meditation") meditationPause();
+  if (key === "patterns") patternsPause();
+  if (key === "whm") whmPause();
+  if (key === "sunsalutation") salutationPause();
+  if (key === "taichi") taiChiPause();
+  if (key === "astral_projection") astralPause();
+  if (key === "workout") workoutPause();
+  trackProgress(0, true, progress, true);
+  hideBackgroundPlayback();
+}
+
 function pictureClose(): (() => void) | undefined {
   const close = pictureCloseAction();
-  return close === undefined ? undefined : runnerClose(close);
+  return close === undefined ? undefined : runnerClose(pausePicture);
 }
 
 function runnerClose(close: () => void): () => void {
@@ -466,7 +521,7 @@ function runnerClose(close: () => void): () => void {
 
 function minimizePractice(): void {
   if (minimizeOffered()) {
-    enterPicture(runnerClose(sessionClose(configured.value)));
+    enterPicture(runnerClose(pausePicture));
   }
 }
 
@@ -806,6 +861,7 @@ export function App(props: {
         );
         const runnerTime = backgroundRunnerTime(time);
         const sessionChanged = runnerTime !== undefined && runnerFrame(runnerTime);
+        if (screen.value === "runner") trackProgress(time, compact, progress);
         // The first cue can also report a missing voice synchronously.
         const narrationChanged = voiceChanged || previousNotice !== narrationNotice.value;
         // Quiet whole-second meditation may sleep between service polls.

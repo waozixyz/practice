@@ -1,3 +1,4 @@
+import { matches } from "../picture-progress";
 import {
   RunnerBar,
   PlaybackControls,
@@ -98,9 +99,9 @@ export function meditationPrepare(): void {
   paint.value = paint.value + 1;
 }
 
-export function meditationStart(): void {
+export function meditationStart(draft?: unknown): void {
   meditationPrepare();
-  playBell();
+  if (!draft || !meditationRestore(draft)) playBell();
 }
 
 // The original meditation clock: whole seconds with a millisecond carry.
@@ -693,4 +694,24 @@ export function MeditationRunner(props: {
       ) : undefined}
     </div>
   );
+}
+
+export function meditationProgress() {
+  return { state, startedAt, remainderMs };
+}
+
+export function meditationPause() {
+  state.paused = true;
+  stopCues();
+  paint.value++;
+  lastTime = 0;
+}
+
+export function meditationRestore(data: unknown) {
+  if (!matches(data, meditationProgress()) || !(data.state.duration > 0 && data.state.remaining >= 0 && data.state.elapsedSeconds >= 0)) return false;
+  state = data.state;
+  remainderMs = data.remainderMs;
+  startedAt = data.startedAt;
+  meditationPause();
+  return true;
 }

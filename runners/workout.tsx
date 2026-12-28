@@ -902,3 +902,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
     </section>
   );
 }
+
+export function workoutPause() {
+  if (workoutCanPicture()) setPause(true);
+}

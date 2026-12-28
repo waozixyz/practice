@@ -1,3 +1,4 @@
+import { endProgress } from "./picture-progress";
 import type { SkinPurchase } from "./skin-products";
 import { randomId, signal } from "ziran";
 import type { AccountScope } from "ziran/storage/accounts";
@@ -337,6 +338,7 @@ function stop(): void {
   localAlertPreference.value = undefined;
   // A running session belongs to the account that started it. Never let a
   // completion or results action write into a newly selected account.
+  endProgress(true);
   stopSessionSounds();
   goHome();
   if (active !== undefined) {
@@ -934,6 +936,7 @@ export function readAchievements(locale: number): AchievementRead {
 let discarding = false;
 
 export function goHome(): void {
+  endProgress();
   discarding = false;
   stopSessionSounds();
   configured.value = "";
@@ -951,6 +954,7 @@ export function finishSession(
   savable: boolean,
   id?: string
 ): string {
+  endProgress();
   stopSessionSounds();
   const summary: ResultSummary = {
     activity,

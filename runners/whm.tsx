@@ -1,3 +1,4 @@
+import { matches } from "../picture-progress";
 import {
   holdPointerStart,
   holdPointerMove,
@@ -840,4 +841,24 @@ export function WhmRunner(props: {
       ) : undefined}
     </div>
   );
+}
+
+export function whmProgress() {
+  return { session, startedAt, remainder: clock.remainder };
+}
+
+export function whmPause() {
+  resetHoldTaps();
+  paused.value = true;
+  stopCues();
+  lastTime = 0;
+}
+
+export function whmRestore(data: unknown) {
+  if (!matches(data, whmProgress()) || !(data.session.phase >= 0 && data.session.phase <= 4 && data.session.round >= 0 && data.session.round < data.session.results.length && data.session.maxRounds <= data.session.results.length && data.session.breathHalfTicks > 0)) return false;
+  session = data.session;
+  clock.remainder = data.remainder;
+  startedAt = data.startedAt;
+  whmPause();
+  return true;
 }

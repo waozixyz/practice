@@ -1,3 +1,4 @@
+import { matches } from "../picture-progress";
 import { PaletteIcon, FigureAppearance, resetFigureAppearance, figureBackground } from "../appearance";
 import { FigureBackground } from "./figure-background";
 import { breathTheme } from "./breath-background";
@@ -769,4 +770,23 @@ export function SalutationRunner(props: {
       ) : undefined}
     </div>
   );
+}
+
+export function salutationProgress() {
+  return { state, guide, startedAt };
+}
+
+export function salutationPause() {
+  if (!paused) pauseToggle();
+  lastTime = 0;
+}
+
+export function salutationRestore(data: unknown) {
+  if (!matches(data, salutationProgress()) || !(data.state.step >= 0 && data.state.step < 12 && data.state.repetitions > 0 && data.guide.phase >= 0 && data.guide.phase <= phaseClosing)) return false;
+  state = data.state;
+  guide = data.guide;
+  figureFileReady(state.character);
+  startedAt = data.startedAt;
+  salutationPause();
+  return true;
 }

@@ -1,3 +1,4 @@
+import { matches } from "../picture-progress";
 import { toast } from "../toast";
 import { focus, signal, viewport } from "ziran";
 import { Slider } from "ziran/mui/slider";
@@ -472,4 +473,30 @@ export function AstralRunner(props: { locale: () => number }) {
       ) : undefined}
     </div>
   );
+}
+
+export function astralProgress() {
+  return course && practice && !choosing.value ? { id: practice.id, playback, startedAt } : undefined;
+}
+
+export function astralPause() {
+  if (astralCanPicture()) pauseToggle();
+}
+
+export function astralRestore(data: unknown) {
+  if (!matches(data, { id: "", playback, startedAt })) return;
+  const selected = practices.find((item) => item.id === data.id);
+  if (!selected || data.playback.position < 0 || data.playback.position > selected.duration * 1000) return;
+  const loaded = astralCourse(selected);
+  if (!loaded) return;
+  practice = selected;
+  course = loaded;
+  playback = data.playback;
+  startedAt = data.startedAt;
+  lastTime = 0;
+  finished = false;
+  paused = true;
+  spoken = -1;
+  choosing.value = false;
+  repaint();
 }

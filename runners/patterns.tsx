@@ -1,3 +1,4 @@
+import { matches } from "../picture-progress";
 import { PatternAction, PatternExitActions, canSavePattern } from "./pattern-actions";
 import { PatternSession, patternDimensions } from "./pattern-session";
 import { equippedLook } from "../skins";
@@ -153,9 +154,9 @@ export function patternsPrepare(): void {
   paint.value = paint.value + 1;
 }
 
-export function patternsStart(): void {
+export function patternsStart(draft?: unknown): void {
   patternsPrepare();
-  playBreathIn();
+  if (!draft || !patternsRestore(draft)) playBreathIn();
 }
 
 function ratioPart(part: number): number {
@@ -637,4 +638,23 @@ export function PatternsRunner(props: {
       ) : undefined}
     </div>
   );
+}
+
+export function patternsProgress() {
+  return { state, startedAt };
+}
+
+export function patternsPause() {
+  state.paused = true;
+  stopCues();
+  paint.value++;
+  lastTime = 0;
+}
+
+export function patternsRestore(data: unknown) {
+  if (!matches(data, patternsProgress()) || !(data.state.phase >= 0 && data.state.phase < 4 && data.state.parts[data.state.phase] > 0 && data.state.accumulator >= 0 && data.state.accumulator < 1 && data.state.preset >= 0 && data.state.preset < presetCount)) return false;
+  state = data.state;
+  startedAt = data.startedAt;
+  patternsPause();
+  return true;
 }
