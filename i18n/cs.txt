@@ -933,6 +933,7 @@ skin_included|V ceně
 skin_active|Aktivní
 skin_use|Použít vzhled
 skin_unlock|Odemknout
+skin_get_stars|Získat hvězdy
 skin_pay|Zaplatit %s Dew
 skin_unavailable|Tento server nenabízí položku za uvedenou cenu.
 skin_spend|Utratit %s hvězd

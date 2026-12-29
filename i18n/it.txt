@@ -30,6 +30,7 @@ skin_included|Incluso
 skin_active|In uso
 skin_use|Usa stile
 skin_unlock|Sblocca
+skin_get_stars|Ottieni stelle
 skin_pay|Paga %s Dew
 skin_unavailable|Questo server non offre questo articolo al prezzo indicato.
 skin_spend|Spendi %s stelle

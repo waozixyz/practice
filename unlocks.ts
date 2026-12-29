@@ -8,7 +8,7 @@ import {
 } from "waozi/grants/grants";
 import type { ProductPrice, ShownPrice } from "waozi/grants/grants";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
-import { pollSkinBalance, readSkinDew, selectSkinDew, skinDewFrame } from "./skin-dew";
+import { pollSkinBalance, readSkinDew, selectSkinDew, skinDewFrame, skinDewWaiting } from "./skin-dew";
 import { practiceUnlockContext, practiceUnlockOwner, startPracticeUnlock } from "./state";
 
 export const taiChiProduct = "inbe.practice.taichi";
@@ -24,6 +24,9 @@ let context: { key: string; current: () => boolean } | undefined;
 let operation: UnlockOperation | undefined;
 let action: UnlockAction = "read";
 let nextRead = 0;
+let settledAt = 0;
+/** How soon an open shop asks again after a read that got no answer. */
+const retrySeconds = 5;
 
 const cacheKey = "unlocks.taichi";
 
@@ -156,11 +159,15 @@ export function unlockFrame(): boolean {
     changed = true;
   }
   if (pollSkinBalance()) changed = true;
+  if (operation === undefined && skinDewWaiting() && now() >= settledAt + retrySeconds) {
+    nextRead = 0;
+  }
   if (operation === undefined && now() >= nextRead) {
     nextRead = now() + 1;
     if (begin("read")) {
       changed = true;
     } else {
+      settledAt = now();
       readSkinDew({ state: "offline" });
     }
   }
@@ -173,6 +180,13 @@ export function unlockFrame(): boolean {
   }
   operation = undefined;
   unlockBusy.value = false;
+  settledAt = now();
+  if (action === "read" && result.state === "cancelled") {
+    // Nothing was asked yet, as when no account session could start a read.
+    nextRead = now() + 1;
+    readSkinDew({ state: "offline" });
+    return true;
+  }
   nextRead = action === "buy" ? 0 : now() + ownedRefreshSeconds;
   if (action === "read") readSkinDew(result);
   if (result.state === "owned") {

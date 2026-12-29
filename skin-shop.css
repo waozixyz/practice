@@ -177,8 +177,36 @@
   background: var(--mui-primary-container);
   color: var(--mui-primary-on-container);
 }
-#skin-apply {
-  margin-top: 8px;
+.skin-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--mui-divider);
+}
+.skin-offer-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 3px;
+}
+.skin-offer-text strong {
+  font-size: 16px;
+}
+.skin-offer-text span {
+  font-size: 14px;
+  color: var(--mui-text-secondary);
+}
+#skin-dialog #skin-apply {
+  min-width: 140px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  font-size: 15px;
+  box-shadow: none;
 }
 #skin-claim {
   width: 100%;

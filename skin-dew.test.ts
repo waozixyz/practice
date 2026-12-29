@@ -1,5 +1,6 @@
 // Run with tests/skin-dew.sh in an isolated profile without network access.
 import { print, readData, writeData } from "ziran";
+import { now } from "ziran/time/time";
 import type { UnlockOutcome } from "waozi/grants/node";
 import { createPracticeClient } from "./installed";
 import { createPracticeService, type PracticeProvider } from "./host-service";
@@ -12,6 +13,7 @@ import {
   emberOwned,
   purchasedStars,
   refreshSkinDew,
+  showSkinDew,
   skinDewBalance,
   skinDewBusy,
   skinDewNotice,
@@ -48,6 +50,7 @@ export function main(): void {
     offline = restart,
     price = 40000000;
   let outcome: UnlockOutcome = { state: "unlocked" };
+  let signedIn = restart;
   let last = "";
   let lastBuy = "";
   const provider: PracticeProvider = {
@@ -62,6 +65,7 @@ export function main(): void {
     mood: () => ({ status: "unavailable", revision: "" }),
     discard: () => ({ status: "unavailable", revision: "" }),
     unlock: (action, purchase) => {
+      if (!signedIn) return undefined;
       let reply: UnlockOutcome;
       if (action === "balance") {
         reply = offline ? { state: "offline" } : { state: "balance", units: dew };
@@ -104,9 +108,21 @@ export function main(): void {
   unlockFrame();
   if (restart) {
     check(!skinDewReady.value && skinDewBalance.value === undefined && owns(2, wallet()) &&
-      owns(1, wallet()) && equippedLook().skin === 1 && purchasedStars.value === 45,
+      owns(1, wallet()) && equippedLook().skin === 1 && purchasedStars.value === 85,
       "restart offline restores owned and equipped skin");
+    // Back online: a closed shop waits its minute, an open one asks again by itself.
     offline = false;
+    const from = now();
+    unlockFrame();
+    check(reads === 1, "a closed shop does not hurry");
+    showSkinDew(true);
+    while (reads === 1 && now() < from + 8) unlockFrame();
+    unlockFrame();
+    check(reads === 2 && skinDewBalance.value === 45123456, "an open shop finds the node again within seconds");
+    const answered = now();
+    while (now() < answered + 1) unlockFrame();
+    check(reads === 2, "an answered shop stops asking");
+    showSkinDew(false);
     refreshSkinDew();
     unlockFrame();
     buyEmber();
@@ -117,6 +133,13 @@ export function main(): void {
     return;
   }
   check(skinDewBalance.value === undefined, "balance starts unknown");
+  // Practice opens before the account has signed in, and must not wait a minute.
+  const opened = now();
+  while (now() < opened + 2) unlockFrame();
+  check(reads === 0 && !skinDewReady.value, "no read before sign-in");
+  signedIn = true;
+  const ready = now();
+  while (reads === 0 && now() < ready + 3) unlockFrame();
   unlockFrame();
   check(skinDewBalance.value === 45123456, "real account millionths across provider");
   check(skinDewReady.value && !emberOwned.value && reads === 1, "shared ownership and quote read");
@@ -161,7 +184,6 @@ export function main(): void {
     "first pack"
   );
   unlockFrame();
-  buyStars(40);
   check(purchasedStars.value === 40 && !skinDewReady.value && charges === 2,
     "stale pack total cannot offer another payment");
   total = 40;
@@ -261,6 +283,46 @@ export function main(): void {
       starSkinOwned(1),
     "offline ownership without authority to buy"
   );
+  // A purchase confirmed while offline is paid once, as soon as the node answers.
+  check(skinDewBusy.value && skinDewNotice.value === "", "a confirmed purchase waits for the node");
+  buyStars(240);
+  offline = false;
+  outcome = { state: "unlocked" };
+  while (charges === 6 && skinDewBusy.value) unlockFrame();
+  check(charges === 7 && last.includes("practice.stars.40") && last.includes('"expectedStars":80'),
+    "the confirmed purchase goes through when the node answers");
+  total = 120;
+  while (skinDewBusy.value) unlockFrame();
+  unlockFrame();
+  check(charges === 7 && purchasedStars.value === 85 && skinDewNotice.value === "", "paid once");
+  // Without an answer the shop says so and never charges later.
+  offline = true;
+  refreshSkinDew();
+  unlockFrame();
+  buyStars(40);
+  while (skinDewBusy.value) unlockFrame();
+  check(charges === 7 && skinDewNotice.value === "practice_unlock_error", "an unanswered purchase ends visibly");
+  offline = false;
+  refreshSkinDew();
+  unlockFrame();
+  unlockFrame();
+  check(charges === 7 && skinDewReady.value && purchasedStars.value === 85, "a given-up purchase is not paid later");
+  offline = true;
+  refreshSkinDew();
+  unlockFrame();
+  buyStars(40);
+  check(skinDewBusy.value, "waiting again");
+  offline = false;
+  selection = { owner: bob, node, current: () => true };
+  provider.scope = selection;
+  unlockFrame();
+  unlockFrame();
+  check(charges === 7 && !skinDewBusy.value, "switching accounts drops a waiting purchase");
+  selection = { owner: alice, node, current: () => true };
+  provider.scope = selection;
+  unlockFrame();
+  unlockFrame();
+  check(charges === 7 && purchasedStars.value === 85, "and it stays dropped");
   check(
     skinPurchase({ product: "inbe.practice.taichi", confirmation: { expectedUnits: 1 } }) ===
       undefined,

@@ -933,6 +933,7 @@ skin_included|기본 제공
 skin_active|사용 중
 skin_use|스킨 적용
 skin_unlock|잠금 해제
+skin_get_stars|별 받기
 skin_pay|%s Dew 결제
 skin_unavailable|이 서버에서는 표시된 가격으로 이 상품을 구매할 수 없습니다.
 skin_spend|별 %s개 사용

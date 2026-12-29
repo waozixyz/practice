@@ -933,6 +933,7 @@ skin_included|Included
 skin_active|Equipped
 skin_use|Use skin
 skin_unlock|Unlock
+skin_get_stars|Get stars
 skin_pay|Pay %s Dew
 skin_unavailable|This server does not offer this item at the displayed price.
 skin_spend|Spend %s stars

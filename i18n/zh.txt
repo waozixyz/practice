@@ -933,6 +933,7 @@ skin_included|已包含
 skin_active|使用中
 skin_use|使用皮肤
 skin_unlock|解锁
+skin_get_stars|获取星星
 skin_pay|支付 %s Dew
 skin_unavailable|此服务器不提供所示价格的商品。
 skin_spend|花费 %s 颗星星

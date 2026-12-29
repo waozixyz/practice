@@ -933,6 +933,7 @@ skin_included|Inklusive
 skin_active|Aktiv
 skin_use|Design verwenden
 skin_unlock|Freischalten
+skin_get_stars|Sterne holen
 skin_pay|%s Dew zahlen
 skin_unavailable|Dieser Server bietet den Artikel nicht zum angezeigten Preis an.
 skin_spend|%s Sterne ausgeben

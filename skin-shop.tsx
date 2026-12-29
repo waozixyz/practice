@@ -41,10 +41,10 @@ import {
   buyStarSkin,
   purchasedStars,
   refreshSkinDew,
+  showSkinDew,
   skinDewBalance,
   skinDewBusy,
-  skinDewNotice,
-  skinDewReady
+  skinDewNotice
 } from "./skin-dew";
 import { previewClock } from "./skin-preview";
 import "./skin-shop.css";
@@ -63,6 +63,8 @@ let pattern = false;
 let pending: SkinLook | undefined;
 let pendingScope: string | undefined;
 let pendingPack = 0;
+// The skin that sent the shopper to the star packs.
+let wanted: SkinLook | undefined;
 let priorBalance = 0;
 let previousDay = 0;
 let checkedAt = -1;
@@ -84,6 +86,7 @@ export function openSkins(key: string, tab = "skin_looks"): void {
     page.value = key;
     return;
   }
+  wanted = undefined;
   pattern = key === "patterns";
   clock = previewClock(pattern);
   draft.value = equippedLook();
@@ -112,6 +115,7 @@ function save(look: SkinLook): void {
   draft.value = look;
 }
 export function skinFrame(time: number, visible: boolean): boolean {
+  showSkinDew(visible && shopOpen());
   if (!shopOpen() && !pending && !pendingPack) return false;
   if (shopOpen() && (!visible || scope !== skinScope())) {
     confirm.value = -1;
@@ -122,6 +126,14 @@ export function skinFrame(time: number, visible: boolean): boolean {
     if (pendingScope === skinScope() && purchasedStars.value >= priorBalance + pendingPack)
       recordPurchase(pendingPack);
     pendingPack = 0;
+    // Enough stars now: go straight on to the skin they were bought for.
+    if (wanted && page.value === "skin_stars" && confirm.value < 0 && scope === pendingScope &&
+        !owns(wanted.skin, wallet()) && balance(wallet()) >= starCost[wanted.skin]) {
+      draft.value = wanted;
+      confirm.value = wanted.skin;
+      page.value = "skin_looks";
+      wanted = undefined;
+    }
     return true;
   }
   if (pending && !skinDewBusy.value) {
@@ -180,7 +192,7 @@ function purchase() {
       else notice.value = "skin_failed";
       return;
     }
-    if (needed > purchasedStars.value || !skinDewReady.value) {
+    if (needed > purchasedStars.value) {
       notice.value = "practice_unlock_error";
       return;
     }
@@ -418,7 +430,10 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
           id="skin-balance"
           className="mui-tonal"
           aria-label={amount(l, balance(w)) + " · " + dewBalance() + " Dew · " + t(l, "skin_packs")}
-          onClick={() => { page.value = "skin_stars"; }}
+          onClick={() => {
+            wanted = undefined;
+            page.value = "skin_stars";
+          }}
         >
           {balances(l, w)}
         </button>
@@ -686,6 +701,7 @@ export function SkinShop(props: {
   const editor = tabs.includes(tab);
   const title = t(l, editor ? "skin_shop" : tab);
   const have = owns(id, w);
+  const short = id !== ember && balance(w) < starCost[id];
   const error = notice.value || (tab === "skin_stars" || (editor && !have) ? skinDewNotice.value : "");
   return (
     <Dialog
@@ -746,19 +762,27 @@ export function SkinShop(props: {
         </div>
       ) : undefined}
       {tab === "skin_looks" && !have ? (
-        <button
-          id="skin-apply"
-          aria-label={t(l, "skin_unlock") + " · " + (id === ember ? emberDew + " Dew" : amount(l, starCost[id]))}
-          className="mui-filled"
-          disabled={skinDewBusy.value}
-          onClick={() => {
-            if (id !== ember && balance(wallet()) < starCost[id]) page.value = "skin_stars";
-            else confirm.value = id;
-          }}
-        >
-          <span>{t(l, "skin_unlock") + " · "}</span>
-          {id === ember ? dewAmount(String(emberDew)) : <span>{"★ " + starCost[id]}</span>}
-        </button>
+        <div className="skin-offer">
+          <div className="skin-offer-text">
+            <strong>{names[id]}</strong>
+            {id === ember ? dewAmount(String(emberDew)) : (
+              <span className="skin-stars" aria-label={amount(l, starCost[id])}>{"★ " + starCost[id]}</span>
+            )}
+          </div>
+          <button
+            id="skin-apply"
+            className="mui-filled"
+            disabled={skinDewBusy.value}
+            onClick={() => {
+              if (short) {
+                wanted = look;
+                page.value = "skin_stars";
+              } else confirm.value = id;
+            }}
+          >
+            {t(l, skinDewBusy.value ? "practice_unlock_busy" : short ? "skin_get_stars" : "skin_unlock")}
+          </button>
+        </div>
       ) : tab === "skin_stars" ? (
         <DialogActions>
           <button id="skin-wallet-back" className="mui-tonal" onClick={() => { page.value = "skin_looks"; }}>

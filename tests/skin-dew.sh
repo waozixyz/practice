@@ -9,7 +9,7 @@ export HARMONY_DESKTOP_RECOVERY=0
   for stage in "Practice skin purchases" "offline process restart"; do
     stdbuf -oL build/skin-dew-host > "$HOME/log" & pid=$!
     trap '\''kill "$pid" 2>/dev/null || true; wait "$pid" || true'\'' EXIT
-    for i in $(seq 1 100); do
+    for i in $(seq 1 400); do
       if grep -q "PASS $stage" "$HOME/log"; then break; fi
       kill -0 "$pid" || break
       sleep .1

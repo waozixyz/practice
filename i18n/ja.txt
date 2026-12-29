@@ -933,6 +933,7 @@ skin_included|標準付属
 skin_active|使用中
 skin_use|スキンを使う
 skin_unlock|ロック解除
+skin_get_stars|スターを入手
 skin_pay|%s Dewを支払う
 skin_unavailable|このサーバーでは表示価格でこの商品を購入できません。
 skin_spend|スターを%s個使う

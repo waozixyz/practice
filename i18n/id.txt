@@ -30,6 +30,7 @@ skin_included|Sudah termasuk
 skin_active|Sedang dipakai
 skin_use|Gunakan tampilan
 skin_unlock|Buka kunci
+skin_get_stars|Dapatkan bintang
 skin_pay|Bayar %s Dew
 skin_unavailable|Server ini tidak menawarkan item ini dengan harga yang ditampilkan.
 skin_spend|Gunakan %s bintang

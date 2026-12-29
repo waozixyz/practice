@@ -933,6 +933,7 @@ skin_included|В комплекте
 skin_active|Выбран
 skin_use|Применить облик
 skin_unlock|Разблокировать
+skin_get_stars|Получить звёзды
 skin_pay|Заплатить %s Dew
 skin_unavailable|На этом сервере товар недоступен по указанной цене.
 skin_spend|Потратить звёзды × %s

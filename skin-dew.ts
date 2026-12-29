@@ -1,4 +1,5 @@
 import { parseJson, readData, signal, writeData } from "ziran";
+import { now } from "ziran/time/time";
 import { ownerValid, type PracticeEntitlements, type ProductPrice } from "waozi/grants/grants";
 import type { UnlockOperation, UnlockOutcome } from "waozi/grants/node";
 import { practiceUnlockScope, startPracticeUnlock } from "./state";
@@ -27,7 +28,15 @@ let purchase: UnlockOperation | undefined;
 let balanceRead: UnlockOperation | undefined;
 let prices: ProductPrice[] | undefined;
 let refresh = false;
+/** The shop is open, and the node has not answered the last reads. */
+let shown = false;
+let unanswered = false;
 let pending: SkinPurchase | undefined;
+// A confirmed purchase that needs a fresh account read before it can be paid.
+let waiting: SkinPurchase | undefined;
+let waitingUntil = 0;
+/** How long a confirmed purchase may wait before the shop says it failed. */
+const purchaseWaitSeconds = 15;
 
 export function starSkinPaid(skin: number): number {
   const owned = account.value;
@@ -67,7 +76,9 @@ export function selectSkinDew(selected: { key: string; current: () => boolean } 
   prices = undefined;
   context = selected;
   pending = undefined;
+  waiting = undefined;
   refresh = false;
+  unanswered = false;
   skinDewReady.value = false;
   skinDewBusy.value = false;
   skinDewNotice.value = "";
@@ -122,6 +133,20 @@ function reconcile(value: PracticeEntitlements): void {
     merged.tidal === value.tidal && merged.orbit === value.orbit && merged.bloom === value.bloom;
 }
 
+function unreached(result: UnlockOutcome): boolean {
+  return result.state === "offline" || result.state === "failed";
+}
+
+export function showSkinDew(open: boolean): void {
+  shown = open;
+}
+
+/** An open shop waits for the node, for example after the device was offline. */
+export function skinDewWaiting(): boolean {
+  return (waiting !== undefined || (shown && unanswered)) &&
+    purchase === undefined && balanceRead === undefined;
+}
+
 export function pollSkinBalance(): boolean {
   if (balanceRead === undefined) return false;
   const result = balanceRead.poll();
@@ -129,6 +154,7 @@ export function pollSkinBalance(): boolean {
   balanceRead = undefined;
   if (context?.current() && cacheKey === scopeKey()) {
     skinDewBalance.value = result.state === "balance" ? result.units : undefined;
+    if (unreached(result)) unanswered = true;
   }
   return true;
 }
@@ -143,6 +169,7 @@ export function readSkinDew(result: UnlockOutcome): void {
   skinDewBusy.value = false;
   skinDewReady.value = false;
   prices = undefined;
+  unanswered = unreached(result);
   balanceRead?.cancel();
   balanceRead = startPracticeUnlock("balance");
   if (balanceRead === undefined) skinDewBalance.value = undefined;
@@ -158,10 +185,58 @@ export function readSkinDew(result: UnlockOutcome): void {
       if (request?.product === emberProduct) skinDewNotice.value = "";
     }
   }
+  payWaiting();
 }
 
+/** Pay a confirmed purchase once this read allows it. The product may turn out
+    to be owned already, or the balance may have moved since it was confirmed. */
+function payWaiting(): void {
+  const request = waiting;
+  if (request === undefined) return;
+  waiting = undefined;
+  const value = account.value;
+  const single = !starPacks.includes(request.product);
+  if (single && (request.product === emberProduct
+      ? emberOwned.value : value !== undefined && reconciled(request, value))) return;
+  const offered = prices !== undefined &&
+    (dewUnits(request.product) === 0 || quoted(prices, request.product));
+  if (now() >= waitingUntil) {
+    skinDewNotice.value = "practice_unlock_error";
+    return;
+  }
+  if (!skinDewReady.value && (prices === undefined || offered)) {
+    waiting = request;
+    skinDewBusy.value = true;
+    return;
+  }
+  const confirmation = request.confirmation;
+  if (!single && value !== undefined && "expectedStars" in confirmation &&
+      confirmation.expectedStars !== value.purchasedStars) {
+    if (confirmation.expectedStars !== undefined) {
+      skinDewNotice.value = "practice_unlock_error";
+      return;
+    }
+    confirmation.expectedStars = value.purchasedStars;
+  }
+  pay(request);
+}
+
+/** Without a fresh read, keep the confirmed purchase and ask for one now. */
 function begin(request: SkinPurchase): void {
   if (skinDewBusy.value) return;
+  if (!skinDewReady.value && context?.current() && cacheKey !== "" && cacheKey === scopeKey() &&
+      (prices === undefined || dewUnits(request.product) === 0 || quoted(prices, request.product))) {
+    waiting = request;
+    waitingUntil = now() + purchaseWaitSeconds;
+    skinDewBusy.value = true;
+    skinDewNotice.value = "";
+    refresh = true;
+    return;
+  }
+  pay(request);
+}
+
+function pay(request: SkinPurchase): void {
   if (!context?.current() || cacheKey === "" || cacheKey !== scopeKey()) {
     skinDewNotice.value = "practice_unlock_account";
     return;
