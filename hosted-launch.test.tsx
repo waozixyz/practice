@@ -25,7 +25,7 @@ function Hosted() {
 let laidOut = false;
 function verify(): boolean {
   const size = viewport();
-  const expected = Math.max(242, size.height - (size.width >= 680 ? 210 : 218) - 80);
+  const expected = Math.max(242, size.height - (size.width >= 680 ? 225 : 218) - 80);
   if (!practiceIsHosted() || bannerHeight() !== expected) {
     throw "First hosted banner used the wrong height";
   }

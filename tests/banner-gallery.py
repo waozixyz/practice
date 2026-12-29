@@ -10,7 +10,7 @@ names = ['whm', 'meditation', 'yoga', 'patterns', 'taichi', 'astral',
          'workout', 'short', 'custom', 'yoga-second']
 for width in (960, 390):
     for i, name in enumerate(names):
-        height = 700 + 2 * i - (210 if width == 960 else 218)
+        height = 700 + 2 * i - (225 if width == 960 else 218)
 
         def frame(side):
             image = Image.open(out / f'{width}-{2*i}-{side}.png').convert('RGB')

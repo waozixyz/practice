@@ -91,7 +91,7 @@ function illustrationFor(key: PracticeKey, short: boolean): number {
 
 export function bannerHeight(yoga = false) {
   const screen = viewport();
-  const controls = screen.width >= 680 ? 210 : 218;
+  const controls = screen.width >= 680 ? 225 : 218;
   const hosted = practiceIsHosted();
   const extra = hosted && yoga ? (screen.width >= 680 ? 12 : 36) : 0;
   return Math.max(242, screen.height - controls - (hosted ? 80 : 0) + extra);
