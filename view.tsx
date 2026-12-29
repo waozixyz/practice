@@ -2,7 +2,6 @@ import { FigureAppearance, PaletteIcon, figureBackground, resetFigureAppearance 
 import { FigureBackground } from "./runners/figure-background";
 import { breathTheme } from "./runners/breath-background";
 import { closeSkins, previewMoving, shopOpen, skinFrame, SkinShop } from "./skin-shop";
-import { wakeBanner } from "./banner-clock";
 import { soundError } from "./personal-sounds";
 import type { Element } from "ziran";
 import "ziran/mui/palette.css";
@@ -830,11 +829,7 @@ export function App(props: {
           ? "position:absolute;width:0;height:0;min-height:0;overflow:hidden"
           : appearance.style()
       }
-      onPointerDown={wakeBanner}
-      onKeyDown={(event) => {
-        wakeBanner();
-        return event.key === "Escape" && practiceBack();
-      }}
+      onKeyDown={(event) => event.key === "Escape" && practiceBack()}
       onFrame={(time) => {
         const compact = inPicture.value && screen.value === "runner";
         const breathing = screen.value === "runner" && configured.value === "whm";

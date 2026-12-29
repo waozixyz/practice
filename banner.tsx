@@ -1,4 +1,4 @@
-import { bannerDelta, bannerResting, wakeBanner } from "./banner-clock";
+import { bannerDelta } from "./banner-clock";
 import { native, signal, viewport } from "ziran";
 import type { Element, PointerEvent } from "ziran";
 import { now, localMinute } from "ziran/time/time";
@@ -53,7 +53,7 @@ function moveLayers(delta: number, time: number, android: boolean) {
 
 /** Whether the scenery moves and needs every frame. */
 export function homeBannerMoving(): boolean {
-  return motion.value && !bannerResting();
+  return motion.value;
 }
 
 export function homeBannerFrame(
@@ -71,7 +71,6 @@ export function homeBannerFrame(
     tiltX = targetX = filteredX = shiftX = 0;
     return changed;
   }
-  if (bannerResting()) return changed;
   moveLayers(delta, time, android);
   if (activeBanner >= 0 && delta > 0 && delta <= 500) phases[activeBanner] += delta / 1000;
   return changed;
@@ -106,7 +105,6 @@ export function leaveBanner(): boolean {
 }
 
 export function hoverBanner(event: PointerEvent): boolean {
-  wakeBanner();
   if (!motion.value) {
     return false;
   }

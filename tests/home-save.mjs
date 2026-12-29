@@ -13,7 +13,7 @@ const env = {
     (key, activity) => ({ key, activity, kind: [1, 1, 2, 1, 3, 1, 4][activity] })
   ),
   practiceSettingsScope: () => scope, signal: value => ({value}), carouselState: () => ({}),
-  wakeBanner() {}, closeStatistics() {}, documents() {}, numberSetting: (_, value) => value,
+  closeStatistics() {}, documents() {}, numberSetting: (_, value) => value,
   parseJson: text => ({ value: JSON.parse(text) }),
   accountDocuments: (_, {owner}) => ({
     ready: () => ready, failed: () => false,

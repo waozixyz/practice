@@ -1,4 +1,3 @@
-import { wakeBanner } from "./banner-clock";
 import { figureCharacter, figureWardrobe } from "./appearance";
 import { SkinButtons } from "./skin-shop";
 import { figureFileReady, figureRead } from "./runners/figure";
@@ -311,7 +310,6 @@ function chooseCard(card: HomeCard): void {
   if (previous?.id === card.id && !homeSaveFailed) {
     return;
   }
-  wakeBanner();
   homeSelected = card;
   homeChoices[card.entry.kind - 1] = card.id;
   saveHome();
