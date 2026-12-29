@@ -26,7 +26,7 @@ def surfaces(model, mesh='PracticeTrainingBody'):
     nodes = doc['nodes']
     parent = {child: i for i, n in enumerate(nodes) for child in n.get('children', [])}
     bones = {b['node']: b['bone'] for b in doc['extensions']['VRM']['humanoid']['humanBones']}
-    bones.update({i: n['name'] for i, n in enumerate(nodes) if n.get('name', '').startswith('Ponytail')})
+    bones.update({i: n['name'] for i, n in enumerate(nodes) if n.get('name', '').startswith(('Ponytail', 'Abdomen'))})
     body = next(n for n in nodes if 'mesh' in n and n.get('name') == mesh)
     skin = doc['skins'][body['skin']]
     inverse = array(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)

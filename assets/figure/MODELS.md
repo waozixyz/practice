@@ -18,8 +18,8 @@ the course timeline or the Workout keyframes (`figure/vrm.c`).
   - woman: `adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979`
   - man: `7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f`
 - Files here, SHA-256:
-  - `woman.vrm`: `e438b1bc493930cc9aa44db4c083f2c123900576af0bf5680da21a4b1f61ea16`
-  - `man.vrm`: `58f15fc15bc6468b8d0d13bae0af63d31d65e54b82a9713b4791537ad795c40e`
+  - `woman.vrm`: `b41d1185b9f4b2ced4e88a869f671705c30dd461ab286c92c1260508c46166ba`
+  - `man.vrm`: `497b8f4a16badd50a5d6153a6e61d5ab7b16c4c85c3b200be1bb885289df48da`
 - Format: VRM 0.x (glTF 2.0 binary with the `VRM` extension), PNG
   textures and the VRM humanoid skeleton.
 - Packaged apps get smaller copies from `figure/pack-models.py`. They hold only the
@@ -59,7 +59,10 @@ light across the layered hair. Gold piping follows the training chevrons,
 crossed facings, sashes and cuffs. Seam vertices share interpolated skin
 weights across colour boundaries. All original image data stays intact.
 Scene lights stay live as the guides turn.
-Both authoring steps check their input hashes before writing.
+The breathing guides use a separate `Abdomen` joint on the training clothes
+and body. Run `python3 figure/belly-rig.py assets/figure/*.vrm` on the styled
+guides from `e0563cc0`. The script checks each input hash before writing.
+`python3 tests/banner-belly.py` checks the extent and direction of the motion.
 
 The `--webp` option requires Pillow with lossless WebP and exact transparent RGB support. It checks every decoded RGBA byte and declares `EXT_texture_webp` as required. Use it with a host supporting that extension.
 

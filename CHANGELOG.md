@@ -4,8 +4,9 @@
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
 - The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages.
 - Breathing: refreshed circles, a seated guide for Breathing Patterns and an optional tone for breath holds.
+- Meditation, Breathing Patterns and the ice bath show gentle belly breathing.
 - Wim Hof: double tap anywhere to breathe. Completed breaths count again.
-- Astral Projection: short lessons in 3D.
+- Astral Projection: the resting and floating guides wear the same outfit in the 3D lessons.
 - Banners: smoother swipes, day and night, drifting clouds and guides that blink and breathe.
 - Resume an interrupted practice. Closing picture-in-picture pauses it.
 - Add up to eight sounds of your own and choose them as cues.

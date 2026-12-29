@@ -510,13 +510,14 @@ static ZxValue banner_pose(ZxRuntime *r, ZxValue self, const ZxValue *args, size
     zx_error("invalid banner pose");
   }
   TaiChiVrmPose pose = banner_vrm_pose((int)card, time);
-  ZxValue names[TAI_CHI_VRM_BONES], rotations[TAI_CHI_VRM_BONES];
+  ZxValue names[TAI_CHI_VRM_BONES + 1], rotations[TAI_CHI_VRM_BONES + 1];
   size_t used = 0;
-  for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
-    TaiChiQuat q = pose.rotation[bone];
+  for (int bone = 0; bone <= TAI_CHI_VRM_BONES; bone++) {
+    bool abdomen = bone == TAI_CHI_VRM_BONES;
+    TaiChiQuat q = abdomen ? banner_abdomen((int)card, time) : pose.rotation[bone];
     if (!q.x && !q.y && !q.z && q.w == 1) continue;
     ZxValue values[] = {zx_number(q.x), zx_number(q.y), zx_number(q.z), zx_number(q.w)};
-    names[used] = zx_utf8(r, taichi_vrm_bone_names[bone]);
+    names[used] = zx_utf8(r, abdomen ? "Abdomen" : taichi_vrm_bone_names[bone]);
     rotations[used++] = zx_array(r, values, 4);
   }
   return zx_object(r, names, rotations, used);

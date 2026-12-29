@@ -397,36 +397,37 @@ static void banner_leg(TaiChiVrmPose *pose, int side, double thigh, double shin,
   rotate_bone(pose, leg + 2, lower, direction(side * turn, 0, 0));
 }
 
+// Only the front of the abdomen is weighted to this secondary joint. The
+// raised end of the curve is a full inhale, including the entire box hold.
+TaiChiQuat banner_abdomen(int card, double time) {
+  double phase;
+  if (card == 3) {
+    double t = fmod(time, 16);
+    phase = TAICHI_PI * (t < 4 ? t / 4 : t < 8 ? 1 : t < 12 ? (12 - t) / 4 : 0);
+  } else if (card == 0 || card == 1) {
+    phase = time * (card == 0 ? TAICHI_PI / 2 : 1.18);
+  } else {
+    return taichi_identity();
+  }
+  return direction(0, -4 * (1 - cos(phase)), 0);
+}
+
 TaiChiVrmPose banner_vrm_pose(int card, double time) {
   TaiChiVrmPose pose = {.scale = 1};
   TaiChiQuat *q = pose.rotation;
   for (int i = 0; i < TAI_CHI_VRM_BONES; i++) q[i] = taichi_identity();
-  if (card == 3) {
-    // Traverse the seated pose in both directions, freezing every joint on holds.
-    double t = fmod(time, 16);
-    double phase = t < 4 ? t / 4 : t < 8 ? 1 : t < 12 ? (12 - t) / 4 : 0;
-    pose = banner_vrm_pose(1, (1.5 + phase) * TAICHI_PI / 1.18);
-    q[RIGHT_FOOT] = direction(0, -61, 0);
-    return pose;
-  }
-  double breath = card == 0 ? sin(time * TAICHI_PI / 2) : sin(time * 1.18);
+  double breath = sin(time * 1.18);
   double flow = sin(time * .82), pulse = sin(time * 2.1);
   double twist = card == 4 ? 15 * flow : card == 7 ? 5 * pulse : 0;
   double bend = card == 2 ? 8 * flow : 0;
   double lean = card == 6 || card == 8 ? -5 + 3 * pulse : 0;
   TaiChiQuat shoulder = taichi_identity();
   if (card == 0) {
-    q[SPINE] = direction(0, 15 + 3 * breath, 0);
-    q[CHEST] = direction(0, 2.5 * breath, 0);
-    q[HEAD] = direction(0, -9 - 2 * breath, 0);
+    q[SPINE] = direction(0, 15, 0);
+    q[HEAD] = direction(0, -9, 0);
     shoulder = q[SPINE];
-  } else if (card == 1) {
-    /* The chest follows the spine slightly later. Counter the movement at
-     * the chin and shoulders to keep her gaze steady and hands resting. */
-    q[SPINE] = direction(0, 4 * breath, 0);
-    q[CHEST] = direction(0, 3 * sin(time * 1.18 - .18), 0);
-    q[HEAD] = direction(0, -4 - 5 * breath, 0);
-    shoulder = taichi_multiply(q[SPINE], q[CHEST]);
+  } else if (card == 1 || card == 3) {
+    q[HEAD] = direction(0, -4, 0);
   } else if (card == 5 || card == 9) {
     q[HEAD] = direction(-24, -4, 0);
   } else {
@@ -438,13 +439,13 @@ TaiChiVrmPose banner_vrm_pose(int card, double time) {
     int leg = side == 1 ? LEFT_UPPER_LEG : RIGHT_UPPER_LEG;
     if (card == 0) {
       banner_leg(&pose, side, 92, -6, 14, 0);
-      banner_arm(&pose, side, shoulder, 44, 64 - 3 * breath, 102, 25);
+      banner_arm(&pose, side, shoulder, 44, 64, 102, 25);
       q[hand] = direction(0, side * 24, side * 12);
-    } else if (card == 1) {
+    } else if (card == 1 || card == 3) {
       q[leg] = direction(side * 53, 96, 0);
       rotate_bone(&pose, leg + 1, q[leg], direction(side == 1 ? -64 : 82, 90, 0));
-      q[leg + 2] = direction(0, -45, 0);
-      banner_arm(&pose, side, shoulder, 34, 65 - 2 * breath, 52, 26 + 2 * breath);
+      q[leg + 2] = direction(0, card == 3 && side == -1 ? -61 : -45, 0);
+      banner_arm(&pose, side, shoulder, 34, 65, 52, 26);
       q[hand] = direction(0, 0, -side * 20);
     } else if (card == 2) {
       banner_arm(&pose, side, shoulder, 12, -64 + 7 * breath, 12, -82 + 5 * breath);

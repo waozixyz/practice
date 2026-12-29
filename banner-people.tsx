@@ -64,7 +64,7 @@ export function BannerPerson(props: { index: number; yogaCharacter?: number; cus
 export function RecliningGuide(props: { spirit: boolean }) {
   const floating = props.spirit;
   const frame = { pose: poseFor(floating ? 9 : 5, 0) };
-  const guide = loadFigure(0, floating ? "taichi" : "workout", () => frame, 1, floating ? .64 : 1);
+  const guide = loadFigure(0, "workout", () => frame, 1, floating ? .64 : 1);
   return (
     <group>
       <group position={[.87, .12, 0]} rotation={[Math.PI / 2, 0, 0]}>

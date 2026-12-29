@@ -42,6 +42,7 @@ api.BannerPerson({index: 0, custom: false, seconds: () => t});
 assert.deepEqual([0, 7, 9, 11, 12].map(time => { t = time; return eyes(); }), [1, 1, 0, 1, 1]);
 for (const spirit of [false, true]) {
   api.RecliningGuide({spirit});
+  assert.deepEqual(model, [0, "workout"]);
   assert.equal(eyes, 1);
   assert.equal(alpha, spirit ? .64 : 1);
 }
