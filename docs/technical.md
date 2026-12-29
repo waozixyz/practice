@@ -25,6 +25,10 @@ python3 tests/navigation.py
 ../../ziran/ziran/ziran run app.tsx
 ```
 
+`linux/package.sh DIRECTORY` builds a relocatable Linux package, `build/taiji` by
+default. It adds the packed figure models, which `ziran package` leaves out, so
+the guides also appear away from this checkout.
+
 The Linux navigation regression uses private Xvfb, temporary storage and an
 isolated network namespace. It writes a guest round, creates a local Entity
 account during Wim Hof, opens Meditation through the links service, checks
