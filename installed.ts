@@ -414,7 +414,11 @@ export function createPracticeClient(
           return { state: "pending" };
         }
         invocation = undefined;
-        const outcome = unlockOutcome(result.reply);
+        // Until the host's account has signed in, it never sent this read.
+        const outcome: UnlockOutcome =
+          action === "read" && result.reply === '{"status":"unavailable"}'
+            ? { state: "cancelled" }
+            : unlockOutcome(result.reply);
         if (outcome.state !== "pending") {
           final = outcome;
         }
