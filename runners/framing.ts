@@ -59,18 +59,27 @@ export function cameraAxes(
   yaw: number,
   tilt: number
 ): { toward: Point; right: Point; up: Point } {
-  const toward: Point = [
-    Math.sin(yaw) * Math.cos(tilt),
-    Math.sin(tilt),
-    Math.cos(yaw) * Math.cos(tilt)
-  ];
-  const right: Point = [Math.cos(yaw), 0, -Math.sin(yaw)];
+  const sinYaw = Math.sin(yaw);
+  const cosYaw = Math.cos(yaw);
+  const cosTilt = Math.cos(tilt);
+  const toward: Point = [sinYaw * cosTilt, Math.sin(tilt), cosYaw * cosTilt];
+  const right: Point = [cosYaw, 0, -sinYaw];
   const up: Point = [
     toward[1] * right[2] - toward[2] * right[1],
     toward[2] * right[0] - toward[0] * right[2],
     toward[0] * right[1] - toward[1] * right[0]
   ];
   return { toward, right, up };
+}
+
+// A stage can pan or zoom for many frames without changing direction.
+// Keep these vectors private so callers of cameraAxes still own their result.
+let direction: { yaw: number; tilt: number; axes: ReturnType<typeof cameraAxes> } | undefined;
+function viewAxes(yaw: number, tilt: number) {
+  if (direction === undefined || direction.yaw !== yaw || direction.tilt !== tilt) {
+    direction = { yaw, tilt, axes: cameraAxes(yaw, tilt) };
+  }
+  return direction.axes;
 }
 
 /* The studio's four Tai Chi stage views. The front stays with the
@@ -112,7 +121,7 @@ export function stageView(
   /* tan(17°), half of the camera's 34° field of view. */
   let viewHeight = 2 * distance * 0.30573068145866034 * 0.8;
   const viewCenter = Math.max(0.85, spec.target);
-  const axes = cameraAxes(yaw, tilt);
+  const axes = viewAxes(yaw, tilt);
   const spanX = bounds[1] - bounds[0];
   const spanZ = bounds[3] - bounds[2];
   const width =
@@ -128,24 +137,49 @@ export function stageView(
   };
 }
 
+// The pose changes independently of the camera. Keep one immutable camera
+// and compare its numeric inputs, since native frames supply fresh arrays.
+let lastCamera: {
+  axes: ReturnType<typeof cameraAxes>;
+  x: number;
+  y: number;
+  z: number;
+  viewCenter: number;
+  camera: FigureCamera;
+} | undefined;
+
 // The camera that shows a studio view in a picture `height` pixels tall:
 // five metres back along the view line, aimed at the framed centre.
 export function frameCamera(view: StudioView, height: number): FigureCamera {
-  const axes = cameraAxes(view.yaw, view.tilt);
+  const axes = viewAxes(view.yaw, view.tilt);
+  const zoom = height / view.viewHeight;
+  const previous = lastCamera;
+  if (
+    previous !== undefined && previous.axes === axes && previous.camera.zoom === zoom &&
+    previous.viewCenter === view.viewCenter && previous.x === view.center[0] &&
+    previous.y === view.center[1] && previous.z === view.center[2]
+  ) {
+    return previous.camera;
+  }
   const lookAt: Point = [
     view.center[0] + axes.up[0] * view.viewCenter,
     view.center[1] + axes.up[1] * view.viewCenter,
     view.center[2] + axes.up[2] * view.viewCenter
   ];
-  return {
+  const camera: FigureCamera = {
     position: [
       lookAt[0] + axes.toward[0] * 5,
       lookAt[1] + axes.toward[1] * 5,
       lookAt[2] + axes.toward[2] * 5
     ],
     lookAt,
-    zoom: height / view.viewHeight
+    zoom
   };
+  lastCamera = {
+    axes, x: view.center[0], y: view.center[1], z: view.center[2],
+    viewCenter: view.viewCenter, camera
+  };
+  return camera;
 }
 
 /* Seen from the front the figure is mirrored, so her left is on your

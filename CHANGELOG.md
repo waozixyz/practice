@@ -11,6 +11,6 @@
 - Resume an interrupted practice. Closing picture-in-picture pauses it.
 - Add up to eight sounds of your own and choose them as cues.
 - Preview a circle and its price before buying. The shop finds your Dew within seconds when the connection returns, and a purchase you confirmed waits for it.
-- Practice opens faster and uses less memory. Downloads run quietly in the background.
+- Practice opens faster and uses less memory. Yoga, Workout and Tai Chi reuse camera calculations while the view stays still. Downloads run quietly in the background.
 - Sync keeps edits from several devices. Sessions, settings and music can be exported and imported.
 - Dialogs, buttons and dark themes are easier to read and use.
