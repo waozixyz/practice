@@ -1,4 +1,4 @@
-import { bannerDelta } from "./banner-clock";
+import { bannerDelta, bannerDue } from "./banner-clock";
 import { native, signal, viewport } from "ziran";
 import type { Element, PointerEvent } from "ziran";
 import { now, localMinute } from "ziran/time/time";
@@ -16,6 +16,7 @@ import { BannerEffects } from "./banner-effects";
 
 const motion = signal(true);
 let suspended = false;
+let paceScenery = false;
 let activeBanner = -1;
 const phases: number[] = [];
 for (let i = 0; i <= practices.length; i++) phases.push(0);
@@ -52,7 +53,7 @@ function moveLayers(delta: number, time: number, android: boolean) {
   }
 }
 
-/** Whether the scenery moves and needs every frame. */
+/** Whether the scenery is advancing. */
 export function homeBannerMoving(): boolean {
   return motion.value && !suspended;
 }
@@ -62,10 +63,12 @@ export function homeBannerFrame(
   reducedMotion: boolean,
   android: boolean,
   visible: boolean,
-  background = false
+  background = false,
+  desktopIdle = false
 ): boolean {
   // Keep the mounted scene and its phase. Toggling reduced motion here would
   // rebuild every cached layer on hide and again on restore.
+  paceScenery = desktopIdle;
   suspended = background;
   if (suspended) {
     bannerDelta(time, false);
@@ -214,6 +217,7 @@ function buildScene(id: string, entry: Scene) {
   const custom = id === "workout-custom";
   const seconds = () => motion.value ? phases[index] : 0;
   let shown = -1;
+  let drawn = -1;
   const angle = () => entry.active && motion.value ? shiftX * .046 : 0;
   // Frame shorter poses with their equipment and shadows. The pivot is the
   // shared point of contact, so a larger seated guide stays on the cushion.
@@ -240,11 +244,20 @@ function buildScene(id: string, entry: Scene) {
           fov: 2 * Math.atan(span / 12) * 180 / Math.PI, near: .1, far: 56}}
         style={"width:100%;height:" + height + "px;pointer-events:none;"}
         onFrame={(time) => {
-          if (!entry.active || !homeBannerMoving()) return { nextFrame: time + 1000 };
+          if (!entry.active || !homeBannerMoving()) {
+            drawn = -1;
+            return { nextFrame: time + 1000 };
+          }
+          const interactive = !paceScenery || shiftX !== targetX * .2;
+          const due = bannerDue(time, drawn, interactive);
+          if (time < due) return { nextFrame: due };
           const tick = seconds();
           if (shown === tick) return false;
           shown = tick;
-          return { scene: true as const };
+          drawn = time;
+          return interactive
+            ? { scene: true as const }
+            : { scene: true as const, nextFrame: bannerDue(time, drawn, false) };
         }}
       >
         <ambientLight intensity={dark ? 1.03 : 1.21} color={dark ? "#acbfff" : "#e2efff"} />

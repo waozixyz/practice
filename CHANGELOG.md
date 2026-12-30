@@ -7,7 +7,7 @@
 - Meditation, Breathing Patterns and the ice bath show gentle belly breathing.
 - Wim Hof: double tap anywhere to breathe. Completed breaths count again.
 - Astral Projection: the resting and floating guides wear the same outfit in the 3D lessons.
-- Banners: fit the window without scrolling, smoother swipes, day and night, drifting clouds and guides that blink and breathe while Home is visible. Hidden windows pause the scenery and resume where it stopped.
+- Banners: fit the window without scrolling, smoother swipes, day and night, drifting clouds and guides that blink and breathe while Home is visible. On Linux, scenery uses fewer frames while the pointer rests. Hidden windows pause the scenery and resume where it stopped.
 - Resume an interrupted practice. Closing picture-in-picture pauses it.
 - Add up to eight sounds of your own and choose them as cues.
 - Preview a circle and its price before buying. The shop finds your Dew within seconds when the connection returns, and a purchase you confirmed waits for it.

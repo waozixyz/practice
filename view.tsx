@@ -182,6 +182,7 @@ let quietSince = -1;
 // Storage, input and finished work wake the window. The home rests between them
 // unless its scenery moves, something downloads or a sample plays.
 function homeSleep(time: number): number | undefined {
+  const system = appearance.result.value;
   if (quietSince < 0 || time < quietSince) {
     quietSince = time;
   }
@@ -190,7 +191,8 @@ function homeSleep(time: number): number | undefined {
   return screen.value === "home" &&
     time - quietSince >= 2000 &&
     !previewMoving() &&
-    !homeBannerMoving() &&
+    // GTK scenery has its own deadline. Input and media can still wake it early.
+    (!homeBannerMoving() || (system.state === "ready" && system.theme.source === "gtk")) &&
     wait > 0 &&
     !packBusy.value &&
     !previewBusy.value &&
@@ -943,7 +945,8 @@ export function App(props: {
           system.state === "ready" && system.theme.reducedMotion,
           system.state === "ready" && system.theme.source === "android",
           !hidden && !shopOpen() && screen.value === "home",
-          screen.value === "home" && AppState.currentState === "background"
+          screen.value === "home" && AppState.currentState === "background",
+          system.state === "ready" && system.theme.source === "gtk"
         );
         const changed =
           waitingChanged ||
