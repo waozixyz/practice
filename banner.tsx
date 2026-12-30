@@ -239,8 +239,8 @@ function buildScene(id: string, entry: Scene) {
         camera={{position: [0, 1.42, 6], lookAt: [0, index === 2 ? .98 : .8, 0],
           fov: 2 * Math.atan(span / 12) * 180 / Math.PI, near: .1, far: 56}}
         style={"width:100%;height:" + height + "px;pointer-events:none;"}
-        onFrame={() => {
-          if (!entry.active || !homeBannerMoving()) return false;
+        onFrame={(time) => {
+          if (!entry.active || !homeBannerMoving()) return { nextFrame: time + 1000 };
           const tick = seconds();
           if (shown === tick) return false;
           shown = tick;
