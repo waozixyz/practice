@@ -115,6 +115,20 @@ static uint64_t ui_hash(void) {
   return hash;
 }
 
+// A fresh mesh can have a different cache key. Compare the posed vertices
+// and their transforms directly when the runner remounts.
+static uint64_t pose_hash(const Scene3d *s) {
+  uint64_t hash = hash_bytes(SHOT_FNV, s->view, sizeof s->view);
+  hash = hash_bytes(hash, s->projection, sizeof s->projection);
+  for (size_t i = 0; i < s->draw_count; ++i) {
+    const Scene3dDraw *draw = &s->draws[i];
+    const Scene3dGeometry *g = draw->geometry;
+    hash = hash_bytes(hash, draw->world, sizeof draw->world);
+    hash = hash_bytes(hash, g->positions, 3 * g->vertex_count * sizeof(float));
+  }
+  return hash;
+}
+
 static void sample(int step) {
   Scene3d *s = scene();
   assert(s->draw_count > 3);
@@ -206,6 +220,16 @@ int main(int argc, char **argv) {
     zx_ui_frame(time += 1000.0 / 60);
   }
   if (!strcmp(runner, "salutation")) {
+    // Restart after leaving Mountain, with the same guide and viewport.
+    uint64_t opening = pose_hash(scene());
+    click("practice-salutation-skip");
+    click("practice-salutation-skip");
+    zx_ui_frame(time += 1000.0 / 60);
+    zx_ui_frame(time += 500);
+    assert(pose_hash(scene()) != opening);
+    click("salutation");
+    for (int i = 0; i < 4; ++i) zx_ui_frame(time += 1000.0 / 60);
+    assert(pose_hash(scene()) == opening);
     click("practice-salutation-skip"); // intro -> rounds
     click("practice-salutation-skip"); // Mountain -> Salute
     click("practice-salutation-skip"); // Salute -> Fold: animated camera angle
@@ -325,7 +349,9 @@ int main(int argc, char **argv) {
       click("picture");
       // The final exercise completes its real rest and work timeline.
       // Its supported departure remains visible before the result opens.
-      for (int i = 0; i < 2402; ++i) zx_ui_frame(time += 1000.0 / 60);
+      // presetTimeline uses 25 seconds of work after 5 or 10 seconds of rest.
+      int final_frames = (25 + (short_workout ? 5 : 10)) * 60;
+      for (int i = 0; i < final_frames + 2; ++i) zx_ui_frame(time += 1000.0 / 60);
       assert(scene()->draw_count > 3);
       click("picture");
       click("workout-pause");
