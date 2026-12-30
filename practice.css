@@ -1155,15 +1155,8 @@ button.practice-breath-button.mui-outlined:enabled {
   color: var(--mui-primary-contrast);
 }
 .lesson-item-title {
-  flex: 1;
-  min-width: 0;
   font-size: var(--mui-font-15);
   font-weight: 500;
-}
-.lesson-item-detail {
-  flex-shrink: 0;
-  font-size: var(--mui-font-13);
-  color: var(--mui-text-secondary);
 }
 .lesson-progress {
   display: flex;

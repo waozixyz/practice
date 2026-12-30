@@ -95,8 +95,10 @@ export function LessonItem(props: {
           <path d="M8 5L19 12L8 19Z" fill="currentColor" />
         </svg>
       </span>
-      <span className="lesson-item-title">{props.title}</span>
-      <span className="lesson-item-detail">{props.detail}</span>
+      <span className="lesson-card-text">
+        <span className="lesson-item-title">{props.title}</span>
+        <span className="lesson-card-detail">{props.detail}</span>
+      </span>
       <MarkIcon mark={props.mark} label={props.markLabel} />
     </button>
   );
