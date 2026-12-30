@@ -1,3 +1,4 @@
+import { AppState } from "react-native";
 import { FigureAppearance, PaletteIcon, figureBackground, resetFigureAppearance } from "./appearance";
 import { FigureBackground } from "./runners/figure-background";
 import { breathTheme } from "./runners/breath-background";
@@ -941,7 +942,8 @@ export function App(props: {
           time,
           system.state === "ready" && system.theme.reducedMotion,
           system.state === "ready" && system.theme.source === "android",
-          !hidden && !shopOpen() && screen.value === "home"
+          !hidden && !shopOpen() && screen.value === "home",
+          screen.value === "home" && AppState.currentState === "background"
         );
         const changed =
           waitingChanged ||

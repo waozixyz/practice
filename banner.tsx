@@ -15,6 +15,7 @@ import { Atmosphere } from "./banner-atmosphere";
 import { BannerEffects } from "./banner-effects";
 
 const motion = signal(true);
+let suspended = false;
 let activeBanner = -1;
 const phases: number[] = [];
 for (let i = 0; i <= practices.length; i++) phases.push(0);
@@ -53,15 +54,23 @@ function moveLayers(delta: number, time: number, android: boolean) {
 
 /** Whether the scenery moves and needs every frame. */
 export function homeBannerMoving(): boolean {
-  return motion.value;
+  return motion.value && !suspended;
 }
 
 export function homeBannerFrame(
   time: number,
   reducedMotion: boolean,
   android: boolean,
-  visible: boolean
+  visible: boolean,
+  background = false
 ): boolean {
+  // Keep the mounted scene and its phase. Toggling reduced motion here would
+  // rebuild every cached layer on hide and again on restore.
+  suspended = background;
+  if (suspended) {
+    bannerDelta(time, false);
+    return false;
+  }
   const enabled = visible && !reducedMotion;
   const changed = motion.value !== enabled;
   motion.value = enabled;
