@@ -87,6 +87,9 @@ let pendingCharacter = -1;
 let shownPaint = -1;
 let shownWidth = 0;
 let shownHeight = 0;
+// Mountain is independent of cadence and round count. Retain only the last
+// opening frame, separate from `shown` so a restart still waits for mount.
+let opening: { character: number; width: number; height: number; frame: FigureFrame } | undefined;
 
 function figureFrame(width: number, height: number): FigureFrame {
   // The introduction holds Mountain while only the breath bar advances.
@@ -108,6 +111,11 @@ function figureFrame(width: number, height: number): FigureFrame {
   shownPaint = revision;
   shownWidth = width;
   shownHeight = height;
+  if (guide.phase === phaseIntro && opening !== undefined &&
+      opening.character === state.character && opening.width === width && opening.height === height) {
+    shown = opening.frame;
+    return shown;
+  }
   const record = poseAt(
     resting ? phaseClosing : guide.phase,
     state.step,
@@ -120,6 +128,9 @@ function figureFrame(width: number, height: number): FigureFrame {
     height
   );
   shown = viewFrame(record, height);
+  if (guide.phase === phaseIntro) {
+    opening = { character: state.character, width, height, frame: shown };
+  }
   return shown;
 }
 

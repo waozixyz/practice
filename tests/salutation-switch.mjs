@@ -14,7 +14,7 @@ const exitOpen = {value:false}, paint = {value:0};
 const appearanceOpen = {value:false}, configOpen = {value:false}, inPicture = {value:false};
 let pendingCharacter = -1, ready = true;
 function figureRead() {return ready;}
-let shownPaint = -1, shownWidth = 0, shownHeight = 0;
+let opening, shownPaint = -1, shownWidth = 0, shownHeight = 0;
 const phaseIntro = 0, phaseRounds = 1, phaseClosing = 2, phaseDone = 3;
 let spokenPhase = phaseIntro, guide = {phase: phaseIntro, ticks: 0};
 function salutationOtherSide() {return false;}

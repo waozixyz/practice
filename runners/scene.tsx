@@ -74,6 +74,13 @@ function GroundShadow(props: { position: Point }) {
   );
 }
 
+// The mat contains no pose, viewport or session bindings.
+let mat: ReturnType<typeof YogaMat> | undefined;
+function yogaMat() {
+  if (mat === undefined) mat = YogaMat();
+  return mat;
+}
+
 export function FigureScene(props: {
   id: string;
   width: number;
@@ -117,7 +124,7 @@ export function FigureScene(props: {
       <ambientLight color="#e2efff" intensity={1.38} />
       <directionalLight position={[-3, 4, 4]} color="#fff1df" intensity={2.05} />
       <directionalLight position={[3, 2, -4]} color="#ffcf88" intensity={1.15} />
-      {props.yoga ? <YogaMat /> : <GroundShadow position={props.frame().position} />}
+      {props.yoga ? yogaMat() : <GroundShadow position={props.frame().position} />}
       {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
         <mesh
           key={index}

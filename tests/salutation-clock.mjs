@@ -103,3 +103,25 @@ assert.deepEqual(skipped.cues.slice(-2), ["sun_salutation_voice_salute", "sun_sa
 skipped.salutationFrame(100 + 140000);
 assert.equal(skipped.cues.at(-1), "sun_salutation_voice_lunge_left");
 console.log("PASS zero timestamp, steady narration, plank hold and skipped round");
+
+const repeat = session();
+const opening = repeat.pose();
+repeat.stepForward();
+assert.notEqual(repeat.pose(), opening);
+const solves = repeat.poses();
+const priorCues = repeat.cues.length;
+for (let i = 0; i < 30; i++) {
+  repeat.salutationStart();
+  repeat.salutationFrame(100);
+  assert.equal(repeat.cues.length, priorCues + i, "cached pose must not start narration before mount");
+  assert.equal(repeat.pose(), opening);
+  repeat.salutationFrame(200);
+  assert.equal(repeat.cues.length, priorCues + i + 1);
+}
+assert.equal(repeat.poses(), solves, "unchanged starts reuse Mountain");
+assert.notEqual(repeat.figureFrame(450, 360), opening);
+assert.equal(repeat.poses(), solves + 1);
+repeat.setCharacter(1);
+repeat.figureFrame(450, 360);
+assert.equal(repeat.poses(), solves + 2);
+console.log("PASS 30 repeat starts without new pose solves, fresh framing on resize and guide change");
