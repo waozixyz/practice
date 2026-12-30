@@ -14,7 +14,7 @@ workout_custom_entry|Custom workout
 workout_custom_exercises|Exercises
 workout_custom_full|The routine library is full.
 workout_custom_group|Group
-workout_custom_group_detail|%s rounds · %s active · %s exercises
+workout_custom_group_detail|Rounds (%s) · %s active · Exercises (%s)
 workout_custom_group_end|%s rounds · %s s rest between rounds
 workout_custom_group_name|Group
 workout_custom_invalid|Add a name and at least one exercise.
@@ -31,14 +31,14 @@ workout_custom_right|Right side
 workout_custom_round_rest|Rest between rounds
 workout_custom_rounds|Rounds
 workout_custom_rounds_value|%s rounds
-workout_custom_routine_detail|%s · %s exercises
+workout_custom_routine_detail|%s · Exercises (%s)
 workout_custom_save_failed|Could not save this routine.
 workout_custom_saved|Routine saved.
 workout_custom_seconds_value|%s s
 workout_custom_select|Select
 workout_custom_shallow|Shallow
 workout_custom_standard|Standard form
-workout_custom_summary|%s total · %s active · %s exercises
+workout_custom_summary|%s total · %s active · Exercises (%s)
 workout_custom_too_long|A routine plays at most 30 exercises, repeats included.
 workout_custom_transition|Transition to the next exercise
 workout_custom_unavailable|Routine unavailable

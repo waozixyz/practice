@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Custom workouts show the correct English count label even for a single exercise or round.
 - Sun Salutation reuses the opening pose on repeat starts. Choose a guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
 - The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages.
