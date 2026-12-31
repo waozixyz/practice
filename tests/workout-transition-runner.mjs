@@ -84,6 +84,12 @@ function player(timeline, elapsed) {
   state.current = {
     timeline, elapsed, identity: "test", character: 1, mode: 2,
     coverage: rules.startCoverage(timeline), figurePlayer: {}, figureSeekPending: false,
+    figureAt: (moment, p, clock, paused) => {
+      assert.equal(p, state.current.figurePlayer);
+      assert(moment.elapsed >= 0 && moment.elapsed <= moment.length);
+      state.moments.push({ moment, clock, paused });
+      return { boxes: [], boxOpacity: 0 };
+    },
     departureDuration: 0
   };
   rules.credit(timeline, state.current.coverage, 0, elapsed);
@@ -99,12 +105,6 @@ function player(timeline, elapsed) {
       assert.equal(p, state.current.figurePlayer);
       state.transitionQueries++;
       return state.transitioning;
-    },
-    figureAt: (moment, p, clock, paused) => {
-      assert.equal(p, state.current.figurePlayer);
-      assert(moment.elapsed >= 0 && moment.elapsed <= moment.length);
-      state.moments.push({ moment, clock, paused });
-      return { boxes: [], boxOpacity: 0 };
     },
     viewFrame: () => ({}), pauseNarration: () => {}, resumeNarration: () => {},
     stopNarration: () => {}

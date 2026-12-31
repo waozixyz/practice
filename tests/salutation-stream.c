@@ -11,6 +11,10 @@
 
 static void compare(ZxValue a, ZxValue b) {
   assert(a.type == b.type);
+  if (a.type == ZX_STRING) {
+    assert(zx_same_value(a, b));
+    return;
+  }
   if (a.type == ZX_NUMBER) {
     assert(a.number == b.number);
     return;
@@ -18,6 +22,55 @@ static void compare(ZxValue a, ZxValue b) {
   assert(a.type == ZX_ARRAY || a.type == ZX_OBJECT);
   assert(a.heap->length == b.heap->length);
   for (size_t i = 0; i < a.heap->length; i++) compare(a.heap->items[i], b.heap->items[i]);
+}
+
+// Exercise both guides, dynamic props and repeated collection during a session.
+static void workout_frames(ZxRuntime *r) {
+  static const char *const fields[] = {
+      "exercise", "variant", "seconds", "previous", "previousVariant", "phase", "elapsed",
+      "length", "total", "width", "height", "custom", "man", "dark"};
+  ZxValue zero[14] = {0};
+  ZxValue input = record(r, fields, zero, 14);
+  ZxValue stream = workout_stream(r, zx_void(), NULL, 0);
+  ZxValue live = workout_player(r, zx_void(), NULL, 0);
+  ZxValue player = workout_player(r, zx_void(), NULL, 0);
+  ZxValue other = workout_stream(r, zx_void(), NULL, 0);
+  ZxValue keep[] = {input, stream, live, player, other};
+  r->root = zx_array(r, keep, 5);
+  size_t bytes[2] = {0}, props = 0, frames = 0;
+  ZxValue first = zx_void();
+  for (int man = 0; man < 2; man++) {
+    for (int move = 0; move < WORKOUT_MOVE_COUNT; move++) {
+      for (int i = 0; i < 50; i++) {
+        int elapsed = i * 500, total = (int)frames * 500;
+        double values[] = {move, 0, 25, move - 1, 0, WORKOUT_PHASE_WORK, elapsed, 25000,
+                           total, i % 2 ? 332 : 210, 395, 0, man, move % 2};
+        for (int j = 0; j < 14; j++) zx_set(r, input, zx_utf8(r, fields[j]), zx_number(values[j]));
+        ZxValue args[] = {input, player, zx_number(total), zx_boolean(i == 15)};
+        size_t before = r->allocation_bytes;
+        ZxValue expected = workout_frame(r, zx_void(), args, 4);
+        bytes[0] += r->allocation_bytes - before;
+        args[1] = live;
+        before = r->allocation_bytes;
+        ZxValue actual = zx_call(r, stream, args, 4);
+        bytes[1] += r->allocation_bytes - before;
+        compare(expected, actual);
+        if (!frames) {
+          first = actual;
+          args[1] = workout_player(r, zx_void(), NULL, 0);
+          ZxValue separate = zx_call(r, other, args, 4);
+          assert(zx_get(r, separate, zx_utf8(r, "pose")).heap !=
+                 zx_get(r, actual, zx_utf8(r, "pose")).heap);
+        }
+        assert(first.heap == actual.heap);
+        if (zx_get(r, actual, zx_utf8(r, "boxes")).heap->length) props++;
+        if (++frames % 20 == 0) zx_collect(r);
+      }
+    }
+  }
+  printf("workout: %zu frames, %zu with props, %.2f -> %.2f bytes/frame\n", frames, props,
+         (double)bytes[0] / frames, (double)bytes[1] / frames);
+  assert(props && props < frames && bytes[1] < bytes[0] / 2);
 }
 
 int main(void) {
@@ -65,5 +118,6 @@ int main(void) {
     r.collection_paused = 0;
   }
   assert(costs[0] > 0 && costs[1] == 0);
+  workout_frames(&r);
   zx_dispose(&r);
 }

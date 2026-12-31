@@ -64,13 +64,14 @@ interface WorkoutFrame extends FigureFrame {
   boxOpacity: number;
 }
 
-const figureAt = native("practice.workoutFrame") as (
+type FigureReader = (
   moment: FigureMoment,
   player: unknown,
   clock: number,
   paused: boolean
 ) => NativeViewFrame & { boxes: FigureBox[]; boxOpacity: number };
 
+const createFigureStream = native("practice.workoutStream") as () => FigureReader;
 const createFigurePlayer = native("practice.workoutPlayer") as () => unknown;
 const figurePlayerFinished = native("practice.workoutPlayerFinished") as (
   player: unknown
@@ -92,6 +93,7 @@ let shownDark = false;
 
 interface Run extends WorkoutCheckpoint {
   figurePlayer: unknown;
+  figureAt: FigureReader;
   figureSeekPending: boolean;
   departureMs?: number;
   departureDuration: number;
@@ -231,6 +233,7 @@ function startRun(
 ): void {
   const current: Run = {
     figurePlayer: createFigurePlayer(),
+    figureAt: createFigureStream(),
     figureSeekPending: false,
     departureDuration: 0,
     timeline,
@@ -666,7 +669,7 @@ function figureFrame(
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
   const departing = current.departureMs !== undefined;
   const support = departing ? step : previous;
-  const record = figureAt(
+  const record = current.figureAt(
     {
       exercise: step.exercise,
       variant: step.variant,

@@ -419,12 +419,52 @@ static ZxValue workout_player_transitioning(ZxRuntime *r, ZxValue self,
   return zx_boolean(p->seeking);
 }
 
+// Only the live reader lends its result until the next sample. viewFrame
+// consumes the view immediately and creates a new renderer frame each time.
+enum {
+  STREAM_FRAME = TAI_CHI_VRM_BONES, STREAM_POSITION, STREAM_SCALE,
+  STREAM_VIEW, STREAM_CENTER, STREAM_YAW, STREAM_HEIGHT, STREAM_MIDDLE, STREAM_TILT,
+  STREAM_COUNT
+};
+
+static void update_vec3(ZxRuntime *r, ZxValue vector, TaiChiVec3 v) {
+  zx_set(r, vector, zx_number(0), zx_number(v.x));
+  zx_set(r, vector, zx_number(1), zx_number(v.y));
+  zx_set(r, vector, zx_number(2), zx_number(v.z));
+}
+
+static ZxValue sample_pose(ZxRuntime *r, const TaiChiVrmPose *pose, const TaiChiFraming *framing,
+                           const ZxValue *buffer) {
+  if (buffer) {
+    // Three reads the four numbers synchronously into its own transform store.
+    for (int i = 0; i < TAI_CHI_VRM_BONES; i++) {
+      TaiChiQuat q = pose->rotation[i];
+      ZxValue rotation = buffer[i];
+      zx_set(r, rotation, zx_number(0), zx_number(q.x));
+      zx_set(r, rotation, zx_number(1), zx_number(q.y));
+      zx_set(r, rotation, zx_number(2), zx_number(q.z));
+      zx_set(r, rotation, zx_number(3), zx_number(q.w));
+    }
+    update_vec3(r, buffer[STREAM_POSITION], pose->position);
+    update_vec3(r, buffer[STREAM_SCALE], taichi_v3(pose->scale, pose->scale, pose->scale));
+    update_vec3(r, buffer[STREAM_CENTER], framing->camera.center);
+    ZxValue view = buffer[STREAM_VIEW];
+    zx_set(r, view, buffer[STREAM_YAW], zx_number(framing->camera.yaw));
+    zx_set(r, view, buffer[STREAM_TILT], zx_number(framing->camera.tilt));
+    zx_set(r, view, buffer[STREAM_HEIGHT], zx_number(framing->view_height));
+    zx_set(r, view, buffer[STREAM_MIDDLE], zx_number(framing->view_center));
+    return buffer[STREAM_FRAME];
+  }
+  ZxValue frame = pose_record(r, *pose);
+  zx_set(r, frame, zx_utf8(r, "view"), view_value(r, framing));
+  return frame;
+}
+
 /* The Workout's moment as a VRM figure frame, with its wall or bench as
    `boxes` (low and high corners in metres, CSS colour) drawn at
    `boxOpacity`. */
-static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                             size_t count) {
-  (void)self;
+static ZxValue workout_sample(ZxRuntime *r, const ZxValue *args, size_t count,
+                              const ZxValue *buffer) {
   if (count != 4 || args[0].type != ZX_OBJECT) {
     zx_error("workoutFrame requires frame parameters");
   }
@@ -466,8 +506,7 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
                         (int)elapsed, (int)length, (int)total, (int)custom,
                         (int)dark, width / height, args[2].number, args[3].number != 0);
   TaiChiVrmPose pose = workout_vrm_pose(p, &scene, (int)man, args[3].number != 0);
-  ZxValue frame = pose_record(r, pose);
-  zx_set(r, frame, zx_utf8(r, "view"), view_value(r, &scene.framing));
+  ZxValue frame = sample_pose(r, &pose, &scene.framing, buffer);
   ZxValue boxes[WORKOUT_BOX_CAPACITY];
   static const char *const box_fields[] = {"low", "high", "color"};
   for (int index = 0; index < scene.box_count; index++) {
@@ -483,18 +522,13 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return frame;
 }
 
-// Only the live reader lends its result until the next sample. viewFrame
-// consumes the view immediately and creates a new renderer frame each time.
-enum {
-  STREAM_FRAME = TAI_CHI_VRM_BONES, STREAM_POSITION, STREAM_SCALE,
-  STREAM_VIEW, STREAM_CENTER, STREAM_YAW, STREAM_HEIGHT, STREAM_MIDDLE, STREAM_TILT,
-  STREAM_COUNT
-};
+static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  return workout_sample(r, args, count, NULL);
+}
 
-static void update_vec3(ZxRuntime *r, ZxValue vector, TaiChiVec3 v) {
-  zx_set(r, vector, zx_number(0), zx_number(v.x));
-  zx_set(r, vector, zx_number(1), zx_number(v.y));
-  zx_set(r, vector, zx_number(2), zx_number(v.z));
+static ZxValue sample_workout_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  return workout_sample(r, args, count, self.heap->items);
 }
 
 static ZxValue salutation_sample(ZxRuntime *r, const ZxValue *args, size_t count,
@@ -517,31 +551,7 @@ static ZxValue salutation_sample(ZxRuntime *r, const ZxValue *args, size_t count
   TaiChiFraming framing;
   salutation_scene(time, (int)argsn[6], argsn[7] / argsn[8], &rig, &solved, &framing);
   TaiChiVrmPose pose = taichi_vrm_pose(&solved, &rig, (int)argsn[6]);
-  ZxValue frame;
-  if (buffer) {
-    // Three reads the four numbers synchronously into its own transform store.
-    for (int i = 0; i < TAI_CHI_VRM_BONES; i++) {
-      TaiChiQuat q = pose.rotation[i];
-      ZxValue rotation = buffer[i];
-      zx_set(r, rotation, zx_number(0), zx_number(q.x));
-      zx_set(r, rotation, zx_number(1), zx_number(q.y));
-      zx_set(r, rotation, zx_number(2), zx_number(q.z));
-      zx_set(r, rotation, zx_number(3), zx_number(q.w));
-    }
-    update_vec3(r, buffer[STREAM_POSITION], pose.position);
-    update_vec3(r, buffer[STREAM_SCALE], taichi_v3(pose.scale, pose.scale, pose.scale));
-    update_vec3(r, buffer[STREAM_CENTER], framing.camera.center);
-    ZxValue view = buffer[STREAM_VIEW];
-    zx_set(r, view, buffer[STREAM_YAW], zx_number(framing.camera.yaw));
-    zx_set(r, view, buffer[STREAM_TILT], zx_number(framing.camera.tilt));
-    zx_set(r, view, buffer[STREAM_HEIGHT], zx_number(framing.view_height));
-    zx_set(r, view, buffer[STREAM_MIDDLE], zx_number(framing.view_center));
-    return buffer[STREAM_FRAME];
-  } else {
-    frame = pose_record(r, pose);
-  }
-  zx_set(r, frame, zx_utf8(r, "view"), view_value(r, &framing));
-  return frame;
+  return sample_pose(r, &pose, &framing, buffer);
 }
 
 static ZxValue salutation_frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
@@ -555,10 +565,7 @@ static ZxValue sample_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, si
 
 // A stream owns its mutable bone arrays through traced native captures. The
 // snapshot API remains independent for the home card and character previews.
-static ZxValue salutation_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  (void)self;
-  (void)args;
-  (void)count;
+static ZxValue pose_stream(ZxRuntime *r, ZxNative sample) {
   ZxValue buffer[STREAM_COUNT];
   TaiChiVrmPose initial = {.scale = 1};
   TaiChiFraming framing = {0};
@@ -574,7 +581,17 @@ static ZxValue salutation_stream(ZxRuntime *r, ZxValue self, const ZxValue *args
   buffer[STREAM_TILT] = zx_utf8(r, "tilt");
   buffer[STREAM_HEIGHT] = zx_utf8(r, "viewHeight");
   buffer[STREAM_MIDDLE] = zx_utf8(r, "viewCenter");
-  return zx_native_closure(r, sample_stream, buffer, STREAM_COUNT);
+  return zx_native_closure(r, sample, buffer, STREAM_COUNT);
+}
+
+static ZxValue salutation_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self; (void)args; (void)count;
+  return pose_stream(r, sample_stream);
+}
+
+static ZxValue workout_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self; (void)args; (void)count;
+  return pose_stream(r, sample_workout_stream);
 }
 
 /* Emit only animated bones. SkinnedModel resets omitted joints to their bind
@@ -607,6 +624,7 @@ void zx_practice_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "practice.bannerPose", banner_pose);
   zx_register_native(r, "practice.taiChiLoad", load);
   zx_register_native(r, "practice.workoutFrame", workout_frame);
+  zx_register_native(r, "practice.workoutStream", workout_stream);
   zx_register_native(r, "practice.workoutPlayer", workout_player);
   zx_register_native(r, "practice.workoutPlayerFinished", workout_player_finished);
   zx_register_native(r, "practice.workoutPlayerTransitioning", workout_player_transitioning);

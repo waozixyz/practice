@@ -6,7 +6,7 @@
 - Sun Salutation prepares the selected guide and Android scene before Start. Pose instructions update in place and the animation reuses the mat, lighting, breath, clock, joint, placement and camera data. The summary calculates timing once per round and the camera keeps the mat in frame as the guide turns. Yoga, Workout and Tai Chi reuse fixed joint rotations.
 - Choose a Yoga guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
-- The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages. Narration updates playback only when controls change.
+- The 7- and 3-minute workouts start directly and show the correct name in results. Each workout reuses joint and camera data during playback. The workout voice works offline in four languages. Narration updates playback only when controls change.
 - Breathing Patterns shows the selected preset and duration on the card and saves all four phase lengths in Results. Refreshed circles, a seated guide and an optional tone for breath holds.
 - Meditation, Breathing Patterns and the ice bath show gentle belly breathing.
 - Wim Hof: double tap anywhere to breathe. Completed breaths count again.
