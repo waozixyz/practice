@@ -76,7 +76,7 @@ function GroundShadow(props: { position: Point }) {
 
 // The mat contains no pose, viewport or session bindings.
 let mat: ReturnType<typeof YogaMat> | undefined;
-function yogaMat() {
+export function yogaMat() {
   if (mat === undefined) mat = YogaMat();
   return mat;
 }

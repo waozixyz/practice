@@ -2,7 +2,7 @@
 ## Unreleased
 - Tai Chi lesson steps show the duration below the title so long names have room on phones.
 - Custom workouts show the correct English count label even for a single exercise or round.
-- Sun Salutation shares one breath calculation across the cue and progress bar and reuses the opening pose on repeat starts. Choose a guide, start with 2 rounds, and save finished rounds when leaving early.
+- Sun Salutation prepares the selected guide’s opening pose while the card rests and shares breath timing across the cue and progress bar. Choose a guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
 - The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages.
 - Breathing: refreshed circles, a seated guide for Breathing Patterns and an optional tone for breath holds.

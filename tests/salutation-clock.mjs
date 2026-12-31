@@ -12,7 +12,7 @@ function compile(name) {
 const rules = {};
 new Function("exports", compile("salutation_rules.ts"))(rules);
 const runner = new Function("exports", "require", compile("salutation.tsx") + `
-return {breathBindings, salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
+return {prepareSalutationOpening, breathBindings, salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
   guide: () => guide, state: () => state, paint: () => paint.value};`);
 function session(firstFrame = 100) {
   const cues = [], awards = [];
@@ -24,7 +24,7 @@ function session(firstFrame = 100) {
     breathReads++;
     return rules.salutationBreathAt(state);
   }};
-  const host = { t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
+  const host = { viewport: () => ({width: 392, height: 812}), yogaMat() {}, t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
     signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
     native: () => () => ({pose: ++poses}), viewFrame: record => record,
     figureFileReady() {}, figureRead: () => true, sessionMusic() {},
@@ -106,6 +106,19 @@ assert.deepEqual(skipped.cues.slice(-2), ["sun_salutation_voice_salute", "sun_sa
 skipped.salutationFrame(100 + 140000);
 assert.equal(skipped.cues.at(-1), "sun_salutation_voice_lunge_left");
 console.log("PASS zero timestamp, steady narration, plank hold and skipped round");
+
+const prepared = session();
+prepared.salutationStart();
+prepared.prepareSalutationOpening(1);
+prepared.prepareSalutationOpening(0);
+const preparedCount = prepared.poses();
+prepared.prepareSalutationOpening(0);
+prepared.salutationFrame(200);
+assert.equal(prepared.cues.length, 1, "preparation must not start narration");
+prepared.pose();
+assert.equal(prepared.poses(), preparedCount, "mount uses the prepared pose");
+prepared.salutationFrame(300);
+assert.equal(prepared.cues.length, 2);
 
 const repeat = session();
 const opening = repeat.pose();

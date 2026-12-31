@@ -10,7 +10,7 @@ import {
 } from "./controls";
 import { native, signal, viewport } from "ziran";
 import { LinearProgress } from "ziran/mui/linear-progress";
-import { FigureScene } from "./scene";
+import { FigureScene, yogaMat } from "./scene";
 import { viewFrame, type NativeViewFrame } from "./framing";
 import { figureFileReady, figureModel, figureRead, type FigureFrame } from "./figure";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
@@ -89,6 +89,27 @@ let shownHeight = 0;
 // Mountain is independent of cadence and round count. Retain only the last
 // opening frame, separate from `shown` so a restart still waits for mount.
 let opening: { character: number; width: number; height: number; frame: FigureFrame } | undefined;
+
+function stageSize() {
+  const artWidth = Math.max(1, Math.min(620, viewport().width - 32));
+  const artHeight = Math.max(
+    130,
+    Math.min(560, viewport().height - 362, artWidth * 1.45)
+  );
+  return { artWidth, artHeight };
+}
+
+// The settled card can prepare Mountain without touching the live guide,
+// mount state or audio. The native intro ignores round and tempo settings.
+export function prepareSalutationOpening(character: number): void {
+  const { artWidth: width, artHeight: height } = stageSize();
+  if (opening !== undefined && opening.character === character &&
+      opening.width === width && opening.height === height) return;
+  const ticks = defaultStartSeconds * 60;
+  const record = poseAt(phaseIntro, 0, 0, 0, ticks, ticks, character, width, height);
+  opening = { character, width, height, frame: viewFrame(record, height) };
+  yogaMat();
+}
 
 function figureFrame(width: number, height: number): FigureFrame {
   // The introduction holds Mountain while only the breath bar advances.
@@ -608,11 +629,7 @@ export function SalutationRunner(props: {
   const end = state.endSeconds;
   const backEnabled = canBack();
   const breath = breathBindings(locale);
-  const artWidth = Math.max(1, Math.min(620, viewport().width - 32));
-  const artHeight = Math.max(
-    130,
-    Math.min(560, viewport().height - 362, artWidth * 1.45)
-  );
+  const { artWidth, artHeight } = stageSize();
   return (
     <div>
       {/* Scene colors belong to the stage. Dialogs inherit the app surface and ink. */}

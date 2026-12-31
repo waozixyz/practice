@@ -1,5 +1,6 @@
 import { figureCharacter, figureWardrobe } from "./appearance";
 import { SkinButtons } from "./skin-shop";
+import { prepareSalutationOpening } from "./runners/salutation";
 import { figureFileReady, figureRead } from "./runners/figure";
 import { PlaybackPreference } from "./runners/controls";
 import { closeStatistics, Statistics, statisticsOpen } from "./statistics";
@@ -213,8 +214,10 @@ function restoreHome(): boolean {
 // and parse until the dwell expires or the runner requests it on Start.
 let warmCharacter = -1;
 let warmAfter = 0;
-function warmSalutation(time: number, character: number): false | { nextFrame: number } {
-  if (character !== warmCharacter) {
+let warmYoga = false;
+function warmSalutation(time: number, character: number, yoga = false): false | { nextFrame: number } {
+  if (character !== warmCharacter || yoga !== warmYoga) {
+    warmYoga = yoga;
     warmCharacter = character;
     if (character >= 0) figureFileReady(character);
     warmAfter = time + 250;
@@ -222,11 +225,12 @@ function warmSalutation(time: number, character: number): false | { nextFrame: n
   if (character < 0 || warmAfter === 0) return { nextFrame: time + 1000 };
   if (time < warmAfter) return { nextFrame: warmAfter };
   if (!figureRead(character)) return { nextFrame: time + 32 };
+  if (yoga) prepareSalutationOpening(character);
   warmAfter = 0;
   return false;
 }
 
-function homeFrame(time: number, character: number): boolean | { nextFrame: number } {
+function homeFrame(time: number, character: number, yoga = false): boolean | { nextFrame: number } {
   if (homeOpening) {
     if (homeScope !== practiceSettingsScope()) {
       return true;
@@ -235,7 +239,7 @@ function homeFrame(time: number, character: number): boolean | { nextFrame: numb
   }
   // Saving the card and preparing its figure are independent. Keep polling
   // the receipt every frame even when the figure has a later deadline.
-  const warm = warmSalutation(time, character);
+  const warm = warmSalutation(time, character, yoga);
   const pending = homeWrite;
   if (pending === undefined) return warm;
   if (pending.done()) {
@@ -684,7 +688,7 @@ export function Home(props: HomeProps) {
   const character = wardrobe === undefined ? -1 : figureCharacter(wardrobe);
   const kind = current.entry.kind;
   return (
-    <div className="practice-home" onFrame={(time) => homeFrame(time, character)}>
+    <div className="practice-home" onFrame={(time) => homeFrame(time, character, wardrobe === "salutation")}>
       {navigation(kind, locale)}
       {statisticsOpen.value ? (
         <Statistics
