@@ -16,7 +16,7 @@ return {figure, prepareSalutationOpening, breathBindings, salutationStart, salut
   guide: () => guide, state: () => state, paint: () => paint.value};`);
 function session(firstFrame = 100) {
   const cues = [], awards = [], models = [];
-  let poses = 0, breathReads = 0;
+  let poses = 0, breathReads = 0, streams = 0;
   const tracked = {...rules, salutationGuideBreathAt(guide, state) {
     breathReads++;
     return rules.salutationGuideBreathAt(guide, state);
@@ -33,7 +33,15 @@ function session(firstFrame = 100) {
     },
     viewport: () => ({width: 392, height: 812}), yogaMat() {}, t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
     signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
-    native: () => () => ({pose: ++poses}), viewFrame: record => record,
+    native(name) {
+      if (name === "practice.salutationFrame") return () => ({pose: ++poses});
+      assert.equal(name, "practice.salutationStream");
+      return () => {
+        const id = ++streams;
+        return () => ({pose: ++poses, stream: id});
+      };
+    },
+    viewFrame: record => record,
     figureModel(character, wardrobe, frame) { models.push([character, wardrobe, frame]); return rigs[character]; },
     figureFileReady() {}, figureRead: () => true, sessionMusic() {},
     pauseNarration() {}, resumeNarration() {}, stopNarration() {},
@@ -44,7 +52,19 @@ function session(firstFrame = 100) {
   const pose = () => app.figureFrame(360, 450);
   pose();
   app.salutationFrame(firstFrame);
-  return {...app, pose, models, scenes, breathReads: () => breathReads, poses: () => poses, cues, awards};
+  return {...app, pose, models, scenes, streams: () => streams, breathReads: () => breathReads, poses: () => poses, cues, awards};
+}
+const playback = session();
+const mountain = playback.pose();
+assert.equal(playback.streams(), 0);
+for (let i = 1; i <= 2; i++) {
+  playback.stepForward();
+  assert.equal(playback.pose().stream, i);
+  playback.stepForward();
+  assert.equal(playback.pose().stream, i);
+  playback.salutationStart();
+  assert.equal(playback.pose(), mountain);
+  assert.equal(playback.streams(), i);
 }
 const fast = session();
 fast.stepForward();

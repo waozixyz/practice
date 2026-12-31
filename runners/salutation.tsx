@@ -71,7 +71,7 @@ import "../practice.css";
 // like the original exit prompt.
 
 const activity = 2;
-const poseAt = native("practice.salutationFrame") as (
+type PoseReader = (
   phase: number,
   step: number,
   otherSide: number,
@@ -82,6 +82,9 @@ const poseAt = native("practice.salutationFrame") as (
   width: number,
   height: number
 ) => NativeViewFrame;
+const poseAt = native("practice.salutationFrame") as PoseReader;
+const createPoseStream = native("practice.salutationStream") as () => PoseReader;
+let movingPose: PoseReader | undefined;
 let shown: FigureFrame | undefined;
 let pendingCharacter = -1;
 let shownPaint = -1;
@@ -154,7 +157,13 @@ function figureFrame(width: number, height: number): FigureFrame {
     shown = opening.frame;
     return shown;
   }
-  const record = poseAt(
+  // Never overwrite the cached Mountain or a settings preview with live joints.
+  let read = poseAt;
+  if (guide.phase !== phaseIntro) {
+    if (movingPose === undefined) movingPose = createPoseStream();
+    read = movingPose;
+  }
+  const record = read(
     resting ? phaseClosing : guide.phase,
     state.step,
     salutationOtherSide(state) ? 1 : 0,
@@ -305,6 +314,7 @@ export function salutationSettings(): SalutationState {
 
 export function salutationStart(): void {
   state = salutationSettings();
+  movingPose = undefined;
   pendingCharacter = -1;
   // Shortcuts can bypass the home prefetch. Overlap file I/O with layout,
   // leaving model preparation to the stage, which also handles pending reads.

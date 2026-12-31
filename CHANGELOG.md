@@ -3,7 +3,7 @@
 - Pick a simple illustration or animated scenery for each card. Customize groups exercise and audio settings under the exercise name.
 - Tai Chi lesson steps show the duration below the title so long names have room on phones.
 - Custom workouts show the correct English count label even for a single exercise or round.
-- Sun Salutation prepares the selected guide and Android scene before Start. Pose instructions update in place. The summary calculates timing once per round and the camera keeps the mat in frame as the guide turns. Yoga, Workout and Tai Chi reuse fixed joint rotations.
+- Sun Salutation prepares the selected guide and Android scene before Start. Pose instructions update in place and the animation reuses joint storage. The summary calculates timing once per round and the camera keeps the mat in frame as the guide turns. Yoga, Workout and Tai Chi reuse fixed joint rotations.
 - Choose a Yoga guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
 - The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages.

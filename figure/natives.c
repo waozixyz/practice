@@ -217,23 +217,31 @@ static ZxValue vec3_value(ZxRuntime *r, TaiChiVec3 vector) {
 /* The VRM figure's bone rotations and placement. The VRoid models face -Z,
    so the model turns half round to face the course's +Z. The runner reads
    the pose with its own stage camera views (runners/framing.ts). */
-static ZxValue pose_record(ZxRuntime *r, TaiChiVrmPose pose) {
+static ZxValue pose_bones(ZxRuntime *r, const TaiChiVrmPose *pose, ZxValue *rotations) {
   ZxValue names[TAI_CHI_VRM_BONES];
-  ZxValue rotations[TAI_CHI_VRM_BONES];
   for (int bone = 0; bone < TAI_CHI_VRM_BONES; bone++) {
-    TaiChiQuat q = pose.rotation[bone];
+    TaiChiQuat q = pose ? pose->rotation[bone] : taichi_identity();
     ZxValue parts[] = {zx_number(q.x), zx_number(q.y), zx_number(q.z), zx_number(q.w)};
     names[bone] = zx_utf8(r, taichi_vrm_bone_names[bone]);
     rotations[bone] = zx_array(r, parts, 4);
   }
+  return zx_object(r, names, rotations, TAI_CHI_VRM_BONES);
+}
+
+static ZxValue placed_pose(ZxRuntime *r, const TaiChiVrmPose *pose, ZxValue bones) {
   static const char *const fields[] = {"pose", "position", "rotation", "scale"};
   ZxValue values[] = {
-      zx_object(r, names, rotations, TAI_CHI_VRM_BONES),
-      vec3_value(r, pose.position),
+      bones,
+      vec3_value(r, pose->position),
       vec3_value(r, taichi_v3(0, TAICHI_PI, 0)),
-      vec3_value(r, taichi_v3(pose.scale, pose.scale, pose.scale)),
+      vec3_value(r, taichi_v3(pose->scale, pose->scale, pose->scale)),
   };
   return record(r, fields, values, sizeof values / sizeof *values);
+}
+
+static ZxValue pose_record(ZxRuntime *r, TaiChiVrmPose pose) {
+  ZxValue rotations[TAI_CHI_VRM_BONES];
+  return placed_pose(r, &pose, pose_bones(r, &pose, rotations));
 }
 
 /* The studio framing a runner's camera shows, as a view record. */
@@ -475,9 +483,8 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return frame;
 }
 
-static ZxValue salutation_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                                size_t count) {
-  (void)self;
+static ZxValue salutation_sample(ZxRuntime *r, const ZxValue *args, size_t count,
+                                  const ZxValue *buffer) {
   double argsn[9];
   for (size_t i = 0; i < 9; i++) {
     argsn[i] = zx_check_number(args, count, i, "practice.salutationFrame");
@@ -495,9 +502,45 @@ static ZxValue salutation_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   TaiChiSolved solved;
   TaiChiFraming framing;
   salutation_scene(time, (int)argsn[6], argsn[7] / argsn[8], &rig, &solved, &framing);
-  ZxValue frame = pose_record(r, taichi_vrm_pose(&solved, &rig, (int)argsn[6]));
+  TaiChiVrmPose pose = taichi_vrm_pose(&solved, &rig, (int)argsn[6]);
+  ZxValue frame;
+  if (buffer) {
+    // Three reads the four numbers synchronously into its own transform store.
+    // Keep a fresh placement and camera record for frame identity and resize.
+    for (int i = 0; i < TAI_CHI_VRM_BONES; i++) {
+      TaiChiQuat q = pose.rotation[i];
+      ZxValue rotation = buffer[i];
+      zx_set(r, rotation, zx_number(0), zx_number(q.x));
+      zx_set(r, rotation, zx_number(1), zx_number(q.y));
+      zx_set(r, rotation, zx_number(2), zx_number(q.z));
+      zx_set(r, rotation, zx_number(3), zx_number(q.w));
+    }
+    frame = placed_pose(r, &pose, buffer[TAI_CHI_VRM_BONES]);
+  } else {
+    frame = pose_record(r, pose);
+  }
   zx_set(r, frame, zx_utf8(r, "view"), view_value(r, &framing));
   return frame;
+}
+
+static ZxValue salutation_frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  return salutation_sample(r, args, count, NULL);
+}
+
+static ZxValue sample_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  return salutation_sample(r, args, count, self.heap->items);
+}
+
+// A stream owns its mutable bone arrays through traced native captures. The
+// snapshot API remains independent for the home card and character previews.
+static ZxValue salutation_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  ZxValue buffer[TAI_CHI_VRM_BONES + 1];
+  buffer[TAI_CHI_VRM_BONES] = pose_bones(r, NULL, buffer);
+  return zx_native_closure(r, sample_stream, buffer, TAI_CHI_VRM_BONES + 1);
 }
 
 /* Emit only animated bones. SkinnedModel resets omitted joints to their bind
@@ -535,4 +578,5 @@ void zx_practice_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "practice.workoutPlayerTransitioning", workout_player_transitioning);
   zx_register_native(r, "practice.workoutFinishDuration", workout_finish_duration);
   zx_register_native(r, "practice.salutationFrame", salutation_frame);
+  zx_register_native(r, "practice.salutationStream", salutation_stream);
 }
