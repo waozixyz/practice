@@ -8,16 +8,17 @@ function functions(path, names) {
   return file.statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name.text))
     .map(n => n.getText(file).replace(/^export /, "")).join("\n");
 }
-const source = functions("state.ts", ["connectPracticeHost", "startPractice"]) + "\n" +
+const source = functions("state.ts", ["connectPracticeHost", "startPractice", "accepted", "finishStoring"]) + "\n" +
   functions("embedded.tsx", ["startHostedExercise"]);
 const js = ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022}}).outputText;
 const api = new Function(`
-let selected = "", host;
+let selected = "", host, storing;
+const snapshot = { value: {} };
 const screen = { value: "home" }, activeAccount = {}, writeStatus = {}, syncStatus = {};
 function now() { return 10; }
 function stop() { screen.value = "home"; }
 function connectPracticeSettings() {}
-function setSnapshot() { return false; }
+function setSnapshot(value) { snapshot.value = value; return false; }
 function finishDiscard() {}
 function launchRunner(key) {
   if (screen.value !== "home" || key !== "whm") return false;
@@ -26,13 +27,15 @@ function launchRunner(key) {
 }
 ${js}
 return { mount(session) { connectPracticeHost(session); startPractice()(); }, screen,
-  start: startHostedExercise };`)();
+  accepted, start: startHostedExercise };`)();
 let account = "a", change = false;
+let status = "ok";
+const days = [];
 const session = {
   frame() { if (change) account = "c"; return false; },
   scope: () => ({ owner: account, node: "local" }),
   unlockContext() { const key = account; return {key, current: () => key === account}; },
-  read() {}, writeStatus: () => "ok", syncStatus: () => "ok"
+  read: () => ({ data: { days } }), writeStatus: () => status, syncStatus: () => "ok"
 };
 for (const owner of ["a", "b"]) {
   account = owner;
@@ -42,6 +45,19 @@ for (const owner of ["a", "b"]) {
   assert(!api.start(session, "whm"));
   api.screen.value = "home";
 }
+// Keep recovery data until storage acknowledges the specific run.
+let stored = 0;
+status = "unavailable";
+api.accepted(status, "run", () => stored++);
+api.mount(session);
+status = "ok";
+days.push({ id: "other" });
+api.mount(session);
+assert.equal(stored, 0);
+days.push({ id: "run" });
+api.mount(session);
+api.mount(session);
+assert.equal(stored, 1);
 change = true;
 assert(!api.start(session, "whm"));
 assert.equal(api.screen.value, "home");
