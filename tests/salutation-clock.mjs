@@ -12,16 +12,19 @@ function compile(name) {
 const rules = {};
 new Function("exports", compile("salutation_rules.ts"))(rules);
 const runner = new Function("exports", "require", compile("salutation.tsx") + `
-return {salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
+return {breathBindings, salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
   guide: () => guide, state: () => state, paint: () => paint.value};`);
 function session(firstFrame = 100) {
   const cues = [], awards = [];
   let poses = 0, breathReads = 0;
-  const tracked = {...rules, salutationBreathAt(state) {
+  const tracked = {...rules, salutationGuideBreathAt(guide, state) {
+    breathReads++;
+    return rules.salutationGuideBreathAt(guide, state);
+  }, salutationBreathAt(state) {
     breathReads++;
     return rules.salutationBreathAt(state);
   }};
-  const host = { inPicture: {value: false},
+  const host = { t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
     signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
     native: () => () => ({pose: ++poses}), viewFrame: record => record,
     figureFileReady() {}, figureRead: () => true, sessionMusic() {},
@@ -125,3 +128,26 @@ repeat.setCharacter(1);
 repeat.figureFrame(450, 360);
 assert.equal(repeat.poses(), solves + 2);
 console.log("PASS 30 repeat starts without new pose solves, fresh framing on resize and guide change");
+
+const sampled = session();
+let language = 0;
+const region = sampled.breathBindings(() => language);
+let samples = 1;
+for (const elapsed of [0, 16, 17, 7999, 8000, 16000, 24000, 32000, 63999, 64000, 72000, closing]) {
+  const revision = sampled.paint();
+  sampled.salutationFrame(100 + elapsed);
+  const advanced = revision !== sampled.paint();
+  assert.deepEqual(region.frame(), advanced ? { bindings: true } : false);
+  if (advanced) samples++;
+  const expected = sampled.guide().phase === rules.phaseRounds
+    ? rules.salutationBreathAt(sampled.state())
+    : rules.salutationGuideBreathAt(sampled.guide(), sampled.state());
+  for (language = 0; language < 2; language++) {
+    const direction = expected.direction === rules.breathIn ? "in" : "out";
+    assert.equal(region.label(), `${language}:sun_salutation_breathe_${direction}`);
+    for (let read = 0; read < 8; read++) assert.equal(region.value(), expected.progress / 10);
+  }
+  assert.equal(region.frame(), false);
+  assert.equal(sampled.breathReads(), samples);
+}
+console.log("PASS one breath sample per revision across intro, rounds, plank and closing");

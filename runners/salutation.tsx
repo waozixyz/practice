@@ -6,7 +6,6 @@ import {
   RunnerBar,
   PlaybackControls,
   PlaybackPreference,
-  bindingFrames,
   SettingsBack
 } from "./controls";
 import { native, signal, viewport } from "ziran";
@@ -423,10 +422,24 @@ function currentBreath() {
   return salutationGuideBreathAt(guide, state);
 }
 
-function breathText(locale: () => number): string {
-  return currentBreath().direction === breathIn
-    ? t(locale(), "sun_salutation_breathe_in")
-    : t(locale(), "sun_salutation_breathe_out");
+// The visible cue, accessibility label and progress segments all read
+// the same breath. Sample once when this mounted region advances.
+function breathBindings(locale: () => number) {
+  let revision = paint.value;
+  let breath = currentBreath();
+  return {
+    frame: () => {
+      const next = paint.value;
+      if (next === revision) return false;
+      revision = next;
+      breath = currentBreath();
+      return { bindings: true as const };
+    },
+    label: () => breath.direction === breathIn
+      ? t(locale(), "sun_salutation_breathe_in")
+      : t(locale(), "sun_salutation_breathe_out"),
+    value: () => breath.progress / 10
+  };
 }
 
 function headingText(locale: () => number): string {
@@ -594,6 +607,7 @@ export function SalutationRunner(props: {
   const start = state.startSeconds;
   const end = state.endSeconds;
   const backEnabled = canBack();
+  const breath = breathBindings(locale);
   const artWidth = Math.max(1, Math.min(620, viewport().width - 32));
   const artHeight = Math.max(
     130,
@@ -626,12 +640,12 @@ export function SalutationRunner(props: {
           }}
         />
         <h2 className="practice-pose">{headingText(locale)}</h2>
-        <div className="salutation-breath" onFrame={bindingFrames(() => paint.value)}>
-          <span>{() => breathText(locale)}</span>
+        <div className="salutation-breath" onFrame={breath.frame}>
+          <span>{breath.label}</span>
           <LinearProgress
             id="practice-salutation-breath"
-            label={() => breathText(locale)}
-            value={() => currentBreath().progress / 10}
+            label={breath.label}
+            value={breath.value}
           />
         </div>
         {figure(artWidth, artHeight)}
