@@ -21,6 +21,7 @@ new Function("exports", "require", ts.transpileModule(
 ).outputText)(recovery, (name) => {
   if (name === "ziran") return { parseJson: text => ({ok: true, value: JSON.parse(text)}) };
   if (name === "ziran/json/json") return { isObject: value => value && typeof value === "object" };
+  if (name === "../drafts") return {};
   assert.equal(name, "./workout_rules");
   return rules;
 });
@@ -87,7 +88,7 @@ for (const width of [180, 328]) {
   assert.equal(bar.value(), 100);
   assert.deepEqual(bar.frame(), { bindings: true });
 }
-const names = ["workoutFrame", "figureFrame", "seek", "setPause"];
+const names = ["workoutFrame", "figureFrame", "seek", "setPause", "countDown"];
 const code = file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).map((n) => n.getText(file)).join("\n");
 assert.equal(file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
@@ -100,7 +101,7 @@ const cues = file.statements.filter(n => ts.isFunctionDeclaration(n) &&
 for (const timeline of [rules.presetTimeline(false), oldLong]) {
   const said = [];
   const guide = new Function("say", "exerciseNames", `
-    let spoken = "";
+    let spoken = "", spokenRun, spokenIndex = -1, spokenPhase = "", spokenRemaining = -1, spokenHalf = false;
     ${ts.transpileModule(cues, { compilerOptions: options }).outputText}
     return { workoutInstruction, sayPosition };
   `)((_, key) => said.push(key), {11: "side_plank"});
@@ -124,7 +125,7 @@ function player(timeline, elapsed) {
     figureAt: (moment, p, clock, paused) => {
       assert.equal(p, state.current.figurePlayer);
       assert(moment.elapsed >= 0 && moment.elapsed <= moment.length);
-      state.moments.push({ moment, clock, paused });
+      state.moments.push({ moment: { ...moment }, clock, paused });
       return { boxes: [], boxOpacity: 0 };
     },
     departureDuration: 0
@@ -143,17 +144,18 @@ function player(timeline, elapsed) {
       state.transitionQueries++;
       return state.transitioning;
     },
-    viewFrame: () => ({}), pauseNarration: () => {}, resumeNarration: () => {},
+    frameCamera: () => ({}), pauseNarration: () => {}, resumeNarration: () => {},
     stopNarration: () => {}
   };
   const js = ts.transpileModule(code, { compilerOptions: options }).outputText;
   state.api = new Function(...Object.keys(context), "exports", `
-    let run=state.current, previousTime=-1, figureClock=0, spoken="";
+    const moment = {};
+    let run=state.current, countdown=0, previousTime=-1, figureClock=0, spoken="";
     let shown, shownRun, shownPaint=-1, shownWidth=0, shownHeight=0, shownDark=false;
     const repaint={value:0}, paused={value:false}, exit={value:false}, inPicture={value:false};
     ${js}
     return {workoutFrame, figureFrame, seek, setPause,
-      picture:(value)=>inPicture.value=value};
+      countdown:()=>countdown, picture:(value)=>inPicture.value=value};
   `)(...Object.values(context), {});
   return state;
 }
@@ -212,6 +214,29 @@ for (const short of [false, true]) {
   assert.equal(s.result, 1);
   assert.equal(s.current.coverage.played, credited);
   assert.equal(s.transitionQueries, 0, "Normal playback has no transition query");
+}
+
+// The countdown changes in place. Only picture mode asks for a tree each second.
+for (const picture of [false, true]) {
+  const timeline = rules.presetTimeline(false);
+  const s = player(timeline, 0);
+  s.api.picture(picture);
+  s.api.workoutFrame(0);
+  let trees = 0, seconds = 0, shown = s.api.countdown();
+  for (let time = 50; time < timeline.duration; time += 50) {
+    const tree = s.api.workoutFrame(time);
+    const position = rules.positionAt(timeline, time);
+    assert.equal(s.api.countdown(), Math.ceil((position.duration - position.elapsed) / 1000));
+    if (s.api.countdown() !== shown) {
+      shown = s.api.countdown();
+      ++seconds;
+      if (picture) assert.equal(tree, true);
+    }
+    trees += tree;
+  }
+  assert.equal(seconds, 419);
+  // One per phase change, and one when the minute that can be saved is reached.
+  if (!picture) assert.equal(trees, 24);
 }
 
 // Forward in the opening countdown goes to work, even for one exercise.

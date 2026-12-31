@@ -53,17 +53,41 @@ function YogaMat() {
 }
 
 // Keep the shadow on the floor as the guide turns, steps or lowers into a pose.
+// Only its place follows the guide. The discs never change.
+let discs: ReturnType<typeof ShadowDisc>[] | undefined;
+function ShadowDisc(props: { radius: number }) {
+  const radius = props.radius;
+  return (
+    <mesh
+      key={radius}
+      sceneImmutable={true}
+      rotation={[-Math.PI / 2, 0, 0]}
+      scale={[radius, radius, 1]}
+    >
+      <circleGeometry args={[1, 40]} />
+      <meshBasicMaterial color="#0b1724" transparent opacity={0.11} depthWrite={false} />
+    </mesh>
+  );
+}
+
 function GroundShadow(props: { position: Point }) {
+  if (discs === undefined) {
+    discs = [0.65, 0.49, 0.33].map((radius) => ShadowDisc({ radius }));
+  }
   return (
     <group position={[props.position[0], -0.012, props.position[2]]}>
-      {[0.65, 0.49, 0.33].map((radius) => (
-        <mesh key={radius} rotation={[-Math.PI / 2, 0, 0]} scale={[radius, radius, 1]}>
-          <circleGeometry args={[1, 40]} />
-          <meshBasicMaterial color="#0b1724" transparent opacity={0.11} depthWrite={false} />
-        </mesh>
-      ))}
+      {discs}
     </group>
   );
+}
+
+let lights: ReturnType<typeof studioLights> | undefined;
+function studioLights() {
+  return [
+    <ambientLight key="fill" sceneImmutable={true} color="#e2efff" intensity={1.38} />,
+    <directionalLight key="front" sceneImmutable={true} position={[-3, 4, 4]} color="#fff1df" intensity={2.05} />,
+    <directionalLight key="back" sceneImmutable={true} position={[3, 2, -4]} color="#ffcf88" intensity={1.15} />
+  ];
 }
 
 // The mat contains no pose, viewport or session bindings.
@@ -85,7 +109,9 @@ export function FigureScene(props: {
   yoga?: boolean;
   nativeResolution?: boolean;
 }) {
+  if (lights === undefined) lights = studioLights();
   const redraw = { scene: true as const };
+  const style = { width: props.width, height: props.height };
   let displayed = props.frame();
   // The lights sit in plain world space beside the figure, like any
   // three.js studio: the old scaled studio turned its light rig with the
@@ -113,12 +139,10 @@ export function FigureScene(props: {
       orthographic
       flat
       camera={() => props.frame().camera}
-      style={{ width: props.width, height: props.height }}
+      style={style}
       onFrame={frame}
     >
-      <ambientLight sceneImmutable={true} color="#e2efff" intensity={1.38} />
-      <directionalLight sceneImmutable={true} position={[-3, 4, 4]} color="#fff1df" intensity={2.05} />
-      <directionalLight sceneImmutable={true} position={[3, 2, -4]} color="#ffcf88" intensity={1.15} />
+      {lights}
       {props.yoga ? yogaMat() : <GroundShadow position={props.frame().position} />}
       {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
         <mesh

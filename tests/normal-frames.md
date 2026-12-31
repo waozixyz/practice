@@ -28,8 +28,11 @@ resize and a runner transition. Thread CPU includes synchronous native painting
 inside `zx_ui_frame`, excluding other threads/processes and GPU completion.
 Default runs have no per-phase draw timers. `PRACTICE_DRAW=1` enables a separate
 native-draw diagnostic; `PRACTICE_HEAP=1` records VM allocations (excluding native
-provider allocations); `PRACTICE_ENTRIES=1` records actual compiled/interpreted
-body entries. Keep these measurements in separate runs. These desktop checks
+provider allocations) and prints each frame's bytes and tree builds. Add
+`PRACTICE_SPANS=1` to list the bytes each function allocated itself over frames
+101 to 110. `PRACTICE_ENTRIES=1` records actual compiled/interpreted
+body entries. `PRACTICE_TEXT=1` prints the parts of each semantics digest.
+Keep these measurements in separate runs. These desktop checks
 do not verify phone painting, installation or user-visible latency on a phone.
 
 ## First opens and swipes

@@ -372,7 +372,29 @@ export function customTimeline(nodes: WorkoutNode[]): WorkoutTimeline | undefine
     : undefined;
 }
 
+// Each frame asks for the same moment several times.
+let latestTimeline: WorkoutTimeline | undefined;
+let latestElapsed = -1;
+let latestPosition: WorkoutPosition | undefined;
+
+/** The position is shared between calls, so callers only read it. */
 export function positionAt(
+  timeline: WorkoutTimeline,
+  elapsed: number
+): WorkoutPosition {
+  if (
+    latestPosition === undefined ||
+    latestTimeline !== timeline ||
+    latestElapsed !== elapsed
+  ) {
+    latestPosition = findPosition(timeline, elapsed);
+    latestTimeline = timeline;
+    latestElapsed = elapsed;
+  }
+  return latestPosition;
+}
+
+function findPosition(
   timeline: WorkoutTimeline,
   elapsed: number
 ): WorkoutPosition {

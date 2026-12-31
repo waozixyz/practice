@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Workouts save in the background, and Workout, Yoga and Tai Chi create less temporary data while the guide moves, which leaves fewer pauses.
 - Pick a simple illustration or animated scenery for each card. Customize groups exercise and audio settings under the exercise name.
 - Tai Chi lesson steps show the duration below the title so long names have room on phones.
 - Custom workouts show the correct English count label even for a single exercise or round.

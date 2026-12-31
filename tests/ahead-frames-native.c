@@ -504,7 +504,7 @@ int main(int argc, char **argv) {
   char request[100];
   snprintf(request, sizeof request, "start-exercise:%s", card);
   ZxValue input = zx_utf8(&r, request);
-  ZxValue service = zx_export(&r, "app.tsx", "PracticeService");
+  ZxValue service = zx_export(&r, "app", "PracticeService");
   uint64_t marker = mono_ns();
   ZxValue result = zx_call(&r, service, &input, 1);
   char *text = zx_to_utf8(&r, result);

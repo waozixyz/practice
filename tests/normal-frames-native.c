@@ -51,8 +51,29 @@ static uint64_t semantics(void) {
   return h;
 }
 
+/* The parts of the semantics digest, to explain a mismatch. */
+static void texts_print(int step) {
+  Bundle *b = zx_ui.bundle;
+  for (int i = 0; i < b->nnode; i++) {
+    Node *n = &b->node[i];
+    if (!ui_node_rendered(b, i) || (!n->text && !n->nsem)) {
+      continue;
+    }
+    printf("text %d %d,%d,%d,%d %s", step, n->x, n->y, n->w, n->h,
+           n->text ? n->text : "");
+    for (int j = 0; j < n->nsem; j++) {
+      printf(" [%d:%d:%d:%s]", n->sem[j].key, n->sem[j].type, n->sem[j].int_value,
+             n->sem[j].str ? n->sem[j].str : "");
+    }
+    putchar('\n');
+  }
+}
+
 static void output(int i) {
   Scene3d *s = scene();
+  if (getenv("PRACTICE_TEXT")) {
+    texts_print(i);
+  }
   assert(s->draw_count > 3);
   printf("{\"step\":%d,\"time\":%.17g,\"scene\":\"%llu\",\"paint\":\"%llu\","
          "\"semantics\":\"%llu\",\"draws\":%zu}\n",
@@ -64,6 +85,35 @@ static void output(int i) {
 static void tick(double delta) {
   stamp += delta;
   zx_ui_frame(stamp);
+}
+
+/* Bytes that each function allocated itself, over the traced frames. */
+static void spans_print(ZxExecutionProfile *prof) {
+  ZxModuleTrace *trace = prof->trace;
+  ZxRuntime *r = prof->runtime;
+  uint64_t *bytes = calloc(prof->count, sizeof *bytes);
+  uint64_t *calls = calloc(prof->count, sizeof *calls);
+  assert(bytes && calls);
+  for (uint32_t i = 1; i <= trace->used; i++) {
+    if (trace->spans[i].function < prof->count) {
+      bytes[trace->spans[i].function] += trace->spans[i].self.bytes;
+      calls[trace->spans[i].function]++;
+    }
+  }
+  for (uint32_t i = 0; i < prof->count; i++) {
+    if (bytes[i]) {
+      ZxFunction *f = &r->program.functions[i];
+      char *name = zx_to_utf8(r, r->program.strings[f->name]);
+      char *module = zx_to_utf8(r, r->program.strings[r->program.modules[f->module].id]);
+      printf("span %llu %llu %s %s\n", (unsigned long long)bytes[i],
+             (unsigned long long)calls[i], module, name);
+      free(name);
+      free(module);
+    }
+  }
+  printf("spans dropped=%llu\n", (unsigned long long)trace->dropped);
+  free(bytes);
+  free(calls);
 }
 
 int main(int argc, char **argv) {
@@ -89,7 +139,7 @@ int main(int argc, char **argv) {
   snprintf(request, sizeof request, "start-exercise:%s",
            !strcmp(runner, "salutation") ? "sunsalutation" : runner);
   ZxValue input = zx_utf8(&r, request);
-  ZxValue service = zx_export(&r, "app.tsx", "PracticeService");
+  ZxValue service = zx_export(&r, "app", "PracticeService");
   ZxValue result = zx_call(&r, service, &input, 1);
   char *text = zx_to_utf8(&r, result);
   assert(!strcmp(text, "{\"status\":\"ok\"}"));
@@ -115,13 +165,14 @@ int main(int argc, char **argv) {
   ZxExecutionProfile prof = {.runtime = &r, .count = r.program.function_count};
   ZxHeapProfile heap = {.runtime = &r, .live = r.heap_count};
   size_t initial_bytes = r.allocation_bytes;
+  int heap_enabled = getenv("PRACTICE_HEAP") != NULL;
   int profile = getenv("PRACTICE_ENTRIES") != NULL;
+  int spans = heap_enabled && getenv("PRACTICE_SPANS") != NULL;
   if (profile) {
     prof.entries = calloc(prof.count, sizeof *prof.entries);
     assert(prof.entries);
     zx_execution_profile = &prof;
   }
-  int heap_enabled = getenv("PRACTICE_HEAP") != NULL;
   if (heap_enabled) {
     zx_heap_profile = &heap;
   }
@@ -133,10 +184,31 @@ int main(int argc, char **argv) {
   output(0);
   for (int i = 1; i <= 240; i++) {
     stamp += 1000.0 / 60;
+    if (spans && (i == 101 || i == 111)) {
+      if (i == 101) {
+        prof.trace = calloc(1, sizeof *prof.trace);
+        prof.entries = prof.entries ? prof.entries : calloc(prof.count, sizeof *prof.entries);
+        assert(prof.trace && prof.entries);
+        zx_execution_profile = &prof;
+      } else {
+        zx_execution_profile = NULL;
+        spans_print(&prof);
+        free(prof.trace);
+        prof.trace = NULL;
+        zx_execution_profile = profile ? &prof : NULL;
+      }
+    }
+    size_t allocated = r.allocation_bytes;
+    unsigned long built = root_builds;
     uint64_t started = thread_ns();
     zx_ui_frame(stamp);
     uint64_t cpu = thread_ns() - started;
     cpu_total += cpu;
+    /* A collection inside the frame restarts the byte counter. */
+    if (heap_enabled && r.allocation_bytes >= allocated) {
+      printf("heap %d %zu %lu\n", i, r.allocation_bytes - allocated,
+             root_builds - built);
+    }
     printf("cpu %d %llu\n", i, (unsigned long long)cpu);
     moved += scene3d_frame_hash(scene()) != original;
     output(i);
@@ -152,10 +224,13 @@ int main(int argc, char **argv) {
          (unsigned long long)heap.objects,
          (unsigned long long)(heap_enabled ? heap.bytes - initial_bytes : 0),
          (unsigned long long)heap.collections, (unsigned long long)heap.pause);
+  fflush(stdout);
   assert(moved > 0);
   printf("native_draw calls=%lu cpu_ns=%llu profiled=%d\n", draw_calls - paints,
          (unsigned long long)(draw_cpu - paint_cpu), draw_profile);
-  assert(draw_calls - paints >= 240);
+  fflush(stdout);
+  /* A frame that leaves the picture as it was needs no draw. */
+  assert(draw_calls - paints >= (unsigned long)moved);
   if (draw_profile) {
     const GLubyte *vendor = glGetString(GL_VENDOR),
                   *renderer = glGetString(GL_RENDERER),

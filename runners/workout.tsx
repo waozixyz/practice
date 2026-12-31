@@ -3,7 +3,7 @@ import { bounds, native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene, type FigureBox } from "./scene";
-import { viewFrame, type NativeViewFrame } from "./framing";
+import { frameCamera, type NativeViewFrame } from "./framing";
 import { durationText } from "ziran/time/duration";
 import { now } from "ziran/time/time";
 import { t } from "../locale";
@@ -13,7 +13,7 @@ import { pauseNarration, resumeNarration, say, stopNarration } from "../narratio
 import { practiceSettingsScope } from "../settings";
 import { activeAccount, finishSession, goHome, saveSession } from "../state";
 import { playBell } from "./cues";
-import { PlaybackControls } from "./controls";
+import { bindingFrames, PlaybackControls } from "./controls";
 import { figureModel, type FigureFrame } from "./figure";
 import {
   backFromWorkoutDraft,
@@ -83,6 +83,24 @@ const figureFinishDuration = native("practice.workoutFinishDuration") as (
   exercise: number
 ) => number;
 
+// The native reader copies these during each call, so one record serves all.
+const moment: FigureMoment = {
+  exercise: 0,
+  variant: 0,
+  seconds: 0,
+  previous: -1,
+  previousVariant: 0,
+  phase: 0,
+  elapsed: 0,
+  length: 0,
+  total: 0,
+  width: 0,
+  height: 0,
+  custom: 0,
+  man: 0,
+  dark: 0
+};
+
 // The frame the figure model follows; the latest the runner computed.
 let shown: WorkoutFrame | undefined;
 let shownRun: Run | undefined;
@@ -107,6 +125,12 @@ let run: Run | undefined;
 let previousTime = -1;
 let figureClock = 0;
 let spoken = "";
+// The moment that the spoken line was last worked out for.
+let spokenRun: Run | undefined;
+let spokenIndex = -1;
+let spokenPhase = "";
+let spokenRemaining = -1;
+let spokenHalf = false;
 const repaint = signal(0);
 const library = signal(false);
 const homeRoutine = signal(0);
@@ -166,13 +190,30 @@ function sayPosition(value: Run, position: WorkoutPosition): void {
     return;
   }
   const remaining = Math.ceil((position.duration - position.elapsed) / 1000);
+  // A line can only change with the phase, the second or the half of the work.
+  const half = position.elapsed >= step.work / 2;
+  if (
+    spokenRun === value &&
+    spokenIndex === position.index &&
+    spokenPhase === position.phase &&
+    spokenRemaining === remaining &&
+    spokenHalf === half &&
+    spoken !== ""
+  ) {
+    return;
+  }
+  spokenRun = value;
+  spokenIndex = position.index;
+  spokenPhase = position.phase;
+  spokenRemaining = remaining;
+  spokenHalf = half;
   let key = "";
   if (position.phase === "work") {
     key =
       value.mode === 2 && step.exercise === 0
         ? "workout_say_jumping_jacks"
         : "workout_say_go";
-    if (value.mode === 0 && step.exercise === 11 && position.elapsed >= step.work / 2) {
+    if (value.mode === 0 && step.exercise === 11 && half) {
       key = "workout_say_switch";
     }
   } else if (remaining <= 3) {
@@ -403,9 +444,6 @@ export function workoutFrame(time: number): boolean {
   // Accumulate only active UI time so resuming cannot replay that clock gap.
   figureClock += delta;
   if (current.departureMs !== undefined) {
-    const beforeSecond = Math.ceil(
-      (current.departureDuration - current.departureMs) / 1000
-    );
     current.departureMs = Math.min(
       current.departureDuration,
       current.departureMs + delta
@@ -418,10 +456,7 @@ export function workoutFrame(time: number): boolean {
       return true;
     }
     repaint.value++;
-    return (
-      Math.ceil((current.departureDuration - current.departureMs) / 1000) !==
-      beforeSecond
-    );
+    return countDown(current.departureDuration - current.departureMs);
   }
   const before = positionAt(current.timeline, current.elapsed);
   if (current.figureSeekPending && before.phase === "work" && delta > 0) {
@@ -470,16 +505,16 @@ export function workoutFrame(time: number): boolean {
     );
   }
   repaint.value++;
-  // The progress region and figure keep their exact values between UI changes.
+  const counted = countDown(position.duration - position.elapsed);
+  // The countdown, progress and figure update in place between UI changes.
   return (
+    counted ||
     position.phase === "done" ||
     (!inPicture.value &&
       (position.phase !== before.phase ||
         position.index !== before.index ||
         workoutInstruction(current, position) !== beforeInstruction ||
-        current.coverage.played >= 60000 !== couldSave)) ||
-    Math.ceil((position.duration - position.elapsed) / 1000) !==
-      Math.ceil((before.duration - before.elapsed) / 1000)
+        current.coverage.played >= 60000 !== couldSave))
   );
 }
 
@@ -669,33 +704,36 @@ function figureFrame(
     position.index > 0 ? current.timeline.steps[position.index - 1] : undefined;
   const departing = current.departureMs !== undefined;
   const support = departing ? step : previous;
+  moment.exercise = step.exercise;
+  moment.variant = step.variant;
+  moment.seconds = step.work / 1000;
+  moment.previous = support === undefined ? -1 : support.exercise;
+  moment.previousVariant = support === undefined ? 0 : support.variant;
+  moment.phase = departing
+    ? 3
+    : position.phase === "work"
+      ? 1
+      : position.phase === "rest" ? 2 : 0;
+  moment.elapsed = Math.floor(current.departureMs ?? position.elapsed);
+  moment.length = departing ? current.departureDuration : position.duration;
+  moment.total = Math.floor(current.elapsed);
+  moment.width = width;
+  moment.height = height;
+  moment.custom = current.mode === 2 ? 1 : 0;
+  moment.man = current.character;
+  moment.dark = dark ? 1 : 0;
   const record = current.figureAt(
-    {
-      exercise: step.exercise,
-      variant: step.variant,
-      seconds: step.work / 1000,
-      previous: support === undefined ? -1 : support.exercise,
-      previousVariant: support === undefined ? 0 : support.variant,
-      phase: departing
-        ? 3
-        : position.phase === "work"
-          ? 1
-          : position.phase === "rest" ? 2 : 0,
-      elapsed: Math.floor(current.departureMs ?? position.elapsed),
-      length: departing ? current.departureDuration : position.duration,
-      total: Math.floor(current.elapsed),
-      width,
-      height,
-      custom: current.mode === 2 ? 1 : 0,
-      man: current.character,
-      dark: dark ? 1 : 0
-    },
+    moment,
     current.figurePlayer,
     figureClock,
     paused.value || exit.value
   );
   shown = {
-    ...viewFrame(record, height),
+    pose: record.pose,
+    position: record.position,
+    rotation: record.rotation,
+    scale: record.scale,
+    camera: frameCamera(record.view, height),
     boxes: record.boxes,
     boxOpacity: record.boxOpacity
   };
@@ -781,6 +819,16 @@ function workoutInstruction(current: Run, position: WorkoutPosition): string {
   return instruction;
 }
 
+// The whole seconds left, shown by the mounted countdown.
+let countdown = 0;
+
+// Picture mode renders its own status and still needs a fresh tree.
+function countDown(remaining: number): boolean {
+  const before = countdown;
+  countdown = Math.ceil(remaining / 1000);
+  return inPicture.value && countdown !== before;
+}
+
 function workoutProgress(current: Run) {
   const id = "workout-progress";
   const update = { bindings: true as const };
@@ -823,15 +871,16 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
     return null;
   }
   const exercise = exerciseNames[step.exercise];
-  const left =
+  countDown(
     current.departureMs !== undefined
-      ? Math.ceil((current.departureDuration - current.departureMs) / 1000)
-      : Math.ceil((position.duration - position.elapsed) / 1000);
+      ? current.departureDuration - current.departureMs
+      : position.duration - position.elapsed
+  );
   if (inPicture.value) {
     return (
       <PicturePractice
         title={current.title}
-        status={durationText(left)}
+        status={durationText(countdown)}
         picture={<Figure run={current} dark={props.dark()} />}
       />
     );
@@ -862,8 +911,12 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
       <p className="practice-hint">
         {current.departureMs !== undefined ? "" : w(locale, instruction)}
       </p>
-      <p id="workout-time" className="practice-time">
-        {durationText(left)}
+      <p
+        id="workout-time"
+        className="practice-time"
+        onFrame={bindingFrames(() => countdown)}
+      >
+        {() => durationText(countdown)}
       </p>
       <LinearProgress
         id={progress.id}
