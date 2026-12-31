@@ -163,7 +163,15 @@ export function salutationDurationSeconds(
 }
 
 // The breath being taken stepTicks into the current step.
-export function salutationBreathAt(state: SalutationState): SalutationBreath {
+// The live progress bar owns a sample per mount. Other callers get a snapshot.
+function breathSample(direction: number, progress: number, target?: SalutationBreath): SalutationBreath {
+  if (target === undefined) return { direction, progress };
+  target.direction = direction;
+  target.progress = progress;
+  return target;
+}
+
+export function salutationBreathAt(state: SalutationState, target?: SalutationBreath): SalutationBreath {
   let breathTicks = salutationBreathSeconds(state) * 60;
   if (breathTicks < 1) {
     breathTicks = 1;
@@ -178,10 +186,7 @@ export function salutationBreathAt(state: SalutationState): SalutationBreath {
   if (progress > 1000) {
     progress = 1000;
   }
-  return {
-    direction: salutationBreathDirection(state.step, breath),
-    progress
-  };
+  return breathSample(salutationBreathDirection(state.step, breath), progress, target);
 }
 
 export function salutationForward(state: SalutationState): SalutationStepResult {
@@ -338,7 +343,8 @@ function guideBreathIndex(phase: number, ticks: number, breathTicks: number): nu
 // in and turn on every breath.
 export function salutationGuideBreathAt(
   guide: SalutationGuide,
-  state: SalutationState
+  state: SalutationState,
+  target?: SalutationBreath
 ): SalutationBreath {
   let breathTicks = salutationGuideBreathSeconds(state) * 60;
   if (breathTicks < 1) {
@@ -350,10 +356,7 @@ export function salutationGuideBreathAt(
   if (progress > 1000) {
     progress = 1000;
   }
-  return {
-    direction: breath % 2 === 1 ? breathOut : breathIn,
-    progress
-  };
+  return breathSample(breath % 2 === 1 ? breathOut : breathIn, progress, target);
 }
 
 // Keeps the guide in step with the rounds: only a session at its very

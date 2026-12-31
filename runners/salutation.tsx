@@ -59,6 +59,7 @@ import {
   secondsMax,
   secondsMin,
   stepCount,
+  type SalutationBreath,
   type SalutationGuide,
   type SalutationState
 } from "./salutation_rules";
@@ -479,11 +480,11 @@ export function salutationFrame(time: number): boolean {
 
 // The breath being taken now: the rounds breathe through the steps and
 // the intro and the rest breathe on their own.
-function currentBreath() {
+function currentBreath(target?: SalutationBreath) {
   if (guide.phase === phaseRounds) {
-    return salutationBreathAt(state);
+    return salutationBreathAt(state, target);
   }
-  return salutationGuideBreathAt(guide, state);
+  return salutationGuideBreathAt(guide, state, target);
 }
 
 // The visible cue, accessibility label and progress segments all read
@@ -491,7 +492,7 @@ function currentBreath() {
 function breathBindings(locale: () => number) {
   const update = { bindings: true as const };
   let revision = paint.value;
-  let breath = currentBreath();
+  const breath = currentBreath();
   // The native flex row rounds the 180px track in practice.css to whole
   // logical pixels. Keep the exact sample for reads between visible steps.
   let edge = Math.round(breath.progress * 180 / 1000);
@@ -501,7 +502,7 @@ function breathBindings(locale: () => number) {
       if (next === revision) return false;
       revision = next;
       const direction = breath.direction;
-      breath = currentBreath();
+      currentBreath(breath);
       const nextEdge = Math.round(breath.progress * 180 / 1000);
       if (edge === nextEdge && direction === breath.direction) return false;
       edge = nextEdge;

@@ -22,7 +22,7 @@ export interface FigureTransform {
 // plane; the camera frames them.
 function YogaMat() {
   return (
-    <group position={[0, 0, -0.09]}>
+    <group sceneImmutable={true} position={[0, 0, -0.09]}>
       <mesh
         position={[0, -0.012, 0]}
         scale={[0.59, 1.28, 1]}
@@ -85,6 +85,7 @@ export function FigureScene(props: {
   yoga?: boolean;
   nativeResolution?: boolean;
 }) {
+  const redraw = { scene: true as const };
   let displayed = props.frame();
   // The lights sit in plain world space beside the figure, like any
   // three.js studio: the old scaled studio turned its light rig with the
@@ -103,7 +104,7 @@ export function FigureScene(props: {
       return false;
     }
     displayed = next;
-    return { scene: true as const };
+    return redraw;
   }
   return (
     <Canvas
@@ -115,9 +116,9 @@ export function FigureScene(props: {
       style={{ width: props.width, height: props.height }}
       onFrame={frame}
     >
-      <ambientLight color="#e2efff" intensity={1.38} />
-      <directionalLight position={[-3, 4, 4]} color="#fff1df" intensity={2.05} />
-      <directionalLight position={[3, 2, -4]} color="#ffcf88" intensity={1.15} />
+      <ambientLight sceneImmutable={true} color="#e2efff" intensity={1.38} />
+      <directionalLight sceneImmutable={true} position={[-3, 4, 4]} color="#fff1df" intensity={2.05} />
+      <directionalLight sceneImmutable={true} position={[3, 2, -4]} color="#ffcf88" intensity={1.15} />
       {props.yoga ? yogaMat() : <GroundShadow position={props.frame().position} />}
       {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
         <mesh

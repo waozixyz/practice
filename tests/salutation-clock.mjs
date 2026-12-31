@@ -17,12 +17,16 @@ return {figure, prepareSalutationOpening, breathBindings, salutationStart, salut
 function session(firstFrame = 100) {
   const cues = [], awards = [], models = [];
   let poses = 0, breathReads = 0, streams = 0;
-  const tracked = {...rules, salutationGuideBreathAt(guide, state) {
+  const tracked = {...rules, salutationGuideBreathAt(guide, state, target) {
     breathReads++;
-    return rules.salutationGuideBreathAt(guide, state);
-  }, salutationBreathAt(state) {
+    const result = rules.salutationGuideBreathAt(guide, state, target);
+    if (target !== undefined) assert.equal(result, target);
+    return result;
+  }, salutationBreathAt(state, target) {
     breathReads++;
-    return rules.salutationBreathAt(state);
+    const result = rules.salutationBreathAt(state, target);
+    if (target !== undefined) assert.equal(result, target);
+    return result;
   }};
   const rigs = [{}, {}], scenes = [];
   const host = {
@@ -211,12 +215,14 @@ const css = readFileSync(new URL("../practice.css", import.meta.url), "utf8");
 const width = Number(css.match(/\.salutation-breath\s*\{[^}]*?\bwidth:\s*(\d+)px/)[1]);
 const introSession = session();
 const bar = introSession.breathBindings(() => 0);
+const otherBar = introSession.breathBindings(() => 0);
 let edge = 0, updates = 0;
 for (let tick = 1; tick <= 480; tick++) {
   introSession.salutationFrame(100 + tick * 1000 / 60 + .01);
   const expected = rules.salutationGuideBreathAt(introSession.guide(), introSession.state());
   const next = Math.round(width * expected.progress / 1000);
   const changed = bar.frame();
+  assert.equal(otherBar.value(), 0);
   if (changed) updates++;
   assert.equal(!!changed, next !== edge || tick === 480);
   assert.equal(bar.value(), expected.progress / 10);
