@@ -111,7 +111,7 @@ export function FigureScene(props: {
 }) {
   if (lights === undefined) lights = studioLights();
   const redraw = { scene: true as const };
-  const style = { width: props.width, height: props.height };
+  const style = `width:${props.width}px;height:${props.height}px`;
   let displayed = props.frame();
   // The lights sit in plain world space beside the figure, like any
   // three.js studio: the old scaled studio turned its light rig with the
