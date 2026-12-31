@@ -11,8 +11,8 @@ function compile(name) {
 }
 const rules = {};
 new Function("exports", compile("salutation_rules.ts"))(rules);
-const runner = new Function("exports", "require", compile("salutation.tsx") + `
-return {prepareSalutationOpening, breathBindings, salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
+const runner = new Function("exports", "require", "React", compile("salutation.tsx") + `
+return {figure, prepareSalutationOpening, breathBindings, salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
   guide: () => guide, state: () => state, paint: () => paint.value};`);
 function session(firstFrame = 100) {
   const cues = [], awards = [], models = [];
@@ -24,20 +24,27 @@ function session(firstFrame = 100) {
     breathReads++;
     return rules.salutationBreathAt(state);
   }};
-  const host = { viewport: () => ({width: 392, height: 812}), yogaMat() {}, t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
+  const rigs = [{}, {}], scenes = [];
+  const host = {
+    FigureScene(props) {
+      const scene = {...props, first: props.frame()};
+      scenes.push(scene);
+      return scene;
+    },
+    viewport: () => ({width: 392, height: 812}), yogaMat() {}, t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
     signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
     native: () => () => ({pose: ++poses}), viewFrame: record => record,
-    figureModel(character, wardrobe, frame) { models.push([character, wardrobe, frame]); },
+    figureModel(character, wardrobe, frame) { models.push([character, wardrobe, frame]); return rigs[character]; },
     figureFileReady() {}, figureRead: () => true, sessionMusic() {},
     pauseNarration() {}, resumeNarration() {}, stopNarration() {},
     say: (_, key) => cues.push(key), finishSession: (...args) => awards.push(args)
   };
-  const app = runner({}, path => path === "./salutation_rules" ? tracked : host);
+  const app = runner({}, path => path === "./salutation_rules" ? tracked : host, {createElement: (fn, props) => fn(props)});
   app.salutationStart();
   const pose = () => app.figureFrame(360, 450);
   pose();
   app.salutationFrame(firstFrame);
-  return {...app, pose, models, breathReads: () => breathReads, poses: () => poses, cues, awards};
+  return {...app, pose, models, scenes, breathReads: () => breathReads, poses: () => poses, cues, awards};
 }
 const fast = session();
 fast.stepForward();
@@ -193,3 +200,56 @@ for (let tick = 1; tick <= 480; tick++) {
 assert.equal(updates, width); // 179 filled positions, then the next breath resets to zero.
 assert.equal(bar.label(), '0:sun_salutation_breathe_out');
 console.log('PASS all visible breath edges and direction reset in', updates, 'updates');
+
+// Compare the summary with actual step durations at every supported tempo,
+// including the shorter second round and partial saves after settings edits.
+for (let repetitions = 2; repetitions <= 12; repetitions++) {
+  for (let startSeconds = 3; startSeconds <= 12; startSeconds++) {
+    for (let endSeconds = 3; endSeconds <= 12; endSeconds++) {
+      const state = rules.salutationInit({ character: 0, repetitions, startSeconds, endSeconds });
+      assert.equal(state.endSeconds, Math.min(startSeconds, endSeconds));
+      let elapsed = 0;
+      for (let round = 0; round < repetitions; round++) {
+        state.repetition = round;
+        const tempo = round === 0 ? Math.max(6, startSeconds) : startSeconds +
+          Math.trunc((Math.min(startSeconds, endSeconds) - startSeconds) * round / (repetitions - 1));
+        assert.equal(rules.salutationBreathSeconds(state), tempo);
+        for (state.step = round ? rules.repeatStep : 0; state.step < rules.stepCount; state.step++) {
+          elapsed += rules.salutationStepSeconds(state);
+        }
+        assert.equal(rules.salutationDurationSeconds(state, round + 1), elapsed);
+      }
+    }
+  }
+}
+console.log('PASS duration and tempo for all 1100 round and breath settings');
+
+const android = session();
+android.salutationStart();
+android.prepareSalutationOpening(0, true);
+android.salutationFrame(250);
+assert.equal(android.cues.length, 1, "preparing the canvas leaves narration idle");
+const stage = android.figure(360, 450, true);
+assert.equal(stage, android.scenes[0], "mount uses the prepared scene");
+assert.equal(stage.first, android.pose());
+android.salutationFrame(300);
+assert.equal(android.cues.length, 2);
+android.stepForward();
+assert.notEqual(stage.frame(), stage.first, "mounted canvas follows movement");
+assert.equal(stage.frame(), android.models.at(-1)[2]());
+assert.notEqual(android.figure(360, 450, true), stage, "a mounted canvas is never reused");
+android.salutationStart();
+android.prepareSalutationOpening(0, true);
+assert.equal(android.figure(240, 240, false).width, 240, "mini player uses its own canvas");
+console.log('PASS Android prepared canvas, live poses, single mount and picture size');
+
+const changed = session();
+changed.salutationStart();
+changed.prepareSalutationOpening(0, true);
+changed.setCharacter(1);
+assert.notEqual(changed.figure(360, 450, true), changed.scenes[0]);
+changed.salutationStart();
+changed.prepareSalutationOpening(0, true);
+const portrait = changed.scenes.at(-1);
+assert.notEqual(changed.figure(450, 360, true), portrait);
+console.log('PASS prepared stage rejected on guide change and rotation');

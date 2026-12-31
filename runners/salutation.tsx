@@ -90,6 +90,10 @@ let shownHeight = 0;
 // opening frame, separate from `shown` so a restart still waits for mount.
 let opening: { character: number; width: number; height: number; frame: FigureFrame } | undefined;
 
+// Only an unmounted canvas can be handed to a new runner. The camera and
+// model read the settled pose until the first full-size mount takes ownership.
+let preparedStage: { model: Element; scene: Element; mount: () => void } | undefined;
+
 function stageSize() {
   const artWidth = Math.max(1, Math.min(620, viewport().width - 32));
   const artHeight = Math.max(
@@ -101,18 +105,27 @@ function stageSize() {
 
 // The settled card can prepare Mountain without touching the live guide,
 // mount state or audio. The native intro ignores round and tempo settings.
-export function prepareSalutationOpening(character: number): void {
+export function prepareSalutationOpening(character: number, android = false): void {
   const { artWidth: width, artHeight: height } = stageSize();
   if (opening !== undefined && opening.character === character &&
-      opening.width === width && opening.height === height) return;
+      opening.width === width && opening.height === height && (!android || preparedStage !== undefined)) return;
+  preparedStage = undefined;
   const ticks = defaultStartSeconds * 60;
   const record = poseAt(phaseIntro, 0, 0, 0, ticks, ticks, character, width, height);
   const frame = viewFrame(record, height);
   opening = { character, width, height, frame };
   // The selected file is ready. Build its model now, with an inert pose
   // reader until figure() binds it to the mounted runner's clock.
-  figureModel(character, "salutation", () => frame);
+  const model = figureModel(character, "salutation", () => frame);
   yogaMat();
+  if (android) {
+    let mounted = false;
+    const scene = FigureScene({
+      id: "practice-salutation-stage", yoga: true, nativeResolution: true,
+      width, height, model, frame: () => mounted ? figureFrame(width, height) : frame
+    });
+    preparedStage = { model, scene, mount: () => { mounted = true; } };
+  }
 }
 
 function figureFrame(width: number, height: number): FigureFrame {
@@ -173,6 +186,16 @@ function figure(width: number, height: number, nativeResolution = false): Elemen
     );
   }
   const frame = () => figureFrame(width, height);
+  const model = figureModel(state.character, "salutation", frame);
+  const prepared = preparedStage;
+  preparedStage = undefined;
+  if (prepared !== undefined && nativeResolution && guide.phase === phaseIntro &&
+      prepared.model === model && opening !== undefined && opening.character === state.character &&
+      opening.width === width && opening.height === height) {
+    prepared.mount();
+    frame();
+    return prepared.scene;
+  }
   return (
     <FigureScene
       id="practice-salutation-stage"
@@ -181,7 +204,7 @@ function figure(width: number, height: number, nativeResolution = false): Elemen
       width={width}
       height={height}
       frame={frame}
-      model={figureModel(state.character, "salutation", frame)}
+      model={model}
     />
   );
 }

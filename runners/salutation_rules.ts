@@ -73,38 +73,23 @@ export function salutationOtherSide(state: SalutationState): boolean {
   return state.repetition % 2 === 1;
 }
 
-function salutationSettings(state: SalutationState): {
-  start: number;
-  end: number;
-  repetitions: number;
-} {
-  let start = state.startSeconds,
-    end = state.endSeconds,
-    repetitions = state.repetitions;
-  if (start < secondsMin || start > secondsMax) {
-    start = defaultStartSeconds;
-  }
-  if (end < secondsMin || end > secondsMax) {
-    end = defaultEndSeconds;
-  }
-  if (repetitions < 2 || repetitions > 12) {
-    repetitions = defaultRepetitions;
-  }
-  if (start < end) {
-    end = start;
-  }
-  return { start, end, repetitions };
+function validSeconds(seconds: number, fallback: number): number {
+  return seconds < secondsMin || seconds > secondsMax ? fallback : seconds;
+}
+
+function roundCount(count: number): number {
+  return count < 2 || count > 12 ? defaultRepetitions : count;
 }
 
 export function salutationInit(state: SalutationState): SalutationState {
-  const fixed = salutationSettings(state);
+  const start = validSeconds(state.startSeconds, defaultStartSeconds);
   return {
     character: salutationClamp(state.character, 0, 1),
     step: 0,
     repetition: 0,
-    repetitions: fixed.repetitions,
-    startSeconds: fixed.start,
-    endSeconds: fixed.end,
+    repetitions: roundCount(state.repetitions),
+    startSeconds: start,
+    endSeconds: Math.min(start, validSeconds(state.endSeconds, defaultEndSeconds)),
     stepTicks: 0,
     tickFraction: 0
   };
@@ -144,18 +129,17 @@ export function salutationBreathDirection(step: number, breath: number): number 
 // first round, moving evenly to the end tempo in the last. The first
 // round is never quicker than firstRoundSeconds.
 export function salutationBreathSeconds(state: SalutationState): number {
-  const fixed = salutationSettings(state);
-  if (state.repetition <= 0 && fixed.start < firstRoundSeconds) {
-    return firstRoundSeconds;
-  }
-  if (fixed.repetitions < 2) {
-    return fixed.start;
-  }
-  const repetition = salutationClamp(state.repetition, 0, fixed.repetitions - 1);
-  return (
-    fixed.start +
-    Math.trunc(((fixed.end - fixed.start) * repetition) / (fixed.repetitions - 1))
-  );
+  return roundSeconds(state.repetition, state.repetitions, state.startSeconds, state.endSeconds);
+}
+
+// The tempo is constant for every pose in a round. Keep the frame path
+// allocation-free and use the same limits for the duration shown on exit.
+function roundSeconds(round: number, count: number, start: number, end: number): number {
+  start = validSeconds(start, defaultStartSeconds);
+  if (round <= 0) return Math.max(start, firstRoundSeconds);
+  count = roundCount(count);
+  end = Math.min(start, validSeconds(end, defaultEndSeconds));
+  return start + Math.trunc(((end - start) * Math.min(round, count - 1)) / (count - 1));
 }
 
 // How long the current step lasts: one breath, two for plank.
@@ -167,25 +151,13 @@ export function salutationStepSeconds(state: SalutationState): number {
 // breaths; later rounds start with the upward salute and have twelve.
 export function salutationDurationSeconds(
   state: SalutationState,
-  rounds = salutationSettings(state).repetitions
+  rounds = roundCount(state.repetitions)
 ): number {
-  const fixed = salutationSettings(state);
   let total = 0;
   for (let repetition = 0; repetition < rounds; repetition++) {
-    const first = repetition === 0 ? 0 : repeatStep;
-    for (let step = first; step < stepCount; step++) {
-      total +=
-        salutationBreathSeconds({
-          character: state.character,
-          step,
-          repetition,
-          repetitions: fixed.repetitions,
-          startSeconds: fixed.start,
-          endSeconds: fixed.end,
-          stepTicks: 0,
-          tickFraction: 0
-        }) * salutationStepBreaths(step);
-    }
+    // Plank adds one breath. Later rounds omit the opening Mountain.
+    const breaths = stepCount + 1 - (repetition === 0 ? 0 : repeatStep);
+    total += breaths * roundSeconds(repetition, state.repetitions, state.startSeconds, state.endSeconds);
   }
   return total;
 }
@@ -312,7 +284,7 @@ export function salutationAdvance(
 
 // The intro and the rest breathe at the first round's gentle tempo.
 export function salutationGuideBreathSeconds(state: SalutationState): number {
-  return Math.max(firstRoundSeconds, salutationSettings(state).start);
+  return Math.max(firstRoundSeconds, validSeconds(state.startSeconds, defaultStartSeconds));
 }
 
 export function salutationGuideBreaths(phase: number): number {
@@ -335,8 +307,12 @@ export function salutationGuideBreathIndex(
     breathTicks = 1;
   }
   const ticks = guide.ticks < 0 ? 0 : guide.ticks;
+  return guideBreathIndex(guide.phase, ticks, breathTicks);
+}
+
+function guideBreathIndex(phase: number, ticks: number, breathTicks: number): number {
   let breath = Math.floor(ticks / breathTicks);
-  let last = salutationGuideBreaths(guide.phase) - 1;
+  let last = salutationGuideBreaths(phase) - 1;
   if (last < 0) {
     last = 0;
   }
@@ -357,7 +333,7 @@ export function salutationGuideBreathAt(
     breathTicks = 1;
   }
   const ticks = guide.ticks < 0 ? 0 : guide.ticks;
-  const breath = salutationGuideBreathIndex(guide, state);
+  const breath = guideBreathIndex(guide.phase, ticks, breathTicks);
   let progress = Math.floor(((ticks - breath * breathTicks) * 1000) / breathTicks);
   if (progress > 1000) {
     progress = 1000;
