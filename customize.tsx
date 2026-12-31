@@ -1,4 +1,5 @@
-import { openSkins, usesBreathingCircle } from "./skin-shop";
+import { bannerArt } from "./banner-choice";
+import { customizeCard } from "./home";
 import { equippedLook, skinRevision } from "./skins";
 import { SoundPicker, closeSoundPicker, soundFrame } from "./sound-settings";
 import { PlaybackPreference } from "./runners/controls";
@@ -881,6 +882,8 @@ export function Customize(props: {
 }) {
   const locale = props.locale;
   const practice = configured.value;
+  const card = customizeCard(practice, locale());
+  const hasExercise = practice !== "astral_projection" && practice !== "workout";
   return (
     <div className="practice-customize" id="practice-customize">
       <div className="custom-heading">
@@ -901,42 +904,39 @@ export function Customize(props: {
             />
           </svg>
         </button>
-        <h1>
-          {t(
-            locale(),
-            startEditor.value
-              ? "progressive_start_speed_label"
-              : "practice_customize_button"
-          )}
-        </h1>
-        <span className="custom-heading-balance" aria-hidden={true} />
+        <div className="custom-heading-copy">
+          <span>{t(locale(), "practice_customize_button")}</span>
+          <h1>{startEditor.value ? t(locale(), "progressive_start_speed_label") : card?.title}</h1>
+        </div>
+        {card ? <img id="custom-illustration" src={bannerArt[card.id]} alt="" /> : undefined}
       </div>
-      {!startEditor.value && usesBreathingCircle(practice) ? (
-        <button id="custom-skins" className="mui-tonal" onClick={() => openSkins(practice)}>{t(locale(),"skin_shop")}</button>
-      ) : undefined}
-      {startEditor.value ? undefined : <Sound practice={practice} locale={locale} />}
-      {practice === "whm" ? (
-        <Breathing locale={locale} dark={props.dark} />
-      ) : practice === "meditation" ? (
-        <Meditation locale={locale} />
-      ) : practice === "patterns" ? (
-        <Patterns locale={locale} />
-      ) : practice === "astral_projection" || practice === "workout" ? undefined : (
-        <Movement practice={practice} locale={locale} />
-      )}
-      {startEditor.value ? undefined : (
-        <PlaybackPreference id="custom-playback-controls" locale={locale} />
-      )}
-      {startEditor.value ? undefined : (
-        <PackSettings practice={practice} locale={locale} />
-      )}
-      <button
-        className="mui-text"
-        when={practice === "whm" && !startEditor.value}
-        onClick={resetBreathing}
-      >
-        {t(locale(), "reset_to_defaults_label")}
-      </button>
+      <div className={hasExercise && !startEditor.value ? "custom-layout" : "custom-layout custom-single"}>
+        {hasExercise ? (
+          <div className="custom-stack">
+            {practice === "whm" ? (
+              <Breathing locale={locale} dark={props.dark} />
+            ) : practice === "meditation" ? (
+              <Meditation locale={locale} />
+            ) : practice === "patterns" ? (
+              <Patterns locale={locale} />
+            ) : (
+              <Movement practice={practice} locale={locale} />
+            )}
+            <button className="mui-text" when={practice === "whm" && !startEditor.value} onClick={resetBreathing}>
+              {t(locale(), "reset_to_defaults_label")}
+            </button>
+          </div>
+        ) : undefined}
+        {startEditor.value ? undefined : (
+          <div className="custom-stack">
+            <Sound practice={practice} locale={locale} />
+            <section className="custom-card">
+              <PlaybackPreference id="custom-playback-controls" locale={locale} />
+              <PackSettings practice={practice} locale={locale} />
+            </section>
+          </div>
+        )}
+      </div>
       <button className="mui-filled" id="custom-done" onClick={closeCustomize}>
         {t(locale(), "done_button")}
       </button>

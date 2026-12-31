@@ -289,3 +289,36 @@
     padding: 4px 3px;
   }
 }
+
+.skin-banner-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%;
+  max-width: 460px;
+  align-self: center;
+  gap: 10px;
+}
+.skin-banner-sample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 108px;
+  color: var(--mui-tone);
+}
+.skin-banner-sample img {
+  width: 90%;
+  height: 96px;
+  object-fit: contain;
+}
+.skin-tabs button {
+  white-space: normal;
+}
+@media (max-width: 520px) {
+  .skin-breath-tabs {
+    flex-wrap: wrap;
+  }
+  .skin-breath-tabs button {
+    flex-basis: 45%;
+  }
+}

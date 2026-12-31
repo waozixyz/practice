@@ -2,8 +2,10 @@
 import { bounds, print } from "ziran";
 import { documents } from "ziran/storage/documents";
 import { App } from "./view";
-import { startPractice } from "./state";
-import { openSkins, usesBreathingCircle } from "./skin-shop";
+import { bannerArt, simpleBanner, setSimpleBanner } from "./banner-choice";
+import { shownCard } from "./home";
+import { configured, screen, startPractice } from "./state";
+import { closeSkins, openSkins, usesBreathingCircle } from "./skin-shop";
 import {
   claim,
   earned,
@@ -20,6 +22,8 @@ if (documents("practice").read("isolated-test").text !== "1") throw "Private pro
 const pump = startPractice();
 let opened = false;
 let ready = false;
+let step = 0;
+const exercises = ["whm", "patterns", "meditation", "sunsalutation", "taichi", "astral_projection", "workout"];
 function verify() {
   for (const key of ["whm", "patterns", "meditation"]) {
     if (!usesBreathingCircle(key)) throw "Missing palette";
@@ -99,7 +103,40 @@ function frame(): boolean {
     bounds("skin-tile-5")
   ) {
     ready = true;
-    print("PASS shop layout");
+    if (Object.keys(bannerArt).length !== 9 || !setSimpleBanner("workout-short", true) ||
+      !simpleBanner("workout-short") || simpleBanner("workout") || !setSimpleBanner("workout-short", false))
+      throw "Workout banner isolation";
+    openSkins("whm", "skin_banner");
+    return true;
+  }
+  if (!ready) return changed;
+  const id = shownCard().id;
+  if (step === 0 && bounds("skin-banner-simple") && bounds("skin-banner-scene") && !bounds("skin-preview")) {
+    closeSkins();
+    if (!setSimpleBanner(id, true)) throw "Save banner";
+    print("PASS banner choices");
+    step++;
+    return true;
+  }
+  if (step === 1 && bounds("practice-still-" + id) && !bounds("practice-banner-" + id)) {
+    if (!setSimpleBanner(id, false)) throw "Restore banner";
+    print("PASS still illustration");
+    step++;
+    return true;
+  }
+  if (step === 2 && bounds("practice-banner-" + id) && !bounds("practice-still-" + id)) {
+    step++;
+    configured.value = exercises[0];
+    screen.value = "customize";
+    return true;
+  }
+  if (step >= 3 && step < 3 + exercises.length && bounds("custom-back") && bounds("custom-illustration") &&
+      !bounds("custom-skins") && bounds("custom-done") && bounds("custom-sound_volume")) {
+    print("PASS customize " + configured.value);
+    step++;
+    if (step === 3 + exercises.length) print("PASS shop layout");
+    else configured.value = exercises[step - 3];
+    return true;
   }
   return changed;
 }

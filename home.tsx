@@ -1,4 +1,5 @@
 import { figureCharacter, figureWardrobe } from "./appearance";
+import { bannerArt, simpleBanner } from "./banner-choice";
 import { SkinButtons } from "./skin-shop";
 import { prepareSalutationOpening } from "./runners/salutation";
 import { figureFileReady, figureRead } from "./runners/figure";
@@ -374,6 +375,12 @@ function cardTitle(locale: number, card: HomeCard): string {
   return t(locale, titleKey(card.entry));
 }
 
+export function customizeCard(key: string, language: number) {
+  const selected = selectedCard();
+  const card = selected.entry.key === key ? selected : homeCards.find(item => item.id === key);
+  return card ? { id: card.id, title: cardTitle(language, card) } : undefined;
+}
+
 const workoutPresets = [presetTimeline(false), presetTimeline(true)];
 
 function detail(icon: string, label: string) {
@@ -487,6 +494,7 @@ function slide(card: HomeCard, active: boolean, props: HomeProps, character: num
   // Banner must see every activation, even when its scene moves intact from
   // a neighboring slot. Reuse the section only after updating the live scene.
   const art = Banner({
+    still: simpleBanner(card.id) ? bannerArt[card.id] : undefined,
     android: props.android(),
     active,
     practice: card.entry.key,
@@ -670,12 +678,12 @@ function homeCarousel(current: HomeCard, props: HomeProps, character: number) {
 // together with their translated labels, including across Workout routines.
 const skinTools: Record<string, { language: number; node: Element }> = {};
 
-function homeSkinTools(practice: string, language: number) {
-  const prior = skinTools[practice];
+function homeSkinTools(card: HomeCard, language: number) {
+  const prior = skinTools[card.id];
   if (prior && prior.language === language) return prior.node;
-  const node = SkinButtons({ practice, locale: () => language });
+  const node = SkinButtons({ practice: card.entry.key, card: card.id, locale: () => language });
   (node as unknown as { nativeMemo: number[] }).nativeMemo = [];
-  skinTools[practice] = { language, node };
+  skinTools[card.id] = { language, node };
   return node;
 }
 
@@ -742,7 +750,7 @@ export function Home(props: HomeProps) {
         aria-labelledby={"practice-kinds-tab-" + String(kind)}
       >
         {homeCarousel(current, props, character)}
-        {homeSkinTools(current.entry.key, locale())}
+        {homeSkinTools(current, locale())}
         <button
           id="practice-statistics"
           className="mui-text"

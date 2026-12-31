@@ -969,6 +969,9 @@ skin_theme|테마
 place_pavilion|달빛 정자
 place_garden|폭포 정원
 place_studio|바닷가 스튜디오
+skin_banner|배너
+skin_scene|3D 장면
+skin_simple|심플
 skin_background|배경
 skin_night_sky|밤하늘
 skin_twilight|황혼

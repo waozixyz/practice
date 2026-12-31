@@ -969,6 +969,9 @@ skin_theme|Tema
 place_pavilion|Pabellón lunar
 place_garden|Jardín con cascada
 place_studio|Estudio costero
+skin_banner|Portada
+skin_scene|Escena 3D
+skin_simple|Simple
 skin_background|Fondo
 skin_night_sky|Cielo nocturno
 skin_twilight|Crepúsculo

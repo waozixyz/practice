@@ -66,6 +66,9 @@ skin_theme|Tema
 place_pavilion|Paviliun rembulan
 place_garden|Taman air terjun
 place_studio|Studio tepi laut
+skin_banner|Banner
+skin_scene|Adegan 3D
+skin_simple|Sederhana
 skin_background|Latar belakang
 skin_night_sky|Langit malam
 skin_twilight|Senja

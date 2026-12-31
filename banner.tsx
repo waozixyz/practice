@@ -1,6 +1,6 @@
 import { bannerDelta, bannerDue } from "./banner-clock";
 import { native, signal, viewport } from "ziran";
-import type { Element, PointerEvent } from "ziran";
+import type { Element, PointerEvent, Resource } from "ziran";
 import { now, localMinute } from "ziran/time/time";
 import { practiceIsHosted } from "./state";
 import { practices } from "./registry";
@@ -18,6 +18,7 @@ const motion = signal(true);
 let suspended = false;
 let paceScenery = false;
 let activeBanner = -1;
+let stillActive = false;
 const phases: number[] = [];
 for (let i = 0; i <= practices.length; i++) phases.push(0);
 let targetX = 0;
@@ -55,7 +56,7 @@ function moveLayers(delta: number, time: number, android: boolean) {
 
 /** Whether the scenery is advancing. */
 export function homeBannerMoving(): boolean {
-  return motion.value && !suspended;
+  return !stillActive && motion.value && !suspended;
 }
 
 export function homeBannerFrame(
@@ -74,7 +75,7 @@ export function homeBannerFrame(
     bannerDelta(time, false);
     return false;
   }
-  const enabled = visible && !reducedMotion;
+  const enabled = visible && !reducedMotion && !stillActive;
   const changed = motion.value !== enabled;
   motion.value = enabled;
   const delta = bannerDelta(time, enabled);
@@ -135,6 +136,7 @@ export function hoverBanner(event: PointerEvent): boolean {
 // A card keeps one set of layer elements and callbacks while it rotates
 // between the centre and either neighbour. Only its animation ownership moves.
 interface Scene {
+  still?: Resource;
   yogaCharacter: number;
   android: boolean;
   index: number;
@@ -148,6 +150,7 @@ interface Scene {
 const scenes: Record<string, Scene> = {};
 
 export function Banner(props: {
+  still?: Resource;
   yogaCharacter?: number;
   android?: boolean;
   active: boolean;
@@ -158,7 +161,10 @@ export function Banner(props: {
 }) {
   const index = illustrationFor(props.practice, props.short());
   const dark = props.dark();
-  if (props.active) activeBanner = index;
+  if (props.active) {
+    activeBanner = index;
+    stillActive = !!props.still;
+  }
   const id = props.id;
   const width = viewport().width;
   const height = bannerHeight(index === 2);
@@ -168,6 +174,7 @@ export function Banner(props: {
     prior &&
     prior.node &&
     prior.index === index &&
+    prior.still === props.still &&
     prior.yogaCharacter === yogaCharacter &&
     prior.android === !!props.android &&
     prior.dark === dark &&
@@ -179,6 +186,7 @@ export function Banner(props: {
     return prior.node;
   }
   const entry: Scene = {
+    still: props.still,
     yogaCharacter,
     android: !!props.android,
     index,
@@ -214,6 +222,15 @@ function AstralGuide(props: { seconds: () => number }) {
 
 function buildScene(id: string, entry: Scene) {
   const { index, dark, width, height } = entry;
+  if (entry.still) {
+    const diameter = Math.round(Math.min(width * 0.78, height * 0.65));
+    return (
+      <div className="practice-home-art practice-still" aria-hidden="true" style={"height:" + height + "px;"}>
+        <div className="practice-still-halo" style={"width:" + diameter + "px;height:" + diameter + "px;"} />
+        <img id={"practice-still-" + id} src={entry.still} alt="" />
+      </div>
+    );
+  }
   const custom = id === "workout-custom";
   const seconds = () => motion.value ? phases[index] : 0;
   let shown = -1;

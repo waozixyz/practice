@@ -338,6 +338,24 @@ button.practice-breath-button.mui-outlined:enabled {
   flex-shrink: 0;
 }
 
+.practice-still {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(to bottom, var(--mui-surface-container), var(--practice-surface));
+}
+.practice-still-halo {
+  position: absolute;
+  background: var(--mui-tone);
+  opacity: 0.12;
+  border-radius: 1000px;
+}
+.practice-still img {
+  position: relative;
+  width: 78%;
+  height: 70%;
+  object-fit: contain;
+}
 .practice-art-fade {
   position: absolute;
   left: 0;
@@ -710,8 +728,19 @@ button.practice-breath-button.mui-outlined:enabled {
   z-index: 2;
   background: var(--mui-surface);
 }
-.custom-heading .custom-heading-balance {
-  width: 44px;
+.custom-heading-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  color: var(--mui-text-secondary);
+  font-size: var(--mui-font-13);
+}
+#custom-illustration {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
   flex-shrink: 0;
 }
 .custom-heading button {
@@ -721,6 +750,28 @@ button.practice-breath-button.mui-outlined:enabled {
   min-height: 44px;
   padding: 10px;
 }
+.custom-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1080px;
+  align-self: center;
+}
+.custom-single {
+  max-width: 620px;
+}
+@media (min-width: 900px) {
+  .custom-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .custom-layout > .custom-stack {
+    flex: 1;
+  }
+}
+.practice-customize .practice-audio-section,
 .custom-card {
   padding: 16px;
   background: var(--mui-surface-raised);
@@ -801,9 +852,9 @@ button.practice-breath-button.mui-outlined:enabled {
 }
 
 .practice-customize .custom-heading h1 {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
+  margin: 0;
+  color: var(--mui-text);
+  text-align: left;
   font-size: var(--mui-font-20);
   font-weight: 650;
   letter-spacing: 0;

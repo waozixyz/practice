@@ -1,3 +1,4 @@
+import { BannerChoices } from "./banner-choice";
 import { BackgroundChoices, PaletteIcon, FigureAppearance, figureWardrobe, resetFigureAppearance } from "./appearance";
 import { signal, viewport } from "ziran";
 import { today } from "ziran/time/time";
@@ -51,7 +52,8 @@ import "./skin-shop.css";
 
 // Locked skins stay in preview until the purchase is confirmed.
 const page = signal("");
-const tabs = ["skin_looks", "skin_background", "skin_timer"];
+const tabs = ["skin_looks", "skin_background", "skin_timer", "skin_banner"];
+let bannerCard = "whm";
 const draft = signal(defaultLook(5));
 const mine = signal(false);
 const paused = signal(false);
@@ -75,9 +77,11 @@ export function shopOpen(): boolean {
   return page.value !== "";
 }
 export function previewMoving(): boolean {
-  return tabs.includes(page.value) && !paused.value && confirm.value < 0;
+  return page.value !== "skin_banner" && tabs.includes(page.value) && !paused.value && confirm.value < 0;
 }
-export function openSkins(key: string, tab = "skin_looks"): void {
+export function openSkins(key: string, tab = "skin_looks", card = key): void {
+  bannerCard = card;
+  if (key === "astral_projection" && tab === "skin_looks") tab = "skin_banner";
   scope = skinScope();
   rewardRise = 1;
   editing.value = 0;
@@ -249,29 +253,27 @@ function chestIcon(size: number) {
 export function usesBreathingCircle(practice: string): boolean {
   return practice === "whm" || practice === "patterns" || practice === "meditation";
 }
-export function SkinButtons(props: { practice: string; locale: () => number }) {
+export function SkinButtons(props: { card?: string; practice: string; locale: () => number }) {
   const l = props.locale();
-  const figure = figureWardrobe(props.practice) !== undefined;
+  const label = usesBreathingCircle(props.practice) ? "skin_shop" : "skin_looks";
   return (
     <div className="skin-tools">
       <button
         id="skin-chest"
         title={t(l, "skin_daily")}
         aria-label={t(l, "skin_daily")}
-        onClick={() => openSkins(props.practice, "skin_daily")}
+        onClick={() => openSkins(props.practice, "skin_daily", props.card)}
       >
         {chestIcon(25)}
       </button>
-      {figure || usesBreathingCircle(props.practice) ? (
-        <button
-          id="skin-shop"
-          title={t(l, figure ? "skin_looks" : "skin_shop")}
-          aria-label={t(l, figure ? "skin_looks" : "skin_shop")}
-          onClick={() => openSkins(props.practice)}
-        >
-          <PaletteIcon />
-        </button>
-      ) : undefined}
+      <button
+        id="skin-shop"
+        title={t(l, label)}
+        aria-label={t(l, label)}
+        onClick={() => openSkins(props.practice, "skin_looks", props.card)}
+      >
+        <PaletteIcon />
+      </button>
     </div>
   );
 }
@@ -689,7 +691,7 @@ export function SkinShop(props: {
 }) {
   const wardrobe = figureWardrobe(page.value);
   if (wardrobe !== undefined) {
-    return <FigureAppearance wardrobe={wardrobe} locale={props.locale} close={closeSkins} />;
+    return <FigureAppearance card={bannerCard} wardrobe={wardrobe} locale={props.locale} close={closeSkins} />;
   }
   skinRevision.value;
   const l = props.locale();
@@ -699,7 +701,8 @@ export function SkinShop(props: {
   const id = look.skin;
   const tab = page.value;
   const editor = tabs.includes(tab);
-  const title = t(l, editor ? "skin_shop" : tab);
+  const bannerOnly = bannerCard === "astral_projection" && tab === "skin_banner";
+  const title = t(l, bannerOnly ? "skin_banner" : editor ? "skin_shop" : tab);
   const have = owns(id, w);
   const short = id !== ember && balance(w) < starCost[id];
   const error = notice.value || (tab === "skin_stars" || (editor && !have) ? skinDewNotice.value : "");
@@ -709,13 +712,13 @@ export function SkinShop(props: {
       open={shopOpen}
       label={() => title}
       closeLabel={() => t(l, "close_button")}
-      width={() => Math.min(viewport().width - 16, editor ? 900 : tab === "skin_daily" ? 396 : 490)}
+      width={() => Math.min(viewport().width - 16, editor && !bannerOnly ? 900 : tab === "skin_daily" ? 396 : 490)}
       onCancel={closeSkins}
       scrollable={true}
     >
       <h2>{title}</h2>
-      {editor ? (
-        <div className="skin-tabs">
+      {editor && !bannerOnly ? (
+        <div className="skin-tabs skin-breath-tabs">
           {tabs.map((key) => (
             <button
               key={key}
@@ -735,7 +738,9 @@ export function SkinShop(props: {
         </div>
       ) : undefined}
       <DialogBody>
-        {tab === "skin_daily" ? (
+        {tab === "skin_banner" ? (
+          <BannerChoices card={bannerCard} locale={l} />
+        ) : tab === "skin_daily" ? (
           reward(l, w, props.reduced)
         ) : tab === "skin_stars" ? (
           walletView(l, w)

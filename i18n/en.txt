@@ -969,6 +969,9 @@ skin_theme|Theme
 place_pavilion|Moonlit pavilion
 place_garden|Waterfall garden
 place_studio|Coastal studio
+skin_banner|Banner
+skin_scene|3D scene
+skin_simple|Simple
 skin_background|Background
 skin_night_sky|Night sky
 skin_twilight|Twilight

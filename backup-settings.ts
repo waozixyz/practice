@@ -43,7 +43,7 @@ export function backupChoices(): Pick<
   const settings: Record<string, string> = {};
   for (const key of [...backupSettings, musicMask, ...musicChoices]) {
     const value =
-      key === appearanceKey || key === walletKey
+      key === appearanceKey || key === "simple_banners_v1" || key === walletKey
         ? readSkinSetting(key)
         : textSetting(key, "");
     if (value !== "") {
@@ -69,7 +69,7 @@ export function addBackupChoices(
     const value = backup.settings[key];
     if (key === walletKey && value !== undefined) {
       importWallet(value);
-    } else if (key === appearanceKey) {
+    } else if (key === appearanceKey || key === "simple_banners_v1") {
       if (value !== undefined && readSkinSetting(key) === "")
         saveSkinSetting(key, value);
     } else if (value !== undefined && textSetting(key, "") === "") {

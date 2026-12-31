@@ -969,6 +969,9 @@ skin_theme|テーマ
 place_pavilion|月夜の東屋
 place_garden|滝の庭園
 place_studio|海辺のスタジオ
+skin_banner|バナー
+skin_scene|3Dシーン
+skin_simple|シンプル
 skin_background|背景
 skin_night_sky|夜空
 skin_twilight|黄昏

@@ -1,3 +1,4 @@
+import { BannerChoices } from "./banner-choice";
 import { signal, viewport } from "ziran";
 import { Dialog, DialogBody } from "ziran/ui/dialog";
 import { t } from "./locale";
@@ -47,11 +48,11 @@ export function BackgroundChoices(props: { figure?: boolean; locale: number; sel
   );
 }
 
-const backgroundTab = signal(false);
+const appearanceTab = signal("guide");
 const selection = signal(0);
 
 export function resetFigureAppearance(): void {
-  backgroundTab.value = false;
+  appearanceTab.value = "guide";
 }
 
 export function figureWardrobe(key: string): Wardrobe | undefined {
@@ -79,6 +80,7 @@ export function FigureAppearance(props: {
   wardrobe: Wardrobe;
   locale: () => number;
   close: () => void;
+  card?: string;
   changeGuide?: (index: number) => void;
 }) {
   const l = props.locale();
@@ -96,13 +98,18 @@ export function FigureAppearance(props: {
       onCancel={props.close}>
       <h2>{t(l, "skin_looks")}</h2>
       <div className="skin-tabs">
-        <button id={key + "-guide"} className={backgroundTab.value ? "mui-text" : "mui-tonal"}
-          aria-pressed={!backgroundTab.value} onClick={() => { backgroundTab.value = false; }}>{character}</button>
-        <button id="skin_background" className={backgroundTab.value ? "mui-tonal" : "mui-text"}
-          aria-pressed={backgroundTab.value} onClick={() => { backgroundTab.value = true; }}>{t(l, "skin_background")}</button>
+        {(props.card ? ["guide", "skin_background", "skin_banner"] : ["guide", "skin_background"]).map(tab => (
+          <button key={tab} id={tab === "guide" ? key + "-guide" : tab}
+            className={appearanceTab.value === tab ? "mui-tonal" : "mui-text"}
+            aria-pressed={appearanceTab.value === tab} onClick={() => { appearanceTab.value = tab; }}>
+            {tab === "guide" ? character : t(l, tab)}
+          </button>
+        ))}
       </div>
       <DialogBody>
-        {backgroundTab.value ? (
+        {props.card && appearanceTab.value === "skin_banner" ? (
+          <BannerChoices card={props.card} locale={l} />
+        ) : appearanceTab.value === "skin_background" ? (
           <BackgroundChoices figure locale={l} selected={figureBackground(wardrobe)} select={(index) => {
             setNumberSetting(key + "_background", index, 0, 3);
             selection.value++;

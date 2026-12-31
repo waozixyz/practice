@@ -66,6 +66,9 @@ skin_theme|Tema
 place_pavilion|Padiglione lunare
 place_garden|Giardino con cascata
 place_studio|Studio sul mare
+skin_banner|Copertina
+skin_scene|Scena 3D
+skin_simple|Semplice
 skin_background|Sfondo
 skin_night_sky|Cielo notturno
 skin_twilight|Crepuscolo

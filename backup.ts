@@ -32,6 +32,7 @@ const names = [
 export const backupSettings = [
   "astral_practice",
   "breathing_skins_v1",
+  "simple_banners_v1",
   "breathing_stars_v1",
   "exercise_type",
   "meditation_bell",

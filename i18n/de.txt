@@ -969,6 +969,9 @@ skin_theme|Farbschema
 place_pavilion|Mondpavillon
 place_garden|Wasserfallgarten
 place_studio|Küstenstudio
+skin_banner|Banner
+skin_scene|3D-Szene
+skin_simple|Einfach
 skin_background|Hintergrund
 skin_night_sky|Nachthimmel
 skin_twilight|Dämmerung

@@ -969,6 +969,9 @@ skin_theme|Tema
 place_pavilion|Pavilhão ao luar
 place_garden|Jardim com cascata
 place_studio|Estúdio à beira-mar
+skin_banner|Capa
+skin_scene|Cena 3D
+skin_simple|Simples
 skin_background|Fundo
 skin_night_sky|Céu noturno
 skin_twilight|Crepúsculo

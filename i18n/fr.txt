@@ -969,6 +969,9 @@ skin_theme|Thème
 place_pavilion|Pavillon au clair de lune
 place_garden|Jardin en cascade
 place_studio|Studio côtier
+skin_banner|Bannière
+skin_scene|Scène 3D
+skin_simple|Simple
 skin_background|Arrière-plan
 skin_night_sky|Ciel nocturne
 skin_twilight|Crépuscule

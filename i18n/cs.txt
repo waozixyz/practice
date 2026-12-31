@@ -969,6 +969,9 @@ skin_theme|Motiv
 place_pavilion|Měsíční pavilon
 place_garden|Zahrada s vodopádem
 place_studio|Studio u moře
+skin_banner|Banner
+skin_scene|3D scéna
+skin_simple|Jednoduchý
 skin_background|Pozadí
 skin_night_sky|Noční obloha
 skin_twilight|Soumrak
