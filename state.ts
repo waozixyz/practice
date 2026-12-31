@@ -384,13 +384,29 @@ export function practiceUnlockOwner(): string | undefined {
   if (practiceUnlockContext() === undefined) {
     return undefined;
   }
-  return host !== undefined ? host.scope()?.owner : activeAccount.value?.owner;
+  return host !== undefined
+    ? (practiceUnlockScope() ?? host.scope())?.owner
+    : activeAccount.value?.owner;
+}
+
+/** Takes the person to the page that sells Dew. False when the host has none. */
+export function openDewPage(): boolean {
+  const open = host?.preferences?.openDew;
+  if (open === undefined) {
+    return false;
+  }
+  open();
+  return true;
+}
+
+export function dewPageOffered(): boolean {
+  return host?.preferences?.openDew !== undefined;
 }
 
 export function practiceUnlockScope(): ActiveAccount | undefined {
   if (host === undefined) return activeAccount.value;
   const scope = host.scope();
-  return scope?.localUser === undefined ? scope : undefined;
+  return scope?.localUser === undefined ? scope : host.unlockScope?.();
 }
 
 /** Use the same bound Mesh session and identity as Practice's signed sync. */

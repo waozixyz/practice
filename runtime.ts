@@ -11,12 +11,19 @@ import {
   accountOwner,
   accountSession,
   accountStatus,
+  guestDewConnected,
+  guestDewScope,
+  guestDewSession,
   refreshAccount
 } from "waozi/entity/profile";
+import type { AccountKeys } from "ziran/mesh/keys";
+import type { BoundSession } from "ziran/mesh/login";
 import { createLinkService } from "ziran/app/links";
 import type { LinkProvider, LinkReceipt } from "ziran/app/links";
 import { practiceGrants } from "waozi/grants/grants";
 import { startUnlock } from "waozi/grants/node";
+import type { UnlockAction, UnlockOperation, UnlockOutcome } from "waozi/grants/node";
+import type { SkinPurchase } from "./skin-products";
 import { acceptsPractice, practiceAccount, type BackupReceipt } from "./account";
 import type { RowPlan } from "./backup";
 import type { RemoteWrite } from "ziran/sync/inbox";
@@ -57,6 +64,82 @@ export interface PracticeDataRuntime {
 }
 
 /** A provider in the owning process, using Practice's ordinary durable store. */
+function nodeUnlock(
+  keys: AccountKeys,
+  bound: BoundSession,
+  action: UnlockAction,
+  purchase: SkinPurchase | undefined
+): UnlockOperation | undefined {
+  return startUnlock(
+    {
+      origin: bound.origin,
+      identity: {
+        accountId: keys.accountId,
+        publicKey: keys.publicKey,
+        clientId: bound.clientId,
+        restore: false
+      },
+      session: bound,
+      sign: accountSigner(keys, { generate, publicKey, sign, verify }),
+      now
+    },
+    action,
+    purchase?.product ?? "inbe.practice.taichi",
+    practiceGrants,
+    { start, poll, cancel },
+    purchase?.confirmation
+  );
+}
+
+/** How long a guest's first request waits for its sign-in on the node. */
+const guestWaitSeconds = 15;
+
+/** A guest's records stay local; its Dew pays with the key Entity keeps. */
+function guestUnlock(
+  action: UnlockAction,
+  purchase: SkinPurchase | undefined,
+  current: () => boolean
+): UnlockOperation | undefined {
+  const guest = guestDewScope();
+  if (guest === undefined || !current()) {
+    return undefined;
+  }
+  const until = now() + guestWaitSeconds;
+  let operation: UnlockOperation | undefined;
+  let final: UnlockOutcome | undefined;
+  function stop(): UnlockOutcome {
+    final ??= operation === undefined ? { state: "cancelled" } : operation.cancel();
+    return final;
+  }
+  return {
+    poll: () => {
+      if (final !== undefined) {
+        return final;
+      }
+      if (!current() || guestDewScope()?.owner !== guest.owner) {
+        return stop();
+      }
+      if (operation === undefined) {
+        const signed = guestDewSession();
+        if (signed === undefined) {
+          if (now() < until) {
+            return { state: "pending" };
+          }
+          final = { state: "offline" };
+          return final;
+        }
+        operation = nodeUnlock(signed.keys, signed.session, action, purchase);
+        if (operation === undefined) {
+          final = { state: "failed" };
+          return final;
+        }
+      }
+      return operation.poll();
+    },
+    cancel: stop
+  };
+}
+
 export function createPracticeDataRuntime(
   selected: () => PracticeScope | undefined,
   frameAccounts: () => boolean = () => false,
@@ -171,8 +254,10 @@ export function createPracticeDataRuntime(
       mood: (id, value) => track(practice.mood(id, value)),
       discard: (id) => track(practice.discard(id)),
       unlock: (action, purchase) => {
+        if (local) {
+          return guestUnlock(action, purchase, current);
+        }
         if (
-          local ||
           !current() ||
           identity === undefined ||
           saved === undefined ||
@@ -189,25 +274,7 @@ export function createPracticeDataRuntime(
         ) {
           return undefined;
         }
-        const operation = startUnlock(
-          {
-            origin: bound.origin,
-            identity: {
-              accountId: scope.owner,
-              publicKey: saved.keys.publicKey,
-              clientId: bound.clientId,
-              restore: false
-            },
-            session: bound,
-            sign: accountSigner(saved.keys, { generate, publicKey, sign, verify }),
-            now
-          },
-          action,
-          purchase?.product ?? "inbe.practice.taichi",
-          practiceGrants,
-          { start, poll, cancel },
-          purchase?.confirmation
-        );
+        const operation = nodeUnlock(saved.keys, bound, action, purchase);
         return operation === undefined
           ? undefined
           : {
@@ -320,7 +387,8 @@ export function createPracticeDataRuntime(
     }
     const reply = request(envelope);
     return { poll: () => ({ state: "done", reply }) };
-  }, () => binding === undefined ? undefined : storage.changes?.());
+  }, () => binding === undefined ? undefined : storage.changes?.(), guestDewConnected);
+  host.unlockScope = guestDewScope;
   const clientFrame = host.frame;
   function frame(linksOnly = false): boolean {
     const accountsChanged = frameAccounts();

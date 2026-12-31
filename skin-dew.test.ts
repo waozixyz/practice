@@ -3,6 +3,7 @@ import { print, readData, writeData } from "ziran";
 import { now } from "ziran/time/time";
 import type { UnlockOutcome } from "waozi/grants/node";
 import { createPracticeClient } from "./installed";
+import type { PracticeScope } from "./installed";
 import { createPracticeService, type PracticeProvider } from "./host-service";
 import { connectPracticeHost } from "./state";
 import { unlockFrame, taiChiOwned } from "./unlocks";
@@ -11,8 +12,10 @@ import {
   buyStars,
   buyStarSkin,
   emberOwned,
+  lacksDew,
   purchasedStars,
   refreshSkinDew,
+  selectSkinDew,
   showSkinDew,
   skinDewBalance,
   skinDewBusy,
@@ -36,7 +39,7 @@ export function main(): void {
   const alice = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
   const bob = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
   const node = "http://127.0.0.1:18080";
-  let selection = { owner: alice, node, current: () => true };
+  let selection: PracticeScope = { owner: alice, node, current: () => true };
   const restart = readData("practice", "test.skin.restart", "") !== "";
   let dew = 45123456;
   let packPrice = 50000000;
@@ -96,14 +99,18 @@ export function main(): void {
     }
   };
   const serve = createPracticeService(() => provider);
+  let guest: { owner: string; node: string } | undefined;
   const client = createPracticeClient(
     () => selection,
     (_contract, _version, request) => {
       if (request.includes("skin-buy")) lastBuy = request;
       const reply = serve(request);
       return { poll: () => ({ state: "done", reply }) };
-    }
+    },
+    undefined,
+    () => guest !== undefined
   );
+  client.unlockScope = () => guest;
   connectPracticeHost(client);
   unlockFrame();
   if (restart) {
@@ -333,6 +340,45 @@ export function main(): void {
       skinPurchase({ product: "practice.stars.40", confirmation: { expectedUnits: 2000000, expectedStars: 0 } }) === undefined,
     "reject previous Dew prices"
   );
+  // Without an account a purchase leads to the host's page that sells Dew.
+  let visits = 0;
+  client.preferences = { legacySetting: () => undefined, openDew: () => { visits++; } };
+  selection = { owner: "", node: "", localUser: "device", current: () => true };
+  provider.scope = selection;
+  unlockFrame();
+  buyEmber();
+  check(visits === 1 && charges === 7 && skinDewNotice.value === "", "no account opens the Dew page");
+  // The host's guest pays while the records stay with the local user.
+  guest = { owner: "c".repeat(64), node };
+  selection = { owner: "", node: "", localUser: "device", current: () => true };
+  provider.scope = selection;
+  ember = false;
+  price = 40000000;
+  dew = 5000000;
+  outcome = { state: "insufficient" };
+  client.frame(0);
+  selectSkinDew({ key: "guest", current: () => true });
+  refreshSkinDew();
+  unlockFrame();
+  unlockFrame();
+  unlockFrame();
+  check(skinDewBalance.value === 5000000, "a guest sees its Dew");
+  check(lacksDew(40000000) && visits === 2 && !lacksDew(5000000), "a short balance opens the Dew page");
+  // The Dew bought there counts as soon as the person is back.
+  dew = 50000000;
+  const left = now();
+  while (now() <= left + 1);
+  unlockFrame();
+  check(!lacksDew(40000000), "an old balance sends nobody back to the Dew page");
+  unlockFrame();
+  unlockFrame();
+  check(skinDewBalance.value === 50000000 && visits === 2, "the bought Dew shows after the Dew page");
+  outcome = { state: "unlocked" };
+  check(!emberOwned.value, "the guest owns nothing yet");
+  buyEmber();
+  unlockFrame();
+  unlockFrame();
+  check(charges === 8 && emberOwned.value, "a guest's Dew unlocks a skin");
   writeData("practice", "test.skin.restart", "yes");
   print("PASS Practice skin purchases and account reconciliation");
 }

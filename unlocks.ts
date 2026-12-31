@@ -8,8 +8,21 @@ import {
 } from "waozi/grants/grants";
 import type { ProductPrice, ShownPrice } from "waozi/grants/grants";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
-import { pollSkinBalance, readSkinDew, selectSkinDew, skinDewFrame, skinDewWaiting } from "./skin-dew";
-import { practiceUnlockContext, practiceUnlockOwner, startPracticeUnlock } from "./state";
+import {
+  askForDew,
+  lacksDew,
+  pollSkinBalance,
+  readSkinDew,
+  selectSkinDew,
+  skinDewFrame,
+  skinDewWaiting
+} from "./skin-dew";
+import { openGuestDew } from "waozi/entity/profile";
+import {
+  practiceUnlockContext,
+  practiceUnlockOwner,
+  startPracticeUnlock
+} from "./state";
 
 export const taiChiProduct = "inbe.practice.taichi";
 /** The node's answer for the connected account; it alone authorizes downloads. */
@@ -99,6 +112,12 @@ function begin(request: UnlockAction): boolean {
   return true;
 }
 
+/** The offer needs its price, which a guest can only read once connected. */
+export function showTaiChiOffer(): void {
+  openGuestDew();
+  refreshUnlocks();
+}
+
 /** Only an explicit purchase action sends a buy. Reads are safe to refresh. */
 export function buyTaiChi(): void {
   select();
@@ -110,8 +129,11 @@ export function buyTaiChi(): void {
   ) {
     return;
   }
+  if (lacksDew(taiChiPrice.value.priceUnits)) {
+    return;
+  }
   if (!begin("buy")) {
-    unlockNotice.value = "practice_unlock_account";
+    unlockNotice.value = askForDew("practice_unlock_account");
   }
 }
 
@@ -200,6 +222,10 @@ export function unlockFrame(): boolean {
   } else if (result.state === "unlocked" && action === "buy") {
     settleOwned(true);
     nextRead = 0;
+  } else if (result.state === "insufficient" && action === "buy") {
+    unlockNotice.value = askForDew("practice_unlock_funds");
+  } else if (result.state === "signin" && action === "buy") {
+    unlockNotice.value = askForDew("practice_unlock_account");
   } else {
     unlockNotice.value =
       result.state === "insufficient"

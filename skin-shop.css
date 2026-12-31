@@ -250,6 +250,9 @@
 }
 #skin-dialog #skin-balance {
   margin-left: auto;
+}
+#skin-dialog #skin-balance,
+#skin-dialog #skin-dew-balance {
   flex-shrink: 0;
   padding: 0;
   background: transparent;

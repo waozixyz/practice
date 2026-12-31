@@ -2,7 +2,8 @@ import { parseJson, readData, signal, writeData } from "ziran";
 import { now } from "ziran/time/time";
 import { ownerValid, type PracticeEntitlements, type ProductPrice } from "waozi/grants/grants";
 import type { UnlockOperation, UnlockOutcome } from "waozi/grants/node";
-import { practiceUnlockScope, startPracticeUnlock } from "./state";
+import { openGuestDew } from "waozi/entity/profile";
+import { openDewPage, practiceUnlockScope, startPracticeUnlock } from "./state";
 import {
   confirmedPurchase,
   dewUnits,
@@ -31,6 +32,8 @@ let refresh = false;
 /** The shop is open, and the node has not answered the last reads. */
 let shown = false;
 let unanswered = false;
+/** When the person went to the page that sells Dew. */
+let left: number | undefined;
 let pending: SkinPurchase | undefined;
 // A confirmed purchase that needs a fresh account read before it can be paid.
 let waiting: SkinPurchase | undefined;
@@ -139,6 +142,35 @@ function unreached(result: UnlockOutcome): boolean {
 
 export function showSkinDew(open: boolean): void {
   shown = open;
+  if (open) openGuestDew();
+}
+
+/** Opens the page that sells Dew, if the host has one. */
+export function visitDewPage(): boolean {
+  if (!openDewPage()) return false;
+  left = now();
+  return true;
+}
+
+/** Frames stop while another page shows, so a later one means the person is
+    back. Whatever they bought meanwhile counts now. */
+function backFromDewPage(): void {
+  if (left === undefined || now() <= left + 1) return;
+  left = undefined;
+  balanceRead?.cancel();
+  balanceRead = undefined;
+  skinDewBalance.value = undefined;
+  refresh = true;
+}
+
+/** Someone who wants to pay goes to the page that sells Dew, where it can. */
+export function lacksDew(units: number): boolean {
+  const balance = skinDewBalance.value;
+  return balance !== undefined && balance < units && visitDewPage();
+}
+
+export function askForDew(reason: string): string {
+  return visitDewPage() ? "" : reason;
 }
 
 /** An open shop waits for the node, for example after the device was offline. */
@@ -238,7 +270,7 @@ function begin(request: SkinPurchase): void {
 
 function pay(request: SkinPurchase): void {
   if (!context?.current() || cacheKey === "" || cacheKey !== scopeKey()) {
-    skinDewNotice.value = "practice_unlock_account";
+    skinDewNotice.value = askForDew("practice_unlock_account");
     return;
   }
   const valid = skinPurchase(request);
@@ -257,7 +289,8 @@ function pay(request: SkinPurchase): void {
   skinDewReady.value = false;
   pending = purchase === undefined ? undefined : valid;
   skinDewBusy.value = purchase !== undefined;
-  skinDewNotice.value = purchase === undefined ? "practice_unlock_account" : "";
+  if (purchase === undefined) skinDewNotice.value = askForDew("practice_unlock_account");
+  else skinDewNotice.value = "";
   refresh = purchase === undefined;
 }
 
@@ -297,6 +330,7 @@ export function refreshSkinDew(): void {
 
 /** True requests a fresh GET, never a replay of a buy. */
 export function skinDewFrame(): boolean {
+  backFromDewPage();
   if (purchase !== undefined) {
     const result = purchase.poll();
     if (result.state === "pending") return false;
@@ -310,13 +344,12 @@ export function skinDewFrame(): boolean {
       pending = undefined;
       skinDewBusy.value = false;
       skinDewNotice.value = "";
+    } else if (result.state === "insufficient") {
+      skinDewNotice.value = askForDew("practice_unlock_funds");
+    } else if (result.state === "signin") {
+      skinDewNotice.value = askForDew("practice_unlock_account");
     } else {
-      skinDewNotice.value =
-        result.state === "insufficient"
-          ? "practice_unlock_funds"
-          : result.state === "signin"
-            ? "practice_unlock_account"
-            : "practice_unlock_error";
+      skinDewNotice.value = "practice_unlock_error";
     }
     refresh = true;
   }

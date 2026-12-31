@@ -24,6 +24,8 @@ export interface PracticeHost {
     badges?: BadgeHost;
     offerHabit?: (target: LinkTarget, name: string) => (() => HabitReceipt) | undefined;
     ledger?: AwardLedger;
+    /** Opens the host's page that sells Dew. */
+    openDew?: () => void;
   };
   frame: (time: number, linksOnly?: boolean) => boolean;
   scope: () => PracticeDataScope | undefined;
@@ -47,6 +49,8 @@ export interface PracticeHost {
   unlockContext: () => { key: string; current: () => boolean } | undefined;
   purchaseSkin?: (purchase: SkinPurchase) => UnlockOperation | undefined;
   unlock: (action: UnlockAction) => UnlockOperation | undefined;
+  /** The account that pays while the records belong to a device-local user. */
+  unlockScope?: () => AccountScope | undefined;
 }
 
 /** localUser identifies an existing device-local Breeze user, never an Entity account. */

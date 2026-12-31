@@ -39,15 +39,18 @@ import {
 import {
   buyEmber,
   buyStars,
+  lacksDew,
   buyStarSkin,
   purchasedStars,
   refreshSkinDew,
   showSkinDew,
   skinDewBalance,
   skinDewBusy,
-  skinDewNotice
+  skinDewNotice,
+  visitDewPage
 } from "./skin-dew";
 import { previewClock } from "./skin-preview";
+import { dewPageOffered } from "./state";
 import "./skin-shop.css";
 
 // Locked skins stay in preview until the purchase is confirmed.
@@ -217,6 +220,21 @@ function dewBalance(): string {
   const units = skinDewBalance.value;
   return units === undefined ? "—" : String(units / 1000000);
 }
+/** The balance opens the page that sells Dew, where the host has one. */
+function dewButton() {
+  return (
+    <button
+      id="skin-dew-balance"
+      className="mui-tonal"
+      aria-label={dewBalance() + " Dew +"}
+      onClick={() => {
+        visitDewPage();
+      }}
+    >
+      <span className="skin-balances">{dewAmount(dewBalance() + " +")}</span>
+    </button>
+  );
+}
 function dewAmount(text: string) {
   return (
     <span className="skin-dew" aria-label={text + " Dew"}>
@@ -233,7 +251,7 @@ function balances(l: number, w: Wallet) {
   return (
     <span className="skin-balances">
       <span className="skin-stars" aria-label={amount(l, balance(w))}>{"★ " + balance(w)}</span>
-      {dewAmount(dewBalance())}
+      {dewPageOffered() ? undefined : dewAmount(dewBalance())}
     </span>
   );
 }
@@ -431,7 +449,11 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
         <button
           id="skin-balance"
           className="mui-tonal"
-          aria-label={amount(l, balance(w)) + " · " + dewBalance() + " Dew · " + t(l, "skin_packs")}
+          aria-label={
+            amount(l, balance(w)) +
+            (dewPageOffered() ? "" : " · " + dewBalance() + " Dew") +
+            " · " + t(l, "skin_packs")
+          }
           onClick={() => {
             wanted = undefined;
             page.value = "skin_stars";
@@ -439,6 +461,7 @@ function looks(l: number, w: Wallet, dark: () => boolean) {
         >
           {balances(l, w)}
         </button>
+        {dewPageOffered() ? dewButton() : undefined}
       </div>
       <div className="skin-grid">
         {names.map((name, i) => {
@@ -541,7 +564,10 @@ function walletView(l: number, w: Wallet) {
     <div className="skin-stack">
       <div className="skin-between">
         <strong>{t(l, "skin_balance")}</strong>
-        {balances(l, w)}
+        <span className="skin-balances">
+          {balances(l, w)}
+          {dewPageOffered() ? dewButton() : undefined}
+        </span>
       </div>
       <strong>{t(l, "skin_packs")}</strong>
       <div className="skin-packs">
@@ -552,7 +578,7 @@ function walletView(l: number, w: Wallet) {
             aria-label={amount(l, n) + " · " + packDew[i] + " Dew"}
             disabled={skinDewBusy.value}
             onClick={() => {
-              confirm.value = 6 + i;
+              if (!lacksDew(packDew[i] * 1000000)) confirm.value = 6 + i;
             }}
           >
             <strong>{"★ " + n}</strong>
@@ -782,7 +808,7 @@ export function SkinShop(props: {
               if (short) {
                 wanted = look;
                 page.value = "skin_stars";
-              } else confirm.value = id;
+              } else if (id !== ember || !lacksDew(emberDew * 1000000)) confirm.value = id;
             }}
           >
             {t(l, skinDewBusy.value ? "practice_unlock_busy" : short ? "skin_get_stars" : "skin_unlock")}

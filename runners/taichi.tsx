@@ -26,6 +26,7 @@ import { sessionMusic } from "../music";
 import {
   buyTaiChi,
   refreshUnlocks,
+  showTaiChiOffer,
   taiChiOwned,
   taiChiShownOwned,
   taiChiShownPrice,
@@ -199,6 +200,7 @@ function play(index: number): void {
     lockedItem = index;
     courseOpen.value = false;
     unlockOpen.value = true;
+    showTaiChiOffer();
     refreshUnlocks();
     return;
   }

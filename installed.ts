@@ -216,7 +216,8 @@ export function createPracticeClient(
     version: number,
     request: string
   ) => InstalledInvocation | undefined,
-  documentChanges?: () => number | undefined
+  documentChanges?: () => number | undefined,
+  guestPays: () => boolean = () => false
 ): PracticeHost {
   let scope: PracticeScope | undefined;
   let generation = 0;
@@ -383,7 +384,7 @@ export function createPracticeClient(
 
   function unlock(action: UnlockAction, purchase?: SkinPurchase): UnlockOperation | undefined {
     select();
-    if (scope === undefined || scope.localUser !== undefined) {
+    if (scope === undefined || (scope.localUser !== undefined && !guestPays())) {
       return undefined;
     }
     const at = generation;
