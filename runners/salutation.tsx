@@ -3,6 +3,7 @@ import { PaletteIcon, FigureAppearance, resetFigureAppearance, figureBackground 
 import { FigureBackground } from "./figure-background";
 import { breathTheme } from "./breath-background";
 import {
+  bindingFrames,
   RunnerBar,
   PlaybackControls,
   PlaybackPreference,
@@ -451,12 +452,14 @@ export function salutationFrame(time: number): boolean {
       narrate();
     }
     paint.value = paint.value + 1;
-    // The breath region and figure refresh their own live values.
+    // During a round only the step labels, breath and figure change. The
+    // first transition enables Back. A new round also changes the summary.
+    // Picture mode renders its own status and still needs a fresh tree.
     return (
       finished ||
       guide.phase !== phase ||
-      state.step !== step ||
-      state.repetition !== repetition
+      state.repetition !== repetition ||
+      (state.step !== step && (inPicture.value || (step === 0 && repetition === 0)))
     );
   }
   return false;
@@ -669,11 +672,14 @@ export function SalutationRunner(props: {
   return (
     <div>
       {/* Scene colors belong to the stage. Dialogs inherit the app surface and ink. */}
-      <div className={"practice-runner salutation-runner" + breathTheme(background)}>
+      <div
+        className={"practice-runner salutation-runner" + breathTheme(background)}
+        onFrame={bindingFrames(() => state.step)}
+      >
         <FigureBackground background={background} />
         <RunnerBar
           id="practice-salutation"
-          title={
+          title={() =>
             guide.phase === phaseRounds
               ? filled(t(locale(), "sun_salutation_step_number"), state.step + 1)
               : title
@@ -692,7 +698,7 @@ export function SalutationRunner(props: {
             configOpen.value = true;
           }}
         />
-        <h2 className="practice-pose">{headingText(locale)}</h2>
+        <h2 className="practice-pose">{() => headingText(locale)}</h2>
         <div className="salutation-breath" onFrame={breath.frame}>
           <span>{breath.label}</span>
           <LinearProgress
@@ -702,7 +708,7 @@ export function SalutationRunner(props: {
           />
         </div>
         {figure(artWidth, artHeight, props.android)}
-        <p className="practice-hint">{cueText(locale)}</p>
+        <p className="practice-hint">{() => cueText(locale)}</p>
         <PlaybackControls
           locale={locale()}
           previousId="practice-salutation-back"

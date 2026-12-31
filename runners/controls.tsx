@@ -129,7 +129,7 @@ export function PracticeRing(props: {
 
 export function RunnerBar(props: {
   id: string;
-  title: string;
+  title: string | (() => string);
   locale: () => number;
   back: () => void;
   settings: () => void;

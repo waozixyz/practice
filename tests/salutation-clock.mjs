@@ -253,3 +253,38 @@ changed.prepareSalutationOpening(0, true);
 const portrait = changed.scenes.at(-1);
 assert.notEqual(changed.figure(450, 360, true), portrait);
 console.log('PASS prepared stage rejected on guide change and rotation');
+
+// Run the two complete rounds at a regular cadence and across long frames.
+// Structural updates remain necessary when Back first becomes available,
+// when the summary changes, and at the boundaries of the guided phases.
+for (const cadence of [[1000 / 60], [17.3, 34.6, 52, 17.3, 86.6, 104, 225, 17.3]]) {
+  const run = session();
+  const breath = run.breathBindings(() => 0);
+  const steps = new Set();
+  let elapsed = 0, frame = 0, rebuilds = 0;
+  while (run.awards.length === 0 && elapsed < 220000) {
+    elapsed += cadence[frame++ % cadence.length];
+    const prev = run.state(), phase = run.guide().phase;
+    const rebuild = run.salutationFrame(100 + elapsed);
+    if (rebuild) rebuilds++;
+    run.pose();
+    breath.frame();
+    if (run.guide().phase === rules.phaseRounds) {
+      const current = run.state();
+      steps.add(current.repetition * rules.stepCount + current.step);
+      if (current.step !== prev.step || phase !== rules.phaseRounds) {
+        assert.equal(rebuild, phase !== rules.phaseRounds || current.repetition !== prev.repetition ||
+          (prev.step === 0 && prev.repetition === 0));
+      }
+    }
+  }
+  assert.equal(steps.size, 23);
+  assert.equal(rebuilds, 5);
+  assert.equal(run.cues.length, 29);
+  assert.ok(Math.abs(elapsed - 216000) <= Math.max(...cadence) + 1);
+  run.salutationFrame(1100 + elapsed);
+  assert.equal(run.awards.length, 1);
+  assert.deepEqual(run.awards[0][2], [2]);
+  assert.equal(run.awards[0][3].duration_seconds, 176);
+}
+console.log('PASS two full rounds with regular and delayed frames, 5 structural updates and one completion');
