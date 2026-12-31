@@ -58,11 +58,12 @@ int main(void) {
       zx_call(&r, read, args, 9);
     }
     costs[mode] = r.heap_count - start;
+    if (mode) assert(r.allocation_bytes == bytes);
     printf("%s %.2f objects %.2f bytes %.2f us/frame\n", mode ? "stream" : "snapshot",
            costs[mode] / 480., (r.allocation_bytes - bytes) / 480.,
            (clock() - begin) * 1e6 / CLOCKS_PER_SEC / 480.);
     r.collection_paused = 0;
   }
-  assert(costs[1] * 2 < costs[0]);
+  assert(costs[0] > 0 && costs[1] == 0);
   zx_dispose(&r);
 }

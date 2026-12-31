@@ -483,6 +483,20 @@ static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return frame;
 }
 
+// Only the live reader lends its result until the next sample. viewFrame
+// consumes the view immediately and creates a new renderer frame each time.
+enum {
+  STREAM_FRAME = TAI_CHI_VRM_BONES, STREAM_POSITION, STREAM_SCALE,
+  STREAM_VIEW, STREAM_CENTER, STREAM_YAW, STREAM_HEIGHT, STREAM_MIDDLE, STREAM_TILT,
+  STREAM_COUNT
+};
+
+static void update_vec3(ZxRuntime *r, ZxValue vector, TaiChiVec3 v) {
+  zx_set(r, vector, zx_number(0), zx_number(v.x));
+  zx_set(r, vector, zx_number(1), zx_number(v.y));
+  zx_set(r, vector, zx_number(2), zx_number(v.z));
+}
+
 static ZxValue salutation_sample(ZxRuntime *r, const ZxValue *args, size_t count,
                                   const ZxValue *buffer) {
   double argsn[9];
@@ -506,7 +520,6 @@ static ZxValue salutation_sample(ZxRuntime *r, const ZxValue *args, size_t count
   ZxValue frame;
   if (buffer) {
     // Three reads the four numbers synchronously into its own transform store.
-    // Keep a fresh placement and camera record for frame identity and resize.
     for (int i = 0; i < TAI_CHI_VRM_BONES; i++) {
       TaiChiQuat q = pose.rotation[i];
       ZxValue rotation = buffer[i];
@@ -515,7 +528,15 @@ static ZxValue salutation_sample(ZxRuntime *r, const ZxValue *args, size_t count
       zx_set(r, rotation, zx_number(2), zx_number(q.z));
       zx_set(r, rotation, zx_number(3), zx_number(q.w));
     }
-    frame = placed_pose(r, &pose, buffer[TAI_CHI_VRM_BONES]);
+    update_vec3(r, buffer[STREAM_POSITION], pose.position);
+    update_vec3(r, buffer[STREAM_SCALE], taichi_v3(pose.scale, pose.scale, pose.scale));
+    update_vec3(r, buffer[STREAM_CENTER], framing.camera.center);
+    ZxValue view = buffer[STREAM_VIEW];
+    zx_set(r, view, buffer[STREAM_YAW], zx_number(framing.camera.yaw));
+    zx_set(r, view, buffer[STREAM_TILT], zx_number(framing.camera.tilt));
+    zx_set(r, view, buffer[STREAM_HEIGHT], zx_number(framing.view_height));
+    zx_set(r, view, buffer[STREAM_MIDDLE], zx_number(framing.view_center));
+    return buffer[STREAM_FRAME];
   } else {
     frame = pose_record(r, pose);
   }
@@ -538,9 +559,22 @@ static ZxValue salutation_stream(ZxRuntime *r, ZxValue self, const ZxValue *args
   (void)self;
   (void)args;
   (void)count;
-  ZxValue buffer[TAI_CHI_VRM_BONES + 1];
-  buffer[TAI_CHI_VRM_BONES] = pose_bones(r, NULL, buffer);
-  return zx_native_closure(r, sample_stream, buffer, TAI_CHI_VRM_BONES + 1);
+  ZxValue buffer[STREAM_COUNT];
+  TaiChiVrmPose initial = {.scale = 1};
+  TaiChiFraming framing = {0};
+  ZxValue frame = placed_pose(r, &initial, pose_bones(r, NULL, buffer));
+  ZxValue view = view_value(r, &framing);
+  zx_set(r, frame, zx_utf8(r, "view"), view);
+  buffer[STREAM_FRAME] = frame;
+  buffer[STREAM_POSITION] = zx_get(r, frame, zx_utf8(r, "position"));
+  buffer[STREAM_SCALE] = zx_get(r, frame, zx_utf8(r, "scale"));
+  buffer[STREAM_VIEW] = view;
+  buffer[STREAM_CENTER] = zx_get(r, view, zx_utf8(r, "center"));
+  buffer[STREAM_YAW] = zx_utf8(r, "yaw");
+  buffer[STREAM_TILT] = zx_utf8(r, "tilt");
+  buffer[STREAM_HEIGHT] = zx_utf8(r, "viewHeight");
+  buffer[STREAM_MIDDLE] = zx_utf8(r, "viewCenter");
+  return zx_native_closure(r, sample_stream, buffer, STREAM_COUNT);
 }
 
 /* Emit only animated bones. SkinnedModel resets omitted joints to their bind
