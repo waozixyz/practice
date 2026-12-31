@@ -35,3 +35,13 @@ JS bindings, rendering and presentation. Times are mean thread CPU µs/pose.
 All pose bytes matched in both comparisons. Linux C also matched the
 original for both guides. These savings are too small to account for the
 long presentation gaps in Breeze.
+
+### ARMv7 limb composition
+
+Use `555a2c51` for the reference object in the command above. The updated
+solver also interleaves the four double-precision accumulators for the
+moving arm, leg and hand frames. Each of the 24,960 output poses matched
+byte for byte on the Moto. Default guide thread time went from 6.914 to
+6.728 µs per solve (192 of 200 pairs faster). The second guide went from
+5.906 to 5.742 µs (198 of 200 faster). These savings are less than one
+microsecond per frame and cannot explain a 100 ms presentation gap.

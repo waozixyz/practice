@@ -139,6 +139,37 @@ static void rotate_bone(TaiChiVrmPose *pose, int bone, TaiChiQuat parent,
 #endif
 }
 
+static inline TaiChiQuat compose_frame(TaiChiQuat a, TaiChiQuat b) {
+#if defined(__ANDROID__) && defined(__arm__) && (__ARM_FP & 8)
+  // Compose two moving frames. Schedule the four independent products
+  // together, preserving the C evaluation order and double precision.
+  TaiChiQuat q;
+  __asm__(
+      "vmul.f64  %P0, %P4, %P11\n\t"
+      "vmul.f64  %P1, %P5, %P11\n\t"
+      "vmul.f64  %P2, %P6, %P11\n\t"
+      "vmul.f64  %P3, %P7, %P11\n\t"
+      "vmla.f64  %P0, %P7, %P8\n\t"
+      "vmla.f64  %P1, %P7, %P9\n\t"
+      "vmla.f64  %P2, %P7, %P10\n\t"
+      "vmls.f64  %P3, %P4, %P8\n\t"
+      "vmla.f64  %P0, %P5, %P10\n\t"
+      "vmla.f64  %P1, %P6, %P8\n\t"
+      "vmla.f64  %P2, %P4, %P9\n\t"
+      "vmls.f64  %P3, %P5, %P9\n\t"
+      "vmls.f64  %P0, %P6, %P9\n\t"
+      "vmls.f64  %P1, %P4, %P10\n\t"
+      "vmls.f64  %P2, %P5, %P8\n\t"
+      "vmls.f64  %P3, %P6, %P10"
+      : "=&w"(q.x), "=&w"(q.y), "=&w"(q.z), "=&w"(q.w)
+      : "w"(a.x), "w"(a.y), "w"(a.z), "w"(a.w),
+        "w"(b.x), "w"(b.y), "w"(b.z), "w"(b.w));
+  return q;
+#else
+  return taichi_multiply(a, b);
+#endif
+}
+
 static TaiChiQuat aim(TaiChiVec3 offset, TaiChiVec3 direction, TaiChiQuat parent) {
   if (taichi_length_squared3(direction) < 1e-10) {
     return parent;
@@ -155,7 +186,7 @@ static TaiChiQuat aim(TaiChiVec3 offset, TaiChiVec3 direction, TaiChiQuat parent
     w = 0;
   }
   TaiChiQuat swing = taichi_normalize_quat((TaiChiQuat){axis.x, axis.y, axis.z, w});
-  return taichi_multiply(swing, parent);
+  return compose_frame(swing, parent);
 }
 
 // A quasi-static gravity solve for slow guided movement. Work in head space
@@ -220,9 +251,9 @@ static void limb(TaiChiVrmPose *pose, const TaiChiVec3 *rest, int first,
     TaiChiVec3 across = taichi_axis(parent, 1, 0, 0);
     TaiChiVec3 up = taichi_v3(0, 1, 0);
     upper =
-        taichi_multiply(taichi_frame_quat(taichi_sub3(bend.middle, joint), across, up),
-                        frames->thigh);
-    lower = taichi_multiply(
+        compose_frame(taichi_frame_quat(taichi_sub3(bend.middle, joint), across, up),
+                      frames->thigh);
+    lower = compose_frame(
         taichi_frame_quat(taichi_sub3(bend.end, bend.middle), across, up),
         frames->shin);
   } else {
@@ -283,8 +314,8 @@ static TaiChiVrmPose body_pose(const TaiChiSolved *solved, const TaiChiRig *rig,
     TaiChiVec3 fingers = model_axes(taichi_axis(solved->hand_quats[side], 0, -1, 0));
     TaiChiVec3 palm_normal = model_axes(taichi_axis(solved->hand_quats[side], 0, 0, 1));
     TaiChiQuat hand =
-        taichi_multiply(taichi_frame_quat(fingers, palm_normal, taichi_v3(0, -1, 0)),
-                        frames[side].hand);
+        compose_frame(taichi_frame_quat(fingers, palm_normal, taichi_v3(0, -1, 0)),
+                      frames[side].hand);
     limb(&pose, rest, shoulder + 1, arm, model_axes(solved->elbows[side]),
          model_axes(solved->wrists[side]), collar_turn, hand, &frames[side]);
     TaiChiVec3 hip = joint_at(pelvis, rest[leg], hips, pose.scale);
