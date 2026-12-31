@@ -91,6 +91,7 @@ export function FigureScene(props: {
   boxes?: () => FigureBox[];
   boxOpacity?: () => number;
   yoga?: boolean;
+  nativeResolution?: boolean;
 }) {
   let displayed = props.frame();
   // The lights sit in plain world space beside the figure, like any
@@ -115,6 +116,7 @@ export function FigureScene(props: {
   return (
     <Canvas
       id={props.id}
+      gl={props.nativeResolution ? { antialias: false } : undefined}
       orthographic
       flat
       camera={() => props.frame().camera}

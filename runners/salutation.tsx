@@ -154,7 +154,7 @@ function figureFrame(width: number, height: number): FigureFrame {
   return shown;
 }
 
-function figure(width: number, height: number): Element {
+function figure(width: number, height: number, nativeResolution = false): Element {
   // Start can beat the home card's prefetch. Keep the controls mounted while
   // the same worker finishes, without joining it from the scene constructor.
   if (!figureRead(state.character)) {
@@ -173,6 +173,7 @@ function figure(width: number, height: number): Element {
     <FigureScene
       id="practice-salutation-stage"
       yoga
+      nativeResolution={nativeResolution}
       width={width}
       height={height}
       frame={frame}
@@ -612,6 +613,7 @@ export function salutationRunnerBack(): void {
 }
 
 export function SalutationRunner(props: {
+  android?: boolean;
   minimize?: () => void;
   sound: () => Element;
   closeSound: () => void;
@@ -672,7 +674,7 @@ export function SalutationRunner(props: {
             value={breath.value}
           />
         </div>
-        {figure(artWidth, artHeight)}
+        {figure(artWidth, artHeight, props.android)}
         <p className="practice-hint">{cueText(locale)}</p>
         <PlaybackControls
           locale={locale()}

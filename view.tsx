@@ -574,6 +574,7 @@ function Runner(props: { locale: () => number }) {
   if (configured.value === "sunsalutation") {
     return (
       <SalutationRunner
+        android={onAndroid()}
         minimize={minimize}
         sound={sound}
         closeSound={closeSound}
