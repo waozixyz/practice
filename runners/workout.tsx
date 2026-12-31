@@ -1,5 +1,5 @@
 import { figureCharacter } from "../appearance";
-import { native, randomId, signal, viewport } from "ziran";
+import { bounds, native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene, type FigureBox } from "./scene";
@@ -13,7 +13,7 @@ import { pauseNarration, resumeNarration, say, stopNarration } from "../narratio
 import { practiceSettingsScope } from "../settings";
 import { activeAccount, finishSession, goHome, saveSession } from "../state";
 import { playBell } from "./cues";
-import { PlaybackControls, bindingFrames } from "./controls";
+import { PlaybackControls } from "./controls";
 import { figureModel, type FigureFrame } from "./figure";
 import {
   backFromWorkoutDraft,
@@ -781,6 +781,32 @@ function workoutInstruction(current: Run, position: WorkoutPosition): string {
   return instruction;
 }
 
+function workoutProgress(current: Run) {
+  const id = "workout-progress";
+  const update = { bindings: true as const };
+  let width = 0;
+  let edge = -1;
+  // The figure holds its final pose at duration - 1 during departure.
+  function value() {
+    return current.departureMs === undefined
+      ? 100 * current.elapsed / current.timeline.duration
+      : 100;
+  }
+  function frame() {
+    // Measure this mount after layout. Only a changed pixel needs another layout.
+    if (width <= 0) {
+      const track = bounds(id);
+      if (!track || track.width <= 0) return false;
+      width = track.width;
+    }
+    const next = Math.round(width * value() / 100);
+    if (next === edge) return false;
+    edge = next;
+    return update;
+  }
+  return { id, value, frame };
+}
+
 export function WorkoutRunner(props: { locale: () => number; dark: () => boolean }) {
   repaint.value;
   const current = run;
@@ -818,6 +844,7 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         : "workout_name_" + exercise;
   const instruction = workoutInstruction(current, position);
   const canSave = current.coverage.played >= 60000;
+  const progress = workoutProgress(current);
   return (
     <section className="practice-runner">
       <p className="practice-round-label">
@@ -839,10 +866,10 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         {durationText(left)}
       </p>
       <LinearProgress
-        id="workout-progress"
+        id={progress.id}
         label={() => current.title}
-        value={() => current.elapsed / current.timeline.duration}
-        onFrame={bindingFrames(() => repaint.value)}
+        value={progress.value}
+        onFrame={progress.frame}
       />
       <PlaybackControls
         locale={locale}

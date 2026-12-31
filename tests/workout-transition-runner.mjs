@@ -50,6 +50,43 @@ assert.equal(restore(0, recovery.longDefinition, oldLong, 475000), undefined);
 
 const text = readFileSync(new URL("../runners/workout.tsx", import.meta.url), "utf8");
 const file = ts.createSourceFile("workout.tsx", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const progressCode = file.statements.find(n => ts.isFunctionDeclaration(n) &&
+  n.name?.text === "workoutProgress").getText(file);
+let track;
+const progressFor = new Function("bounds", `
+  ${ts.transpileModule(progressCode, { compilerOptions: options }).outputText}
+  return workoutProgress;
+`)(id => {
+  assert.equal(id, "workout-progress");
+  return track;
+});
+const workout = { elapsed: 0, timeline: rules.presetTimeline(false) };
+const duration = workout.timeline.duration;
+for (const width of [180, 328]) {
+  workout.elapsed = 0;
+  workout.departureMs = undefined;
+  track = undefined;
+  const bar = progressFor(workout);
+  assert.equal(bar.value(), 0);
+  assert.equal(bar.frame(), false);
+  track = { width: 0 };
+  assert.equal(bar.frame(), false);
+  track.width = width;
+  let edge = -1;
+  for (; workout.elapsed < duration; workout.elapsed += 16) {
+    if (bar.frame()) ++edge;
+    assert.equal(edge, Math.round(width * workout.elapsed / duration));
+  }
+  assert.equal(edge, width);
+  workout.elapsed = duration / 2;
+  assert.equal(bar.value(), 50);
+  assert.deepEqual(bar.frame(), { bindings: true });
+  assert.equal(bar.frame(), false);
+  workout.elapsed = duration - 1;
+  workout.departureMs = 0;
+  assert.equal(bar.value(), 100);
+  assert.deepEqual(bar.frame(), { bindings: true });
+}
 const names = ["workoutFrame", "figureFrame", "seek", "setPause"];
 const code = file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).map((n) => n.getText(file)).join("\n");
