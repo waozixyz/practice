@@ -273,5 +273,19 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
       taichi_v3(0.031, 0, 0.20 + 0.31 * floor_view - 0.47 * extended);
   framing->view_height = taichi_max(
       2.28 - 0.55 * floor_view, (1.38 + 0.24 * floor_view + 0.47 * extended) / aspect);
+  // Keep the authored figure window and extend only its clipped sides.
+  // Project YogaMat's box and elliptical shadow (runners/scene.tsx) onto
+  // camera right. Moving along this axis preserves the vertical framing.
+  double x = cos(framing->camera.yaw), z = -sin(framing->camera.yaw);
+  double shadow_x = 0.59 * x, shadow_z = 1.28 * z;
+  double radius = taichi_max(0.37 * fabs(x) + 0.995 * fabs(z),
+                             sqrt(shadow_x * shadow_x + shadow_z * shadow_z)) + 0.01;
+  double offset = x * framing->camera.center.x + z * (framing->camera.center.z + 0.09);
+  double half = framing->view_height * aspect / 2;
+  double left = taichi_max(0, radius + offset - half);
+  double right = taichi_max(0, radius - offset - half);
+  framing->camera.center.x += x * (right - left) / 2;
+  framing->camera.center.z += z * (right - left) / 2;
+  framing->view_height += (left + right) / aspect;
   framing->view_center = 0.96 - 0.38 * floor_view - 0.10 * extended;
 }

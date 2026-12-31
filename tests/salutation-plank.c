@@ -68,7 +68,31 @@ static void return_lunge(int male, int side, int breath) {
   }
 }
 
+// Project the mat corners and the shadow rim onto the camera's horizontal
+// axis during both turns, including the narrow portrait and square stages.
+static void mat_fits(void) {
+  const double aspects[] = {0.69, 0.84, 1.0, 1.8};
+  for (int i = 0; i < 4; ++i)
+    for (int step = 0; step < 12; ++step)
+      for (int tick = 0; tick <= 480; tick += 12) {
+        SalutationTime time = {1, step, 0, tick, 480, 480};
+        TaiChiRig rig;
+        TaiChiSolved solved;
+        TaiChiFraming view;
+        salutation_scene(time, i % 2, aspects[i], &rig, &solved, &view);
+        double x = cos(view.camera.yaw), z = -sin(view.camera.yaw);
+        double offset = x * view.camera.center.x + z * (view.camera.center.z + 0.09);
+        double edge = view.view_height * aspects[i] / 2;
+        for (int j = 0; j < 48; ++j) {
+          double angle = 2 * TAICHI_PI * j / 48;
+          assert(fabs(x * 0.59 * cos(angle) + z * 1.28 * sin(angle) - offset) < edge);
+          assert(fabs(x * (j & 1 ? 0.37 : -0.37) + z * (j & 2 ? 0.995 : -0.995) - offset) < edge);
+        }
+      }
+}
+
 int main(void) {
+  mat_fits();
   for (int male = 0; male < 2; ++male)
     for (int side = 0; side < 2; ++side)
       for (int seconds = 3; seconds <= 12; ++seconds) {
