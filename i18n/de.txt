@@ -24,7 +24,6 @@ practice_home_title_tai_chi|Tai-Chi
 practice_home_title_workout|Workout
 practice_home_subtitle_wim_hof|Geführte Runden für Energie
 practice_home_subtitle_meditation|Mit einem ruhigen Timer ankommen
-practice_home_subtitle_patterns|5 Minuten für ruhigen Fokus
 practice_home_subtitle_sun_salutation|Bewege dich mit dem Atem durch jede Haltung
 practice_home_subtitle_tai_chi|Lerne die 24er-Form Schritt für Schritt
 practice_home_subtitle_astral_projection|Geführte Entspannung und eine Schwebevisualisierung.

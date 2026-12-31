@@ -24,7 +24,6 @@ practice_home_title_tai_chi|Tai-chi
 practice_home_title_workout|Entraînement
 practice_home_subtitle_wim_hof|Cycles guidés pour l'énergie
 practice_home_subtitle_meditation|Installez-vous avec un minuteur calme
-practice_home_subtitle_patterns|5 min pour une concentration calme
 practice_home_subtitle_sun_salutation|Bougez avec le souffle à chaque posture
 practice_home_subtitle_tai_chi|Apprenez la forme en 24 mouvements pas à pas
 practice_home_subtitle_astral_projection|Relaxation guidée et visualisation de flottement.

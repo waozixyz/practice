@@ -110,6 +110,11 @@ export function patternParts(preset: number, custom: number[]): number[] {
   return [0, 1, 2, 3].map((part) => patternSeconds(preset, custom, part));
 }
 
+// Match the four phase values shown in Customize, including empty holds.
+export function patternRatio(parts: number[]): string {
+  return parts.map((part) => String(part)).join("-");
+}
+
 // The per-second clock. The runner keeps its own accumulator for the fraction
 // of the running second, so the drawing helpers take that fraction separately.
 export interface PatternPace {

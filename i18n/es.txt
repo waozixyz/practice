@@ -24,7 +24,6 @@ practice_home_title_tai_chi|Taichí
 practice_home_title_workout|Entrenamiento
 practice_home_subtitle_wim_hof|Rondas guiadas para energía
 practice_home_subtitle_meditation|Acomódate con un temporizador tranquilo
-practice_home_subtitle_patterns|5 minutos para enfoque tranquilo
 practice_home_subtitle_sun_salutation|Muévete con la respiración en cada postura
 practice_home_subtitle_tai_chi|Aprende la forma de 24 movimientos paso a paso
 practice_home_subtitle_astral_projection|Relajación guiada y visualización de flotación.

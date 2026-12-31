@@ -52,6 +52,7 @@ import {
   patternParts,
   patternPaceStart,
   patternPhaseCountdown,
+  patternRatio,
   patternRingValue,
   patternTick,
   phaseCue,
@@ -114,6 +115,14 @@ const actionColors = {
 };
 const presetKeys = ["box", "478", "coherent", "extended", "custom"];
 
+export function savedPatternPreset(): number {
+  return numberSetting("patterns_preset", presetBox, 0, presetCount - 1);
+}
+
+export function savedPatternMinutes(): number {
+  return numberSetting("patterns_minutes", 5, 0, 120);
+}
+
 /** Sets a new session up without a sound. */
 export function patternsPrepare(): void {
   const savedCustom = [
@@ -133,13 +142,13 @@ export function patternsPrepare(): void {
       );
     }
   }
-  const preset = numberSetting("patterns_preset", presetBox, 0, presetCount - 1);
+  const preset = savedPatternPreset();
   state = {
     ...patternPaceStart(),
     preset,
     custom,
     parts: patternParts(preset, custom),
-    durationMinutes: numberSetting("patterns_minutes", 5, 0, 120),
+    durationMinutes: savedPatternMinutes(),
     active: true,
     paused: false,
     accumulator: 0
@@ -225,19 +234,8 @@ function sessionDetails() {
     end_seconds: 0,
     cycles: state.cycle,
     item: presetKeys[Math.max(0, Math.min(presetCount - 1, state.preset))],
-    title: ratioTitle()
+    title: patternRatio(state.parts)
   };
-}
-
-function ratioTitle(): string {
-  let title = "";
-  for (let i = 0; i < 4; i++) {
-    title += (i === 0 ? "" : "-") + String(ratioPart(i));
-  }
-  while (title.length > 1 && title.charAt(title.length - 1) === "0") {
-    title = title.substring(0, title.length - 1);
-  }
-  return title;
 }
 
 function patternsFinish(): void {

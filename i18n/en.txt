@@ -24,7 +24,6 @@ practice_home_title_tai_chi|Tai Chi
 practice_home_title_workout|Workout
 practice_home_subtitle_wim_hof|Guided rounds for energy
 practice_home_subtitle_meditation|Settle in with a quiet timer
-practice_home_subtitle_patterns|5 minutes for calm focus
 practice_home_subtitle_sun_salutation|Move with breath through each pose
 practice_home_subtitle_tai_chi|Learn the 24-form step by step
 practice_home_subtitle_astral_projection|Guided relaxation and a floating visualization.

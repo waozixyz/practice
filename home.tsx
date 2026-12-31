@@ -1,6 +1,7 @@
 import { figureCharacter, figureWardrobe } from "./appearance";
 import { bannerArt, simpleBanner } from "./banner-choice";
 import { SkinButtons } from "./skin-shop";
+import { presetName, savedPatternMinutes, savedPatternPreset } from "./runners/patterns";
 import { prepareSalutationOpening } from "./runners/salutation";
 import { figureFileReady, figureRead } from "./runners/figure";
 import { PlaybackPreference } from "./runners/controls";
@@ -401,7 +402,15 @@ function detail(icon: string, label: string) {
   );
 }
 
-function cardDetails(locale: number, card: HomeCard) {
+function cardDetails(locale: number, card: HomeCard, preset: number, minutes: number) {
+  if (card.entry.key === "patterns") {
+    const duration = minutes === 0
+      ? t(locale, "patterns_duration_open")
+      : filled(t(locale, "practice_home_minutes"), minutes);
+    return (
+      <p className="practice-subtitle">{presetName(() => locale, preset) + " · " + duration}</p>
+    );
+  }
   if (card.entry.key !== "workout") {
     return <p className="practice-subtitle">{t(locale, subtitleKey(card.entry))}</p>;
   }
@@ -459,13 +468,18 @@ export function PracticeProfile(props: { locale: () => number }) {
   );
 }
 
-// A card's caption is independent of the active slide and animation clock.
-// Retain only the current language for each of the fixed home cards.
-const captions: Record<string, { language: number; node: Element }> = {};
+// A pattern caption also depends on the current profile's saved session settings.
+const captions: Record<string, {
+  language: number; preset: number; minutes: number; node: Element;
+}> = {};
 
 function caption(card: HomeCard, language: number) {
   const prior = captions[card.id];
-  if (prior && prior.language === language) return prior.node;
+  const patterns = card.entry.key === "patterns";
+  const preset = patterns ? savedPatternPreset() : -1;
+  const minutes = patterns ? savedPatternMinutes() : -1;
+  if (prior && prior.language === language && prior.preset === preset && prior.minutes === minutes)
+    return prior.node;
   const cards = categoryCards[card.entry.kind - 1];
   const node = (
     <div className="practice-hero-caption">
@@ -480,11 +494,11 @@ function caption(card: HomeCard, language: number) {
         </div>
       ) : undefined}
       <h2 id={"practice-title-" + card.id}>{cardTitle(language, card)}</h2>
-      {cardDetails(language, card)}
+      {cardDetails(language, card, preset, minutes)}
     </div>
   );
   (node as unknown as { nativeMemo: number[] }).nativeMemo = [];
-  captions[card.id] = { language, node };
+  captions[card.id] = { language, preset, minutes, node };
   return node;
 }
 

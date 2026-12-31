@@ -13,6 +13,7 @@ import {
   patternPartMinimum,
   patternPaceStart,
   patternPhaseCountdown,
+  patternRatio,
   patternRingValue,
   patternSeconds,
   patternTick,
@@ -60,6 +61,10 @@ function schedule(parts: number[], holdCue: boolean, seconds: number): string {
 function same(actual: string, expected: string, name: string): void {
   expect(actual === expected, name + ": " + actual + " expected " + expected);
 }
+
+same(patternRatio(patternParts(presetCoherent, [])), "5-0-5-0", "empty holds");
+same(patternRatio(patternParts(preset478, [])), "4-7-8-0", "no final hold");
+same(patternRatio([4, 0, 6, 10]), "4-0-6-10", "ten-second final hold");
 
 const i = String(cueInhale);
 const e = String(cueExhale);

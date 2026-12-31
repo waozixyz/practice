@@ -7,7 +7,7 @@
 - Choose a Yoga guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
 - The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages. Narration updates playback only when controls change.
-- Breathing: refreshed circles, a seated guide for Breathing Patterns and an optional tone for breath holds.
+- Breathing Patterns shows the selected preset and duration on the card and saves all four phase lengths in Results. Refreshed circles, a seated guide and an optional tone for breath holds.
 - Meditation, Breathing Patterns and the ice bath show gentle belly breathing.
 - Wim Hof: double tap anywhere to breathe. Completed breaths count again.
 - Astral Projection: the resting and floating guides wear the same outfit in the 3D lessons.

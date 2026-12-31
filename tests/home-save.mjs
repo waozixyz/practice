@@ -52,3 +52,34 @@ api.chooseKind("4");
 assert.equal(api.practiceStartId(), "practice-start-workout-short");
 assert.equal(writes.length, 3);
 console.log("PASS launch before mount, late card merge, write failure, retry and saved category");
+
+// Revisiting the same carousel slide after Customize should update just its caption.
+const captionCode = ts.transpileModule(
+  source.slice(source.indexOf("function cardDetails"), source.indexOf("const achievements =")) +
+  source.slice(source.indexOf("const captions:"), source.indexOf("const slides:")),
+  { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: "element" } }
+).outputText;
+let preset = 0, minutes = 5;
+const pattern = { id: "patterns", entry: { key: "patterns", kind: 1 } };
+const captionEnv = {
+  categoryCards: [[pattern]], cardTitle: () => "Breathing Patterns",
+  element: (tag, props, ...children) => ({ tag, children }),
+  savedPatternPreset: () => preset, savedPatternMinutes: () => minutes,
+  presetName: (_, p) => ["Box", "4-7-8", "Coherent"][p],
+  t: (_, key) => ({ practice_home_minutes: "%d min", patterns_duration_open: "Open" })[key],
+  filled: (text, n) => text.replace("%d", n)
+};
+const caption = new Function(...Object.keys(captionEnv), captionCode + "\nreturn caption;")(
+  ...Object.values(captionEnv)
+);
+const subtitle = () => caption(pattern, 0).children.at(-1).children[0];
+const first = caption(pattern, 0);
+assert.equal(subtitle(), "Box · 5 min");
+assert.equal(caption(pattern, 0), first);
+minutes = 3;
+assert.equal(subtitle(), "Box · 3 min");
+preset = 2;
+assert.equal(subtitle(), "Coherent · 3 min");
+minutes = 0;
+assert.equal(subtitle(), "Coherent · Open");
+console.log("PASS cached breathing pattern captions follow duration and preset changes");
