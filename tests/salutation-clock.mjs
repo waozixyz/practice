@@ -71,6 +71,9 @@ fast.stepForward();
 fast.salutationFrame(200);
 fast.pose();
 const start = fast.poses();
+const liveClock = fast.state();
+const heldClock = rules.salutationAdvance(liveClock, 1).state;
+assert.equal(liveClock.stepTicks, 0, "snapshot advance preserves its input");
 for (let frame = 1; frame <= 120; frame++) {
   fast.salutationFrame(200 + frame * 1000 / 120);
   fast.pose();
@@ -90,6 +93,8 @@ seek.pauseToggle();
 seek.pose();
 seek.salutationFrame(500);
 console.log("cues after paused seek and replacement", seek.cues);
+assert.equal(fast.state(), liveClock, "ordinary ticks keep the live clock");
+assert.equal(heldClock.stepTicks, 60);
 assert.equal(fast.state().stepTicks, 60);
 assert.equal(fast.poses() - start, 60);
 assert.equal(late.guide().ticks, 15);

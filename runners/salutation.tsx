@@ -36,7 +36,7 @@ import {
   phaseDone,
   phaseIntro,
   phaseRounds,
-  salutationAdvance,
+  advanceLiveStep,
   salutationBack,
   salutationBackLeg,
   salutationBreathAt,
@@ -388,7 +388,9 @@ function advanceSeconds(seconds: number): boolean {
     }
     seconds = guided.remaining;
   }
-  const next = salutationAdvance(state, seconds);
+  const ticks = state.stepTicks;
+  const next = advanceLiveStep(state, seconds);
+  if (next === undefined) return previousGuide.phase !== guide.phase || ticks !== state.stepTicks;
   state = next.state;
   if (next.completed !== 0) {
     beginClosing();
@@ -487,6 +489,7 @@ function currentBreath() {
 // The visible cue, accessibility label and progress segments all read
 // the same breath. Sample once when this mounted region advances.
 function breathBindings(locale: () => number) {
+  const update = { bindings: true as const };
   let revision = paint.value;
   let breath = currentBreath();
   // The native flex row rounds the 180px track in practice.css to whole
@@ -502,7 +505,7 @@ function breathBindings(locale: () => number) {
       const nextEdge = Math.round(breath.progress * 180 / 1000);
       if (edge === nextEdge && direction === breath.direction) return false;
       edge = nextEdge;
-      return { bindings: true as const };
+      return update;
     },
     label: () => breath.direction === breathIn
       ? t(locale(), "sun_salutation_breathe_in")

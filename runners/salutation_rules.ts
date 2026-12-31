@@ -240,6 +240,27 @@ export function salutationAdvance(
   if (!(elapsedSeconds > 0)) {
     return { state, completed: 0, remaining: 0 };
   }
+  const current: SalutationState = {
+    character: state.character,
+    step: state.step,
+    repetition: state.repetition,
+    repetitions: state.repetitions,
+    startSeconds: state.startSeconds,
+    endSeconds: state.endSeconds,
+    stepTicks: state.stepTicks,
+    tickFraction: state.tickFraction
+  };
+  return advanceLiveStep(current, elapsedSeconds) ?? { state: current, completed: 0, remaining: 0 };
+}
+
+// A mounted runner owns its clock. Update it directly between boundaries.
+// A step change still hands back a fresh state, including any overflow.
+export function advanceLiveStep(
+  state: SalutationState,
+  elapsedSeconds: number
+): SalutationStepResult | undefined {
+  if (!(elapsedSeconds > 0)) return undefined;
+  let current = state;
   // Even a full day away cannot exceed the longest possible session.
   let seconds = elapsedSeconds;
   const maximum = secondsMax * stepCount * 12;
@@ -253,16 +274,6 @@ export function salutationAdvance(
   if (fraction < 0) {
     fraction = 0;
   }
-  let current: SalutationState = {
-    character: state.character,
-    step: state.step,
-    repetition: state.repetition,
-    repetitions: state.repetitions,
-    startSeconds: state.startSeconds,
-    endSeconds: state.endSeconds,
-    stepTicks: state.stepTicks,
-    tickFraction: state.tickFraction
-  };
   let remaining = whole;
   while (remaining > 0) {
     const needed = salutationStepSeconds(current) * 60 - current.stepTicks;
@@ -279,6 +290,7 @@ export function salutationAdvance(
     current = forward.state;
   }
   current.tickFraction = fraction;
+  if (current === state) return undefined;
   return { state: current, completed: 0, remaining: 0 };
 }
 
