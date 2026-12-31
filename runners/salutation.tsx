@@ -448,12 +448,19 @@ function currentBreath() {
 function breathBindings(locale: () => number) {
   let revision = paint.value;
   let breath = currentBreath();
+  // The native flex row rounds the 180px track in practice.css to whole
+  // logical pixels. Keep the exact sample for reads between visible steps.
+  let edge = Math.round(breath.progress * 180 / 1000);
   return {
     frame: () => {
       const next = paint.value;
       if (next === revision) return false;
       revision = next;
+      const direction = breath.direction;
       breath = currentBreath();
+      const nextEdge = Math.round(breath.progress * 180 / 1000);
+      if (edge === nextEdge && direction === breath.direction) return false;
+      edge = nextEdge;
       return { bindings: true as const };
     },
     label: () => breath.direction === breathIn

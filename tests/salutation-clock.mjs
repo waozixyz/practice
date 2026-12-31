@@ -150,7 +150,11 @@ for (const elapsed of [0, 16, 17, 7999, 8000, 16000, 24000, 32000, 63999, 64000,
   const revision = sampled.paint();
   sampled.salutationFrame(100 + elapsed);
   const advanced = revision !== sampled.paint();
-  assert.deepEqual(region.frame(), advanced ? { bindings: true } : false);
+  const priorEdge = Math.round(region.value() * 180 / 100);
+  const priorLabel = region.label();
+  const update = region.frame();
+  const visible = priorEdge !== Math.round(region.value() * 180 / 100) || priorLabel !== region.label();
+  assert.deepEqual(update, visible ? { bindings: true } : false);
   if (advanced) samples++;
   const expected = sampled.guide().phase === rules.phaseRounds
     ? rules.salutationBreathAt(sampled.state())
@@ -164,3 +168,24 @@ for (const elapsed of [0, 16, 17, 7999, 8000, 16000, 24000, 32000, 63999, 64000,
   assert.equal(sampled.breathReads(), samples);
 }
 console.log("PASS one breath sample per revision across intro, rounds, plank and closing");
+
+// The native flex row assigns integer widths. Every changed edge or breath
+// direction must be delivered even when the animation clock skips ticks.
+const css = readFileSync(new URL("../practice.css", import.meta.url), "utf8");
+const width = Number(css.match(/\.salutation-breath\s*\{[^}]*?\bwidth:\s*(\d+)px/)[1]);
+const introSession = session();
+const bar = introSession.breathBindings(() => 0);
+let edge = 0, updates = 0;
+for (let tick = 1; tick <= 480; tick++) {
+  introSession.salutationFrame(100 + tick * 1000 / 60 + .01);
+  const expected = rules.salutationGuideBreathAt(introSession.guide(), introSession.state());
+  const next = Math.round(width * expected.progress / 1000);
+  const changed = bar.frame();
+  if (changed) updates++;
+  assert.equal(!!changed, next !== edge || tick === 480);
+  assert.equal(bar.value(), expected.progress / 10);
+  edge = next;
+}
+assert.equal(updates, width); // 179 filled positions, then the next breath resets to zero.
+assert.equal(bar.label(), '0:sun_salutation_breathe_out');
+console.log('PASS all visible breath edges and direction reset in', updates, 'updates');
