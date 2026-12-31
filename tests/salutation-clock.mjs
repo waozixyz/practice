@@ -15,7 +15,7 @@ const runner = new Function("exports", "require", compile("salutation.tsx") + `
 return {prepareSalutationOpening, breathBindings, salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
   guide: () => guide, state: () => state, paint: () => paint.value};`);
 function session(firstFrame = 100) {
-  const cues = [], awards = [];
+  const cues = [], awards = [], models = [];
   let poses = 0, breathReads = 0;
   const tracked = {...rules, salutationGuideBreathAt(guide, state) {
     breathReads++;
@@ -27,6 +27,7 @@ function session(firstFrame = 100) {
   const host = { viewport: () => ({width: 392, height: 812}), yogaMat() {}, t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
     signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
     native: () => () => ({pose: ++poses}), viewFrame: record => record,
+    figureModel(character, wardrobe, frame) { models.push([character, wardrobe, frame]); },
     figureFileReady() {}, figureRead: () => true, sessionMusic() {},
     pauseNarration() {}, resumeNarration() {}, stopNarration() {},
     say: (_, key) => cues.push(key), finishSession: (...args) => awards.push(args)
@@ -36,7 +37,7 @@ function session(firstFrame = 100) {
   const pose = () => app.figureFrame(360, 450);
   pose();
   app.salutationFrame(firstFrame);
-  return {...app, pose, breathReads: () => breathReads, poses: () => poses, cues, awards};
+  return {...app, pose, models, breathReads: () => breathReads, poses: () => poses, cues, awards};
 }
 const fast = session();
 fast.stepForward();
@@ -113,6 +114,9 @@ prepared.prepareSalutationOpening(1);
 prepared.prepareSalutationOpening(0);
 const preparedCount = prepared.poses();
 prepared.prepareSalutationOpening(0);
+assert.deepEqual(prepared.models.map(([id, wardrobe]) => [id, wardrobe]),
+  [[1, "salutation"], [0, "salutation"]], "only prepare changed guides");
+assert.equal(prepared.models[1][2]().pose, preparedCount);
 prepared.salutationFrame(200);
 assert.equal(prepared.cues.length, 1, "preparation must not start narration");
 prepared.pose();

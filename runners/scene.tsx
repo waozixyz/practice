@@ -38,23 +38,15 @@ function YogaMat() {
       </mesh>
       <mesh position={[0, -0.005, 0]}>
         <boxGeometry args={[0.74, 0.01, 1.99]} />
-        <meshBasicMaterial color="#1e4243" />
-      </mesh>
-      <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[0.72, 1.97]} />
         <meshBasicMaterial color="#2b5c5d" />
       </mesh>
+      {/* The mat is nearly edge-on in Mountain. One broad woven band stays
+          continuous where two narrow stripes project to fractional pixels. */}
       {[-1, 1].map((side) => (
-        <group key={side} position={[0, 0.002, side * 0.89]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[0.72, 0.023]} />
-            <meshBasicMaterial color="#e3b66c" />
-          </mesh>
-          <mesh position={[0, 0, -side * 0.032]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[0.72, 0.008]} />
-            <meshBasicMaterial color="#f2e0b5" />
-          </mesh>
-        </group>
+        <mesh key={side} position={[0, 0.002, side * 0.89]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.72, 0.06]} />
+          <meshBasicMaterial color="#bdac78" />
+        </mesh>
       ))}
     </group>
   );

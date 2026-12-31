@@ -836,6 +836,7 @@ export function App(props: {
       onKeyDown={(event) => event.key === "Escape" && practiceBack()}
       onFrame={(time) => {
         const compact = inPicture.value && screen.value === "runner";
+        const yoga = screen.value === "runner" && configured.value === "sunsalutation";
         const breathing = screen.value === "runner" && configured.value === "whm";
         // Keep checking for account switches during breathing without running
         // the storage pump at animation cadence. Pending writes need faster polls.
@@ -914,7 +915,9 @@ export function App(props: {
         // independent of it, including when the first Yoga pose becomes ready.
         const waitingChanged = waiting !== polledWaitingForBreath;
         if (
-          (compact || breathing) &&
+          // Yoga keeps its 100 ms data poll. Between polls, avoid repeating
+          // picture and background service setup while eligibility is stable.
+          (compact || breathing || (yoga && !shopChanged)) &&
           !poll &&
           !sessionChanged &&
           !themeChanged &&

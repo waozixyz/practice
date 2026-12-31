@@ -2,7 +2,8 @@
 ## Unreleased
 - Tai Chi lesson steps show the duration below the title so long names have room on phones.
 - Custom workouts show the correct English count label even for a single exercise or round.
-- On Android, Sun Salutation draws the full-size guide at screen resolution. Sun Salutation prepares the selected guide’s opening pose while the card rests and refreshes the breath bar only when the cue or fill changes. Choose a guide, start with 2 rounds, and save finished rounds when leaving early.
+- Sun Salutation prepares the selected guide before Start. Android draws at screen resolution with clearer mat stripes and fewer breath bar updates.
+- Choose a Yoga guide, start with 2 rounds, and save finished rounds when leaving early.
 - Workout and Tai Chi: choose a guide and sky. Figures move smoothly between positions.
 - The 7- and 3-minute workouts start directly and show the correct name in results. The workout voice works offline in four languages.
 - Breathing: refreshed circles, a seated guide for Breathing Patterns and an optional tone for breath holds.

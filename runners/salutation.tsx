@@ -107,7 +107,11 @@ export function prepareSalutationOpening(character: number): void {
       opening.width === width && opening.height === height) return;
   const ticks = defaultStartSeconds * 60;
   const record = poseAt(phaseIntro, 0, 0, 0, ticks, ticks, character, width, height);
-  opening = { character, width, height, frame: viewFrame(record, height) };
+  const frame = viewFrame(record, height);
+  opening = { character, width, height, frame };
+  // The selected file is ready. Build its model now, with an inert pose
+  // reader until figure() binds it to the mounted runner's clock.
+  figureModel(character, "salutation", () => frame);
   yogaMat();
 }
 
