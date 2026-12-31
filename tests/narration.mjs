@@ -9,6 +9,7 @@ const js = ts.transpileModule(readFileSync(new URL("../narration.ts", import.met
 const pack = { sha256: "slice" };
 let status = "pending", starts = 0, reads = 0, closed = 0, busy = false;
 const played = [];
+const commands = [];
 const services = {
   ziran: { signal: value => ({ value }) },
   "ziran/i18n/languages": { languageCodes: ["ja", "en"] },
@@ -35,7 +36,8 @@ const services = {
   "ziran/audio/audio": {
     load: sound => ({ poll: () => ({ state: "ready", sound }), cancel() {} }),
     play: sound => played.push(sound), isPlaying: () => true,
-    setVolume() {}, stop() {}, release() {}, pause() {}, resume() {}
+    setVolume(id, value) { commands.push(["volume", id, value]); }, stop() {}, release() {},
+    pause(id) { commands.push(["pause", id]); }, resume(id) { commands.push(["resume", id]); }
   }
 };
 const n = {};
@@ -60,6 +62,14 @@ cue("latest");
 assert.equal(tick(), false, "successful playback must not rebuild the runner");
 assert.equal(reads, 1);
 assert.deepEqual(played, ["latest"]);
+for (let i = 0; i < 120; i++) { n.resumeNarration(); tick(); }
+assert.deepEqual(commands, []);
+n.pauseNarration(); n.pauseNarration();
+services["./settings"].numberSetting = () => 50;
+tick(); tick();
+n.resumeNarration(); n.resumeNarration();
+assert.deepEqual(commands, [["pause", 1], ["volume", 1, 0.5], ["resume", 1]]);
+services["./settings"].numberSetting = () => 100;
 n.stopNarration();
 assert.equal(closed, 1);
 status = "missing";

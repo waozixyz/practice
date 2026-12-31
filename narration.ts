@@ -47,6 +47,7 @@ let reading: PackReadOperation | undefined;
 let decoding: { poll: () => LoadResult; cancel: () => void } | undefined;
 let sound: LoadedSound | undefined;
 let voice = 0;
+let appliedVolume = 0;
 let requested = "";
 let held = false;
 let observed = -1;
@@ -132,7 +133,7 @@ export function prepareNarration(language: number, time: number): boolean {
 }
 
 function stopClip(): void {
-  stop(voice);
+  if (voice !== 0) stop(voice);
   voice = 0;
   decoding?.cancel();
   decoding = undefined;
@@ -169,13 +170,15 @@ export function stopNarration(): void {
 }
 
 export function pauseNarration(): void {
+  if (held) return;
   held = true;
-  pause(voice);
+  if (voice !== 0) pause(voice);
 }
 
 export function resumeNarration(): void {
+  if (!held) return;
   held = false;
-  resume(voice);
+  if (voice !== 0) resume(voice);
 }
 
 function decode(): void {
@@ -332,7 +335,8 @@ export function narrationFrame(language: number): boolean {
     return false;
   }
   const volume = numberSetting("sound_volume", 100, 0, 100) / 100;
-  if (voice !== 0) {
+  if (voice !== 0 && appliedVolume !== volume) {
+    appliedVolume = volume;
     setVolume(voice, volume);
   }
   if (
@@ -439,6 +443,7 @@ export function narrationFrame(language: number): boolean {
       }
       sound = result.sound;
       voice = play(sound, { volume });
+      appliedVolume = volume;
       if (voice === 0) {
         narrationNotice.value = "practice_voice_failed";
         release(sound);
