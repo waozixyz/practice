@@ -1,8 +1,6 @@
-import { parseJson, readData } from "ziran";
+import { parseJson } from "ziran";
 import { isObject } from "ziran/json/json";
-import { accountDocuments } from "ziran/storage/accounts";
-import { documents } from "ziran/storage/documents";
-import type { DocumentStorage, DocumentWrite } from "ziran/storage/documents";
+import { openDraft, type Draft } from "../drafts";
 import {
   customTimeline,
   decodePlan,
@@ -29,36 +27,14 @@ export interface WorkoutCheckpoint {
   finishing: boolean;
 }
 
-const draft = "draft";
-let opened: { identity: string; storage: DocumentStorage } | undefined;
-// The newest change, and the text the store still holds if it fails.
-let latest:
-  | { identity: string; text: string; kept: string; write: DocumentWrite }
-  | undefined;
+let opened: { identity: string; draft: Draft } | undefined;
 
-function storageFor(identity: string): DocumentStorage {
+function draftFor(identity: string): Draft {
   if (opened === undefined || opened.identity !== identity) {
-    opened = {
-      identity,
-      storage: accountDocuments(documents("practice"), {
-        owner: identity,
-        node: "workout"
-      })
-    };
+    const draft = openDraft(identity, "workout", "workout_draft_v1:" + identity);
+    opened = { identity, draft };
   }
-  return opened.storage;
-}
-
-// Undefined means that the store cannot answer yet. A document, even an empty
-// one, replaces the draft that earlier versions kept in the app data.
-function storedText(identity: string): string | undefined {
-  const saved = storageFor(identity).read(draft);
-  if (!saved.ok) {
-    return undefined;
-  }
-  return saved.missing
-    ? readData("practice", "workout_draft_v1:" + identity, "")
-    : saved.text;
+  return opened.draft;
 }
 
 function integer(value: unknown, high: number): value is number {
@@ -71,37 +47,16 @@ function integer(value: unknown, high: number): value is number {
 }
 
 export function workoutCheckpointText(identity: string): string {
-  return storedText(identity) ?? "";
+  return draftFor(identity).text() ?? "";
 }
 
-// The storage worker syncs the draft to disk, so saving never holds a frame.
-// Reads see an accepted change at once. Closing or pausing the app waits for it.
 export function changeWorkoutCheckpoint(
   identity: string,
   previous: string,
   value: WorkoutCheckpoint | undefined
 ): string {
-  const stored = storedText(identity);
-  if (stored === undefined) {
-    return previous;
-  }
-  const last = latest !== undefined && latest.identity === identity ? latest : undefined;
-  const lost =
-    last !== undefined &&
-    last.text === previous &&
-    last.kept === stored &&
-    last.write.failed();
-  if (stored !== previous && !lost) {
-    return previous;
-  }
   const text = value === undefined ? "" : JSON.stringify({ version: 1, value });
-  const write = storageFor(identity).write(draft, text);
-  if (write === undefined) {
-    return previous;
-  }
-  const kept = last === undefined || last.write.done() ? stored : last.kept;
-  latest = { identity, text, kept, write };
-  return text;
+  return draftFor(identity).change(previous, text);
 }
 
 export function readWorkoutCheckpoint(

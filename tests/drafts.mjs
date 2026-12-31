@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(new URL("../../../ziran/ziran/package.json", import.meta.url));
 const ts = require("typescript");
-const source = readFileSync(new URL("../runners/workout_recovery.ts", import.meta.url), "utf8");
+const source = readFileSync(new URL("../drafts.ts", import.meta.url), "utf8");
 const js = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 }).outputText;
@@ -35,17 +35,20 @@ function open(old = "") {
     if (ok) state.disk.set(job.owner, job.text);
   };
   const modules = {
-    ziran: { readData: () => old, parseJson: JSON.parse },
-    "ziran/json/json": {},
+    ziran: { readData: () => old },
     "ziran/storage/documents": { documents: () => ({}) },
-    "ziran/storage/accounts": { accountDocuments: (_store, scope) => storage(scope.owner) },
-    "./workout_rules": {}
+    "ziran/storage/accounts": { accountDocuments: (_store, scope) => storage(scope.owner) }
   };
   const exports = {};
   new Function("exports", "require", js)(exports, (name) => modules[name]);
-  const save = (previous, elapsed, owner = "a") =>
-    exports.changeWorkoutCheckpoint(owner, previous, elapsed === undefined ? undefined : { elapsed });
-  return { state, save, text: exports.workoutCheckpointText };
+  const drafts = new Map();
+  const draft = (owner) => {
+    if (!drafts.has(owner)) drafts.set(owner, exports.openDraft(owner, "workout", "old"));
+    return drafts.get(owner);
+  };
+  const save = (previous, elapsed) =>
+    draft("a").change(previous, elapsed === undefined ? "" : String(elapsed));
+  return { state, save, text: (owner) => draft(owner).text() };
 }
 
 { // Accepted changes are readable before they reach the disk.
@@ -87,7 +90,7 @@ function open(old = "") {
 { // A store that is opening or refuses a change leaves the draft alone.
   const { state, save, text } = open();
   state.ready = false;
-  assert.equal(text("a"), "");
+  assert.equal(text("a"), undefined);
   assert.equal(save("", 1), "");
   state.ready = true;
   state.accept = false;
@@ -102,4 +105,4 @@ function open(old = "") {
   state.settle(true);
   assert.equal(text("a"), "");
 }
-console.log("PASS workout draft: order, failures, unavailable store and earlier versions");
+console.log("PASS drafts: order, failures, unavailable store and earlier versions");

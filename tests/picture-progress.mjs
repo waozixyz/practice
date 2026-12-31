@@ -8,12 +8,22 @@ const noop = () => {};
 const services = {
   ziran: {
     signal: value => ({ value }),
-    readData: (_, key, initial) => storage.get(key) ?? initial,
-    writeData: (_, key, text) => storage.set(key, text),
+    readData: (_, _key, initial) => initial,
     parseJson: text => ({ value: JSON.parse(text) }),
     native: name => name.endsWith("Available") ? () => true : (_, handler) => { event = handler; }
   },
   "ziran/json/json": { isObject: v => v && typeof v === "object" && !Array.isArray(v) },
+  "ziran/storage/documents": { documents: () => undefined },
+  "ziran/storage/accounts": { accountDocuments: (_, { owner, node }) => ({
+    read: () => {
+      const text = storage.get(node + owner);
+      return { ok: true, missing: text === undefined, text: text ?? "" };
+    },
+    write: (_name, text) => {
+      storage.set(node + owner, text);
+      return { done: () => true, failed: () => false, conflict: () => false };
+    }
+  }) },
   "./settings": { practiceSettingsScope: () => "device" },
   "../settings": { numberSetting: (_, n) => n, flagSetting: (_, b) => b },
   "ziran/time/time": { now: () => 100 },
@@ -29,6 +39,7 @@ function load(fileName) {
   new Function("exports", "require", js)(exports, name => services[name] ?? {});
   return exports;
 }
+services["./drafts"] = load("drafts.ts");
 const app = { owner: "one", node: "node" };
 const store = services["../picture-progress"] = load("picture-progress.ts");
 const picture = load("picture-in-picture.tsx");
