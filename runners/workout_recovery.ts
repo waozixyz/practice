@@ -1,5 +1,8 @@
-import { parseJson, readData, writeData } from "ziran";
+import { parseJson, readData } from "ziran";
 import { isObject } from "ziran/json/json";
+import { accountDocuments } from "ziran/storage/accounts";
+import { documents } from "ziran/storage/documents";
+import type { DocumentStorage, DocumentWrite } from "ziran/storage/documents";
 import {
   customTimeline,
   decodePlan,
@@ -26,8 +29,36 @@ export interface WorkoutCheckpoint {
   finishing: boolean;
 }
 
-function key(identity: string): string {
-  return "workout_draft_v1:" + identity;
+const draft = "draft";
+let opened: { identity: string; storage: DocumentStorage } | undefined;
+// The newest change, and the text the store still holds if it fails.
+let latest:
+  | { identity: string; text: string; kept: string; write: DocumentWrite }
+  | undefined;
+
+function storageFor(identity: string): DocumentStorage {
+  if (opened === undefined || opened.identity !== identity) {
+    opened = {
+      identity,
+      storage: accountDocuments(documents("practice"), {
+        owner: identity,
+        node: "workout"
+      })
+    };
+  }
+  return opened.storage;
+}
+
+// Undefined means that the store cannot answer yet. A document, even an empty
+// one, replaces the draft that earlier versions kept in the app data.
+function storedText(identity: string): string | undefined {
+  const saved = storageFor(identity).read(draft);
+  if (!saved.ok) {
+    return undefined;
+  }
+  return saved.missing
+    ? readData("practice", "workout_draft_v1:" + identity, "")
+    : saved.text;
 }
 
 function integer(value: unknown, high: number): value is number {
@@ -40,20 +71,37 @@ function integer(value: unknown, high: number): value is number {
 }
 
 export function workoutCheckpointText(identity: string): string {
-  return readData("practice", key(identity), "");
+  return storedText(identity) ?? "";
 }
 
+// The storage worker syncs the draft to disk, so saving never holds a frame.
+// Reads see an accepted change at once. Closing or pausing the app waits for it.
 export function changeWorkoutCheckpoint(
   identity: string,
   previous: string,
   value: WorkoutCheckpoint | undefined
 ): string {
-  if (workoutCheckpointText(identity) !== previous) {
+  const stored = storedText(identity);
+  if (stored === undefined) {
+    return previous;
+  }
+  const last = latest !== undefined && latest.identity === identity ? latest : undefined;
+  const lost =
+    last !== undefined &&
+    last.text === previous &&
+    last.kept === stored &&
+    last.write.failed();
+  if (stored !== previous && !lost) {
     return previous;
   }
   const text = value === undefined ? "" : JSON.stringify({ version: 1, value });
-  writeData("practice", key(identity), text);
-  return workoutCheckpointText(identity) === text ? text : previous;
+  const write = storageFor(identity).write(draft, text);
+  if (write === undefined) {
+    return previous;
+  }
+  const kept = last === undefined || last.write.done() ? stored : last.kept;
+  latest = { identity, text, kept, write };
+  return text;
 }
 
 export function readWorkoutCheckpoint(

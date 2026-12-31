@@ -1,4 +1,5 @@
-import { bounds, print } from "ziran";
+import { bounds, print, readData, writeData } from "ziran";
+import { accountDocuments } from "ziran/storage/accounts";
 import { documents } from "ziran/storage/documents";
 import { setMiniPlayerHost } from "./picture-in-picture";
 import { App, startExercise } from "./view";
@@ -37,12 +38,29 @@ function expect(condition: boolean, message: string): void {
   if (!condition) throw message;
 }
 
-// Turn the interrupted run into one that ended after 75 seconds.
-function endRun(): void {
+function draftScope(): string {
   const account = activeAccount.value;
-  const scope = JSON.stringify([
+  return JSON.stringify([
     practiceSettingsScope() ?? "", account?.owner ?? "", account?.node ?? ""
   ]);
+}
+
+// Leave the interrupted run only where earlier versions kept it.
+function moveToOldDraft(): void {
+  const scope = draftScope();
+  const text = workoutCheckpointText(scope);
+  const key = "workout_draft_v1:" + scope;
+  expect(text !== "", "No interrupted workout to move");
+  expect(readData("practice", key, "") === "", "A new draft was saved in the app data");
+  writeData("practice", key, text);
+  const drafts = accountDocuments(documents("practice"), { owner: scope, node: "workout" });
+  expect(drafts.remove("draft") !== undefined, "Draft was not removed");
+  expect(workoutCheckpointText(scope) === text, "Old draft was not read");
+}
+
+// Turn the interrupted run into one that ended after 75 seconds.
+function endRun(): void {
+  const scope = draftScope();
   const text = workoutCheckpointText(scope);
   const saved = readWorkoutCheckpoint(text);
   if (!saved) throw "No interrupted workout to end";
@@ -78,6 +96,7 @@ function frame(): boolean {
         day.details.title === "7-Minute Workout"), "Missing full workout in history");
     }
     if (finishing) endRun();
+    if (mode === "old-draft") moveToOldDraft();
     expect(startExercise(mode === "short" ? "workout-short" : "workout"), "Workout did not open");
     phase = 1;
     return true;
@@ -90,6 +109,10 @@ function frame(): boolean {
     expect(!asked, "Asked without an interrupted workout");
     expect(playing && !bounds("workout-begin"), "Preset did not start directly");
     print("DONE started " + mode);
+    phase = 10;
+  } else if (mode === "old-draft" && phase === 1 && asked) {
+    expect(!playing, "Started over a workout from an earlier version");
+    print("DONE old draft");
     phase = 10;
   } else if (mode === "close" && phase === 1 && asked) {
     expect(!playing, "Started over an interrupted workout");
