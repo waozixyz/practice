@@ -170,13 +170,45 @@ static inline TaiChiQuat compose_frame(TaiChiQuat a, TaiChiQuat b) {
 #endif
 }
 
+// Moving joint offsets use all three components. Keep constant unit axes
+// in C so the compiler can eliminate their zero products.
+static inline TaiChiVec3 rotate_offset(TaiChiVec3 v, TaiChiQuat q) {
+#if defined(__ANDROID__) && defined(__arm__) && (__ARM_FP & 8)
+  double x, y, z;
+  __asm__(
+      "vmul.f64  %P3, %P7, %P2\n\t"
+      "vmul.f64  %P4, %P8, %P0\n\t"
+      "vmul.f64  %P5, %P6, %P1\n\t"
+      "vmls.f64  %P3, %P8, %P1\n\t"
+      "vmls.f64  %P4, %P6, %P2\n\t"
+      "vmls.f64  %P5, %P7, %P0\n\t"
+      "vadd.f64  %P3, %P3, %P3\n\t"
+      "vadd.f64  %P4, %P4, %P4\n\t"
+      "vadd.f64  %P5, %P5, %P5\n\t"
+      "vmla.f64  %P0, %P9, %P3\n\t"
+      "vmla.f64  %P1, %P9, %P4\n\t"
+      "vmla.f64  %P2, %P9, %P5\n\t"
+      "vmla.f64  %P0, %P7, %P5\n\t"
+      "vmla.f64  %P1, %P8, %P3\n\t"
+      "vmla.f64  %P2, %P6, %P4\n\t"
+      "vmls.f64  %P0, %P8, %P4\n\t"
+      "vmls.f64  %P1, %P6, %P5\n\t"
+      "vmls.f64  %P2, %P7, %P3"
+      : "+&w"(v.x), "+&w"(v.y), "+&w"(v.z), "=&w"(x), "=&w"(y), "=&w"(z)
+      : "w"(q.x), "w"(q.y), "w"(q.z), "w"(q.w));
+  return v;
+#else
+  return taichi_rotate(v, q);
+#endif
+}
+
 static TaiChiQuat aim(TaiChiVec3 offset, TaiChiVec3 direction, TaiChiQuat parent) {
   if (taichi_length_squared3(direction) < 1e-10) {
     return parent;
   }
   // Swing from the parent's rest direction along the shortest arc. Projecting
   // a fixed forward hint onto the thigh flipped its twist at 90° hip flexion.
-  TaiChiVec3 from = taichi_normalize3(taichi_rotate(offset, parent));
+  TaiChiVec3 from = taichi_normalize3(rotate_offset(offset, parent));
   TaiChiVec3 to = taichi_normalize3(direction);
   TaiChiVec3 axis = taichi_cross3(from, to);
   double w = 1 + taichi_dot3(from, to);
@@ -214,7 +246,7 @@ static void ponytail(TaiChiVrmPose *pose, TaiChiQuat head) {
 
 static TaiChiVec3 joint_at(TaiChiVec3 position, TaiChiVec3 offset, TaiChiQuat turn,
                            double scale) {
-  return taichi_add_scaled3(position, taichi_rotate(offset, turn), scale);
+  return taichi_add_scaled3(position, rotate_offset(offset, turn), scale);
 }
 
 /* Inverse bind frames depend only on the two built-in skeletons. Keep

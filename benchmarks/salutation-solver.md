@@ -45,3 +45,17 @@ byte for byte on the Moto. Default guide thread time went from 6.914 to
 6.728 µs per solve (192 of 200 pairs faster). The second guide went from
 5.906 to 5.742 µs (198 of 200 faster). These savings are less than one
 microsecond per frame and cannot explain a 100 ms presentation gap.
+
+### ARMv7 joint offsets
+
+Against `ce0f3b14`, both Moto runs matched 12,480 poses per guide byte for
+byte. Rotating moving offsets with three interleaved double accumulators
+left constant axes available for C optimization. Thread times varied,
+particularly in the first default-guide run. Compare within each pair.
+
+| Run | Guide | Reference µs | Offset assembly µs | Faster pairs |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Default | 12.932 | 12.639 | 194/200 |
+| 1 | Second | 5.779 | 5.670 | 187/200 |
+| 2 | Default | 6.752 | 6.734 | 179/200 |
+| 2 | Second | 5.775 | 5.726 | 186/200 |
