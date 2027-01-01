@@ -466,12 +466,12 @@ export function createPracticeClient(
         if (result.state !== "pending") {
           reading = undefined;
           const next = decodeLinkRead(result.reply);
-          const decoded =
-            result.reply === undefined ? undefined : parseJson(result.reply);
-          const wire = decoded !== undefined && decoded.ok ? decoded.value : undefined;
-          const preference =
-            isObject(wire) && typeof wire.achievementAlerts === "boolean"
-              ? wire.achievementAlerts
+          // The service writes this value last, so the history before it is
+          // decoded only once.
+          const preference = result.reply?.endsWith('"achievementAlerts":true}')
+            ? true
+            : result.reply?.endsWith('"achievementAlerts":false}')
+              ? false
               : undefined;
           // An unchanged poll must not invalidate the entire host screen.
           // A preference can change independently of the session revision.

@@ -1,5 +1,5 @@
 import { figureCharacter } from "../appearance";
-import { bounds, native, randomId, signal, viewport } from "ziran";
+import { native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { LinearProgress } from "ziran/mui/linear-progress";
 import { FigureScene, type FigureBox } from "./scene";
@@ -470,7 +470,6 @@ export function workoutFrame(time: number): boolean {
     playBell();
     sayPosition(current, before);
   }
-  const couldSave = current.coverage.played >= 60000;
   const beforeInstruction = workoutInstruction(current, before);
   let next = Math.min(current.timeline.duration, current.elapsed + delta);
   if (current.figureSeekPending && before.phase !== "work") {
@@ -506,19 +505,25 @@ export function workoutFrame(time: number): boolean {
   }
   repaint.value++;
   const counted = countDown(position.duration - position.elapsed);
-  // The countdown, progress and figure update in place between UI changes.
+  if (
+    position.phase !== before.phase ||
+    position.index !== before.index ||
+    workoutInstruction(current, position) !== beforeInstruction
+  ) {
+    words++;
+  }
+  // The words, countdown, progress and figure update in place. Only the buttons
+  // that seek need a fresh tree, when the first or last exercise turns them on or off.
   return (
     counted ||
-    position.phase === "done" ||
-    (!inPicture.value &&
-      (position.phase !== before.phase ||
-        position.index !== before.index ||
-        workoutInstruction(current, position) !== beforeInstruction ||
-        current.coverage.played >= 60000 !== couldSave))
+    (position.phase === "done"
+      ? inPicture.value
+      : !inPicture.value && seekable(current, position) !== seekable(current, before))
   );
 }
 
-function seek(current: Run, position: WorkoutPosition, move: number): void {
+function seek(current: Run, move: number): void {
+  const position = positionAt(current.timeline, current.elapsed);
   const skipIntro = position.phase === "prepare" && move > 0;
   const index = skipIntro ? position.index : position.index + move;
   if (
@@ -538,6 +543,14 @@ function seek(current: Run, position: WorkoutPosition, move: number): void {
   stopNarration();
   checkpoint(current, true);
   repaint.value++;
+}
+
+// Which of the buttons for the previous and the next exercise work.
+function seekable(current: Run, position: WorkoutPosition): number {
+  const last = position.index + 1 === current.timeline.steps.length;
+  return (
+    (position.index > 0 ? 1 : 0) + (position.phase === "prepare" || !last ? 2 : 0)
+  );
 }
 
 function setPause(next: boolean): void {
@@ -829,10 +842,32 @@ function countDown(remaining: number): boolean {
   return inPicture.value && countdown !== before;
 }
 
+// Counts the changes of the words below, which the mounted page shows.
+let words = 0;
+
+function workoutWords(current: Run, locale: number) {
+  const position = positionAt(current.timeline, current.elapsed);
+  const step = current.timeline.steps[position.index];
+  const departing = current.departureMs !== undefined;
+  const heading =
+    position.phase === "prepare"
+      ? "workout_starting_in"
+      : position.phase === "rest"
+        ? "workout_rest_before_next"
+        : "workout_name_" + exerciseNames[step.exercise];
+  return {
+    round: workoutFormat(locale, "workout_exercise_number", [
+      String(position.index + 1),
+      String(current.timeline.steps.length)
+    ]),
+    heading: departing ? t(locale, "session_window_finished") : w(locale, heading),
+    hint: departing ? "" : w(locale, workoutInstruction(current, position))
+  };
+}
+
 function workoutProgress(current: Run) {
   const id = "workout-progress";
   const update = { bindings: true as const };
-  let width = 0;
   let edge = -1;
   // The figure holds its final pose at duration - 1 during departure.
   function value() {
@@ -841,13 +876,9 @@ function workoutProgress(current: Run) {
       : 100;
   }
   function frame() {
-    // Measure this mount after layout. Only a changed pixel needs another layout.
-    if (width <= 0) {
-      const track = bounds(id);
-      if (!track || track.width <= 0) return false;
-      width = track.width;
-    }
-    const next = Math.round(width * value() / 100);
+    // Only a changed pixel needs another layout. The window is a little wider
+    // than the bar, and asking for its place would lay out the page again.
+    const next = Math.round(viewport().width * value() / 100);
     if (next === edge) return false;
     edge = next;
     return update;
@@ -870,7 +901,6 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
   if (step === undefined) {
     return null;
   }
-  const exercise = exerciseNames[step.exercise];
   countDown(
     current.departureMs !== undefined
       ? current.departureDuration - current.departureMs
@@ -885,31 +915,21 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
       />
     );
   }
-  const heading =
-    position.phase === "prepare"
-      ? "workout_starting_in"
-      : position.phase === "rest"
-        ? "workout_rest_before_next"
-        : "workout_name_" + exercise;
-  const instruction = workoutInstruction(current, position);
+  const shownWords = () => workoutWords(current, locale);
+  const buttons = seekable(current, position);
   const canSave = current.coverage.played >= 60000;
   const progress = workoutProgress(current);
   return (
     <section className="practice-runner">
-      <p className="practice-round-label">
-        {workoutFormat(locale, "workout_exercise_number", [
-          String(position.index + 1),
-          String(current.timeline.steps.length)
-        ])}
+      <p className="practice-round-label" onFrame={bindingFrames(() => words)}>
+        {() => shownWords().round}
       </p>
-      <h2 className="practice-pose">
-        {current.departureMs !== undefined
-          ? t(locale, "session_window_finished")
-          : w(locale, heading)}
+      <h2 className="practice-pose" onFrame={bindingFrames(() => words)}>
+        {() => shownWords().heading}
       </h2>
       <Figure run={current} dark={props.dark()} />
-      <p className="practice-hint">
-        {current.departureMs !== undefined ? "" : w(locale, instruction)}
+      <p className="practice-hint" onFrame={bindingFrames(() => words)}>
+        {() => shownWords().hint}
       </p>
       <p
         id="workout-time"
@@ -930,14 +950,11 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         pauseId="workout-pause"
         nextId="workout-skip"
         paused={paused.value}
-        previous={() => seek(current, position, -1)}
+        previous={() => seek(current, -1)}
         toggle={() => setPause(!paused.value)}
-        next={() => seek(current, position, 1)}
-        disablePrevious={position.index === 0}
-        disableNext={
-          position.phase !== "prepare" &&
-          position.index + 1 === current.timeline.steps.length
-        }
+        next={() => seek(current, 1)}
+        disablePrevious={(buttons & 1) === 0}
+        disableNext={(buttons & 2) === 0}
       />
       {exit.value ? (
         <Dialog

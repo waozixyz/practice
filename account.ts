@@ -196,34 +196,13 @@ function targets(): LinkTarget[] {
   return result;
 }
 
-function liveSessions(rows: Record<string, RemoteWrite>): Session[] | undefined {
-  const keys = Object.keys(rows);
-  const result: Session[] = [];
-  for (let i = 0; i < keys.length; i++) {
-    const row = rows[keys[i]];
-    if (row.deleted_at !== 0) {
-      continue;
-    }
-    const session = readSession(row.id, row.document);
-    if (session === undefined) {
-      return undefined;
-    }
-    result.push(session);
-  }
-  return result;
-}
-
 function liveRows(rows: Record<string, RemoteWrite>): RemoteWrite[] {
   return Object.keys(rows)
     .map((key) => rows[key])
     .filter((row) => row.deleted_at === 0);
 }
 
-function days(rows: Record<string, RemoteWrite>): LinkDay[] | undefined {
-  const sessions = liveSessions(rows);
-  if (sessions === undefined) {
-    return undefined;
-  }
+function days(sessions: Session[]): LinkDay[] {
   const dates: string[] = [],
     result: LinkDay[] = [];
   for (let i = 0; i < sessions.length; i++) {
@@ -327,6 +306,33 @@ export function practiceAccount(
     return scoped.writeIf(document, JSON.stringify(snapshot), expected);
   }
 
+  // The sessions of the latest history, each with the exact text it was read from.
+  // A new session decodes only its own text, not the years before it. Nobody
+  // changes a session after it was read.
+  let decoded = new Map<string, { document: string; session: Session }>();
+  function liveSessions(rows: Record<string, RemoteWrite>): Session[] | undefined {
+    const next = new Map<string, { document: string; session: Session }>();
+    const result: Session[] = [];
+    for (const key of Object.keys(rows)) {
+      const row = rows[key];
+      if (row.deleted_at !== 0) {
+        continue;
+      }
+      let entry = decoded.get(key);
+      if (entry === undefined || entry.document !== row.document) {
+        const session = readSession(row.id, row.document);
+        if (session === undefined) {
+          return undefined;
+        }
+        entry = { document: row.document, session };
+      }
+      next.set(key, entry);
+      result.push(entry.session);
+    }
+    decoded = next;
+    return result;
+  }
+
   // Polling comes from both Habits and Profile. Memoize the immutable view
   // results per account, keyed by the exact durable bytes. A write from any
   // client, a missing document, or a different locale invalidates its view.
@@ -335,6 +341,7 @@ export function practiceAccount(
   let linkView: LinkRead | undefined;
   let awardView: AchievementRead | undefined;
   let awardLocale = -1;
+  let alertView: boolean | undefined;
   function projectionSource() {
     const saved = scoped.read(document);
     const text = saved.ok && !saved.missing ? saved.text : undefined;
@@ -342,6 +349,7 @@ export function practiceAccount(
       projected = text;
       linkView = undefined;
       awardView = undefined;
+      alertView = undefined;
     }
     return saved;
   }
@@ -358,13 +366,14 @@ export function practiceAccount(
     if (before.revision === 0) {
       return { status: "unavailable" };
     }
-    const sessions = days(before.rows);
+    const sessions = liveSessions(before.rows);
     if (sessions === undefined) {
       return { status: "failed" };
     }
+    alertView = alertsEnabledIn(before);
     linkView = {
       status: "ok",
-      data: { revision: revision(before), targets: targets(), days: sessions }
+      data: { revision: revision(before), targets: targets(), days: days(sessions) }
     };
     return linkView;
   }
@@ -403,11 +412,16 @@ export function practiceAccount(
   }
 
   function alertsEnabled(): boolean | undefined {
-    const before = load();
+    const saved = projectionSource();
+    if (alertView !== undefined) {
+      return alertView;
+    }
+    const before = load(saved);
     if (before === undefined || before.revision === 0) {
       return undefined;
     }
-    return alertsEnabledIn(before);
+    alertView = alertsEnabledIn(before);
+    return alertView;
   }
 
   function alertsEnabledIn(snapshot: Snapshot): boolean {

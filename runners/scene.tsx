@@ -97,6 +97,39 @@ export function yogaMat() {
   return mat;
 }
 
+// The wall and the bench of the workout: at most five boxes. Each keeps its place
+// in the scene while it is hidden, so a box that appears needs no new page.
+const boxSlots = [0, 1, 2, 3, 4];
+const noBox: FigureBox = { low: [0, 0, 0], high: [1, 1, 1], color: "#000000" };
+
+function Thing(props: {
+  key?: number;
+  box: () => FigureBox | undefined;
+  opacity: () => number;
+}) {
+  const box = () => props.box() ?? noBox;
+  function middle(): Point {
+    const { low, high } = box();
+    return [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2];
+  }
+  function size(): Point {
+    const { low, high } = box();
+    return [high[0] - low[0], high[1] - low[1], high[2] - low[2]];
+  }
+  return (
+    <group suspendWhenHidden visible={props.box() !== undefined}>
+      <mesh position={middle()}>
+        <boxGeometry args={size()} />
+        <meshLambertMaterial
+          color={box().color}
+          transparent={props.opacity() < 1}
+          opacity={props.opacity()}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 export function FigureScene(props: {
   id: string;
   width: number;
@@ -121,6 +154,13 @@ export function FigureScene(props: {
   function opacity() {
     return props.boxOpacity === undefined ? 1 : props.boxOpacity();
   }
+  const boxes = props.boxes;
+  const things =
+    boxes === undefined
+      ? []
+      : boxSlots.map((slot) => (
+          <Thing key={slot} box={() => boxes()[slot]} opacity={opacity} />
+        ));
   function frame() {
     if (props.active !== undefined && !props.active()) {
       return false;
@@ -144,29 +184,7 @@ export function FigureScene(props: {
     >
       {lights}
       {props.yoga ? yogaMat() : <GroundShadow position={props.frame().position} />}
-      {(props.boxes === undefined ? [] : props.boxes()).map((box, index) => (
-        <mesh
-          key={index}
-          position={[
-            (box.low[0] + box.high[0]) / 2,
-            (box.low[1] + box.high[1]) / 2,
-            (box.low[2] + box.high[2]) / 2
-          ]}
-        >
-          <boxGeometry
-            args={[
-              box.high[0] - box.low[0],
-              box.high[1] - box.low[1],
-              box.high[2] - box.low[2]
-            ]}
-          />
-          <meshLambertMaterial
-            color={box.color}
-            transparent={opacity() < 1}
-            opacity={opacity()}
-          />
-        </mesh>
-      ))}
+      {things}
       <group
         position={props.frame().position}
         rotation={props.frame().rotation}
