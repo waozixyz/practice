@@ -21,6 +21,7 @@ const pump = startPractice();
 setMiniPlayerHost(() => undefined);
 let phase = 0;
 let waited = 0;
+let heldAt = 0;
 let top = 0;
 let bottom = 0;
 
@@ -150,6 +151,28 @@ function frame(): boolean {
     const expected = mode === "finish" ? "3-Minute Workout" : "7-Minute Workout";
     expect(resultTitle(summary, () => t(0, "exercise_workout")) === expected, "Wrong results title: " + expected);
     expect(stored[0].details.title === expected, "Wrong saved title: " + expected);
+    // The same page while a save hangs: silent at first, then a message.
+    writeStatus.value = "unavailable";
+    heldAt = Date.now();
+    phase = 14;
+  } else if (finishing && phase === 14) {
+    const shown = !!bounds("practice-result-status");
+    expect(writeStatus.value === "unavailable", "The held save was settled");
+    expect(!shown || Date.now() - heldAt >= 900, "The message of a slow save came at once");
+    if (!shown || !click("practice-results-discard")) return true;
+    heldAt = Date.now();
+    phase = 15;
+  } else if (finishing && phase === 15) {
+    expect(screen.value === "results", "Discard worked during a save");
+    if (Date.now() - heldAt < 500) return true;
+    writeStatus.value = "ok";
+    phase = 16;
+  } else if (finishing && phase === 16) {
+    if (bounds("practice-result-status")) return true;
+    expect(
+      snapshot.value.data.days.some((day) => day.id === result.value?.sessionId),
+      "The workout was discarded during a save"
+    );
     if (click("practice-results-done")) phase = 12;
   } else if (finishing && phase === 12 && screen.value === "home") {
     expect(startExercise("workout"), "Workout did not open again");
