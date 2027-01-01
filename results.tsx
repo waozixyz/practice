@@ -544,10 +544,13 @@ export function Results(props: ResultsProps) {
   const slow = pending && savingSlowly.value;
   const opening = pending && !slow && summary.mood === 0;
   let awaiting = opening;
-  function controlsFrame() {
-    if (!awaiting || writeStatus.value !== "ok" || result.value !== summary) return false;
+  function controlsFrame(time: number) {
+    // Once the receipt arrives, let the page choose its own sleep interval.
+    // Returning false forever would keep requesting display-rate callbacks.
+    if (!awaiting) return { nextFrame: time + 1000 };
+    if (writeStatus.value !== "ok" || result.value !== summary) return false;
     awaiting = false;
-    return { bindings: true as const };
+    return { bindings: true as const, nextFrame: time + 1000 };
   }
   const failed =
     summary.savable && (!saved || (!pending && writeStatus.value !== "ok"));
@@ -574,7 +577,7 @@ export function Results(props: ResultsProps) {
               ))}
             </section>
           )}
-          <div className="result-controls" onFrame={controlsFrame}>
+          <div className="result-controls" onFrame={opening ? controlsFrame : undefined}>
             {saved && (!pending || opening) && !failed ? (
               <HabitOffer locale={locale} summary={summary} name={title} width={width} />
             ) : undefined}
