@@ -79,6 +79,9 @@ with tempfile.TemporaryDirectory(prefix='practice-recovery-', ignore_cleanup_err
     (data / 'ziran/practice').mkdir(parents=True)
     env.update(HOME=folder, XDG_CONFIG_HOME=folder, XDG_DATA_HOME=folder, XDG_CACHE_HOME=folder,
                XDG_RUNTIME_DIR=folder)
+    # A missing session address lets GTK autolaunch a detached bus per run.
+    # These private pointer tests use neither session services nor accessibility.
+    env.update(DBUS_SESSION_BUS_ADDRESS='disabled:', NO_AT_BRIDGE='1', GTK_A11Y='none')
     with subprocess.Popen(['Xvfb', '-displayfd', '1', '-screen', '0', '1024x800x24', '-nolisten', 'tcp'],
                           env=env, stdout=subprocess.PIPE, text=True) as display:
         try:
