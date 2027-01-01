@@ -81,3 +81,98 @@ assert.equal(next.meditationProgress().state.remaining, 887);
 restart.endProgress();
 assert.equal(restart.beginProgress("meditation", app), undefined);
 console.log("PASS PiP restore, stale events, dismissal, pause, owner isolation, restart, fractional resume and End");
+
+// Exercise the standalone frame pump with a controllable local receipt. No
+// sync can complete, and a fresh reader must see only durable checkpoints.
+let serial = 0, revision = 1, pending, mode = "pending", deletes = 0;
+const days = [];
+const receipt = commit => {
+  if (mode === "ok") commit();
+  if (mode !== "pending") return { status: mode };
+  assert(!pending, "overwrote an outstanding write");
+  let status;
+  pending = value => {
+    if (value === "ok") commit();
+    status = value;
+    pending = undefined;
+  };
+  return { status: "unavailable", poll: () => status && { status } };
+};
+const replica = {
+  alertsEnabled: () => true, reconcileAwards: noop, settle: noop,
+  read: () => ({ status: "ok", data: { revision: String(revision), days: days.slice() } }),
+  create: id => receipt(() => { days.push({id}); revision++; }),
+  discard(id) {
+    deletes++;
+    const index = days.findIndex(day => day.id === id);
+    return index < 0 ? {status: "missing"} : receipt(() => { days.splice(index, 1); revision++; });
+  }
+};
+services.ziran.randomId = () => String(++serial);
+services["ziran/storage/documents"].documents = () => ({ready: () => true, failed: () => false});
+services["waozi/entity/profile"] = {
+  accountOwner: {value: ""}, accountStatus: {value: "ok"}, refreshAccount: noop,
+  startStandaloneAccounts: () => () => false
+};
+services["./account"] = {practiceAccount: () => replica};
+services["./picture-progress"] = restart;
+services["./runners/cues"] = {stopSessionSounds: noop};
+services["ziran/app/links"] = {createLinkService: noop};
+services["./host-service"] = {createPracticeService: noop};
+services["./legacy-service"] = {createLegacyService: noop};
+const state = load("state.ts");
+const pump = state.startPractice();
+pump();
+const reader = load("picture-progress.ts");
+const read = () => reader.beginProgress("sunsalutation");
+function finish(savable = true) {
+  restart.beginProgress("sunsalutation");
+  restart.trackProgress(10, false, () => ({step: 4}));
+  assert.equal(read().step, 4);
+  return state.finishSession(2, 100, [1], {}, savable);
+}
+for (mode of ["failed", "unavailable", "invalid"]) {
+  assert.equal(finish(), "");
+  assert(read());
+  state.discardSession("");
+  assert.equal(state.screen.value, "home");
+  assert.equal(read(), undefined);
+}
+assert.equal(finish(false), "");
+state.discardSession("");
+assert.equal(deletes, 0);
+mode = "pending";
+let id = finish();
+state.goHome();
+pending("failed"); pump();
+assert(read(), "Done lost recovery after a rejected write");
+id = finish();
+state.discardSession(id);
+state.discardSession(id);
+state.goHome(); pump();
+assert.equal(state.screen.value, "results");
+assert(read());
+assert.equal(deletes, 0);
+pending("ok"); pump();
+assert.equal(deletes, 1);
+assert.equal(days.length, 1);
+assert.equal(read(), undefined);
+pending("failed"); pump();
+assert.equal(state.screen.value, "results");
+state.discardSession(id);
+pending("ok"); pump();
+assert.equal(days.length, 0);
+assert.equal(state.screen.value, "home");
+id = finish();
+state.discardSession(id);
+pending("failed"); pump();
+assert.equal(read(), undefined);
+assert.equal(state.screen.value, "home");
+const firstId = state.saveSession(1, 100, [], {});
+id = finish();
+pending("ok"); pump();
+assert(read(), "unrelated receipt retired recovery");
+pending("ok"); pump();
+assert.deepEqual(days.map(day => day.id), [firstId, id]);
+assert.equal(read(), undefined);
+console.log("PASS desktop recovery, rejected saves, queued completion, pending discard and deletion retry");

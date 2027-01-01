@@ -601,10 +601,8 @@ export function Results(props: ResultsProps) {
       <div className="result-actions">
         <button
           id="practice-results-discard"
-          when={saved}
-          disabled={slow}
           onClick={() => {
-            if (result.value === summary && writeStatus.value !== "unavailable") {
+            if (result.value === summary) {
               discardSession(summary.sessionId);
             }
           }}

@@ -18,8 +18,11 @@ export interface Draft {
 // in the app data under oldKey.
 export function openDraft(owner: string, kind: string, oldKey: string): Draft {
   const storage = accountDocuments(documents("practice"), { owner, node: kind });
-  // The newest change, and the text the store still holds if it fails.
-  let latest: { text: string; kept: string; write: DocumentWrite } | undefined;
+  // Several updates can be accepted before the first reaches disk. Track
+  // each outcome so a later failure can resume from the last durable text.
+  const pending: { text: string; write: DocumentWrite }[] = [];
+  let latest: string | undefined;
+  let kept = "";
 
   function stored(): string | undefined {
     const saved = storage.read("draft");
@@ -34,21 +37,21 @@ export function openDraft(owner: string, kind: string, oldKey: string): Draft {
     if (held === undefined) {
       return previous;
     }
-    const last = latest;
-    const lost =
-      last !== undefined &&
-      last.text === previous &&
-      last.kept === held &&
-      last.write.failed();
-    if (held !== previous && !lost) {
-      return previous;
+    while (pending.length) {
+      const job = pending[0];
+      if (job.write.done()) kept = job.text;
+      else if (!job.write.failed() && !job.write.conflict()) break;
+      pending.shift();
     }
+    const lost = !pending.length && latest === previous && kept === held;
+    if (held !== previous && !lost) return previous;
     const write = storage.write("draft", text);
     if (write === undefined) {
       return previous;
     }
-    const kept = last === undefined || last.write.done() ? held : last.kept;
-    latest = { text, kept, write };
+    if (!pending.length) kept = held;
+    pending.push({ text, write });
+    latest = text;
     return text;
   }
 

@@ -1,4 +1,4 @@
-import { endProgress } from "./picture-progress";
+import { detachProgress, endProgress } from "./picture-progress";
 import type { SkinPurchase } from "./skin-products";
 import { randomId, signal } from "ziran";
 import type { AccountScope } from "ziran/storage/accounts";
@@ -338,6 +338,10 @@ function stop(): void {
   localAlertPreference.value = undefined;
   // A running session belongs to the account that started it. Never let a
   // completion or results action write into a newly selected account.
+  discarding = false;
+  deleting = false;
+  waitingSaves = [];
+  recovering = [];
   endProgress(true);
   stopSessionSounds();
   goHome();
@@ -760,6 +764,10 @@ function servicePending(): boolean {
 function syncFrame(): void {
   pumpPoll();
   pumpSettled();
+  if (!pendingPoll && waitingSaves.length && current?.()) {
+    const next = waitingSaves.shift();
+    next?.();
+  }
   if (deviceProvider?.current() === true) {
     deviceReplica?.settle();
   }
@@ -953,10 +961,16 @@ export function readAchievements(locale: number): AchievementRead {
 }
 
 let discarding = false;
+let deleting = false;
+let discardRecovery: (() => void) | undefined;
+let waitingSaves: (() => void)[] = [];
+let recovering: { id: string; clear: () => void }[] = [];
 
 export function goHome(): void {
+  // Done or Back must not cancel a discard waiting for its create receipt.
+  if (discarding) return;
   endProgress();
-  discarding = false;
+  discardRecovery = undefined;
   stopSessionSounds();
   configured.value = "";
   result.value = undefined;
@@ -971,9 +985,10 @@ export function finishSession(
   rounds: number[],
   details: Details,
   savable: boolean,
-  id?: string
+  id?: string,
+  clearCheckpoint?: () => void
 ): string {
-  endProgress();
+  discardRecovery = clearCheckpoint;
   stopSessionSounds();
   const summary: ResultSummary = {
     activity,
@@ -987,6 +1002,8 @@ export function finishSession(
   };
   if (savable) {
     summary.sessionId = saveSession(activity, startedAt, rounds, details, id);
+  } else {
+    endProgress();
   }
   result.value = summary;
   screen.value = "results";
@@ -1042,24 +1059,38 @@ export function saveSession(
   sessionId?: string
 ): string {
   const id = sessionId ?? "practice-" + randomId();
+  const clear = detachProgress();
+  if (clear) discardRecovery = clear;
+  function remember(status: Status): string {
+    if (clear && status === "ok") clear();
+    if (clear && status === "unavailable") recovering.push({ id, clear });
+    return accepted(status, id, sessionId !== undefined);
+  }
   if (host !== undefined) {
-    if (host.scope() === undefined) {
-      return "";
-    }
+    if (host.scope() === undefined) return "";
     writeStatus.value = host.create(id, activity, startedAt, rounds, details);
-    return accepted(writeStatus.value, id, sessionId !== undefined);
+    return remember(writeStatus.value);
   }
-  if (replica === undefined || current === undefined || !current()) {
-    return "";
+  const local = replica;
+  if (local === undefined || !current?.()) return "";
+  const create = (): Status => {
+    const receipt = local.create(id, activity, startedAt, rounds, details, 0, (ids) => {
+      localAwardAlerts.push(ids);
+    });
+    if (receipt.status === "unavailable" && !receipt.poll) {
+      writeStatus.value = "failed";
+      return "failed";
+    }
+    return applyReceipt(receipt);
+  };
+  // The replica accepts one conditional write at a time. An award or an
+  // earlier session must finish before this run can obtain its own receipt.
+  if (pendingPoll || waitingSaves.length) {
+    waitingSaves.push(create);
+    writeStatus.value = "unavailable";
+    return remember("unavailable");
   }
-  const receipt = replica.create(id, activity, startedAt, rounds, details, 0, (ids) => {
-    localAwardAlerts.push(ids);
-  });
-  const status = applyReceipt(receipt);
-  if (status === "unavailable" && receipt.poll === undefined) {
-    return "";
-  }
-  return accepted(status, id, sessionId !== undefined);
+  return remember(create());
 }
 
 // Only the first saved session for this activity can offer a linked habit.
@@ -1117,28 +1148,53 @@ export function saveMood(id: string, mood: number): void {
   }
 }
 
-// A rejected discard must leave the result and its error visible. An accepted
-// asynchronous deletion closes the screen only when the store acknowledges it.
+// History is the durable acknowledgement for this exact run. A successful
+// preference, mood or different session write cannot retire its checkpoint.
 function finishDiscard(): void {
-  if (!discarding || writeStatus.value === "unavailable") {
-    return;
+  const data = snapshot.value.data;
+  if (recovering.length) {
+    recovering = recovering.filter(item => {
+      if (data?.days.some(day => day.id === item.id)) {
+        item.clear();
+        return false;
+      }
+      return writeStatus.value === "unavailable" || waitingSaves.length > 0 ||
+        writeStatus.value === "ok";
+    });
   }
+  if (!discarding || writeStatus.value === "unavailable" || waitingSaves.length) return;
+  const id = result.value?.sessionId;
+  if (!id) return;
+  if (!deleting) {
+    deleting = true;
+    if (host !== undefined) {
+      writeStatus.value = host.scope() === undefined ? "failed" : host.discard(id);
+    } else if (replica && current?.()) {
+      const receipt = replica.discard(id);
+      if (receipt.status === "unavailable" && !receipt.poll) writeStatus.value = "failed";
+      else applyReceipt(receipt);
+    } else {
+      writeStatus.value = "failed";
+    }
+    if (writeStatus.value === "unavailable") return;
+  }
+  deleting = false;
   discarding = false;
-  if (writeStatus.value === "ok") {
+  // A failed create may never have made a row. Missing is then the desired
+  // outcome. A rejected deletion of an existing row stays visible for retry.
+  if (writeStatus.value === "ok" || writeStatus.value === "missing") {
+    writeStatus.value = "ok";
+    recovering = recovering.filter(item => item.id !== id);
+    discardRecovery?.();
     goHome();
   }
 }
 
 export function discardSession(id: string): void {
-  if (!id || result.value?.sessionId !== id || discarding) {
-    return;
-  }
-  if (host !== undefined) {
-    writeStatus.value = host.discard(id);
-  } else if (replica !== undefined && current !== undefined && current()) {
-    applyReceipt(replica.discard(id));
-  } else {
-    writeStatus.value = "failed";
+  if (result.value?.sessionId !== id || discarding) return;
+  if (!id) {
+    discardRecovery?.();
+    goHome();
     return;
   }
   discarding = true;

@@ -87,6 +87,16 @@ function open(old = "") {
   state.settle(true);
   assert.equal(state.disk.get("a"), four);
 }
+{ // The first overlapping write succeeds but the newest fails.
+  const { state, save } = open();
+  const one = save("", 1);
+  const two = save(one, 2);
+  state.settle(true);
+  state.settle(false);
+  assert.equal(save(two, undefined), "");
+  state.settle(true);
+  assert.equal(state.disk.get("a"), "");
+}
 { // A store that is opening or refuses a change leaves the draft alone.
   const { state, save, text } = open();
   state.ready = false;

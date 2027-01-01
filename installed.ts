@@ -305,7 +305,7 @@ export function createPracticeClient(
   function enqueue(value: Record<string, unknown>): Status {
     select();
     if (scope === undefined || queue.length >= 32) {
-      return "unavailable";
+      return "failed";
     }
     const id = "practice-write-" + randomId();
     value.id = id;
@@ -325,14 +325,25 @@ export function createPracticeClient(
     return writing;
   }
 
+  // A failed write invalidates its dependent edits, but the next exercise
+  // still owns an independent completion and must receive its own receipt.
+  function advanceQueue(): void {
+    queue.shift();
+    if (writing !== "ok") {
+      while (queue.length && !queue[0].createsSession) queue.shift();
+    }
+    if (queue.length) writing = "unavailable";
+    nextRead = 0;
+  }
+
   function dispatch(write: Write): boolean {
     write.invocation = call(
       write.accepted ? practiceEndpoints.result : practiceEndpoints.write,
       write.accepted ? JSON.stringify({ id: write.id }) : write.request
     );
     if (write.invocation === undefined) {
-      writing = "unavailable";
-      queue = [];
+      writing = "failed";
+      advanceQueue();
       return false;
     }
     // A write is sent once. A missing receipt is never a reason to resubmit.
@@ -366,7 +377,9 @@ export function createPracticeClient(
       write.invocation = { poll: () => result };
       return false;
     }
-    writing = isObject(value) ? status(value.status) : "unavailable";
+    // Only a live invocation or a pending receipt can still settle.
+    const final = isObject(value) ? status(value.status) : "failed";
+    writing = final === "unavailable" ? "failed" : final;
     if (
       writing === "ok" &&
       write.createsSession &&
@@ -387,18 +400,7 @@ export function createPracticeClient(
         }
       }
     }
-    const retained: Write[] = [];
-    for (let i = 1; i < queue.length; i++) {
-      retained.push(queue[i]);
-    }
-    queue = retained;
-    // Dependent writes (for example a mood after create) only follow a durable success.
-    if (writing !== "ok") {
-      queue = [];
-    } else if (queue.length > 0) {
-      writing = "unavailable";
-    }
-    nextRead = 0;
+    advanceQueue();
     return true;
   }
 

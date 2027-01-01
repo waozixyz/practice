@@ -155,5 +155,26 @@ export function main(): void {
   current = false;
   local.frame(3006);
   expect(creates === 4 && results === 2 && local.read().data === undefined, "drop old receipt on sign-out");
+  for (const reply of ["", '{"status":"unavailable"}']) {
+    const lost = createPracticeClient(() => selection, () => ({
+      poll: () => ({ state: "done", reply })
+    }));
+    lost.create("lost", 2, 1700000200, [1], emptyDetails());
+    lost.frame(1);
+    expect(lost.writeStatus() === "failed", "no pending status after a terminal missing receipt");
+  }
+  let attempts = 0;
+  const queued = createPracticeClient(() => selection, (_contract, _version, request) => {
+    if (!request.includes('"practice.v1.write"')) return undefined;
+    attempts++;
+    if (attempts === 1) return undefined;
+    return { poll: () => ({ state: "done", reply: '{"status":"ok"}' }) };
+  });
+  queued.create("one", 2, 1700000200, [1], emptyDetails());
+  queued.mood("one", 4);
+  queued.create("two", 2, 1700000300, [1], emptyDetails());
+  queued.frame(1);
+  queued.frame(2);
+  expect(attempts === 2 && queued.writeStatus() === "ok", "preserve independent queued sessions");
   print("session reads: ok");
 }

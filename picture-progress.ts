@@ -8,35 +8,43 @@ import { practiceSettingsScope } from "./settings";
 let draft: Draft | undefined;
 let previous = "";
 let last = -1;
-let tracking = false;
+let wasCompact = false;
 
 export function beginProgress(runner: string, account?: { owner: string; node: string }) {
   const scope = practiceSettingsScope();
   const key = JSON.stringify(["picture-v1", scope, account?.owner, account?.node, runner]);
   draft = scope === undefined || runner === "workout" ? undefined : openDraft(key, "picture", key);
   previous = draft?.text() ?? "";
-  tracking = !!previous;
+  wasCompact = false;
   last = -1;
   return previous && previous.length <= 16384 ? parseJson(previous).value : undefined;
 }
 
 export function trackProgress(time: number, compact: boolean, snapshot: () => unknown, force = false) {
   if (!draft) return;
-  const entering = compact && !tracking;
-  if (compact) tracking = true;
-  if (!tracking || (!force && !entering && time >= last && time - last < 1000)) return;
+  const entering = compact && !wasCompact;
+  wasCompact = compact;
+  if (!force && !entering && last >= 0 && time >= last && time - last < 1000) return;
   last = time;
   const data = snapshot();
   if (!data) return;
   const text = JSON.stringify(data);
-  if (text !== previous) previous = draft.change(previous, text);
+  if (text !== previous || draft.text() !== text) previous = draft.change(previous, text);
+}
+
+// A result can outlive its screen. Retain only the exact account document
+// and version that this run may clear after its history write settles.
+export function detachProgress(): (() => void) | undefined {
+  const saved = draft;
+  const text = previous;
+  draft = undefined;
+  previous = "";
+  return saved && text ? () => { saved.change(text, ""); } : undefined;
 }
 
 export function endProgress(keep = false) {
-  if (!keep && previous) draft?.change(previous, "");
-  draft = undefined;
-  previous = "";
-  tracking = false;
+  const clear = detachProgress();
+  if (!keep) clear?.();
 }
 
 // Validate every required scalar and fixed-size array against a fresh runner.
