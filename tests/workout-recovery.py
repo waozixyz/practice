@@ -17,6 +17,8 @@ for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRES
 
 def run(image, data, display_env, mode):
     (data / 'ziran/practice/recovery-test').write_text(mode)
+    if mode in ('finish', 'finish-full'):
+        display_env = dict(display_env, ZIRAN_FRAME_TIMING='1')
     app = subprocess.Popen(['../../ziran/ziran/tools/refuse-user-data', 'stdbuf', '-oL', str(image)], cwd=root, env=display_env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
     try:
@@ -41,6 +43,11 @@ def run(image, data, display_env, mode):
                     shot = Path(os.environ['PRACTICE_SHOTS']) / (mode + '-' + words[1] + '.png')
                     subprocess.run(['import', '-window', window, shot], env=display_env, check=True)
                 if words[0] == 'DONE':
+                    if mode in ('finish', 'finish-full'):
+                        receipt = lines[lines.index('RECEIPT') + 1:lines.index('REVEALED')]
+                        phases = [row.split()[1] for row in receipt if row.startswith('ZX_UI_WORK\t')]
+                        if 'tree' in phases or not any(phase.startswith('request-layout-') for phase in phases):
+                            raise AssertionError(f'Expected one retained Results update, got {phases}')
                     print(line, flush=True)
                     return
                 if words[0] == 'KEY':

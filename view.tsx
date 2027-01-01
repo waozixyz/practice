@@ -930,7 +930,9 @@ export function App(props: {
         // settings dialog displays these results. Home watches its own offer.
         const packControlsChanged =
           (downloadsChanged || voiceStarted) &&
-          !breathing && screen.value !== "home" &&
+          // Results has no pack controls. A marker read must not rebuild
+          // the summary or interrupt a pending save's control update.
+          !breathing && screen.value !== "home" && screen.value !== "results" &&
           (screen.value !== "runner" || configured.value !== "sunsalutation" ||
             salutationPackControlsVisible());
         const musicChanged = musicLibraryFrame();

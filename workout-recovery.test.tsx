@@ -103,7 +103,10 @@ function frame(): boolean {
     return true;
   }
   // Let the new layout settle before reading it.
-  if (++waited < 30) return true;
+  // Observe the first receipt and its very next frame. Extra test-driven
+  // rebuilds here would hide a missed update of the mounted controls.
+  const watchReceipt = finishing && screen.value === "results" && (phase === 11 || phase === 17 || phase === 18);
+  if (++waited < 30 && !watchReceipt) return true;
   const asked = !!bounds("workout-resume");
   const playing = !!bounds("workout-pause");
   if ((mode === "start" || mode === "short") && phase === 1) {
@@ -151,12 +154,26 @@ function frame(): boolean {
     const expected = mode === "finish" ? "3-Minute Workout" : "7-Minute Workout";
     expect(resultTitle(summary, () => t(0, "exercise_workout")) === expected, "Wrong results title: " + expected);
     expect(stored[0].details.title === expected, "Wrong saved title: " + expected);
+    // Standalone writes can finish synchronously. Hold this verified
+    // receipt for one frame to exercise the embedded pending path too.
+    writeStatus.value = "unavailable";
+    phase = 18;
+  } else if (finishing && phase === 18) {
+    // Calling bounds on the hidden face here would register a size
+    // observer and force another tree pass when the face appears.
+    print("RECEIPT");
+    writeStatus.value = "ok";
     phase = 17;
+  } else if (finishing && phase === 11 && screen.value === "results") {
+    return changed;
   } else if (finishing && phase === 17) {
+    print("REVEALED");
     // The first successful receipt should reveal the mounted controls without
     // another event (or a later full rebuild) to make them visible.
-    expect(!!bounds("practice-mood-1"), "The saved workout did not reveal its mood picker");
-    expect(!bounds("practice-habit-add"), "Standalone Practice offered a hosted habit");
+    const face = bounds("practice-mood-1");
+    expect(!!face && face.width > 0 && face.height > 0, "The saved workout did not reveal its mood picker");
+    const offer = bounds("practice-habit-add");
+    expect(!offer || !offer.width || !offer.height, "Standalone Practice offered a hosted habit");
     // The same page while a save hangs: silent at first, then a message. A frame has
     // seen the real save end, so its time does not count here.
     writeStatus.value = "unavailable";

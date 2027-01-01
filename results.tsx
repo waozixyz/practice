@@ -561,6 +561,13 @@ export function Results(props: ResultsProps) {
     : slow
       ? "practice_write_pending"
       : "results_unsaved_status";
+  // Keep the child elements and their handlers for this mount. Calling a
+  // component producer again on receipt can remove the ineligible habit
+  // card and change the size of the subtree being refreshed.
+  const offer = saved && (!pending || opening) && !failed
+    ? HabitOffer({ locale, summary, name: title, width }) : undefined;
+  const picker = opening || !pending || summary.mood > 0
+    ? MoodPicker({ summary, locale, pending: pending && !opening, opening, width }) : undefined;
   return (
     <div className="practice-results">
       <div className="result-top-glow" />
@@ -580,18 +587,8 @@ export function Results(props: ResultsProps) {
             </section>
           )}
           <div className="result-controls" onFrame={opening ? controlsFrame : undefined}>
-            {saved && (!pending || opening) && !failed ? (
-              <HabitOffer locale={locale} summary={summary} name={title} width={width} />
-            ) : undefined}
-            {opening || !pending || summary.mood > 0 ? (
-              <MoodPicker
-                summary={summary}
-                locale={locale}
-                pending={pending && !opening}
-                opening={opening}
-                width={width}
-              />
-            ) : undefined}
+            {offer}
+            {picker}
           </div>
           {toast("practice-result-status", () =>
             saved && !failed && !slow ? "" : t(locale, status)
