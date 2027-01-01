@@ -190,16 +190,18 @@ export const appearance = profileTheme();
 const records = documents("practice");
 let quietSince = -1;
 
-// Storage, input and finished work wake the window. The home rests between them
-// unless its scenery moves, something downloads or a sample plays.
-function homeSleep(time: number): number | undefined {
+// Storage, input and finished work wake the window. Results also rests once
+// the save is confirmed. Keep its account and habit checks within 100 ms.
+function pageSleep(time: number): number | undefined {
   const system = appearance.result.value;
   if (quietSince < 0 || time < quietSince) {
     quietSince = time;
   }
   // Signing in computes a step per frame, so its accounts are due at once.
-  const wait = Math.min(1000, standaloneAccountsDue() - Date.now());
-  return screen.value === "home" &&
+  const settledResults = screen.value === "results" && writeStatus.value === "ok" &&
+    !musicFramePending();
+  const wait = Math.min(settledResults ? 100 : 1000, standaloneAccountsDue() - Date.now());
+  return (screen.value === "home" || settledResults) &&
     time - quietSince >= 2000 &&
     !previewMoving() &&
     // GTK scenery has its own deadline. Input and media can still wake it early.
@@ -960,7 +962,7 @@ export function App(props: {
           musicLibraryStatus.value !== "removing" &&
           musicLibraryStatus.value !== "saving"
             ? time + Math.min(100, meditationFrameDelay())
-            : homeSleep(time);
+            : pageSleep(time);
         // Media, download and runner callbacks above stay live on every tick.
         // An open settings or exit dialog can change eligibility between cues.
         const canMinimize = runningSessionClose() !== undefined;

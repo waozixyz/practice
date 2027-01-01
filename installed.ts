@@ -317,10 +317,10 @@ export function createPracticeClient(
       createsSession: value.kind === "create"
     });
     writing = "unavailable";
-    // Overlap the local durable write with the first Results paint. Keep the
-    // receipt in the same queue and consume it only on a later client frame.
+    // Consume the local service's initial pending reply now. The first frame
+    // after storage settles can then read the receipt and refresh history.
     if (queue.length === 1 && queue[0].createsSession && embedded?.ready()) {
-      dispatch(queue[0]);
+      writeFrame(true);
     }
     return writing;
   }
@@ -340,7 +340,7 @@ export function createPracticeClient(
     return true;
   }
 
-  function writeFrame(): boolean {
+  function writeFrame(starting = false): boolean {
     if (queue.length === 0) {
       return false;
     }
@@ -358,6 +358,12 @@ export function createPracticeClient(
     const parsed = result.reply === undefined ? undefined : parseJson(result.reply);
     const value = parsed !== undefined && parsed.ok ? parsed.value : undefined;
     if (isObject(value) && value.status === "pending") {
+      return false;
+    }
+    if (starting) {
+      // An immediate final reply belongs to the next frame too. Keep it
+      // intact so even a failure or missing reply cannot cause a second send.
+      write.invocation = { poll: () => result };
       return false;
     }
     writing = isObject(value) ? status(value.status) : "unavailable";

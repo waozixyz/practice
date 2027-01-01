@@ -99,13 +99,14 @@ export function main(): void {
   alerts = true;
   expect(linked.frame(6001, true), "alert changes remain visible");
   let ready = true, creates = 0, results = 0, snapshots = 0;
-  let current = true, rejected = false;
+  let current = true, rejected = false, immediate = false;
   const local = createPracticeClient(
     () => current ? selection : undefined,
     (_contract, _version, envelope) => {
       let reply = '{"status":"pending"}';
       if (envelope.includes('"practice.v1.write"')) {
         creates++;
+        if (immediate) reply = '{"status":"failed"}';
       } else if (envelope.includes('"practice.v1.write-result"')) {
         results++;
         reply = rejected ? '{"status":"conflict"}' : '{"status":"ok"}';
@@ -130,10 +131,9 @@ export function main(): void {
   local.frame(1);
   local.create("session", 6, 1700000000, [75], emptyDetails());
   expect(creates === 1 && local.writeStatus() === "unavailable", "start before paint, await receipt");
+  expect(snapshots === 1 && results === 0, "no stale read before settlement");
   local.frame(3000);
-  expect(snapshots === 1 && creates === 1 && results === 0, "no stale read or second send");
-  local.frame(3001);
-  expect(results === 1 && local.writeStatus() === "ok", "durable receipt");
+  expect(creates === 1 && results === 1 && local.writeStatus() === "ok", "first ready frame reads receipt");
   expect(local.read().data?.revision === "2" && local.alertPreference() === true, "local readback");
   ready = false;
   local.create("next", 6, 1700000100, [75], emptyDetails());
@@ -145,9 +145,15 @@ export function main(): void {
   local.frame(3003);
   local.frame(3004);
   expect(creates === 2 && local.writeStatus() === "conflict", "dependent mood needs success");
+  immediate = true;
+  local.create("failed", 6, 1700000180, [75], emptyDetails());
+  expect(local.writeStatus() === "unavailable", "wait for the next client frame");
+  local.frame(3005);
+  expect(creates === 3 && results === 2 && local.writeStatus() === "failed", "keep immediate failure");
+  immediate = false;
   local.create("old", 6, 1700000200, [75], emptyDetails());
   current = false;
-  local.frame(3005);
-  expect(creates === 3 && results === 2 && local.read().data === undefined, "drop old receipt on sign-out");
+  local.frame(3006);
+  expect(creates === 4 && results === 2 && local.read().data === undefined, "drop old receipt on sign-out");
   print("session reads: ok");
 }
