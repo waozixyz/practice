@@ -511,12 +511,16 @@ export function Results(props: ResultsProps) {
           {toast("practice-result-status", () =>
             saved && !pending && !failed ? "" : t(locale, status)
           )}
-          <MoodPicker
-            summary={summary}
-            locale={locale}
-            pending={pending}
-            width={width}
-          />
+          {/* Nothing here works before the session is saved, and the habit offer
+              above would push it down. A picked mood keeps it while that is saved. */}
+          {!pending || summary.mood > 0 ? (
+            <MoodPicker
+              summary={summary}
+              locale={locale}
+              pending={pending}
+              width={width}
+            />
+          ) : undefined}
           {summary.activity === 0 && summary.rounds.length > 1 ? (
             <RoundList rounds={summary.rounds} locale={locale} width={width} />
           ) : undefined}
