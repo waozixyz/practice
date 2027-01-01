@@ -31,6 +31,17 @@ assert.equal(opens.length, 1);
 assert.equal(api.figureRead(1), true);
 const second = api.figureModel(1, "salutation", () => undefined);
 assert.notEqual(second.bytes, first.bytes);
+const pose = { head: [1, 0, 0] };
+const workout = api.figureModel(1, "workout", () => ({ pose }));
+assert.equal(workout.pose(), pose);
+api.releaseFigureFrame("workout");
+assert.deepEqual(workout.pose(), {});
+const next = { neck: [0, 1, 0] };
+assert.equal(api.figureModel(1, "workout", () => ({pose: next})), workout);
+assert.equal(workout.pose(), next);
+const yoga = api.figureModel(1, "salutation", () => ({pose}));
+api.releaseFigureFrame("workout");
+assert.equal(yoga.pose(), pose);
 parsed = false; // A handle alone cannot establish model readiness after eviction.
 assert.equal(api.figureRead(0), false);
 assert.equal(polls.at(-1), first.bytes);

@@ -14,7 +14,7 @@ import { practiceSettingsScope } from "../settings";
 import { activeAccount, finishSession, goHome, saveSession } from "../state";
 import { playBell } from "./cues";
 import { bindingFrames, PlaybackControls } from "./controls";
-import { figureModel, type FigureFrame } from "./figure";
+import { figureModel, releaseFigureFrame, type FigureFrame } from "./figure";
 import {
   backFromWorkoutDraft,
   openWorkoutLibrary,
@@ -157,6 +157,7 @@ function identity(): string {
 }
 
 function releaseWorkout(): void {
+  releaseFigureFrame("workout");
   run = undefined;
   shown = undefined;
   shownRun = undefined;

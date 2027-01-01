@@ -47,7 +47,13 @@ const restPose: HumanoidPose = {};
 let built: Element | undefined;
 let builtCharacter = -1;
 let builtWardrobe = "";
-let builtFrame: () => FigureFrame | undefined;
+let builtFrame: (() => FigureFrame | undefined) | undefined;
+
+// The model stays reusable, but its frame reader owns the runner's native
+// player and pose stream. A different activity may already own the model.
+export function releaseFigureFrame(wardrobe: Wardrobe): void {
+  if (builtWardrobe === wardrobe) builtFrame = undefined;
+}
 
 /** The posed figure for a character, following `frame` as it changes. */
 export function figureModel(
@@ -63,7 +69,7 @@ export function figureModel(
   ) {
     return built;
   }
-  built = loadFigure(character, wardrobe, () => builtFrame());
+  built = loadFigure(character, wardrobe, () => builtFrame?.());
   builtCharacter = character;
   builtWardrobe = wardrobe;
   return built;
