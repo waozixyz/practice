@@ -6,7 +6,7 @@ import { localDate } from "ziran/time/time";
 import { languageCodes } from "ziran/i18n/languages";
 import type { LinkEdit, LinkRead, LinkReceipt } from "ziran/app/links";
 import type { UnlockAction, UnlockOperation } from "waozi/grants/node";
-import { createSessionDocument } from "./sessions";
+import { checkedSessionDetails } from "./sessions";
 import type { Details } from "./sessions";
 import type { AchievementRead } from "./achievements";
 import { practiceEndpoints } from "./host";
@@ -145,16 +145,6 @@ function writeRequest(
   ) {
     return undefined;
   }
-  const checked: Details = {
-    version: 1,
-    duration_seconds: details.duration_seconds,
-    repetitions: details.repetitions,
-    start_seconds: details.start_seconds,
-    end_seconds: details.end_seconds,
-    cycles: details.cycles,
-    item: details.item,
-    title: details.title
-  };
   const rounds: number[] = [];
   for (let i = 0; i < value.rounds.length; i++) {
     if (typeof value.rounds[i] !== "number") {
@@ -162,19 +152,25 @@ function writeRequest(
     }
     rounds.push(value.rounds[i]);
   }
-  if (
-    createSessionDocument({
-      id: value.session,
-      activity: value.activity,
-      started_at: value.startedAt,
-      local_date: localDate(value.startedAt),
-      rounds,
-      details: checked,
-      mood: 0
-    }) === ""
-  ) {
-    return undefined;
-  }
+  const checked = checkedSessionDetails({
+    id: value.session,
+    activity: value.activity,
+    started_at: value.startedAt,
+    local_date: localDate(value.startedAt),
+    rounds,
+    details: {
+      version: 1,
+      duration_seconds: details.duration_seconds,
+      repetitions: details.repetitions,
+      start_seconds: details.start_seconds,
+      end_seconds: details.end_seconds,
+      cycles: details.cycles,
+      item: details.item,
+      title: details.title
+    },
+    mood: 0
+  });
+  if (checked === undefined) return undefined;
   return provider.create(
     value.session,
     value.activity,

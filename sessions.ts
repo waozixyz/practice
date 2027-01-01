@@ -69,6 +69,10 @@ function sessionDetails(value: unknown): Details | undefined {
   if (!isObject(value) || value.version !== 1) {
     return emptyDetails();
   }
+  return checkedDetails(value);
+}
+
+function checkedDetails(value: Record<string, unknown>): Details | undefined {
   if (
     !bounded(value.duration_seconds, 0, 864000) ||
     !bounded(value.repetitions, 0, 1000) ||
@@ -115,7 +119,7 @@ export function readSession(id: string, text: string): Session | undefined {
   }
   const started = Math.floor(parseRfc3339(row.started_at) / 1000);
   const updated =
-    typeof row.updated_at === "string"
+    typeof row.updated_at === "string" && row.updated_at !== row.started_at
       ? Math.floor(parseRfc3339(row.updated_at) / 1000)
       : started;
   const details = sessionDetails(row.details);
@@ -134,10 +138,10 @@ export function readSession(id: string, text: string): Session | undefined {
       return undefined;
     }
     seconds.push(round.hold_seconds);
-    indices.push(String(10000000000 + round.round_index));
+    if (row.rounds.length > 1) indices.push(String(10000000000 + round.round_index));
   }
-  const order = orderedIndices(indices),
-    rounds: number[] = [];
+  const order = indices.length > 0 ? orderedIndices(indices) : [];
+  const rounds: number[] = indices.length > 0 ? [] : seconds;
   for (let i = 0; i < order.length; i++) {
     if (i > 0 && indices[order[i - 1]] === indices[order[i]]) {
       return undefined;
@@ -239,44 +243,38 @@ function roundsHash(rounds: number[]): string {
   return String(hash);
 }
 
-// Builds the session row Practice stores and syncs. Returns "" when the
-// draft does not fit the stored format.
-export function createSessionDocument(draft: SessionDraft): string {
+// The service validates an incoming draft before dispatch. Only its owner
+// needs to format timestamps, hash rounds and serialize the stored document.
+export function checkedSessionDetails(draft: SessionDraft): Details | undefined {
   if (
     !bounded(draft.activity, 0, 2147483647) ||
     !bounded(draft.started_at, 1, 253402300799) ||
     !bounded(draft.local_date, 10101, 99991231) ||
     calendarDate(dayOrdinal(draft.local_date)) !== draft.local_date ||
-    !bounded(draft.mood, 0, 5)
+    !bounded(draft.mood, 0, 5) ||
+    (draft.rounds.length > 0 && !validRounds(draft.rounds))
   ) {
-    return "";
+    return undefined;
   }
-  if (draft.rounds.length > 0 && !validRounds(draft.rounds)) {
-    return "";
-  }
+  return checkedDetails(draft.details);
+}
+
+// Builds the session row Practice stores and syncs. Returns "" when the
+// draft does not fit the stored format.
+export function createSessionDocument(draft: SessionDraft): string {
+  const details = checkedSessionDetails(draft);
+  if (details === undefined) return "";
   const recorded: { round_index: number; breaths: number; hold_seconds: number }[] = [];
   for (let i = 0; i < draft.rounds.length; i++) {
     recorded.push({ round_index: i, breaths: 0, hold_seconds: draft.rounds[i] });
   }
-  const details: Details = {
-    version: 1,
-    duration_seconds: draft.details.duration_seconds,
-    repetitions: draft.details.repetitions,
-    start_seconds: draft.details.start_seconds,
-    end_seconds: draft.details.end_seconds,
-    cycles: draft.details.cycles,
-    item: draft.details.item,
-    title: draft.details.title
-  };
-  if (sessionDetails(details) === undefined) {
-    return "";
-  }
+  const started = formatUtc(draft.started_at * 1000);
   const row: Record<string, unknown> = {
     id: draft.id,
     activity: draft.activity,
     local_date: draft.local_date,
-    started_at: formatUtc(draft.started_at * 1000),
-    updated_at: formatUtc(draft.started_at * 1000),
+    started_at: started,
+    updated_at: started,
     rounds: recorded,
     rounds_hash: roundsHash(draft.rounds),
     details
