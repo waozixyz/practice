@@ -144,7 +144,7 @@ function MoodPicker(props: {
   const layout = moodLabels(props.locale, props.width);
   return (
     <section className={() => props.opening && writeStatus.value !== "ok"
-      ? "result-hidden" : "result-card result-mood"}>
+      ? "result-card result-mood result-hidden" : "result-card result-mood"}>
       <h2>{t(props.locale, "results_mood_title")}</h2>
       <div className="result-faces">
         {moods.map((face, index) => {
@@ -484,11 +484,13 @@ function HabitOffer(props: {
   // never inferred from the pre-save snapshot or from a previous workout.
   const waiting = writeStatus.value === "unavailable";
   let add = waiting ? undefined : resultHabit(props.summary, props.name);
+  // Keep the flex row even while hidden. Otherwise its buttons can switch
+  // between inline text and flex items during a retained binding update.
   function offerClass(): string {
     if (waiting && writeStatus.value === "ok" && result.value === props.summary) {
       add = resultHabit(props.summary, props.name);
     }
-    return add || status ? "result-card result-habit" : "result-hidden";
+    return add || status ? "result-card result-habit" : "result-card result-habit result-hidden";
   }
   if (!waiting && !add && !status) {
     return null;

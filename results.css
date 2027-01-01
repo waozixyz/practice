@@ -46,7 +46,7 @@
   width: 100%;
   max-width: 600px;
 }
-.result-hidden {
+.result-card.result-hidden {
   display: none;
 }
 .result-body,
