@@ -14,12 +14,26 @@
   flex: 1;
   gap: 0;
 }
+.practice-results,
+.result-scroll {
+  position: relative;
+}
 .result-scroll {
   overflow: auto;
   align-items: center;
   padding: 0 16px;
+}
+/* A glow has no detail. Drawn at a quarter of its size, it costs phones a sixteenth. */
+.result-top-glow {
+  position: absolute;
+  top: 0;
+  left: 37.5%;
+  width: 25%;
+  height: 53px;
+  transform: scale(4);
+  transform-origin: 50% 0;
   background: radial-gradient(
-    circle 170px at 50% 40px,
+    circle 42.5px at 50% 10px,
     var(--result-glow),
     transparent
   );

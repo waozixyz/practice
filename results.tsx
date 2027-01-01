@@ -490,6 +490,7 @@ export function Results(props: ResultsProps) {
       : "results_unsaved_status";
   return (
     <div className="practice-results">
+      <div className="result-top-glow" />
       <div className="result-scroll">
         <div className="result-body">
           <div className="result-header">
