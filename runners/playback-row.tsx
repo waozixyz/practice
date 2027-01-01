@@ -35,6 +35,8 @@ export function PlaybackRow(props: {
   const pressedColor = colors.centerPressed;
   function step(forward: boolean) {
     const disabled = (forward ? props.disableNext : props.disablePrevious) === true;
+    // Without the disabled property: it takes the handlers away, and a button that
+    // turns on during a session would then build the whole page again.
     const ink = disabled ? colors.stepDisabled : colors.step;
     return (
       <Pressable
@@ -42,8 +44,9 @@ export function PlaybackRow(props: {
         accessibilityRole="button"
         accessibilityLabel={forward ? labels.next : labels.previous}
         accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={forward ? props.next : props.previous}
+        onPress={() => {
+          if (!disabled) (forward ? props.next : props.previous)();
+        }}
         style={[styles.step, { opacity: disabled ? 0.4 : 1 }]}
       >
         <Svg height={24} width={24} viewBox="0 0 24 24" aria-hidden={true}>

@@ -942,7 +942,8 @@ export function App(props: {
           const active = canMinimize ? practiceFor(configured.value) : undefined;
           syncBackgroundPlayback(
             active?.key,
-            active === undefined ? "" : activityName(props.locale(), active.activity)
+            active === undefined ? "" : activityName(props.locale(), active.activity),
+            time
           );
         }
         const system = appearance.result.value;

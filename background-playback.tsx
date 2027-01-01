@@ -19,6 +19,7 @@ let visibleWindow = true;
 let screenOn: boolean | undefined = false;
 let runner: string | undefined;
 let hiddenSince: number | undefined;
+let endedAt: number | undefined;
 let pausedTime = 0;
 // Set once the host tells whether the app is in front. Background tabs do not, and
 // may tick more than a second apart.
@@ -102,9 +103,21 @@ export function backgroundRunnerTime(time: number): number | undefined {
   return time - pausedTime;
 }
 
-export function syncBackgroundPlayback(active?: string, title = ""): void {
+// Turning playback off waits for Android's own thread. A frame that gives its time
+// does that a second after the exercise, and not while the results open.
+export function syncBackgroundPlayback(
+  active?: string,
+  title = "",
+  time?: number
+): void {
   runner = active;
   syncScreen();
+  if (active !== undefined || time === undefined || !configuredStatus) {
+    endedAt = undefined;
+  } else {
+    endedAt ??= time;
+    if (time - endedAt < 1000) return;
+  }
   const next = active !== undefined && preference() ? title : "";
   if (configuredStatus !== next) {
     configurationRequested = true;

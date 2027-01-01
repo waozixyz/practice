@@ -52,7 +52,7 @@ export function main(): void {
       let reply = '{"status":"ok"}';
       if (envelope.includes('"practice.v1.read"')) {
         count++;
-        reply = '{"status":"ok","achievementAlerts":false,"data":{"revision":"1","targets":[],"days":[]}}';
+        reply = '{"status":"ok","data":{"revision":"1","targets":[],"days":[]},"achievementAlerts":false}';
         if (count === 2) revision = 3; // A concurrent write while reading.
       }
       return { poll: () => ({ state: "done", reply }) };
@@ -82,8 +82,9 @@ export function main(): void {
     () => selection,
     () => {
       const reply = JSON.stringify({
-        status: "ok", achievementAlerts: alerts,
-        data: { revision: String(version), targets: [], days: [] }
+        status: "ok",
+        data: { revision: String(version), targets: [], days: [] },
+        achievementAlerts: alerts
       });
       return { poll: () => ({ state: "done", reply }) };
     }

@@ -342,8 +342,19 @@ export function practiceAccount(
   let awardView: AchievementRead | undefined;
   let awardLocale = -1;
   let alertView: boolean | undefined;
+  let lastSource: ReturnType<typeof scoped.read> | undefined;
   function projectionSource() {
+    // A read of this document waits until its own write is on the disk, which
+    // takes up to 75 ms on slow phones. Show the history from before the write
+    // until settle() reports it.
+    if (pendingEdit !== undefined && lastSource !== undefined) {
+      const { write } = pendingEdit;
+      if (!write.done() && !write.failed() && !write.conflict()) {
+        return lastSource;
+      }
+    }
     const saved = scoped.read(document);
+    lastSource = saved.ok ? saved : undefined;
     const text = saved.ok && !saved.missing ? saved.text : undefined;
     if (text === undefined || projected !== text) {
       projected = text;
