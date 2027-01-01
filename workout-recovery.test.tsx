@@ -169,6 +169,7 @@ function frame(): boolean {
     phase = 16;
   } else if (finishing && phase === 16) {
     if (bounds("practice-result-status")) return true;
+    if (!bounds("practice-mood-1")) return true;
     expect(
       snapshot.value.data.days.some((day) => day.id === result.value?.sessionId),
       "The workout was discarded during a save"
