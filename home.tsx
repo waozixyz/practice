@@ -31,7 +31,6 @@ import {
   screen,
   goHome,
   snapshot,
-  syncStatus,
   savingSlowly,
   writeStatus,
   readAchievements,
@@ -90,9 +89,8 @@ function statusText(locale: number): string {
   if (status === "failed" || homeSaveFailed) {
     return t(locale, "results_write_failed");
   }
-  if (syncStatus.value === "failed") {
-    return t(locale, "practice_sync_retry");
-  }
+  // An account retry says nothing about the local write. Background sync
+  // keeps its own status and outbox while the exercise remains usable offline.
   return "";
 }
 

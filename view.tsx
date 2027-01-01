@@ -897,9 +897,9 @@ export function App(props: {
           (configured.value === "sunsalutation" || configured.value === "workout" ||
             configured.value === "taichi");
         const breathing = screen.value === "runner" && configured.value === "whm";
-        // Keep checking for account switches during breathing without running
+        // Keep checking for account switches during guided sessions without running
         // the storage pump at animation cadence. Pending writes need faster polls.
-        const slowPoll = compact || (breathing && writeStatus.value !== "unavailable");
+        const slowPoll = compact || ((breathing || guided) && writeStatus.value !== "unavailable");
         const poll =
           lastDataPoll < 0 ||
           time < lastDataPoll ||
@@ -909,7 +909,7 @@ export function App(props: {
           (screen.value !== "home" && screen.value !== "runner");
         setSessionRunning(screen.value === "runner");
         const themeChanged =
-          ((!compact && !breathing) || poll) && appearance.frame(time);
+          ((!compact && !breathing && !guided) || poll) && appearance.frame(time);
         const pendingResult = screen.value === "results" && !compact && !inPicture.value && !hidden &&
           writeStatus.value === "unavailable" && !savingSlowly.value ? result.value : undefined;
         const owner = activeAccount.value;
@@ -981,7 +981,7 @@ export function App(props: {
         // independent of it, including when the first Yoga pose becomes ready.
         const waitingChanged = waiting !== polledWaitingForBreath;
         if (
-          // Guided movement keeps its 100 ms data poll. Between polls, avoid repeating
+          // Between data polls, avoid repeating
           // picture and background service setup while eligibility is stable.
           (compact || breathing || (guided && !shopChanged)) &&
           !poll &&
