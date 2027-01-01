@@ -156,11 +156,18 @@ function identity(): string {
   return identityText;
 }
 
+function releaseWorkout(): void {
+  run = undefined;
+  shown = undefined;
+  shownRun = undefined;
+  spokenRun = undefined;
+}
+
 function resetWorkout(): void {
   if (run !== undefined && !preparing) {
     sessionMusic("workout", false, false);
   }
-  run = undefined;
+  releaseWorkout();
   preparing = false;
   library.value = false;
   exit.value = false;
@@ -260,10 +267,15 @@ function checkpoint(current: Run, force: boolean): void {
   );
 }
 
-function clearCheckpoint(current: Run): void {
-  if (current.identity === identity() && practiceSettingsScope() !== undefined) {
-    changeWorkoutCheckpoint(current.identity, current.checkpointText, undefined);
+function clearCheckpoint(scope: string, text: string): void {
+  if (scope === identity() && practiceSettingsScope() !== undefined) {
+    changeWorkoutCheckpoint(scope, text, undefined);
   }
+}
+
+// Waiting for a receipt must not keep the guide and its animation stream alive.
+function afterSave(scope: string, text: string): () => void {
+  return () => clearCheckpoint(scope, text);
 }
 
 function startRun(
@@ -377,7 +389,7 @@ function finishWorkout(current: Run): void {
   const savable = details.duration_seconds >= 60;
   current.finishing = savable;
   checkpoint(current, true);
-  run = undefined;
+  releaseWorkout();
   finishSession(
     6,
     current.openedAt,
@@ -385,10 +397,10 @@ function finishWorkout(current: Run): void {
     details,
     savable,
     current.id,
-    () => clearCheckpoint(current)
+    afterSave(current.identity, current.checkpointText)
   );
   if (!savable) {
-    clearCheckpoint(current);
+    clearCheckpoint(current.identity, current.checkpointText);
   }
 }
 
@@ -418,7 +430,7 @@ export function workoutFrame(time: number): boolean {
   }
   if (current.identity !== identity()) {
     sessionMusic("workout", false, false);
-    run = undefined;
+    releaseWorkout();
     goHome();
     return true;
   }
@@ -470,7 +482,6 @@ export function workoutFrame(time: number): boolean {
     playBell();
     sayPosition(current, before);
   }
-  const beforeInstruction = workoutInstruction(current, before);
   let next = Math.min(current.timeline.duration, current.elapsed + delta);
   if (current.figureSeekPending && before.phase !== "work") {
     const step = current.timeline.steps[before.index];
@@ -508,7 +519,7 @@ export function workoutFrame(time: number): boolean {
   if (
     position.phase !== before.phase ||
     position.index !== before.index ||
-    workoutInstruction(current, position) !== beforeInstruction
+    switchSides(current, position) !== switchSides(current, before)
   ) {
     words++;
   }
@@ -592,10 +603,10 @@ function leave(current: Run, keep: boolean): void {
         [details.duration_seconds],
         details,
         current.id,
-        () => clearCheckpoint(current)
+        afterSave(current.identity, current.checkpointText)
       );
     } else {
-      clearCheckpoint(current);
+      clearCheckpoint(current.identity, current.checkpointText);
     }
   }
   resetWorkout();
@@ -800,18 +811,21 @@ export function workoutBack(): void {
   }
 }
 
+// Only the side plank changes its hint within a single exercise phase.
+function switchSides(current: Run, position: WorkoutPosition): boolean {
+  if (current.mode !== 0 || position.phase !== "work") return false;
+  const step = current.timeline.steps[position.index];
+  return step.exercise === 11 && position.elapsed >= step.work / 2 &&
+    position.elapsed < step.work * 0.6;
+}
+
 function workoutInstruction(current: Run, position: WorkoutPosition): string {
   const step = current.timeline.steps[position.index];
   const exercise = exerciseNames[step.exercise];
   let instruction = "workout_name_" + exercise;
   if (position.phase === "work") {
     instruction = "workout_tip_" + exercise;
-    if (
-      current.mode === 0 &&
-      step.exercise === 11 &&
-      position.elapsed >= step.work / 2 &&
-      position.elapsed < step.work * 0.6
-    ) {
+    if (switchSides(current, position)) {
       instruction = "workout_switch_sides";
     } else if (current.mode === 2 && step.variant > 0) {
       instruction = [

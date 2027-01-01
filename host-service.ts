@@ -271,10 +271,11 @@ export function createPracticeService(
       if (envelope.endpoint === practiceEndpoints.result) {
         return unavailable;
       }
-      for (let i = 0; i < writes.length; i++) {
-        if (receipt(writes[i]) === pending) {
-          return unavailable;
-        }
+      // A new write is accepted only once its predecessor settles. Older
+      // entries are final and need no polling or reply serialization here.
+      const last = writes[writes.length - 1];
+      if (last !== undefined && last.receipt.poll !== undefined && receipt(last) === pending) {
+        return unavailable;
       }
       let awards: string[] | undefined;
       const result = writeRequest(provider, value, (ids) => {

@@ -208,6 +208,11 @@ export function isSessionRunning(): boolean {
   return sessionRunning;
 }
 
+interface EmbeddedPractice {
+  ready: () => boolean;
+  read: () => { history: LinkRead; preference: boolean | undefined };
+}
+
 /** One client state machine for an explicitly chosen Practice transport. */
 export function createPracticeClient(
   selected: () => PracticeScope | undefined,
@@ -217,7 +222,8 @@ export function createPracticeClient(
     request: string
   ) => InstalledInvocation | undefined,
   documentChanges?: () => number | undefined,
-  guestPays: () => boolean = () => false
+  guestPays: () => boolean = () => false,
+  embedded?: EmbeddedPractice
 ): PracticeHost {
   let scope: PracticeScope | undefined;
   let generation = 0;
@@ -311,7 +317,27 @@ export function createPracticeClient(
       createsSession: value.kind === "create"
     });
     writing = "unavailable";
+    // Overlap the local durable write with the first Results paint. Keep the
+    // receipt in the same queue and consume it only on a later client frame.
+    if (queue.length === 1 && queue[0].createsSession && embedded?.ready()) {
+      dispatch(queue[0]);
+    }
     return writing;
+  }
+
+  function dispatch(write: Write): boolean {
+    write.invocation = call(
+      write.accepted ? practiceEndpoints.result : practiceEndpoints.write,
+      write.accepted ? JSON.stringify({ id: write.id }) : write.request
+    );
+    if (write.invocation === undefined) {
+      writing = "unavailable";
+      queue = [];
+      return false;
+    }
+    // A write is sent once. A missing receipt is never a reason to resubmit.
+    write.accepted = true;
+    return true;
   }
 
   function writeFrame(): boolean {
@@ -319,19 +345,7 @@ export function createPracticeClient(
       return false;
     }
     const write = queue[0];
-    if (write.invocation === undefined) {
-      write.invocation = call(
-        write.accepted ? practiceEndpoints.result : practiceEndpoints.write,
-        write.accepted ? JSON.stringify({ id: write.id }) : write.request
-      );
-      if (write.invocation === undefined) {
-        writing = "unavailable";
-        queue = [];
-        return true;
-      }
-      // A write is sent once. A missing receipt is never a reason to resubmit.
-      write.accepted = true;
-    }
+    if (write.invocation === undefined && !dispatch(write)) return true;
     const invocation = write.invocation;
     if (invocation === undefined) {
       return false;
@@ -435,6 +449,35 @@ export function createPracticeClient(
     };
   }
 
+  function updateHistory(
+    next: LinkRead, preference: boolean | undefined, changed: boolean, linksOnly: boolean
+  ): boolean {
+    // An unchanged poll must not invalidate the entire host screen.
+    // A preference can change independently of the session revision.
+    if (
+      next.status !== syncing ||
+      next.data?.revision !== data.data?.revision ||
+      preference !== alertPreference
+    ) {
+      // Awards share the document with sessions. Keep the revision for
+      // achievement reads, but an empty history has no linked edits
+      // whose base needs refreshing. Never hide a write or scope change.
+      const unchangedLinks =
+        linksOnly && !changed && syncing === "ok" && next.status === "ok" &&
+        preference === alertPreference && data.data?.days.length === 0 &&
+        next.data?.days.length === 0 &&
+        JSON.stringify(data.data?.targets) === JSON.stringify(next.data?.targets);
+      data = next;
+      syncing = next.status;
+      alertPreference = preference;
+      changed = !unchangedLinks;
+    }
+    if (alertPreference === false) {
+      awardAlerts = [];
+    }
+    return changed;
+  }
+
   return {
     frame: (time, linksOnly = false) => {
       let changed = select();
@@ -442,6 +485,8 @@ export function createPracticeClient(
         return changed;
       }
       changed = writeFrame() || changed;
+      // A pending write will invalidate history when its receipt arrives.
+      if (queue.length > 0 && reading === undefined) return changed;
       // nextRead is zero after a write or a new selection, which still reads.
       const waiting = sessionRunning && nextRead !== 0 && data.data !== undefined;
       if (reading === undefined && time >= nextRead && !waiting) {
@@ -454,6 +499,10 @@ export function createPracticeClient(
         nextRead = time + 2000;
         if (reuse) return changed;
         readChanges = changes;
+        if (embedded !== undefined) {
+          const snapshot = embedded.read();
+          return updateHistory(snapshot.history, snapshot.preference, changed, linksOnly);
+        }
         reading = call(practiceEndpoints.read, "{}");
         if (reading === undefined) {
           changed = syncing !== "unavailable" || changed;
@@ -473,29 +522,7 @@ export function createPracticeClient(
             : result.reply?.endsWith('"achievementAlerts":false}')
               ? false
               : undefined;
-          // An unchanged poll must not invalidate the entire host screen.
-          // A preference can change independently of the session revision.
-          if (
-            next.status !== syncing ||
-            next.data?.revision !== data.data?.revision ||
-            preference !== alertPreference
-          ) {
-            // Awards share the document with sessions. Keep the revision for
-            // achievement reads, but an empty history has no linked edits
-            // whose base needs refreshing. Never hide a write or scope change.
-            const unchangedLinks =
-              linksOnly && !changed && syncing === "ok" && next.status === "ok" &&
-              preference === alertPreference && data.data?.days.length === 0 &&
-              next.data?.days.length === 0 &&
-              JSON.stringify(data.data?.targets) === JSON.stringify(next.data?.targets);
-            data = next;
-            syncing = next.status;
-            alertPreference = preference;
-            changed = !unchangedLinks;
-          }
-          if (alertPreference === false) {
-            awardAlerts = [];
-          }
+          changed = updateHistory(next, preference, changed, linksOnly);
         }
       }
       return changed;

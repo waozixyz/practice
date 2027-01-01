@@ -1,4 +1,5 @@
 // Stored history is not re-read while a session runs: ziran run session-reads.test.ts
+import { emptyDetails } from "./sessions";
 import { print } from "ziran";
 import { createPracticeClient, setSessionRunning } from "./installed";
 
@@ -97,5 +98,56 @@ export function main(): void {
   expect(linked.frame(4001), "normal consumers observe every revision");
   alerts = true;
   expect(linked.frame(6001, true), "alert changes remain visible");
+  let ready = true, creates = 0, results = 0, snapshots = 0;
+  let current = true, rejected = false;
+  const local = createPracticeClient(
+    () => current ? selection : undefined,
+    (_contract, _version, envelope) => {
+      let reply = '{"status":"pending"}';
+      if (envelope.includes('"practice.v1.write"')) {
+        creates++;
+      } else if (envelope.includes('"practice.v1.write-result"')) {
+        results++;
+        reply = rejected ? '{"status":"conflict"}' : '{"status":"ok"}';
+      } else {
+        throw "embedded history crossed the installed app transport";
+      }
+      return { poll: () => ({ state: "done", reply }) };
+    },
+    () => 1,
+    () => false,
+    {
+      ready: () => ready,
+      read: () => {
+        snapshots++;
+        return {
+          history: { status: "ok", data: { revision: String(snapshots), targets: [], days: [] } },
+          preference: true
+        };
+      }
+    }
+  );
+  local.frame(1);
+  local.create("session", 6, 1700000000, [75], emptyDetails());
+  expect(creates === 1 && local.writeStatus() === "unavailable", "start before paint, await receipt");
+  local.frame(3000);
+  expect(snapshots === 1 && creates === 1 && results === 0, "no stale read or second send");
+  local.frame(3001);
+  expect(results === 1 && local.writeStatus() === "ok", "durable receipt");
+  expect(local.read().data?.revision === "2" && local.alertPreference() === true, "local readback");
+  ready = false;
+  local.create("next", 6, 1700000100, [75], emptyDetails());
+  local.mood("next", 2);
+  expect(creates === 1, "busy writer queues the session and mood");
+  ready = true;
+  rejected = true;
+  local.frame(3002);
+  local.frame(3003);
+  local.frame(3004);
+  expect(creates === 2 && local.writeStatus() === "conflict", "dependent mood needs success");
+  local.create("old", 6, 1700000200, [75], emptyDetails());
+  current = false;
+  local.frame(3005);
+  expect(creates === 3 && results === 2 && local.read().data === undefined, "drop old receipt on sign-out");
   print("session reads: ok");
 }

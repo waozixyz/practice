@@ -385,9 +385,20 @@ export function createPracticeDataRuntime(
     ) {
       return undefined;
     }
-    const reply = request(envelope);
+    const reply = contract === practiceContract.name ? service(envelope) : linksService(envelope);
     return { poll: () => ({ state: "done", reply }) };
-  }, () => binding === undefined ? undefined : storage.changes?.(), guestDewConnected);
+  }, () => binding === undefined ? undefined : storage.changes?.(), guestDewConnected, {
+    ready: () => binding !== undefined && binding.provider.current() && binding.settle(),
+    read: () => {
+      // The binding checks the exact selected account generation, including
+      // local guests. Its history is already projected for Practice links.
+      const active = binding?.provider;
+      if (active === undefined || !active.current()) {
+        return { history: { status: "unavailable" }, preference: undefined };
+      }
+      return { history: active.read(), preference: active.alertPreference() };
+    }
+  });
   host.unlockScope = guestDewScope;
   const clientFrame = host.frame;
   function frame(linksOnly = false): boolean {

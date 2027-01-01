@@ -53,26 +53,20 @@ const text = readFileSync(new URL("../runners/workout.tsx", import.meta.url), "u
 const file = ts.createSourceFile("workout.tsx", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const progressCode = file.statements.find(n => ts.isFunctionDeclaration(n) &&
   n.name?.text === "workoutProgress").getText(file);
-let track;
-const progressFor = new Function("bounds", `
+let viewportWidth;
+const progressFor = new Function("viewport", `
   ${ts.transpileModule(progressCode, { compilerOptions: options }).outputText}
   return workoutProgress;
-`)(id => {
-  assert.equal(id, "workout-progress");
-  return track;
-});
+`)(() => ({ width: viewportWidth }));
 const workout = { elapsed: 0, timeline: rules.presetTimeline(false) };
 const duration = workout.timeline.duration;
 for (const width of [180, 328]) {
   workout.elapsed = 0;
   workout.departureMs = undefined;
-  track = undefined;
+  viewportWidth = width;
   const bar = progressFor(workout);
   assert.equal(bar.value(), 0);
-  assert.equal(bar.frame(), false);
-  track = { width: 0 };
-  assert.equal(bar.frame(), false);
-  track.width = width;
+  assert.equal(bar.id, "workout-progress");
   let edge = -1;
   for (; workout.elapsed < duration; workout.elapsed += 16) {
     if (bar.frame()) ++edge;
@@ -88,7 +82,7 @@ for (const width of [180, 328]) {
   assert.equal(bar.value(), 100);
   assert.deepEqual(bar.frame(), { bindings: true });
 }
-const names = ["workoutFrame", "figureFrame", "seek", "setPause", "countDown"];
+const names = ["workoutFrame", "figureFrame", "seek", "setPause", "countDown", "switchSides"];
 const code = file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).map((n) => n.getText(file)).join("\n");
 assert.equal(file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
@@ -96,7 +90,7 @@ assert.equal(file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
 
 // Check the on-screen and spoken cue against the native roll's midpoint.
 const cues = file.statements.filter(n => ts.isFunctionDeclaration(n) &&
-  ["workoutInstruction", "sayPosition"].includes(n.name?.text))
+  ["workoutInstruction", "sayPosition", "switchSides"].includes(n.name?.text))
   .map(n => n.getText(file)).join("\n");
 for (const timeline of [rules.presetTimeline(false), oldLong]) {
   const said = [];
@@ -133,7 +127,7 @@ function player(timeline, elapsed) {
   rules.credit(timeline, state.current.coverage, 0, elapsed);
   const context = {
     ...rules, state, preparing: false, identity: () => "test", sessionMusic: () => {}, goHome: () => {},
-    workoutInstruction: () => "", playBell: () => state.bells++,
+    playBell: () => state.bells++,
     sayPosition: (_, p) => state.spoken.push(p.phase),
     checkpoint: () => state.checkpoints++, finishWorkout: () => state.result++,
     figureFinishDuration: () => 3200, figurePlayerFinished: (p) => {
@@ -150,12 +144,12 @@ function player(timeline, elapsed) {
   const js = ts.transpileModule(code, { compilerOptions: options }).outputText;
   state.api = new Function(...Object.keys(context), "exports", `
     const moment = {};
-    let run=state.current, countdown=0, previousTime=-1, figureClock=0, spoken="";
+    let run=state.current, words=0, countdown=0, previousTime=-1, figureClock=0, spoken="";
     let shown, shownRun, shownPaint=-1, shownWidth=0, shownHeight=0, shownDark=false;
     const repaint={value:0}, paused={value:false}, exit={value:false}, inPicture={value:false};
     ${js}
     return {workoutFrame, figureFrame, seek, setPause,
-      countdown:()=>countdown, picture:(value)=>inPicture.value=value};
+      words:()=>words, countdown:()=>countdown, picture:(value)=>inPicture.value=value};
   `)(...Object.values(context), {});
   return state;
 }
@@ -220,6 +214,7 @@ for (const short of [false, true]) {
 for (const picture of [false, true]) {
   const timeline = rules.presetTimeline(false);
   const s = player(timeline, 0);
+  s.current.mode = 0;
   s.api.picture(picture);
   s.api.workoutFrame(0);
   let trees = 0, seconds = 0, shown = s.api.countdown();
@@ -235,8 +230,9 @@ for (const picture of [false, true]) {
     trees += tree;
   }
   assert.equal(seconds, 419);
-  // One per phase change, and one when the minute that can be saved is reached.
-  if (!picture) assert.equal(trees, 24);
+  // 23 phase changes plus the beginning and end of the side plank cue.
+  assert.equal(s.api.words(), 25);
+  assert.equal(trees, picture ? seconds : 0);
 }
 
 // Forward in the opening countdown goes to work, even for one exercise.
@@ -245,11 +241,10 @@ for (const timeline of [rules.presetTimeline(false), rules.presetTimeline(true),
   duration: 13000, active: 5000
 }]) {
   const intro = player(timeline, 1000);
-  const position = rules.positionAt(timeline, 1000);
-  intro.api.seek(intro.current, position, -1);
+  intro.api.seek(intro.current, -1);
   assert.equal(intro.checkpoints, 0);
   intro.api.setPause(true);
-  intro.api.seek(intro.current, position, 1);
+  intro.api.seek(intro.current, 1);
   intro.api.workoutFrame(2000);
   assert.equal(intro.current.elapsed, timeline.steps[0].ready);
   assert.equal(intro.current.coverage.played, 1000);
@@ -276,7 +271,7 @@ for (const move of [1, -1]) {
   const before = rules.positionAt(timeline, s.current.elapsed);
   s.current.departureMs = 100;
   const checkpoints = s.checkpoints;
-  s.api.seek(s.current, before, move);
+  s.api.seek(s.current, move);
   assert.equal(s.checkpoints, checkpoints + 1);
   assert.equal(s.current.departureMs, undefined);
   assert.equal(s.current.elapsed, timeline.steps[before.index + move].start);
@@ -294,7 +289,7 @@ const short = player(shortTimeline, 1250);
 short.api.workoutFrame(1000);
 short.api.figureFrame(short.current, 390, 300, false);
 short.spoken = [];
-short.api.seek(short.current, rules.positionAt(shortTimeline, 1250), 1);
+short.api.seek(short.current, 1);
 short.api.workoutFrame(2000);
 short.api.figureFrame(short.current, 390, 300, false);
 short.transitioning = true;
