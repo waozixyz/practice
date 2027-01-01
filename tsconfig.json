@@ -12,6 +12,9 @@
     ],
     "types": [],
     "paths": {
+      "react": ["../../ziran/ziran/modules/react/index.d.ts"],
+      "react-native": ["../../ziran/ziran/modules/react/native.d.ts"],
+      "react-native-svg": ["../../ziran/ziran/modules/react/svg.d.ts"],
       "ziran/*": ["../../ziran/ziran/modules/*"],
       "waozi/entity/inbe-*": ["../entity/profile/inbe-*.ts"],
       "waozi/entity/profile": ["../entity/profile/api.ts"],
@@ -26,6 +29,8 @@
   ],
   "exclude": [
     "modules",
-    "build"
+    "build",
+    "runners/breath-counter.test.ts",
+    "runners/pattern-face.test.ts"
   ]
 }

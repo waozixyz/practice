@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "typeRoots": ["../../ziran/ziran/node_modules/@types"]
+  },
+  "include": ["runners/breath-counter.test.ts", "runners/pattern-face.test.ts"],
+  "exclude": []
+}
