@@ -39,7 +39,12 @@ static void joint_planes(WorkoutPose *pose, TaiChiRig *rig, int leading, double 
       }
       TaiChiVec3 elbow = taichi_rotate(pole, workout_conjugate(trunk.chest_quat));
       elbow.x *= sign;
-      hand->pole = taichi_lerp3(hand->pole, elbow, hand->flat);
+      double weight = hand->flat;
+      if (hand->mode == WORKOUT_AT_ARM) {
+        // The blended arm already inherits the final planted pole.
+        weight *= 1 - eased((weight - 0.8) / 0.2);
+      }
+      hand->pole = taichi_lerp3(hand->pole, elbow, weight);
     }
   }
 }
@@ -53,7 +58,9 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
   WorkoutPose pose = workout_standing();
   pose.pelvis = taichi_v3(0, 0.904, 0.284);
   workout_feet(&pose, 0.075, 0.301, 0, 0, 0);
-  workout_hands_at(&pose, WORKOUT_AT_ARM, 4, 20, 0.975);
+  // The VRM arms are shorter than the exercise rig. Keep a slight bend
+  // at rest and overhead so neither elbow snaps out of full extension.
+  workout_hands_at(&pose, WORKOUT_AT_ARM, 4, 20, male ? 0.833 : 0.855);
   joint_planes(&pose, rig, -1, 0);
   if (step < 0) {
     return pose;
@@ -64,9 +71,9 @@ static WorkoutPose posture(int step, int other_side, TaiChiRig *rig, int male) {
     pose.hands[0].upright = pose.hands[1].upright = 1;
   } else if (step == 1) {
     workout_body(&pose, 0, 0.893, 0.31, 0, -8, 0, 0, -16, -14);
-    workout_hands_at(&pose, WORKOUT_AT_ARM, 196, 12, 0.985);
+    workout_hands_at(&pose, WORKOUT_AT_ARM, 196, 12, 0.79);
   } else if (step == 10) {
-    workout_hands_at(&pose, WORKOUT_AT_ARM, 178, 30, 0.985);
+    workout_hands_at(&pose, WORKOUT_AT_ARM, 178, 30, 0.78);
     pose.head = -8;
   } else {
     // The authored feet have different ankle-to-ball distances. Anchor the
@@ -149,6 +156,15 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
   WorkoutPose arms = workout_blend(&from, &to, eased((u - 0.08) / 0.84), rig);
   for (int side = 0; side < 2; side++) {
     pose.hands[side] = arms.hands[side];
+    // Soften the elbows during the sweep and turn the fingers forward
+    // before the hands reach the mat.
+    WorkoutHand *hand = &pose.hands[side];
+    if (step == 2 || step == 10) {
+      double flat = hand->flat;
+      hand->at.z -= (0.12 + 0.30 * flat * flat * flat) * flat * (1 - flat);
+      hand->pole.x += 2.0 * flat * (1 - flat);
+      hand->flat += 0.9 * flat * flat * (1 - flat);
+    }
     pose.feet[side] =
         (step == 5 || step == 6 || step == 7 || (step == 8 && to.feet[side].z < 0))
             ? workout_lerp_foot(from.feet[side], to.feet[side], step == 5 ? body : head)
@@ -191,6 +207,10 @@ static WorkoutPose sequence(SalutationTime time, TaiChiRig *rig, int male) {
     pose.pelvis.z = from.pelvis.z +
                     (to.pelvis.z - from.pelvis.z + travel) * eased(u / 0.6) -
                     travel * head;
+    // Keep the longer shin clear until the foot finishes rolling over.
+    if (male) {
+      pose.pelvis.z += 0.004 * eased((u - 0.67) / 0.12) * (1 - eased((u - 0.79) / 0.16));
+    }
   } else if (step == 7) {
     double rise = eased(u / 0.6);
     pose.pelvis.y = from.pelvis.y + (to.pelvis.y - from.pelvis.y) * rise;

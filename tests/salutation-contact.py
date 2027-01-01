@@ -18,12 +18,42 @@ def gap(planes, points):
 
 
 def check(exe, model, item):
-    # From the settled forward fold to the last frame before rising, at 60 Hz.
-    with subprocess.Popen([exe, '0', str(item), str(88 * 60), '.5'], stdout=subprocess.PIPE) as proc:
+    # Sample the full round at 60 Hz, including the approach to the floor.
+    with subprocess.Popen([exe, '0', str(item), str(104 * 60), '.5'], stdout=subprocess.PIPE) as proc:
         names = proc.stdout.readline().decode().split()
-        frames = np.loadtxt(proc.stdout)[22 * 60:]
-        assert proc.wait() == 0 and len(frames) == 66 * 60
+        round_frames = np.loadtxt(proc.stdout)
+        assert proc.wait() == 0 and len(round_frames) == 104 * 60
     nodes, parent, bones, primitives, origins, array, parts_for, dominant = surfaces(model)
+    # Retargeting a straight arm used to snap the elbow into flexion at
+    # prayer. Check local rotation on both sides, including step boundaries.
+    for side in ('left', 'right'):
+        for bone in ('Shoulder', 'UpperArm', 'LowerArm', 'Hand'):
+            start = 10 + 4 * names.index(side + bone)
+            q = round_frames[:, start:start + 4]
+            dot = abs((q[1:] * q[:-1]).sum(axis=1))
+            degrees = 2 * np.degrees(np.arccos(np.clip(dot, 0, 1)))
+            assert degrees.max() < 4, (model, item, side, bone, degrees.max(), degrees.argmax()/60)
+
+    # Evaluate the moving skin, including trousers, as the knees roll into
+    # cobra and the hands approach and leave the mat.
+    for label, samples, suffixes in [
+        ('cobra', round_frames[56*60:64*60], ('UpperLeg', 'LowerLeg')),
+        ('fold', round_frames[np.r_[16*60:22*60, 88*60:94*60]],
+         ('Hand', 'Thumb', 'Index', 'Middle', 'Ring', 'Little')),
+    ]:
+        world = transforms(nodes, parent, bones, names, samples)
+        lowest = np.full(len(samples), np.inf)
+        for attrs in primitives:
+            joints = dominant(attrs)
+            mask = np.array([j.removeprefix('left').removeprefix('right').startswith(suffixes)
+                             for j in joints])
+            if mask.any():
+                parts = parts_for(attrs, mask)
+                y = sum(world(i)[:, 1, :] @ part for i, part in parts.items())
+                lowest = np.minimum(lowest, y.min(axis=1) * samples[:, 3] + samples[:, 1])
+        assert np.isfinite(lowest).all() and lowest.min() > -.0005, (model, item, label, lowest.min())
+
+    frames = round_frames[22*60:88*60]
     transform = transforms(nodes, parent, bones, names, frames)
     # Include the approach to each lunge and the entire step out of it.
     # In particular the stepping thigh used to cross the torso at 34 s.
