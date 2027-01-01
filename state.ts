@@ -1,4 +1,4 @@
-import { detachProgress, endProgress } from "./picture-progress";
+import { detachProgress, endProgress, settleProgress } from "./picture-progress";
 import type { SkinPurchase } from "./skin-products";
 import { randomId, signal } from "ziran";
 import type { AccountScope } from "ziran/storage/accounts";
@@ -1151,6 +1151,7 @@ export function saveMood(id: string, mood: number): void {
 // History is the durable acknowledgement for this exact run. A successful
 // preference, mood or different session write cannot retire its checkpoint.
 function finishDiscard(): void {
+  settleProgress();
   const data = snapshot.value.data;
   if (recovering.length) {
     recovering = recovering.filter(item => {

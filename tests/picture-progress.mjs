@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const ts = createRequire(new URL("../../../ziran/ziran/package.json", import.meta.url))("typescript");
 const storage = new Map();
-let event, bells = 0;
+let event, bells = 0, rejectClear = false;
 const noop = () => {};
 const services = {
   ziran: {
@@ -20,6 +20,10 @@ const services = {
       return { ok: true, missing: text === undefined, text: text ?? "" };
     },
     write: (_name, text) => {
+      if (rejectClear && !text) {
+        rejectClear = false;
+        return {done: () => false, failed: () => true, conflict: () => false};
+      }
       storage.set(node + owner, text);
       return { done: () => true, failed: () => false, conflict: () => false };
     }
@@ -176,3 +180,19 @@ pending("ok"); pump();
 assert.deepEqual(days.map(day => day.id), [firstId, id]);
 assert.equal(read(), undefined);
 console.log("PASS desktop recovery, rejected saves, queued completion, pending discard and deletion retry");
+
+mode = "failed";
+finish();
+rejectClear = true;
+state.discardSession("");
+assert(read());
+pump();
+assert.equal(read(), undefined, "a rejected draft deletion revived explicit Discard");
+finish();
+rejectClear = true;
+state.discardSession("");
+restart.beginProgress("sunsalutation");
+restart.trackProgress(15, false, () => ({step: 8}));
+pump();
+assert.equal(read().step, 8, "discard retry removed a later run");
+console.log("PASS rejected draft deletion and replacement protection");

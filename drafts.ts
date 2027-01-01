@@ -10,6 +10,8 @@ export interface Draft {
   // Replace the text only if the store still holds the previous one. Returns
   // the text that the store now holds for the caller.
   change: (previous: string, text: string) => string;
+  // Poll the last accepted change without waiting for the storage worker.
+  settled: () => boolean;
 }
 
 // The storage worker syncs each change to disk, so saving never holds a frame.
@@ -55,5 +57,10 @@ export function openDraft(owner: string, kind: string, oldKey: string): Draft {
     return text;
   }
 
-  return { text: stored, change };
+  function settled(): boolean {
+    const job = pending[pending.length - 1];
+    return !job || job.write.done() || job.write.failed() || job.write.conflict();
+  }
+
+  return { text: stored, change, settled };
 }
