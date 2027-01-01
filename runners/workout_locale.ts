@@ -1,17 +1,18 @@
-import { createI18n } from "ziran/i18n/i18n";
+import type { Catalog } from "ziran/i18n/resources";
+import { createResourceI18n } from "ziran/i18n/resources";
 import { languageCodes } from "ziran/i18n/languages";
-import cs from "./workout_text/cs.txt";
-import de from "./workout_text/de.txt";
-import en from "./workout_text/en.txt";
-import es from "./workout_text/es.txt";
-import fr from "./workout_text/fr.txt";
-import ja from "./workout_text/ja.txt";
-import ko from "./workout_text/ko.txt";
-import pt from "./workout_text/pt.txt";
-import ru from "./workout_text/ru.txt";
-import zh from "./workout_text/zh.txt";
+import cs from "./workout_text/cs.txt?resource";
+import de from "./workout_text/de.txt?resource";
+import en from "./workout_text/en.txt?resource";
+import es from "./workout_text/es.txt?resource";
+import fr from "./workout_text/fr.txt?resource";
+import ja from "./workout_text/ja.txt?resource";
+import ko from "./workout_text/ko.txt?resource";
+import pt from "./workout_text/pt.txt?resource";
+import ru from "./workout_text/ru.txt?resource";
+import zh from "./workout_text/zh.txt?resource";
 
-const catalogs: Record<string, string> = { cs, de, en, es, fr, ja, ko, pt, ru, zh };
+const catalogs: Record<string, Catalog> = { cs, de, en, es, fr, ja, ko, pt, ru, zh };
 
 export function workoutFormat(locale: number, key: string, values: string[]): string {
   const template = workoutText(locale, key);
@@ -28,6 +29,6 @@ export function workoutFormat(locale: number, key: string, values: string[]): st
   return text + template.slice(start);
 }
 
-export const workoutText = createI18n(
+export const workoutText = createResourceI18n(
   languageCodes.map((code) => catalogs[code] ?? en)
 );
