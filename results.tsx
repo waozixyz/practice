@@ -91,23 +91,6 @@ function fitLabel(text: string, width: number, min: number, max: number): string
   );
 }
 
-// A new offer and the faces under it are drawn one frame apart. Together they stop a
-// slow phone for more than a tenth of a second.
-const moodShown = signal("");
-let offerDrawn = "";
-let moodWaits = "";
-
-/** Lets the faces follow an offer; true when the page has to be built for them. */
-export function resultsFrame(): boolean {
-  const waiting = moodWaits;
-  moodWaits = "";
-  if (waiting === "" || waiting !== result.value?.sessionId) {
-    return false;
-  }
-  moodShown.value = waiting;
-  return true;
-}
-
 function MoodPicker(props: {
   locale: number;
   summary: ResultSummary;
@@ -115,11 +98,6 @@ function MoodPicker(props: {
   width: number;
 }) {
   const summary = props.summary;
-  const id = summary.sessionId;
-  if (id !== "" && offerDrawn === id && moodShown.value !== id && summary.mood === 0) {
-    moodWaits = id;
-    return null;
-  }
   return (
     <section className="result-card result-mood">
       <h2>{t(props.locale, "results_mood_title")}</h2>
@@ -459,7 +437,6 @@ function HabitOffer(props: {
   if (!add && !status) {
     return null;
   }
-  offerDrawn = id;
   const title = textLine(t(locale, "results_habit_offer"), props.name);
   return (
     <section className="result-card result-habit">

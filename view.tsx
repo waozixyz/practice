@@ -42,7 +42,7 @@ import {
 } from "./home";
 import { homeBannerFrame, homeBannerMoving } from "./banner";
 import { documents } from "ziran/storage/documents";
-import { PictureResults, Results, resultsFrame } from "./results";
+import { PictureResults, Results } from "./results";
 import {
   onPictureTransition,
   enterPicture,
@@ -1007,10 +1007,8 @@ export function App(props: {
           screen.value === "home" && AppState.currentState === "background",
           system.state === "ready" && system.theme.source === "gtk"
         );
-        const cardsChanged = screen.value === "results" && resultsFrame();
         const changed =
           waitingChanged ||
-          cardsChanged ||
           themeChanged ||
           dataChanged ||
           shopChanged ||

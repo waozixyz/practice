@@ -151,7 +151,10 @@ function frame(): boolean {
     const expected = mode === "finish" ? "3-Minute Workout" : "7-Minute Workout";
     expect(resultTitle(summary, () => t(0, "exercise_workout")) === expected, "Wrong results title: " + expected);
     expect(stored[0].details.title === expected, "Wrong saved title: " + expected);
-    // The same page while a save hangs: silent at first, then a message.
+    phase = 17;
+  } else if (finishing && phase === 17) {
+    // The same page while a save hangs: silent at first, then a message. A frame has
+    // seen the real save end, so its time does not count here.
     writeStatus.value = "unavailable";
     heldAt = Date.now();
     phase = 14;
