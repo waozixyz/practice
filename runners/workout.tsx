@@ -512,14 +512,8 @@ export function workoutFrame(time: number): boolean {
   ) {
     words++;
   }
-  // The words, countdown, progress and figure update in place. Only the buttons
-  // that seek need a fresh tree, when the first or last exercise turns them on or off.
-  return (
-    counted ||
-    (position.phase === "done"
-      ? inPicture.value
-      : !inPicture.value && seekable(current, position) !== seekable(current, before))
-  );
+  // The words, countdown, progress, buttons and figure update in place.
+  return counted || (position.phase === "done" && inPicture.value);
 }
 
 function seek(current: Run, move: number): void {
@@ -546,7 +540,8 @@ function seek(current: Run, move: number): void {
 }
 
 // Which of the buttons for the previous and the next exercise work.
-function seekable(current: Run, position: WorkoutPosition): number {
+function seekable(current: Run): number {
+  const position = positionAt(current.timeline, current.elapsed);
   const last = position.index + 1 === current.timeline.steps.length;
   return (
     (position.index > 0 ? 1 : 0) + (position.phase === "prepare" || !last ? 2 : 0)
@@ -916,7 +911,6 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
     );
   }
   const shownWords = () => workoutWords(current, locale);
-  const buttons = seekable(current, position);
   const canSave = current.coverage.played >= 60000;
   const progress = workoutProgress(current);
   return (
@@ -944,18 +938,22 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
         value={progress.value}
         onFrame={progress.frame}
       />
-      <PlaybackControls
-        locale={locale}
-        previousId="workout-previous"
-        pauseId="workout-pause"
-        nextId="workout-skip"
-        paused={paused.value}
-        previous={() => seek(current, -1)}
-        toggle={() => setPause(!paused.value)}
-        next={() => seek(current, 1)}
-        disablePrevious={(buttons & 1) === 0}
-        disableNext={(buttons & 2) === 0}
-      />
+      <div className="workout-controls" onFrame={bindingFrames(() => seekable(current))}>
+        {() => (
+          <PlaybackControls
+            locale={locale}
+            previousId="workout-previous"
+            pauseId="workout-pause"
+            nextId="workout-skip"
+            paused={paused.value}
+            previous={() => seek(current, -1)}
+            toggle={() => setPause(!paused.value)}
+            next={() => seek(current, 1)}
+            disablePrevious={(seekable(current) & 1) === 0}
+            disableNext={(seekable(current) & 2) === 0}
+          />
+        )}
+      </div>
       {exit.value ? (
         <Dialog
           id="workout-exit-confirm"

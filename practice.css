@@ -170,7 +170,8 @@
   color: var(--practice-accent);
 }
 
-.practice-runner .practice-heading {
+.practice-runner .practice-heading,
+.workout-controls {
   align-self: stretch;
 }
 
