@@ -4,7 +4,7 @@
 - Tap your Dew in the skins shop to buy more. A skin, stars or Tai Chi you cannot pay for yet opens the same page.
 - Results checks for the saved session on the first available frame, rests when idle and shows a saving message only after a second.
 - Results no longer wait for the phone's storage while your session is saved, and the buttons of a workout turn on without a pause.
-- Workouts release the guide and its animation data when they end and start saving as Results opens. Workout, Yoga and Tai Chi create less temporary data while the guide moves.
+- Workouts release the guide and its animation data when they end and start saving as Results opens. Workout reuses the wall and bench as the guide moves. Yoga and Tai Chi also create less temporary data.
 - Pick a simple illustration or animated scenery for each card. Customize groups exercise and audio settings under the exercise name.
 - Tai Chi lesson steps show the duration below the title so long names have room on phones.
 - Custom workouts show the correct English count label even for a single exercise or round.

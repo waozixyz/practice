@@ -372,8 +372,35 @@ static ZxValue load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t coun
   return record(r, names, values, sizeof values / sizeof *values);
 }
 
-static double number_field(ZxRuntime *r, ZxValue input, const char *name) {
-  ZxValue field = zx_get(r, input, zx_utf8(r, name));
+// Keep the live reader's property names rooted with the pose. Recreating them
+// on every tick causes collisions in the runtime's small, weak text cache.
+enum {
+  KEY_EXERCISE, KEY_VARIANT, KEY_SECONDS, KEY_PRIOR, KEY_PRIOR_VARIANT,
+  KEY_PHASE, KEY_ELAPSED, KEY_LENGTH, KEY_TOTAL, KEY_WIDTH, KEY_HEIGHT,
+  KEY_CUSTOM, KEY_MAN, KEY_DARK, KEY_BOXES, KEY_OPACITY, KEY_COUNT
+};
+
+static void workout_keys(ZxRuntime *r, ZxValue *keys) {
+  keys[KEY_EXERCISE] = zx_utf8(r, "exercise");
+  keys[KEY_VARIANT] = zx_utf8(r, "variant");
+  keys[KEY_SECONDS] = zx_utf8(r, "seconds");
+  keys[KEY_PRIOR] = zx_utf8(r, "previous");
+  keys[KEY_PRIOR_VARIANT] = zx_utf8(r, "previousVariant");
+  keys[KEY_PHASE] = zx_utf8(r, "phase");
+  keys[KEY_ELAPSED] = zx_utf8(r, "elapsed");
+  keys[KEY_LENGTH] = zx_utf8(r, "length");
+  keys[KEY_TOTAL] = zx_utf8(r, "total");
+  keys[KEY_WIDTH] = zx_utf8(r, "width");
+  keys[KEY_HEIGHT] = zx_utf8(r, "height");
+  keys[KEY_CUSTOM] = zx_utf8(r, "custom");
+  keys[KEY_MAN] = zx_utf8(r, "man");
+  keys[KEY_DARK] = zx_utf8(r, "dark");
+  keys[KEY_BOXES] = zx_utf8(r, "boxes");
+  keys[KEY_OPACITY] = zx_utf8(r, "boxOpacity");
+}
+
+static double number_field(ZxRuntime *r, ZxValue input, ZxValue key) {
+  ZxValue field = zx_get(r, input, key);
   return field.type == ZX_NUMBER ? field.number : NAN;
 }
 
@@ -424,7 +451,8 @@ static ZxValue workout_player_transitioning(ZxRuntime *r, ZxValue self,
 enum {
   STREAM_FRAME = TAI_CHI_VRM_BONES, STREAM_POSITION, STREAM_SCALE,
   STREAM_VIEW, STREAM_CENTER, STREAM_YAW, STREAM_HEIGHT, STREAM_MIDDLE, STREAM_TILT,
-  STREAM_COUNT
+  STREAM_COUNT, STREAM_BOXES = STREAM_COUNT, STREAM_KEYS,
+  WORKOUT_STREAM_COUNT = STREAM_KEYS + KEY_COUNT
 };
 
 static void update_vec3(ZxRuntime *r, ZxValue vector, TaiChiVec3 v) {
@@ -460,29 +488,43 @@ static ZxValue sample_pose(ZxRuntime *r, const TaiChiVrmPose *pose, const TaiChi
   return frame;
 }
 
+static ZxValue equipment_boxes(ZxRuntime *r, const WorkoutScene *scene) {
+  ZxValue boxes[WORKOUT_BOX_CAPACITY];
+  static const char *const box_fields[] = {"low", "high", "color"};
+  for (int index = 0; index < scene->box_count; index++) {
+    const WorkoutBox *box = &scene->boxes[index];
+    char color[8];
+    snprintf(color, sizeof color, "#%06x", (unsigned)(box->color & 0xffffff));
+    ZxValue values[] = {vec3_value(r, box->low), vec3_value(r, box->high),
+                        zx_utf8(r, color)};
+    boxes[index] = record(r, box_fields, values, 3);
+  }
+  return zx_array(r, boxes, (size_t)scene->box_count);
+}
+
 /* The Workout's moment as a VRM figure frame, with its wall or bench as
    `boxes` (low and high corners in metres, CSS colour) drawn at
    `boxOpacity`. */
 static ZxValue workout_sample(ZxRuntime *r, const ZxValue *args, size_t count,
-                              const ZxValue *buffer) {
+                              const ZxValue *buffer, const ZxValue *keys) {
   if (count != 4 || args[0].type != ZX_OBJECT) {
     zx_error("workoutFrame requires frame parameters");
   }
   ZxValue input = args[0];
-  double exercise = number_field(r, input, "exercise");
-  double variant = number_field(r, input, "variant");
-  double seconds = number_field(r, input, "seconds");
-  double prior = number_field(r, input, "previous");
-  double prior_variant = number_field(r, input, "previousVariant");
-  double phase = number_field(r, input, "phase");
-  double elapsed = number_field(r, input, "elapsed");
-  double length = number_field(r, input, "length");
-  double total = number_field(r, input, "total");
-  double width = number_field(r, input, "width");
-  double height = number_field(r, input, "height");
-  double custom = number_field(r, input, "custom");
-  double man = number_field(r, input, "man");
-  double dark = number_field(r, input, "dark");
+  double exercise = number_field(r, input, keys[KEY_EXERCISE]);
+  double variant = number_field(r, input, keys[KEY_VARIANT]);
+  double seconds = number_field(r, input, keys[KEY_SECONDS]);
+  double prior = number_field(r, input, keys[KEY_PRIOR]);
+  double prior_variant = number_field(r, input, keys[KEY_PRIOR_VARIANT]);
+  double phase = number_field(r, input, keys[KEY_PHASE]);
+  double elapsed = number_field(r, input, keys[KEY_ELAPSED]);
+  double length = number_field(r, input, keys[KEY_LENGTH]);
+  double total = number_field(r, input, keys[KEY_TOTAL]);
+  double width = number_field(r, input, keys[KEY_WIDTH]);
+  double height = number_field(r, input, keys[KEY_HEIGHT]);
+  double custom = number_field(r, input, keys[KEY_CUSTOM]);
+  double man = number_field(r, input, keys[KEY_MAN]);
+  double dark = number_field(r, input, keys[KEY_DARK]);
   if (!valid_integer(exercise, 0, WORKOUT_MOVE_COUNT - 1) ||
       !valid_integer(variant, 0, 3) || !valid_integer(seconds, 5, 300) ||
       !valid_integer(prior, -1, WORKOUT_MOVE_COUNT - 1) ||
@@ -507,28 +549,31 @@ static ZxValue workout_sample(ZxRuntime *r, const ZxValue *args, size_t count,
                         (int)dark, width / height, args[2].number, args[3].number != 0);
   TaiChiVrmPose pose = workout_vrm_pose(p, &scene, (int)man, args[3].number != 0);
   ZxValue frame = sample_pose(r, &pose, &scene.framing, buffer);
-  ZxValue boxes[WORKOUT_BOX_CAPACITY];
-  static const char *const box_fields[] = {"low", "high", "color"};
-  for (int index = 0; index < scene.box_count; index++) {
-    const WorkoutBox *box = &scene.boxes[index];
-    char color[8];
-    snprintf(color, sizeof color, "#%06x", (unsigned)(box->color & 0xffffff));
-    ZxValue values[] = {vec3_value(r, box->low), vec3_value(r, box->high),
-                        zx_utf8(r, color)};
-    boxes[index] = record(r, box_fields, values, 3);
+  // During a seek the visible equipment can still belong to the previous
+  // move. Only the displayed prop and theme determine its geometry and ink.
+  // Opacity changes independently, and hidden equipment has no boxes.
+  ZxValue key = zx_number(scene.box_count ? 1 + 2 * p->shown.prop + dark : 0);
+  ZxValue boxes = buffer ? zx_get(r, buffer[STREAM_BOXES], key) : zx_void();
+  if (boxes.type != ZX_ARRAY) {
+    boxes = equipment_boxes(r, &scene);
+    if (buffer) {
+      zx_set(r, buffer[STREAM_BOXES], key, boxes);
+    }
   }
-  zx_set(r, frame, zx_utf8(r, "boxes"), zx_array(r, boxes, (size_t)scene.box_count));
-  zx_set(r, frame, zx_utf8(r, "boxOpacity"), zx_number(scene.box_opacity));
+  zx_set(r, frame, keys[KEY_BOXES], boxes);
+  zx_set(r, frame, keys[KEY_OPACITY], zx_number(scene.box_opacity));
   return frame;
 }
 
 static ZxValue workout_frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
   (void)self;
-  return workout_sample(r, args, count, NULL);
+  ZxValue keys[KEY_COUNT];
+  workout_keys(r, keys);
+  return workout_sample(r, args, count, NULL, keys);
 }
 
 static ZxValue sample_workout_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t count) {
-  return workout_sample(r, args, count, self.heap->items);
+  return workout_sample(r, args, count, self.heap->items, self.heap->items + STREAM_KEYS);
 }
 
 static ZxValue salutation_sample(ZxRuntime *r, const ZxValue *args, size_t count,
@@ -566,7 +611,7 @@ static ZxValue sample_stream(ZxRuntime *r, ZxValue self, const ZxValue *args, si
 // A stream owns its mutable bone arrays through traced native captures. The
 // snapshot API remains independent for the home card and character previews.
 static ZxValue pose_stream(ZxRuntime *r, ZxNative sample) {
-  ZxValue buffer[STREAM_COUNT];
+  ZxValue buffer[WORKOUT_STREAM_COUNT];
   TaiChiVrmPose initial = {.scale = 1};
   TaiChiFraming framing = {0};
   ZxValue frame = placed_pose(r, &initial, pose_bones(r, NULL, buffer));
@@ -581,6 +626,11 @@ static ZxValue pose_stream(ZxRuntime *r, ZxNative sample) {
   buffer[STREAM_TILT] = zx_utf8(r, "tilt");
   buffer[STREAM_HEIGHT] = zx_utf8(r, "viewHeight");
   buffer[STREAM_MIDDLE] = zx_utf8(r, "viewCenter");
+  if (sample == sample_workout_stream) {
+    buffer[STREAM_BOXES] = zx_array(r, NULL, 0);
+    workout_keys(r, buffer + STREAM_KEYS);
+    return zx_native_closure(r, sample, buffer, WORKOUT_STREAM_COUNT);
+  }
   return zx_native_closure(r, sample, buffer, STREAM_COUNT);
 }
 
