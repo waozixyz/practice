@@ -86,6 +86,16 @@ static void workout_frames(ZxRuntime *r) {
          (double)bytes[0] / frames, (double)bytes[1] / frames);
   assert(props && props < frames && bytes[1] < bytes[0] / 20);
   assert(reused >= frames - (1 + 2 * WORKOUT_MOVE_COUNT));
+  // Retain the stale handle across collection. Another player's lifetime is
+  // independent, and runtime disposal must never free this allocation twice.
+  void *other_player = zx_userdata_data(player, &workout_player_class);
+  assert(other_player && zx_userdata_data(live, &workout_player_class) != other_player);
+  release_workout_player(r, zx_void(), &live, 1);
+  assert(!zx_userdata_data(live, &workout_player_class));
+  release_workout_player(r, zx_void(), &live, 1);
+  zx_collect(r);
+  assert(zx_userdata_data(player, &workout_player_class) == other_player);
+  printf("released %zu native bytes per workout before collection\n", sizeof(WorkoutPlayback));
 }
 
 int main(void) {

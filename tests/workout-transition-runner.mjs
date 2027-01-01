@@ -82,7 +82,8 @@ for (const width of [180, 328]) {
   assert.equal(bar.value(), 100);
   assert.deepEqual(bar.frame(), { bindings: true });
 }
-const names = ["workoutFrame", "figureFrame", "seek", "setPause", "countDown", "switchSides"];
+const names = ["workoutFrame", "figureFrame", "seek", "setPause", "countDown", "switchSides",
+  "releaseWorkout", "endWorkoutPreview"];
 const code = file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).map((n) => n.getText(file)).join("\n");
 assert.equal(file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
@@ -111,7 +112,7 @@ for (const timeline of [rules.presetTimeline(false), oldLong]) {
 }
 
 function player(timeline, elapsed) {
-  const state = { moments: [], finished: false, transitioning: false,
+  const state = { releases: 0, moments: [], finished: false, transitioning: false,
     transitionQueries: 0, result: 0, checkpoints: 0, bells: 0, spoken: [] };
   state.current = {
     timeline, elapsed, identity: "test", character: 1, mode: 2,
@@ -126,6 +127,8 @@ function player(timeline, elapsed) {
   };
   rules.credit(timeline, state.current.coverage, 0, elapsed);
   const context = {
+    releaseFigurePlayer: p => { assert.equal(p, state.current.figurePlayer); state.releases++; },
+    releaseFigureFrame: w => assert.equal(w, "workout"),
     ...rules, state, preparing: false, identity: () => "test", sessionMusic: () => {}, goHome: () => {},
     playBell: () => state.bells++,
     sayPosition: (_, p) => state.spoken.push(p.phase),
@@ -145,13 +148,36 @@ function player(timeline, elapsed) {
   state.api = new Function(...Object.keys(context), "exports", `
     const moment = {};
     let run=state.current, words=0, countdown=0, previousTime=-1, figureClock=0, spoken="";
-    let shown, shownRun, shownPaint=-1, shownWidth=0, shownHeight=0, shownDark=false;
+    let spokenRun=run;
     const repaint={value:0}, paused={value:false}, exit={value:false}, inPicture={value:false};
     ${js}
-    return {workoutFrame, figureFrame, seek, setPause,
+    return {workoutFrame, figureFrame, seek, setPause, releaseWorkout, endWorkoutPreview,
+      preview: () => preparing = true,
       words:()=>words, countdown:()=>countdown, picture:(value)=>inPicture.value=value};
   `)(...Object.values(context), {});
   return state;
+}
+
+// A single borrowed frame per run, including resize and theme changes. A
+// retiring canvas can still ask for its last pose after playback is freed.
+for (const preview of [false, true]) {
+  const s = player(rules.presetTimeline(true), 0);
+  if (preview) s.api.preview();
+  const frame = s.api.figureFrame(s.current, 390, 300, false);
+  assert.equal(s.api.figureFrame(s.current, 390, 300, false), frame);
+  assert.equal(frame.revision, 1);
+  for (let i = 1; i <= 600; i++) {
+    assert.equal(s.api.figureFrame(s.current, 390, 300 + i, i % 2 === 0), frame);
+    assert.equal(frame.revision, i + 1);
+    assert.equal(frame.boxes.length, 0);
+  }
+  s.api.endWorkoutPreview();
+  assert.equal(s.releases, Number(preview));
+  s.api.releaseWorkout();
+  s.api.releaseWorkout();
+  assert.equal(s.releases, 1);
+  assert.equal(s.api.figureFrame(s.current, 250, 100, true), frame);
+  assert.equal(s.moments.length, 601);
 }
 
 for (const short of [false, true]) {

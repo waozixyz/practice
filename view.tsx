@@ -154,6 +154,7 @@ import {
   workoutResume,
   workoutTakeOver,
   workoutStart,
+  endWorkoutPreview,
   workoutCanPicture,
   workoutDismissPicture,
   workoutTitle
@@ -325,6 +326,7 @@ export function startAhead(): { id: string; show: () => () => void } | undefined
         openRunner(card.id, true);
       }
       return () => {
+        if (configured.value === "workout") endWorkoutPreview();
         configured.value = "";
         screen.value = "home";
       };

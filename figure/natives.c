@@ -428,6 +428,20 @@ static ZxValue workout_player(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_userdata(r, &workout_player_class, p, zx_void());
 }
 
+// The runner owns the native playback. The traced handle may outlive the
+// last canvas callback, so disarm it before freeing its private allocation.
+static ZxValue release_workout_player(ZxRuntime *r, ZxValue self,
+                                      const ZxValue *args, size_t count) {
+  (void)r; (void)self;
+  if (count != 1 || args[0].type != ZX_USERDATA ||
+      args[0].heap->userdata_class != &workout_player_class)
+    zx_error("invalid workout playback");
+  WorkoutPlayback *p = zx_userdata_data(args[0], &workout_player_class);
+  args[0].heap->data = NULL;
+  free(p);
+  return zx_void();
+}
+
 static ZxValue workout_player_finished(ZxRuntime *r, ZxValue self,
                                        const ZxValue *args, size_t count) {
   (void)r; (void)self;
@@ -676,6 +690,7 @@ void zx_practice_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "practice.workoutFrame", workout_frame);
   zx_register_native(r, "practice.workoutStream", workout_stream);
   zx_register_native(r, "practice.workoutPlayer", workout_player);
+  zx_register_native(r, "practice.releaseWorkoutPlayer", release_workout_player);
   zx_register_native(r, "practice.workoutPlayerFinished", workout_player_finished);
   zx_register_native(r, "practice.workoutPlayerTransitioning", workout_player_transitioning);
   zx_register_native(r, "practice.workoutFinishDuration", workout_finish_duration);

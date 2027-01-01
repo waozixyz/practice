@@ -12,6 +12,8 @@ export interface FigureBox {
 }
 
 export interface FigureTransform {
+  // A stream can update the same transform in place between scene paints.
+  revision?: number;
   position: Point;
   rotation: Point;
   scale: Point;
@@ -146,6 +148,7 @@ export function FigureScene(props: {
   const redraw = { scene: true as const };
   const style = `width:${props.width}px;height:${props.height}px`;
   let displayed = props.frame();
+  let revision = displayed.revision;
   // The lights sit in plain world space beside the figure, like any
   // three.js studio: the old scaled studio turned its light rig with the
   // framing, but that turn canceled out of every dot(normal, light)
@@ -166,10 +169,11 @@ export function FigureScene(props: {
       return false;
     }
     const next = props.frame();
-    if (next === displayed) {
+    if (next === displayed && next.revision === revision) {
       return false;
     }
     displayed = next;
+    revision = next.revision;
     return redraw;
   }
   return (

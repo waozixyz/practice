@@ -47,3 +47,27 @@ assert.equal(api.figureRead(0), false);
 assert.equal(polls.at(-1), first.bytes);
 assert.deepEqual(opens, ["assets/figure/woman.vrm", "assets/figure/man.vrm"]);
 console.log("PASS one open per guide, pending parse, mount and readiness after eviction");
+
+// The canvas reads the revision before the next sample mutates its frame.
+const scene = {};
+const sceneSource = readFileSync(new URL("../runners/scene.tsx", import.meta.url), "utf8");
+const sceneJs = ts.transpileModule(sceneSource, {fileName: "scene.tsx", compilerOptions: {
+  target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+  jsx: ts.JsxEmit.React, jsxFactory: "element"
+}}).outputText;
+new Function("exports", "require", "element", sceneJs)(scene, () => host, (_, props) => props);
+let live = true, current = {revision: 1};
+const canvas = scene.FigureScene({frame: () => current, active: () => live});
+assert.equal(canvas.onFrame(), false);
+current.revision++;
+assert.deepEqual(canvas.onFrame(), {scene: true});
+assert.equal(canvas.onFrame(), false);
+current = {};
+assert.deepEqual(canvas.onFrame(), {scene: true});
+assert.equal(canvas.onFrame(), false);
+current = {};
+assert.deepEqual(canvas.onFrame(), {scene: true});
+live = false;
+current = {revision: 3};
+assert.equal(canvas.onFrame(), false);
+console.log("PASS mutable and snapshot scene redraws, stopped canvas");

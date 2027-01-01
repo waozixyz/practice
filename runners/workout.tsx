@@ -60,6 +60,11 @@ interface FigureMoment {
 }
 
 interface WorkoutFrame extends FigureFrame {
+  revision: number;
+  paint: number;
+  width: number;
+  height: number;
+  dark: boolean;
   boxes: FigureBox[];
   boxOpacity: number;
 }
@@ -73,6 +78,7 @@ type FigureReader = (
 
 const createFigureStream = native("practice.workoutStream") as () => FigureReader;
 const createFigurePlayer = native("practice.workoutPlayer") as () => unknown;
+const releaseFigurePlayer = native("practice.releaseWorkoutPlayer") as (player: unknown) => void;
 const figurePlayerFinished = native("practice.workoutPlayerFinished") as (
   player: unknown
 ) => boolean;
@@ -101,15 +107,8 @@ const moment: FigureMoment = {
   dark: 0
 };
 
-// The frame the figure model follows; the latest the runner computed.
-let shown: WorkoutFrame | undefined;
-let shownRun: Run | undefined;
-let shownPaint = -1;
-let shownWidth = 0;
-let shownHeight = 0;
-let shownDark = false;
-
 interface Run extends WorkoutCheckpoint {
+  frame?: WorkoutFrame;
   figurePlayer: unknown;
   figureAt: FigureReader;
   figureSeekPending: boolean;
@@ -158,10 +157,17 @@ function identity(): string {
 
 function releaseWorkout(): void {
   releaseFigureFrame("workout");
+  if (run !== undefined) releaseFigurePlayer(run.figurePlayer);
   run = undefined;
-  shown = undefined;
-  shownRun = undefined;
   spokenRun = undefined;
+}
+
+// An offscreen preparation never goes through Finish or Discard.
+export function endWorkoutPreview(): void {
+  if (preparing) {
+    releaseWorkout();
+    preparing = false;
+  }
 }
 
 function resetWorkout(): void {
@@ -285,6 +291,7 @@ function startRun(
   scope: string,
   text: string
 ): void {
+  if (run !== undefined) releaseWorkout();
   const current: Run = {
     figurePlayer: createFigurePlayer(),
     figureAt: createFigureStream(),
@@ -703,21 +710,18 @@ function figureFrame(
   height: number,
   dark: boolean
 ): WorkoutFrame {
+  const shown = current.frame;
+  const paint = repaint.value;
+  // A retiring canvas may still read its last pose during a screen switch.
+  // It must never sample the released player or a new session's stream.
   if (
     shown !== undefined &&
-    shownRun === current &&
-    shownPaint === repaint.value &&
-    shownWidth === width &&
-    shownHeight === height &&
-    shownDark === dark
+    (run !== current ||
+      (shown.paint === paint && shown.width === width &&
+        shown.height === height && shown.dark === dark))
   ) {
     return shown;
   }
-  shownRun = current;
-  shownPaint = repaint.value;
-  shownWidth = width;
-  shownHeight = height;
-  shownDark = dark;
   const position = positionAt(current.timeline, current.elapsed);
   const step = current.timeline.steps[position.index];
   const previous =
@@ -748,16 +752,31 @@ function figureFrame(
     figureClock,
     paused.value || exit.value
   );
-  shown = {
+  const camera = frameCamera(record.view, height);
+  // The stream mutates the pose and transform arrays in place. Lend one
+  // frame to the scene and advance its revision only on an actual sample.
+  if (shown !== undefined) {
+    shown.revision++;
+    shown.paint = paint;
+    shown.width = width;
+    shown.height = height;
+    shown.dark = dark;
+    shown.camera = camera;
+    shown.boxes = record.boxes;
+    shown.boxOpacity = record.boxOpacity;
+    return shown;
+  }
+  current.frame = {
+    revision: 1, paint, width, height, dark,
     pose: record.pose,
     position: record.position,
     rotation: record.rotation,
     scale: record.scale,
-    camera: frameCamera(record.view, height),
+    camera,
     boxes: record.boxes,
     boxOpacity: record.boxOpacity
   };
-  return shown;
+  return current.frame;
 }
 
 function Figure(props: { run: Run; dark: boolean }) {
@@ -774,6 +793,7 @@ function Figure(props: { run: Run; dark: boolean }) {
   return (
     <FigureScene
       id="workout-figure"
+      active={() => run === current}
       width={width}
       height={height}
       frame={frame}
