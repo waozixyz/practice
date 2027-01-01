@@ -20,6 +20,7 @@ import { Dialog } from "ziran/ui/dialog";
 import { Snackbar } from "ziran/mui/snackbar";
 import { cancelAccount } from "waozi/entity/profile";
 import { profileTheme, standaloneAccountsDue } from "waozi/entity/profile";
+import { isObject } from "ziran/json/json";
 import { beginProgress, trackProgress } from "./picture-progress";
 import { activeAccount, goHome, openPractice, savingFrame } from "./state";
 import {
@@ -68,6 +69,7 @@ import {
   whmFrame,
   whmPause,
   whmRestore,
+  whmResume,
   whmProgress,
   whmStart,
   whmCanPicture,
@@ -83,6 +85,7 @@ import {
   meditationPrepare,
   meditationPause,
   meditationRestore,
+  meditationResume,
   meditationProgress,
   meditationStart,
   meditationCanPicture,
@@ -95,6 +98,7 @@ import {
   patternsPrepare,
   patternsPause,
   patternsRestore,
+  patternsResume,
   patternsProgress,
   patternsStart,
   patternsCanPicture,
@@ -107,6 +111,8 @@ import {
   salutationLeave,
   salutationPause,
   salutationRestore,
+  salutationGoesOn,
+  salutationResume,
   salutationProgress,
   salutationStart,
   salutationCanPicture,
@@ -120,6 +126,7 @@ import {
   taiChiFrame,
   taiChiPause,
   taiChiRestore,
+  taiChiResume,
   taiChiProgress,
   taiChiStart,
   taiChiCanPicture
@@ -130,6 +137,7 @@ import {
   astralFrame,
   astralPause,
   astralRestore,
+  astralResume,
   astralProgress,
   astralStart,
   astralCanPicture,
@@ -142,6 +150,9 @@ import {
   workoutBack,
   workoutFrame,
   workoutPause,
+  workoutHandOver,
+  workoutResume,
+  workoutTakeOver,
   workoutStart,
   workoutCanPicture,
   workoutDismissPicture,
@@ -256,9 +267,10 @@ let appLocale = () => 0;
 
 const guideOpen = signal(false);
 
-function openRunner(key: string, ahead = false): boolean {
+function openRunner(key: string, ahead = false, taken?: unknown): boolean {
   guideOpen.value = false;
-  const draft = ahead ? undefined : beginProgress(key, activeAccount.value);
+  const saved = ahead ? undefined : beginProgress(key, activeAccount.value);
+  const draft = taken ?? saved;
   if (key === "whm") {
     whmStart();
     if (draft) whmRestore(draft);
@@ -494,6 +506,45 @@ function progress() {
   if (key === "astral_projection") return astralProgress();
   // Workout maintains a separate checkpoint including its exercise plan.
   return undefined;
+}
+
+/** The session on the screen, for a newer build that takes over the window. */
+export function practiceHandOver() {
+  const key = configured.value;
+  if (screen.value !== "runner") return undefined;
+  const data = key === "workout" ? workoutHandOver() || undefined : progress();
+  return data === undefined
+    ? undefined
+    : {
+        key,
+        data,
+        running:
+          key === "sunsalutation" ? salutationGoesOn() : runningSessionClose() !== undefined
+      };
+}
+
+/** Go on with a session of practiceHandOver, at the same moment and paused only if it was. */
+export function practiceTakeOver(saved: unknown): boolean {
+  if (screen.value === "runner" || screen.value === "results" || !isObject(saved)) return false;
+  const key = saved.key;
+  if (typeof key !== "string" || saved.data === undefined) return false;
+  if (key === "workout") {
+    if (!workoutTakeOver()) return false;
+    guideOpen.value = false;
+    openPractice(key);
+  } else if (!openRunner(key, false, saved.data)) {
+    return false;
+  }
+  if (saved.running === true) {
+    if (key === "meditation") meditationResume();
+    if (key === "patterns") patternsResume();
+    if (key === "whm") whmResume();
+    if (key === "sunsalutation") salutationResume();
+    if (key === "taichi") taiChiResume();
+    if (key === "astral_projection") astralResume();
+    if (key === "workout") workoutResume();
+  }
+  return true;
 }
 
 onPictureTransition(() => {

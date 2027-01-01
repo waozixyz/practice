@@ -649,6 +649,12 @@ export function patternsPause() {
   lastTime = 0;
 }
 
+export function patternsResume() {
+  state.paused = false;
+  paint.value++;
+  lastTime = 0;
+}
+
 export function patternsRestore(data: unknown) {
   if (!matches(data, patternsProgress()) || !(data.state.phase >= 0 && data.state.phase < 4 && data.state.parts[data.state.phase] > 0 && data.state.accumulator >= 0 && data.state.accumulator < 1 && data.state.preset >= 0 && data.state.preset < presetCount)) return false;
   state = data.state;

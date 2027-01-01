@@ -884,6 +884,15 @@ export function salutationPause() {
   lastTime = -1;
 }
 
+/** Whether the session goes on by itself, also while the guide still loads. */
+export function salutationGoesOn(): boolean {
+  return !paused && !exitOpen.value;
+}
+
+export function salutationResume() {
+  if (paused) pauseToggle();
+}
+
 export function salutationRestore(data: unknown) {
   if (!matches(data, salutationProgress()) || !(data.state.step >= 0 && data.state.step < 12 && data.state.repetitions > 0 && data.guide.phase >= 0 && data.guide.phase <= phaseClosing)) return false;
   state = data.state;

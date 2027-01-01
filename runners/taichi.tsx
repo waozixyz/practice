@@ -998,6 +998,10 @@ export function taiChiPause() {
   if (taiChiCanPicture()) pauseToggle();
 }
 
+export function taiChiResume() {
+  if (paused && playing >= 0) pauseToggle();
+}
+
 export function taiChiRestore(data: unknown) {
   if (!matches(data, { playing, playback, startedAt }) || !course || !natives ||
       data.playing < 0 || data.playing >= course.items.length || !Number.isInteger(data.playing) ||

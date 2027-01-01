@@ -1,4 +1,8 @@
-import { App as PracticeView, startExercise as launchRunner } from "./view";
+import {
+  App as PracticeView,
+  practiceTakeOver,
+  startExercise as launchRunner
+} from "./view";
 import {
   connectPracticeHost,
   goHome,
@@ -39,6 +43,7 @@ export {
   pictureAction,
   miniExitLabel,
   practiceBack,
+  practiceHandOver,
   practiceName,
   runningPractice,
   startAhead,
@@ -57,6 +62,15 @@ export function practiceRunning(): boolean {
 
 /** Start from another tab, before the hosted view has had a frame of its own. */
 export function startHostedExercise(session: PracticeTabSession, key: string): boolean {
+  return openHosted(session, () => launchRunner(key));
+}
+
+/** Go on with a session of practiceHandOver. False while the account is not ready yet. */
+export function takeOverPractice(session: PracticeTabSession, saved: unknown): boolean {
+  return openHosted(session, () => practiceTakeOver(saved));
+}
+
+function openHosted(session: PracticeTabSession, open: () => boolean): boolean {
   if (screen.value === "runner" || screen.value === "results") return false;
   const binding = session.unlockContext();
   if (!binding?.current()) return false;
@@ -65,7 +79,7 @@ export function startHostedExercise(session: PracticeTabSession, key: string): b
   poll();
   // A change of account resets the runner. Resolve it before starting and
   // reject a request that belonged to the previous account.
-  return binding.current() && session.scope() !== undefined && launchRunner(key);
+  return binding.current() && session.scope() !== undefined && open();
 }
 
 /** A host scroll container should reset when Practice changes screens. */

@@ -483,6 +483,10 @@ export function astralPause() {
   if (astralCanPicture()) pauseToggle();
 }
 
+export function astralResume() {
+  if (paused && course !== undefined && !choosing.value) pauseToggle();
+}
+
 export function astralRestore(data: unknown) {
   if (!matches(data, { id: "", playback, startedAt })) return;
   const selected = practices.find((item) => item.id === data.id);

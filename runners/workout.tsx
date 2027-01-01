@@ -1002,3 +1002,25 @@ export function WorkoutRunner(props: { locale: () => number; dark: () => boolean
 export function workoutPause() {
   if (workoutCanPicture()) setPause(true);
 }
+
+/** Keep the run as it is now. A newer build continues it with workoutTakeOver. */
+export function workoutHandOver(): boolean {
+  if (run === undefined) return false;
+  checkpoint(run, true);
+  return true;
+}
+
+/** Continue the kept run without asking, paused. */
+export function workoutTakeOver(): boolean {
+  resetWorkout();
+  const scope = identity();
+  if (practiceSettingsScope() === undefined) return false;
+  resumeWorkout(scope, workoutCheckpointText(scope));
+  if (run === undefined) return false;
+  setPause(true);
+  return true;
+}
+
+export function workoutResume() {
+  if (run !== undefined && paused.value) setPause(false);
+}

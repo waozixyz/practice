@@ -707,6 +707,12 @@ export function meditationPause() {
   lastTime = 0;
 }
 
+export function meditationResume() {
+  state.paused = false;
+  paint.value++;
+  lastTime = 0;
+}
+
 export function meditationRestore(data: unknown) {
   if (!matches(data, meditationProgress()) || !(data.state.duration > 0 && data.state.remaining >= 0 && data.state.elapsedSeconds >= 0)) return false;
   state = data.state;

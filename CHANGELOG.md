@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- A running session goes on at the same moment when a newer version of the app takes over its window on Linux.
 - Tap your Dew in the skins shop to buy more. A skin, stars or Tai Chi you cannot pay for yet opens the same page.
 - The offer of a new habit and the question how you felt follow one after the other, so slow phones answer touches sooner.
 - A message about saving appears only when it takes longer than a second, so it no longer flashes at the end of a session.

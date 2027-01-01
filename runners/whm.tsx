@@ -854,6 +854,11 @@ export function whmPause() {
   lastTime = 0;
 }
 
+export function whmResume() {
+  paused.value = false;
+  lastTime = 0;
+}
+
 export function whmRestore(data: unknown) {
   if (!matches(data, whmProgress()) || !(data.session.phase >= 0 && data.session.phase <= 4 && data.session.round >= 0 && data.session.round < data.session.results.length && data.session.maxRounds <= data.session.results.length && data.session.breathHalfTicks > 0)) return false;
   session = data.session;
