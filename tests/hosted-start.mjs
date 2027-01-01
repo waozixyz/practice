@@ -8,8 +8,8 @@ function functions(path, names) {
   return file.statements.filter(n => ts.isFunctionDeclaration(n) && names.includes(n.name.text))
     .map(n => n.getText(file).replace(/^export /, "")).join("\n");
 }
-const source = functions("state.ts", ["connectPracticeHost", "startPractice", "accepted", "finishStoring"]) + "\n" +
-  functions("embedded.tsx", ["startHostedExercise"]);
+const source = functions("state.ts", ["connectPracticeHost", "startPractice", "accepted", "finishStoring", "storingSession"]) + "\n" +
+  functions("embedded.tsx", ["openHosted", "startHostedExercise"]);
 const js = ts.transpileModule(source, {compilerOptions: {target: ts.ScriptTarget.ES2022}}).outputText;
 const api = new Function(`
 let selected = "", host, storing;
@@ -27,7 +27,7 @@ function launchRunner(key) {
 }
 ${js}
 return { mount(session) { connectPracticeHost(session); startPractice()(); }, screen,
-  accepted, start: startHostedExercise };`)();
+  accepted, storingSession, start: startHostedExercise };`)();
 let account = "a", change = false;
 let status = "ok";
 const days = [];
@@ -46,18 +46,23 @@ for (const owner of ["a", "b"]) {
   api.screen.value = "home";
 }
 // Keep recovery data until storage acknowledges the specific run.
-let stored = 0;
 status = "unavailable";
-api.accepted(status, "run", () => stored++);
+api.accepted(status, "run", true);
 api.mount(session);
 status = "ok";
 days.push({ id: "other" });
 api.mount(session);
-assert.equal(stored, 0);
+assert(api.storingSession("run"));
 days.push({ id: "run" });
 api.mount(session);
 api.mount(session);
-assert.equal(stored, 1);
+assert(!api.storingSession("run"));
+for (const failure of ["failed", "conflict"]) {
+  api.accepted("unavailable", "retry", true);
+  status = failure;
+  api.mount(session);
+  assert(!api.storingSession("retry"), "failed save blocked recovery");
+}
 change = true;
 assert(!api.start(session, "whm"));
 assert.equal(api.screen.value, "home");

@@ -105,7 +105,7 @@ export function practiceLinkProvider(
       }
       return {
         status: "ok",
-        data: { revision: data.revision, targets, days: data.days }
+        data: { revision: data.revision, targets, days: data.days, completedWorkout: data.completedWorkout }
       };
     },
     edit,

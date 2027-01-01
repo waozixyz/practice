@@ -13,7 +13,7 @@ import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { sessionMusic } from "../music";
 import { pauseNarration, resumeNarration, say, stopNarration } from "../narration";
 import { practiceSettingsScope } from "../settings";
-import { activeAccount, finishSession, goHome, saveSession } from "../state";
+import { activeAccount, finishSession, goHome, saveSession, snapshot, storingSession } from "../state";
 import { playBell } from "./cues";
 import { bindingFrames, PlaybackControls } from "./controls";
 import { figureModel, releaseFigureFrame, type FigureFrame } from "./figure";
@@ -30,6 +30,7 @@ import {
   readWorkoutCheckpoint,
   shortDefinition,
   workoutCheckpointText,
+  workoutCommitted,
   type WorkoutCheckpoint
 } from "./workout_recovery";
 import {
@@ -138,6 +139,7 @@ const repaint = signal(0);
 const library = signal(false);
 const homeRoutine = signal(0);
 let preparing = false;
+let waitingForHistory = "";
 const paused = signal(false);
 const exit = signal(false);
 let identityScope: string | undefined;
@@ -195,10 +197,11 @@ function resetWorkout(): void {
 export function workoutStart(routine = 0, locale = 0, ahead = false): void {
   resetWorkout();
   preparing = ahead;
+  waitingForHistory = "";
   homeRoutine.value = routine;
   if (routine === 2) {
     if (practiceSettingsScope() === undefined ||
-        readWorkoutCheckpoint(workoutCheckpointText(identity())) === undefined) {
+        !offerRecovery(workoutCheckpointText(identity()))) {
       openWorkoutLibrary();
       library.value = true;
     }
@@ -290,9 +293,21 @@ function clearCheckpoint(scope: string, text: string): void {
   }
 }
 
-// Waiting for a receipt must not keep the guide and its animation stream alive.
-function afterSave(scope: string, text: string): () => void {
-  return () => clearCheckpoint(scope, text);
+function recoverable(text: string) {
+  const saved = readWorkoutCheckpoint(text);
+  return saved !== undefined && !workoutCommitted(snapshot.value, saved.data.id)
+    ? saved : undefined;
+}
+
+// A launch can race the first history read or a previous Save and Exit.
+// Recheck the actual draft once both its receipt and history are available.
+function offerRecovery(text: string): boolean {
+  const saved = recoverable(text);
+  if (saved === undefined) return false;
+  if (snapshot.value.status !== "ok" || storingSession(saved.data.id)) {
+    waitingForHistory = saved.data.id;
+  }
+  return true;
 }
 
 function startRun(
@@ -331,7 +346,7 @@ function startRun(
   library.value = false;
   resetWorkoutEditor();
   // A host can render a card ahead of Start without creating a draft.
-  if (!preparing) {
+  if (!preparing && !current.finishing) {
     checkpoint(current, true);
   }
   repaint.value++;
@@ -346,7 +361,7 @@ function begin(
   const scope = identity();
   const text =
     practiceSettingsScope() === undefined ? "" : workoutCheckpointText(scope);
-  if (readWorkoutCheckpoint(text) !== undefined) {
+  if (offerRecovery(text)) {
     library.value = false;
     repaint.value++;
     return;
@@ -374,8 +389,8 @@ function resumeWorkout(scope: string, text: string): void {
   if (scope !== identity() || workoutCheckpointText(scope) !== text) {
     return;
   }
-  const recovery = readWorkoutCheckpoint(text);
-  if (recovery !== undefined) {
+  const recovery = recoverable(text);
+  if (recovery !== undefined && !storingSession(recovery.data.id) && snapshot.value.status === "ok") {
     // A guide picked on the home card supersedes an interrupted run.
     recovery.data.character = figureCharacter("workout");
     startRun(recovery.timeline, recovery.data, scope, text);
@@ -409,8 +424,7 @@ function finishWorkout(current: Run): void {
   sessionMusic("workout", false, false);
   const details = summary(current);
   const savable = details.duration_seconds >= 60;
-  current.finishing = savable;
-  checkpoint(current, true);
+  // The last playback checkpoint remains recoverable until history commits.
   releaseWorkout();
   finishSession(
     6,
@@ -418,8 +432,7 @@ function finishWorkout(current: Run): void {
     [details.duration_seconds],
     details,
     savable,
-    current.id,
-    afterSave(current.identity, current.checkpointText)
+    current.id
   );
   if (!savable) {
     clearCheckpoint(current.identity, current.checkpointText);
@@ -447,6 +460,18 @@ export function workoutDismissPicture(): void {
 
 export function workoutFrame(time: number, locale: () => number): boolean {
   const current = run;
+  if (!preparing && current === undefined && waitingForHistory) {
+    if (snapshot.value.status === "failed") {
+      waitingForHistory = "";
+      goHome();
+      return true;
+    }
+    if (snapshot.value.status === "ok" && !storingSession(waitingForHistory)) {
+      workoutStart(homeRoutine.value, locale());
+      repaint.value++;
+      return true;
+    }
+  }
   if (preparing || current === undefined) {
     return false;
   }
@@ -625,16 +650,13 @@ function continueRun(): void {
 function leave(current: Run, keep: boolean): void {
   if (run === current && current.identity === identity()) {
     const details = summary(current);
-    current.finishing = keep && details.duration_seconds >= 60;
-    if (current.finishing) {
-      checkpoint(current, true);
+    if (keep && details.duration_seconds >= 60) {
       saveSession(
         6,
         current.openedAt,
         [details.duration_seconds],
         details,
-        current.id,
-        afterSave(current.identity, current.checkpointText)
+        current.id
       );
     } else {
       clearCheckpoint(current.identity, current.checkpointText);
@@ -667,8 +689,11 @@ function Recovery(props: { locale: number }) {
   const scope = identity();
   const text =
     practiceSettingsScope() === undefined ? "" : workoutCheckpointText(scope);
-  const recovery = readWorkoutCheckpoint(text);
+  const recovery = recoverable(text);
   if (recovery === undefined) {
+    return null;
+  }
+  if (snapshot.value.status !== "ok" || storingSession(recovery.data.id)) {
     return null;
   }
   return (

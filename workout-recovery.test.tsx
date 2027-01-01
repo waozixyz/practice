@@ -87,6 +87,13 @@ function frame(): boolean {
     expect(writeStatus.value === "ok" || writeStatus.value === "unavailable", "Workout save failed");
   }
   if (phase === 0) {
+    if (mode === "restart") {
+      const draft = readWorkoutCheckpoint(workoutCheckpointText(draftScope()));
+      expect(!!draft && draft.data.id === snapshot.value.data.completedWorkout,
+        "Commit did not identify the surviving checkpoint");
+      expect(snapshot.value.data.days.filter(day => day.id === draft?.data.id).length === 1,
+        "Expected one saved session after process death");
+    }
     if (mode === "customize") {
       // The app has restarted since each of the two saves.
       const workouts = snapshot.value.data.days.filter((day) => day.activity === 6);
@@ -109,7 +116,7 @@ function frame(): boolean {
   if (++waited < 30 && !watchReceipt) return true;
   const asked = !!bounds("workout-resume");
   const playing = !!bounds("workout-pause");
-  if ((mode === "start" || mode === "short") && phase === 1) {
+  if ((mode === "start" || mode === "short" || mode === "restart") && phase === 1) {
     expect(!asked, "Asked without an interrupted workout");
     expect(playing && !bounds("workout-begin"), "Preset did not start directly");
     print("DONE started " + mode);
@@ -200,6 +207,11 @@ function frame(): boolean {
     );
     if (click("practice-results-done")) phase = 12;
   } else if (finishing && phase === 12 && screen.value === "home") {
+    if (mode === "finish") {
+      print("DONE kill after commit");
+      phase = 10;
+      return true;
+    }
     expect(startExercise("workout"), "Workout did not open again");
     phase = 13;
   } else if (finishing && phase === 13) {

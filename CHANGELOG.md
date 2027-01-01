@@ -2,7 +2,7 @@
 ## Unreleased
 - A running session goes on at the same moment when a newer version of the app takes over its window on Linux.
 - Tap your Dew in the skins shop to buy more. A skin, stars or Tai Chi you cannot pay for yet opens the same page.
-- Workouts prepare Results during the last exercise. The mood and habit controls appear when saving succeeds. Slow saves show a message after a second.
+- Workouts prepare Results during the last exercise and save history and recovery together. The mood and habit controls appear when saving succeeds. Slow saves show a message after a second.
 - Results no longer wait for the phone's storage while your session is saved, and the buttons of a workout turn on without a pause.
 - Workouts reuse the guide’s frame, wall and bench during playback. The player releases its memory when a preview or workout ends. Yoga and Tai Chi also create less temporary data.
 - Pick a simple illustration or animated scenery for each card. Customize groups exercise and audio settings under the exercise name.

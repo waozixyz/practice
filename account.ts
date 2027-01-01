@@ -69,6 +69,8 @@ export interface BackupReceipt {
 
 interface Snapshot {
   [field: string]: unknown;
+  // Local recovery shares the history commit. Keep the ID even after discard.
+  completedWorkout?: string;
   deletedBase?: Record<string, number[]>;
   server: number;
   revision: number;
@@ -130,6 +132,8 @@ function validLiveRow(row: RemoteWrite): boolean {
 function validSnapshot(value: unknown): value is Snapshot {
   if (
     !isObject(value) ||
+    (value.completedWorkout !== undefined &&
+      (typeof value.completedWorkout !== "string" || !validId(value.completedWorkout))) ||
     !integer(value.server) ||
     !integer(value.revision) ||
     !isObject(value.rows) ||
@@ -384,7 +388,8 @@ export function practiceAccount(
     alertView = alertsEnabledIn(before);
     linkView = {
       status: "ok",
-      data: { revision: revision(before), targets: targets(), days: days(sessions) }
+      data: { revision: revision(before), targets: targets(), days: days(sessions),
+        completedWorkout: before.completedWorkout }
     };
     return linkView;
   }
@@ -807,6 +812,7 @@ export function practiceAccount(
         previous.deleted_at === 0 && sameImportedDocument(previous.document, document);
       return { status: same ? "ok" : "conflict", revision: revision(before) };
     }
+    if (activity === 6) before.completedWorkout = id;
     return writeRow(before, id, document, stamp, 0, base, stamp, onAwards);
   }
 

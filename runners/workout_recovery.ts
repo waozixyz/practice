@@ -1,3 +1,4 @@
+import type { LinkRead } from "ziran/app/links";
 import { parseJson } from "ziran";
 import { isObject } from "ziran/json/json";
 import { openDraft, type Draft } from "../drafts";
@@ -145,4 +146,12 @@ export function readWorkoutCheckpoint(
     },
     timeline
   };
+}
+
+// One draft slot per account. The next run replaces its actual bytes, so no
+// cleanup write can race a newer draft. Older history has only the live row.
+export function workoutCommitted(history: LinkRead, id: string): boolean {
+  const data = history.data;
+  return history.status === "ok" && data !== undefined &&
+    (data.completedWorkout === id || data.days.some(day => day.activity === 6 && day.id === id));
 }

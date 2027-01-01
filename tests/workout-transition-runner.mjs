@@ -83,7 +83,7 @@ for (const width of [180, 328]) {
   assert.deepEqual(bar.frame(), { bindings: true });
 }
 const names = ["workoutFrame", "figureFrame", "seek", "setPause", "countDown", "switchSides",
-  "releaseWorkout", "endWorkoutPreview", "summary"];
+  "releaseWorkout", "endWorkoutPreview", "summary", "finishWorkout", "leave"];
 const code = file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).map((n) => n.getText(file)).join("\n");
 assert.equal(file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
@@ -115,7 +115,7 @@ function player(timeline, elapsed) {
   const state = { releases: 0, moments: [], finished: false, transitioning: false,
     transitionQueries: 0, result: 0, checkpoints: 0, bells: 0, spoken: [] };
   state.current = {
-    timeline, elapsed, identity: "test", character: 1, mode: 2,
+    timeline, elapsed, identity: "test", id: "practice-run", character: 1, mode: 2,
     coverage: rules.startCoverage(timeline), figurePlayer: {}, figureSeekPending: false,
     figureAt: (moment, p, clock, paused) => {
       assert.equal(p, state.current.figurePlayer);
@@ -133,7 +133,18 @@ function player(timeline, elapsed) {
     ...rules, state, preparing: false, identity: () => "test", sessionMusic: () => {}, goHome: () => {},
     playBell: () => state.bells++,
     sayPosition: (_, p) => state.spoken.push(p.phase),
-    checkpoint: () => state.checkpoints++, finishWorkout: () => state.result++,
+    checkpoint: () => state.checkpoints++, waitingForHistory: "",
+    finishSession: (activity, start, rounds, details, savable, id) => {
+      assert.equal(id, state.current.id);
+      assert.equal(savable, true);
+      assert.deepEqual(rounds, [Math.floor(state.current.coverage.played / 1000)]);
+      state.result++;
+    },
+    resetWorkout: () => {},
+    saveSession: (activity, start, rounds, details, id) => {
+      assert.equal(id, state.current.id);
+      state.result++;
+    },
     figureFinishDuration: () => 3200, figurePlayerFinished: (p) => {
       assert.equal(p, state.current.figurePlayer); return state.finished;
     },
@@ -152,7 +163,7 @@ function player(timeline, elapsed) {
     let spokenRun=run;
     const repaint={value:0}, paused={value:false}, exit={value:false}, inPicture={value:false};
     ${js}
-    return {workoutFrame, figureFrame, seek, setPause, releaseWorkout, endWorkoutPreview,
+    return {workoutFrame, figureFrame, seek, setPause, releaseWorkout, endWorkoutPreview, leave,
       preview: () => preparing = true,
       words:()=>words, countdown:()=>countdown, picture:(value)=>inPicture.value=value};
   `)(...Object.values(context), {});
@@ -238,10 +249,28 @@ for (const short of [false, true]) {
   s.api.workoutFrame(21000);
   assert.equal(s.result, 0);
   s.finished = true;
+  const writes = s.checkpoints;
   s.api.workoutFrame(21017);
+  s.api.workoutFrame(21018);
+  assert.equal(s.checkpoints, writes, "completion queued a final draft");
   assert.equal(s.result, 1);
   assert.equal(s.current.coverage.played, credited);
   assert.equal(s.transitionQueries, 0, "Normal playback has no transition query");
+}
+
+// Save and Exit shares the same single-write path after seeking out of departure.
+{
+  const plan = rules.presetTimeline(true);
+  const run = player(plan, plan.duration - 100);
+  run.api.workoutFrame(0);
+  run.api.workoutFrame(100);
+  run.api.seek(run.current, -1);
+  assert.equal(run.current.departureMs, undefined);
+  assert.equal(run.result, 0);
+  const writes = run.checkpoints;
+  run.api.leave(run.current, true);
+  assert.equal(run.result, 1);
+  assert.equal(run.checkpoints, writes);
 }
 
 // The countdown changes in place. Only picture mode asks for a tree each second.
