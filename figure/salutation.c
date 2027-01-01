@@ -270,6 +270,21 @@ void salutation_scene(SalutationTime time, int male, double aspect, TaiChiRig *r
   if (time.phase == 1 && (time.step == 6 || time.step == 7)) {
     for (int side = 0; side < 2; side++) {
       double roll = -pose.feet[side].pitch;
+      // On the longer toe segment the geometric floor limit releases near
+      // vertical. Ease through that angle instead of snapping to the entire
+      // free rotation in one tick. The toes only uncurl as the foot rolls
+      // past its ball, with the same path in reverse going into Downward Dog.
+      if (!male && roll > 125 && roll < 160) {
+        double d = roll - 135;
+        double limit = (52 + 1.8 * d + 0.084 * d * d) * TAICHI_DEGREE;
+        TaiChiQuat toe = solved->toes_quats[side];
+        if (2 * atan2(toe.x, toe.w) > limit) {
+          toe = taichi_axis_angle(taichi_v3(1, 0, 0), limit);
+          solved->toes_quats[side] = toe;
+          solved->toes[side] = taichi_add3(solved->balls[side], taichi_rotate(
+              taichi_v3(0, 0, rig->toe_tip - rig->ball), toe));
+        }
+      }
       double contact = eased((roll - 75) / 18) * (1 - eased((roll - 109) / 31));
       solved->ankles[side].y += (male ? 0.014 : 0.005) * contact;
     }

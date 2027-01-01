@@ -91,6 +91,23 @@ static void mat_fits(void) {
       }
 }
 
+// The toe segment used to turn almost 15 degrees in one 60 Hz frame.
+static void toe_roll(int male, int side, int breath) {
+  int move = breath < 480 ? breath * 3 / 4 : 360;
+  for (int step = 6; step <= 7; ++step) {
+    TaiChiSolved prev = frame(male, side, breath, step - 1, breath);
+    for (int tick = 0; tick <= move; ++tick) {
+      TaiChiSolved next = frame(male, side, breath, step, tick);
+      for (int foot = 0; foot < 2; ++foot) {
+        TaiChiQuat a = prev.toes_quats[foot], b = next.toes_quats[foot];
+        double dot = fabs(a.x*b.x + a.y*b.y + a.z*b.z + a.w*b.w);
+        assert(2 * acos(fmin(1, dot)) * move < 1080 * TAICHI_DEGREE);
+      }
+      prev = next;
+    }
+  }
+}
+
 int main(void) {
   mat_fits();
   for (int male = 0; male < 2; ++male)
@@ -98,6 +115,7 @@ int main(void) {
       for (int seconds = 3; seconds <= 12; ++seconds) {
         return_lunge(male, side, seconds * 60);
         plank(male, side, seconds * 60);
+        toe_roll(male, side, seconds * 60);
       }
   puts("Sun Salutation plank and return lunge passed for both rigs, both sides and 3-12 s breaths");
   return 0;
