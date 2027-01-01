@@ -21,7 +21,7 @@ import { Snackbar } from "ziran/mui/snackbar";
 import { cancelAccount } from "waozi/entity/profile";
 import { profileTheme, standaloneAccountsDue } from "waozi/entity/profile";
 import { beginProgress, trackProgress } from "./picture-progress";
-import { activeAccount, goHome, openPractice } from "./state";
+import { activeAccount, goHome, openPractice, savingFrame } from "./state";
 import {
   connectPracticeLinks,
   writeStatus,
@@ -853,7 +853,8 @@ export function App(props: {
         setSessionRunning(screen.value === "runner");
         const themeChanged =
           ((!compact && !breathing) || poll) && appearance.frame(time);
-        const dataChanged = poll && props.frame();
+        const savedChanged = poll && props.frame();
+        const dataChanged = savingFrame(time) || savedChanged;
         const ownershipChanged = poll && unlockFrame();
         const shopChanged = skinFrame(time, !hidden && (screen.value === "home" || screen.value === "customize"));
         if (poll) {

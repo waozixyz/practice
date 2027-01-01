@@ -32,6 +32,7 @@ import {
   goHome,
   snapshot,
   syncStatus,
+  savingSlowly,
   writeStatus,
   readAchievements,
   practiceIsHosted,
@@ -84,7 +85,7 @@ function statusText(locale: number): string {
     return t(locale, "practice_write_conflict");
   }
   if (status === "unavailable") {
-    return t(locale, "practice_write_pending");
+    return savingSlowly.value ? t(locale, "practice_write_pending") : "";
   }
   if (status === "failed" || homeSaveFailed) {
     return t(locale, "results_write_failed");

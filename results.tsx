@@ -14,6 +14,7 @@ import {
   goHome,
   result,
   saveMood,
+  savingSlowly,
   summaryWithMood,
   writeStatus
 } from "./state";
@@ -481,11 +482,12 @@ export function Results(props: ResultsProps) {
   const title = resultTitle(summary, props.activityName);
   const saved = summary.sessionId !== "";
   const pending = saved && writeStatus.value === "unavailable";
+  const slow = pending && savingSlowly.value;
   const failed =
     summary.savable && (!saved || (!pending && writeStatus.value !== "ok"));
   const status = failed
     ? "results_write_failed"
-    : pending
+    : slow
       ? "practice_write_pending"
       : "results_unsaved_status";
   return (
@@ -510,7 +512,7 @@ export function Results(props: ResultsProps) {
             <HabitOffer locale={locale} summary={summary} name={title} width={width} />
           ) : undefined}
           {toast("practice-result-status", () =>
-            saved && !pending && !failed ? "" : t(locale, status)
+            saved && !failed && !slow ? "" : t(locale, status)
           )}
           {/* Nothing here works before the session is saved, and the habit offer
               above would push it down. A picked mood keeps it while that is saved. */}
@@ -531,8 +533,12 @@ export function Results(props: ResultsProps) {
         <button
           id="practice-results-discard"
           when={saved}
-          disabled={pending}
-          onClick={() => discardSession(summary.sessionId)}
+          disabled={slow}
+          onClick={() => {
+            if (!pending) {
+              discardSession(summary.sessionId);
+            }
+          }}
         >
           {t(locale, "discard_button")}
         </button>

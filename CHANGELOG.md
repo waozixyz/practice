@@ -1,6 +1,7 @@
 # Changelog
 ## Unreleased
 - Tap your Dew in the skins shop to buy more. A skin, stars or Tai Chi you cannot pay for yet opens the same page.
+- A message about saving appears only when it takes longer than a second, so it no longer flashes at the end of a session.
 - Results no longer wait for the phone's storage while your session is saved, and the buttons of a workout turn on without a pause.
 - Workouts save in the background, and Workout, Yoga and Tai Chi create less temporary data while the guide moves, which leaves fewer pauses.
 - Pick a simple illustration or animated scenery for each card. Customize groups exercise and audio settings under the exercise name.

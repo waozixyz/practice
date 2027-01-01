@@ -140,6 +140,8 @@ function frame(): boolean {
     phase = 10;
   } else if (finishing && phase === 1 && asked) {
     if (click("workout-resume")) phase = 11;
+  } else if (finishing && phase === 11 && screen.value === "results" && bounds("practice-result-status")) {
+    throw "A short save showed a message";
   } else if (finishing && phase === 11 && screen.value === "results" && writeStatus.value === "ok") {
     const stored = snapshot.value.data.days.filter((day) => day.id === result.value?.sessionId);
     expect(stored.length === 1, "The workout was not stored once");

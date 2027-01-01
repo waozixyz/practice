@@ -994,6 +994,22 @@ export function finishSession(
   return summary.sessionId;
 }
 
+// Saving takes a tenth of a second. Only one that takes longer is worth a message:
+// a shorter one would flash.
+export const savingSlowly = signal(false);
+let savingSince: number | undefined;
+
+export function savingFrame(time: number): boolean {
+  savingSince =
+    writeStatus.value === "unavailable" ? (savingSince ?? time) : undefined;
+  const slow = savingSince !== undefined && time - savingSince >= 1000;
+  const changed = slow !== savingSlowly.value;
+  if (changed) {
+    savingSlowly.value = slow;
+  }
+  return changed;
+}
+
 // A run that can be recovered keeps its copy until its session is stored.
 let storing: { id: string; done: () => void } | undefined;
 
