@@ -14,7 +14,7 @@ const runner = signal(0);
 function frame(time: number) {
   if (runner.value === 1) return salutationFrame(time);
   if (runner.value === 2) return taiChiFrame(time);
-  if (runner.value === 3) return workoutFrame(time);
+  if (runner.value === 3) return workoutFrame(time, () => 0);
   return false;
 }
 export default (

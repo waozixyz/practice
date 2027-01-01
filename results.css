@@ -46,7 +46,11 @@
   width: 100%;
   max-width: 600px;
 }
+.result-hidden {
+  display: none;
+}
 .result-body,
+.result-controls,
 .result-rounds {
   display: flex;
   flex-direction: column;

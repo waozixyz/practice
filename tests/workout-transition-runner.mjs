@@ -83,7 +83,7 @@ for (const width of [180, 328]) {
   assert.deepEqual(bar.frame(), { bindings: true });
 }
 const names = ["workoutFrame", "figureFrame", "seek", "setPause", "countDown", "switchSides",
-  "releaseWorkout", "endWorkoutPreview"];
+  "releaseWorkout", "endWorkoutPreview", "summary"];
 const code = file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
   names.includes(n.name?.text)).map((n) => n.getText(file)).join("\n");
 assert.equal(file.statements.filter((n) => ts.isFunctionDeclaration(n) &&
@@ -129,6 +129,7 @@ function player(timeline, elapsed) {
   const context = {
     releaseFigurePlayer: p => { assert.equal(p, state.current.figurePlayer); state.releases++; },
     releaseFigureFrame: w => assert.equal(w, "workout"),
+    prepareWorkoutResults: (_, title, seconds) => { state.prepared = seconds; },
     ...rules, state, preparing: false, identity: () => "test", sessionMusic: () => {}, goHome: () => {},
     playBell: () => state.bells++,
     sayPosition: (_, p) => state.spoken.push(p.phase),
@@ -176,6 +177,7 @@ for (const preview of [false, true]) {
   s.api.releaseWorkout();
   s.api.releaseWorkout();
   assert.equal(s.releases, 1);
+  assert.equal(s.current.figureAt, undefined);
   assert.equal(s.api.figureFrame(s.current, 250, 100, true), frame);
   assert.equal(s.moments.length, 601);
 }
@@ -199,7 +201,13 @@ for (const short of [false, true]) {
   s.current.mode = short ? 1 : 0;
   const beforeCredit = s.current.coverage.played;
   s.api.workoutFrame(1000);
+  const prepared = s.current.prepared;
+  assert.equal(prepared.duration_seconds, timeline.duration / 1000 - 1);
+  assert.equal(s.result, 0);
   s.api.workoutFrame(1100);
+  assert.equal(s.current.prepared, prepared);
+  assert.equal(s.prepared, timeline.duration / 1000);
+  assert.equal(prepared.duration_seconds, s.prepared);
   assert.equal(s.current.departureMs, 0);
   assert.equal(s.current.elapsed, timeline.duration - 1);
   const credited = s.current.coverage.played;
@@ -259,6 +267,26 @@ for (const picture of [false, true]) {
   // 23 phase changes plus the beginning and end of the side plank cue.
   assert.equal(s.api.words(), 25);
   assert.equal(trees, picture ? seconds : 0);
+}
+
+// A forward tick should only read its current step. Seeks and switching
+// timelines must still find every boundary, including after completion.
+{
+  const plan = rules.presetTimeline(false);
+  let visits = 0;
+  const measured = { ...plan, steps: new Proxy(plan.steps, {
+    get(steps, key) { if (key !== "length") visits++; return steps[key]; }
+  }) };
+  for (const time of [plan.duration - 1000, plan.duration, 0, 90000, 81000, plan.duration - 1000]) {
+    const expected = rules.positionAt(plan, time);
+    rules.positionAt(measured, plan.duration - 500);
+    assert.deepEqual(rules.positionAt(measured, time), expected);
+  }
+  visits = 0;
+  for (let i = 1; i <= 600; i++) rules.positionAt(measured, plan.duration - 1000 + i);
+  assert.equal(visits, 600);
+  rules.forgetPosition(measured);
+  assert.equal(rules.positionAt(measured, 0).index, 0);
 }
 
 // Forward in the opening countdown goes to work, even for one exercise.

@@ -1,3 +1,5 @@
+import type { Details } from "../sessions";
+import { prepareWorkoutResults } from "../results";
 import { figureCharacter } from "../appearance";
 import { native, randomId, signal, viewport } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
@@ -34,6 +36,7 @@ import {
   credit,
   encodePlan,
   exerciseNames,
+  forgetPosition,
   positionAt,
   presetTimeline,
   startCoverage,
@@ -110,7 +113,8 @@ const moment: FigureMoment = {
 interface Run extends WorkoutCheckpoint {
   frame?: WorkoutFrame;
   figurePlayer: unknown;
-  figureAt: FigureReader;
+  figureAt?: FigureReader;
+  prepared?: Details;
   figureSeekPending: boolean;
   departureMs?: number;
   departureDuration: number;
@@ -157,7 +161,13 @@ function identity(): string {
 
 function releaseWorkout(): void {
   releaseFigureFrame("workout");
-  if (run !== undefined) releaseFigurePlayer(run.figurePlayer);
+  if (run !== undefined) {
+    // A retiring canvas can hold its last pose. Drop the native reader and
+    // its equipment cache immediately, even while the canvas is retiring.
+    run.figureAt = undefined;
+    forgetPosition(run.timeline);
+    releaseFigurePlayer(run.figurePlayer);
+  }
   run = undefined;
   spokenRun = undefined;
 }
@@ -372,8 +382,12 @@ function resumeWorkout(scope: string, text: string): void {
   }
 }
 
-function summary(value: Run) {
+function summary(value: Run): Details {
   const seconds = Math.floor(value.coverage.played / 1000);
+  if (value.prepared !== undefined) {
+    value.prepared.duration_seconds = seconds;
+    return value.prepared;
+  }
   return {
     version: 1,
     duration_seconds: seconds,
@@ -431,7 +445,7 @@ export function workoutDismissPicture(): void {
   }
 }
 
-export function workoutFrame(time: number): boolean {
+export function workoutFrame(time: number, locale: () => number): boolean {
   const current = run;
   if (preparing || current === undefined) {
     return false;
@@ -509,11 +523,20 @@ export function workoutFrame(time: number): boolean {
     // Keep the figure on screen while it leaves its final support surface.
     // This visual departure does not add exercise or coverage time.
     current.elapsed = current.timeline.duration - 1;
+    // Coverage is final for this departure. A seek can still resume play,
+    // so finishWorkout always rechecks the credited duration before saving.
+    current.prepared = summary(current);
+    prepareWorkoutResults(locale, current.title, current.prepared.duration_seconds);
     current.departureMs = 0;
     current.departureDuration = figureFinishDuration(
       current.timeline.steps[position.index - 1].exercise
     );
   } else {
+    if (current.prepared === undefined && position.phase === "work" &&
+        position.index + 1 === current.timeline.steps.length) {
+      current.prepared = summary(current);
+      prepareWorkoutResults(locale, current.title, undefined);
+    }
     if (!current.figureSeekPending || position.phase !== "work") {
       sayPosition(current, position);
     }
@@ -746,6 +769,7 @@ function figureFrame(
   moment.custom = current.mode === 2 ? 1 : 0;
   moment.man = current.character;
   moment.dark = dark ? 1 : 0;
+  if (current.figureAt === undefined) throw new Error("Workout stream already released");
   const record = current.figureAt(
     moment,
     current.figurePlayer,

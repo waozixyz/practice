@@ -1,4 +1,4 @@
-import { signal, viewport } from "ziran";
+import { signal, viewport, type Element } from "ziran";
 import { filled } from "ziran/text/format";
 import { displayWidth } from "ziran/text/utf8";
 import { durationText } from "ziran/time/duration";
@@ -47,12 +47,24 @@ const moods = [
   }
 ];
 
-function MoodFace(props: { index: number; picked: number }) {
-  const face = moods[props.index];
-  const selected = props.picked === props.index + 1;
-  const faded = props.picked > 0 && !selected;
+// Only geometry and fixed colors live here. Never keep a session or an
+// event handler in the icon cache. Each face has three possible appearances.
+const faces: Element[] = [];
+function moodFace(index: number, picked: number): Element {
+  const slot = index * 3 + (picked === 0 ? 0 : picked === index + 1 ? 1 : 2);
+  const cached = faces[slot];
+  if (cached !== undefined) return cached;
+  const face = drawMoodFace(index, picked);
+  faces[slot] = face;
+  return face;
+}
+
+function drawMoodFace(index: number, picked: number) {
+  const face = moods[index];
+  const selected = picked === index + 1;
+  const faded = picked > 0 && !selected;
   const size = selected ? 38 : 32;
-  const grin = props.index === 4;
+  const grin = index === 4;
   const ink = "#342c36";
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden={true}>
@@ -91,21 +103,54 @@ function fitLabel(text: string, width: number, min: number, max: number): string
   );
 }
 
+// Bound the cache to one locale and viewport. No control or callback is
+// reused across sessions. The final duration is known at the exit animation.
+let labels: { locale: number; width: number; names: string[]; styles: string[] } | undefined;
+function moodLabels(locale: number, width: number) {
+  if (labels !== undefined && labels.locale === locale && labels.width === width) return labels;
+  const names = moods.map((_, i) => t(locale, "results_mood_" + String(i + 1)));
+  const styles = names.map((name) => fitLabel(name, (width - 56) / 5, 8, 12));
+  labels = { locale, width, names, styles };
+  return labels;
+}
+
+let prepared: { locale: number; width: number; title: string; style: string;
+  seconds?: number; line?: string } | undefined;
+
+export function prepareWorkoutResults(language: () => number, title: string, seconds?: number): void {
+  const locale = language();
+  const width = Math.min(600, viewport().width - 32);
+  if (!prepared || prepared.locale !== locale || prepared.width !== width || prepared.title !== title) {
+    prepared = { locale, width, title, style: fitLabel(title, width, 20, 34) };
+    moodLabels(locale, width);
+    for (let i = 0; i < moods.length; i++) moodFace(i, 0);
+  }
+  prepared.seconds = seconds;
+  prepared.line = seconds === undefined ? undefined : durationLine(language, seconds);
+}
+
+export function clearWorkoutResults(): void {
+  prepared = undefined;
+}
+
 function MoodPicker(props: {
   locale: number;
   summary: ResultSummary;
   pending: boolean;
+  opening: boolean;
   width: number;
 }) {
   const summary = props.summary;
+  const layout = moodLabels(props.locale, props.width);
   return (
-    <section className="result-card result-mood">
+    <section className={() => props.opening && writeStatus.value !== "ok"
+      ? "result-hidden" : "result-card result-mood"}>
       <h2>{t(props.locale, "results_mood_title")}</h2>
       <div className="result-faces">
         {moods.map((face, index) => {
           const mood = index + 1;
           const selected = summary.mood === mood;
-          const label = t(props.locale, "results_mood_" + String(mood));
+          const label = layout.names[index];
           return (
             <div
               className={selected ? "result-choice result-picked" : "result-choice"}
@@ -117,6 +162,8 @@ function MoodPicker(props: {
                 aria-pressed={selected}
                 disabled={props.pending}
                 onClick={() => {
+                  if (result.value !== summary ||
+                      (summary.sessionId !== "" && writeStatus.value === "unavailable")) return;
                   if (summary.sessionId !== "") {
                     saveMood(summary.sessionId, mood);
                   } else {
@@ -131,12 +178,12 @@ function MoodPicker(props: {
                       : "result-face"
                   }
                 >
-                  <MoodFace index={index} picked={summary.mood} />
+                  {moodFace(index, summary.mood)}
                 </span>
               </button>
               <span
                 className="result-name"
-                style={fitLabel(label, (props.width - 56) / 5, 8, 12)}
+                style={layout.styles[index]}
               >
                 {label}
               </span>
@@ -433,13 +480,22 @@ function HabitOffer(props: {
   if (status === "added") {
     return toast("practice-habit-added", () => t(locale, "results_habit_added"));
   }
-  const add = resultHabit(props.summary, props.name);
-  if (!add && !status) {
+  // Mount the card once. Eligibility must be read from the confirmed history,
+  // never inferred from the pre-save snapshot or from a previous workout.
+  const waiting = writeStatus.value === "unavailable";
+  let add = waiting ? undefined : resultHabit(props.summary, props.name);
+  function offerClass(): string {
+    if (waiting && writeStatus.value === "ok" && result.value === props.summary) {
+      add = resultHabit(props.summary, props.name);
+    }
+    return add || status ? "result-card result-habit" : "result-hidden";
+  }
+  if (!waiting && !add && !status) {
     return null;
   }
   const title = textLine(t(locale, "results_habit_offer"), props.name);
   return (
-    <section className="result-card result-habit">
+    <section className={offerClass}>
       <h2 style={fitLabel(title, props.width - 32, 14, 18)}>{title}</h2>
       <p>{t(locale, "results_habit_offer_hint")}</p>
       {toast("practice-habit-failed", () =>
@@ -450,7 +506,7 @@ function HabitOffer(props: {
           id="practice-habit-skip"
           disabled={status === "pending"}
           onClick={() => {
-            habitChoice.value = { id };
+            if (result.value === props.summary && writeStatus.value === "ok") habitChoice.value = { id };
           }}
         >
           {t(locale, "results_habit_not_now")}
@@ -458,9 +514,9 @@ function HabitOffer(props: {
         <button
           id="practice-habit-add"
           className="mui-filled"
-          disabled={!add || status === "pending"}
+          disabled={(!waiting && !add) || status === "pending"}
           onClick={() => {
-            if (add) {
+            if (add && writeStatus.value === "ok" && result.value === props.summary) {
               habitChoice.value = { id, receipt: add() };
             }
           }}
@@ -480,9 +536,19 @@ export function Results(props: ResultsProps) {
   }
   const width = Math.min(600, viewport().width - 32);
   const title = resultTitle(summary, props.activityName);
+  const layout = summary.activity === 6 && prepared !== undefined && prepared.locale === locale &&
+    prepared.title === title && prepared.width === width && prepared.seconds === summary.details.duration_seconds
+    ? prepared : undefined;
   const saved = summary.sessionId !== "";
   const pending = saved && writeStatus.value === "unavailable";
   const slow = pending && savingSlowly.value;
+  const opening = pending && !slow && summary.mood === 0;
+  let awaiting = opening;
+  function controlsFrame() {
+    if (!awaiting || writeStatus.value !== "ok" || result.value !== summary) return false;
+    awaiting = false;
+    return { bindings: true as const };
+  }
   const failed =
     summary.savable && (!saved || (!pending && writeStatus.value !== "ok"));
   const status = failed
@@ -497,33 +563,34 @@ export function Results(props: ResultsProps) {
         <div className="result-body">
           <div className="result-header">
             <p>{t(locale, "results_title")}</p>
-            <h1 style={fitLabel(title, width, 20, 34)}>{title}</h1>
+            <h1 style={layout?.style ?? fitLabel(title, width, 20, 34)}>{title}</h1>
           </div>
           {summary.activity === 0 ? (
             <RoundSummary rounds={summary.rounds} locale={locale} width={width} />
           ) : (
             <section className="result-card result-summary">
-              {summaryLines(props.locale, summary).map((line, index) => (
+              {(layout?.line !== undefined ? [layout.line] : summaryLines(props.locale, summary)).map((line, index) => (
                 <p key={String(index)}>{line}</p>
               ))}
             </section>
           )}
-          {saved && !pending && !failed ? (
-            <HabitOffer locale={locale} summary={summary} name={title} width={width} />
-          ) : undefined}
+          <div className="result-controls" onFrame={controlsFrame}>
+            {saved && (!pending || opening) && !failed ? (
+              <HabitOffer locale={locale} summary={summary} name={title} width={width} />
+            ) : undefined}
+            {opening || !pending || summary.mood > 0 ? (
+              <MoodPicker
+                summary={summary}
+                locale={locale}
+                pending={pending && !opening}
+                opening={opening}
+                width={width}
+              />
+            ) : undefined}
+          </div>
           {toast("practice-result-status", () =>
             saved && !failed && !slow ? "" : t(locale, status)
           )}
-          {/* Nothing here works before the session is saved, and the habit offer
-              above would push it down. A picked mood keeps it while that is saved. */}
-          {!pending || summary.mood > 0 ? (
-            <MoodPicker
-              summary={summary}
-              locale={locale}
-              pending={pending}
-              width={width}
-            />
-          ) : undefined}
           {summary.activity === 0 && summary.rounds.length > 1 ? (
             <RoundList rounds={summary.rounds} locale={locale} width={width} />
           ) : undefined}
@@ -535,7 +602,7 @@ export function Results(props: ResultsProps) {
           when={saved}
           disabled={slow}
           onClick={() => {
-            if (!pending) {
+            if (result.value === summary && writeStatus.value !== "unavailable") {
               discardSession(summary.sessionId);
             }
           }}

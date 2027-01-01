@@ -377,6 +377,13 @@ let latestTimeline: WorkoutTimeline | undefined;
 let latestElapsed = -1;
 let latestPosition: WorkoutPosition | undefined;
 
+export function forgetPosition(timeline: WorkoutTimeline): void {
+  if (timeline === latestTimeline) {
+    latestTimeline = undefined;
+    latestPosition = undefined;
+  }
+}
+
 /** The position is shared between calls, so callers only read it. */
 export function positionAt(
   timeline: WorkoutTimeline,
@@ -387,7 +394,11 @@ export function positionAt(
     latestTimeline !== timeline ||
     latestElapsed !== elapsed
   ) {
-    latestPosition = findPosition(timeline, elapsed);
+    // Playback advances through adjacent steps. A seek backwards or a new
+    // timeline must start from the beginning, including during recovery.
+    const from = latestTimeline === timeline && latestPosition !== undefined &&
+      elapsed >= latestElapsed ? latestPosition.index : 0;
+    latestPosition = findPosition(timeline, elapsed, from);
     latestTimeline = timeline;
     latestElapsed = elapsed;
   }
@@ -396,9 +407,10 @@ export function positionAt(
 
 function findPosition(
   timeline: WorkoutTimeline,
-  elapsed: number
+  elapsed: number,
+  from: number
 ): WorkoutPosition {
-  for (let index = 0; index < timeline.steps.length; index++) {
+  for (let index = from; index < timeline.steps.length; index++) {
     const step = timeline.steps[index];
     const within = Math.max(0, elapsed - step.start);
     if (within < step.ready) {

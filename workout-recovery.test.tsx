@@ -153,6 +153,10 @@ function frame(): boolean {
     expect(stored[0].details.title === expected, "Wrong saved title: " + expected);
     phase = 17;
   } else if (finishing && phase === 17) {
+    // The first successful receipt should reveal the mounted controls without
+    // another event (or a later full rebuild) to make them visible.
+    expect(!!bounds("practice-mood-1"), "The saved workout did not reveal its mood picker");
+    expect(!bounds("practice-habit-add"), "Standalone Practice offered a hosted habit");
     // The same page while a save hangs: silent at first, then a message. A frame has
     // seen the real save end, so its time does not count here.
     writeStatus.value = "unavailable";

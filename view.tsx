@@ -25,6 +25,8 @@ import { beginProgress, trackProgress } from "./picture-progress";
 import { activeAccount, goHome, openPractice, savingFrame } from "./state";
 import {
   connectPracticeLinks,
+  result,
+  savingSlowly,
   writeStatus,
   screen,
   configured,
@@ -42,7 +44,7 @@ import {
 } from "./home";
 import { homeBannerFrame, homeBannerMoving } from "./banner";
 import { documents } from "ziran/storage/documents";
-import { PictureResults, Results } from "./results";
+import { clearWorkoutResults, PictureResults, Results } from "./results";
 import {
   onPictureTransition,
   enterPicture,
@@ -368,7 +370,7 @@ function runnerFrame(time: number): boolean {
     return astralFrame(time);
   }
   if (configured.value === "workout") {
-    return workoutFrame(time);
+    return workoutFrame(time, appLocale);
   }
   return false;
 }
@@ -908,6 +910,9 @@ export function App(props: {
         setSessionRunning(screen.value === "runner");
         const themeChanged =
           ((!compact && !breathing) || poll) && appearance.frame(time);
+        const pendingResult = screen.value === "results" && !compact && !inPicture.value && !hidden &&
+          writeStatus.value === "unavailable" && !savingSlowly.value ? result.value : undefined;
+        const owner = activeAccount.value;
         const savedChanged = poll && props.frame();
         const dataChanged = savingFrame(time) || savedChanged;
         const ownershipChanged = poll && unlockFrame();
@@ -932,6 +937,7 @@ export function App(props: {
         const previousNotice = narrationNotice.value;
         const voiceChanged = narrationFrame(props.locale());
         if (screen.value !== toastScreen) {
+          if (screen.value !== "results" && screen.value !== "runner") clearWorkoutResults();
           toastScreen = screen.value;
           resetToasts();
         }
@@ -1011,10 +1017,16 @@ export function App(props: {
           screen.value === "home" && AppState.currentState === "background",
           system.state === "ready" && system.theme.source === "gtk"
         );
+        // A quick successful receipt only changes the mounted Results controls.
+        // Slow writes, failures, account changes and navigation still reconcile.
+        const confirmed = pendingResult !== undefined && pendingResult.mood === 0 &&
+          pendingResult.sessionId !== "" && pendingResult === result.value &&
+          owner === activeAccount.value && screen.value === "results" &&
+          writeStatus.value === "ok" && !inPicture.value;
         const changed =
           waitingChanged ||
           themeChanged ||
-          dataChanged ||
+          (dataChanged && !confirmed) ||
           shopChanged ||
           ownershipChanged ||
           packControlsChanged ||
