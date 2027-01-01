@@ -1,6 +1,6 @@
 # Changelog
 ## Unreleased
-- Practice works quietly offline. Background sync retries no longer show a save warning.
+- Practice saves progress locally, keeps recovery until saving succeeds and offers Discard on Results. Background sync retries stay quiet.
 - A running session goes on at the same moment when a newer version of the app takes over its window on Linux.
 - Tap your Dew in the skins shop to buy more. A skin, stars or Tai Chi you cannot pay for yet opens the same page.
 - Workouts prepare Results during the last exercise and save history and recovery together. The mood and habit controls appear when saving succeeds. Slow saves show a message after a second.

@@ -115,7 +115,7 @@ function player(timeline, elapsed) {
   const state = { releases: 0, moments: [], finished: false, transitioning: false,
     transitionQueries: 0, result: 0, checkpoints: 0, bells: 0, spoken: [] };
   state.current = {
-    timeline, elapsed, identity: "test", id: "practice-run", character: 1, mode: 2,
+    timeline, elapsed, identity: "test", id: "practice-run", checkpointText: "last-step", character: 1, mode: 2,
     coverage: rules.startCoverage(timeline), figurePlayer: {}, figureSeekPending: false,
     figureAt: (moment, p, clock, paused) => {
       assert.equal(p, state.current.figurePlayer);
@@ -134,7 +134,9 @@ function player(timeline, elapsed) {
     playBell: () => state.bells++,
     sayPosition: (_, p) => state.spoken.push(p.phase),
     checkpoint: () => state.checkpoints++, waitingForHistory: "",
-    finishSession: (activity, start, rounds, details, savable, id) => {
+    clearCheckpoint: (scope, text) => { state.cleared = [scope, text]; },
+    finishSession: (activity, start, rounds, details, savable, id, discard) => {
+      state.discard = discard;
       assert.equal(id, state.current.id);
       assert.equal(savable, true);
       assert.deepEqual(rounds, [Math.floor(state.current.coverage.played / 1000)]);
@@ -253,6 +255,9 @@ for (const short of [false, true]) {
   s.api.workoutFrame(21017);
   s.api.workoutFrame(21018);
   assert.equal(s.checkpoints, writes, "completion queued a final draft");
+  assert.equal(s.cleared, undefined, "save must retain the checkpoint until confirmed");
+  s.discard();
+  assert.deepEqual(s.cleared, ["test", "last-step"]);
   assert.equal(s.result, 1);
   assert.equal(s.current.coverage.played, credited);
   assert.equal(s.transitionQueries, 0, "Normal playback has no transition query");

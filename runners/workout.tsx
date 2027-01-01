@@ -425,6 +425,7 @@ function finishWorkout(current: Run): void {
   const details = summary(current);
   const savable = details.duration_seconds >= 60;
   // The last playback checkpoint remains recoverable until history commits.
+  const { identity: scope, checkpointText } = current;
   releaseWorkout();
   finishSession(
     6,
@@ -432,7 +433,8 @@ function finishWorkout(current: Run): void {
     [details.duration_seconds],
     details,
     savable,
-    current.id
+    current.id,
+    savable ? () => clearCheckpoint(scope, checkpointText) : undefined
   );
   if (!savable) {
     clearCheckpoint(current.identity, current.checkpointText);
