@@ -14,7 +14,7 @@ new Function("exports", compile("salutation_rules.ts"))(rules);
 const runner = new Function("exports", "require", "React", compile("salutation.tsx") + `
 return {figure, prepareSalutationOpening, breathBindings, salutationStart, salutationFrame, figureFrame, stepForward, pauseToggle, setCharacter,
   guide: () => guide, state: () => state, paint: () => paint.value};`);
-function session(firstFrame = 100) {
+function session(firstFrame = 100, background = 0) {
   const cues = [], awards = [], models = [];
   let poses = 0, breathReads = 0, streams = 0;
   const tracked = {...rules, salutationGuideBreathAt(guide, state, target) {
@@ -35,7 +35,7 @@ function session(firstFrame = 100) {
       scenes.push(scene);
       return scene;
     },
-    viewport: () => ({width: 392, height: 812}), yogaMat() {}, t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
+    figureBackground: () => background, viewport: () => ({width: 392, height: 812}), yogaMat() {}, t: (locale, key) => `${locale}:${key}`, inPicture: {value: false},
     signal: value => ({value}), numberSetting: (_, value) => value, now: () => 42,
     native(name) {
       if (name === "practice.salutationFrame") return () => ({pose: ++poses});
@@ -273,6 +273,17 @@ android.salutationStart();
 android.prepareSalutationOpening(0, true);
 assert.equal(android.figure(240, 240, false).width, 240, "mini player uses its own canvas");
 console.log('PASS Android prepared canvas, live poses, single mount and picture size');
+
+const room = session(100, 2);
+room.salutationStart();
+room.prepareSalutationOpening(0, true);
+const garden = room.figure(360, 450, true, 2, true);
+assert.equal(garden, room.scenes[0]);
+assert.deepEqual([garden.width, garden.height, garden.place], [392, 812, 2]);
+room.prepareSalutationOpening(0, true);
+const warmed = room.scenes.at(-1);
+assert.notEqual(room.figure(360, 450, true, 3, true), warmed);
+assert.equal(room.figure(240, 240, false, 3).width, 240);
 
 const changed = session();
 changed.salutationStart();

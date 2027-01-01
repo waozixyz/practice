@@ -71,3 +71,22 @@ live = false;
 current = {revision: 3};
 assert.equal(canvas.onFrame(), false);
 console.log("PASS mutable and snapshot scene redraws, stopped canvas");
+
+// Expanding into the room moves only the camera. A 450px slot at y=151
+// in an 812px window is 30px above centre, at 100px per metre.
+let reads = 0;
+host.bounds = () => ++reads === 1 ? undefined : { y: 151, height: 450 };
+host.figurePlace = index => assert.equal(index, 2);
+const view = {position: [0, 3, 4], lookAt: [0, 0, 0], zoom: 100};
+current = {camera: view};
+const room = scene.FigureScene({frame: () => current, place: 2, poseSlot: "slot", height: 812});
+assert.equal(room.onFrame(), false);
+assert.deepEqual(room.onFrame(), {scene: true});
+const camera = room.camera();
+assert.equal(camera.zoom, view.zoom);
+assert.deepEqual(camera.lookAt, [0, -0.24, 0.18]);
+assert.deepEqual(camera.position, [0, 47.76, 64.18]);
+assert.equal(room.onFrame(), false);
+assert.equal(room.camera(), camera);
+assert.equal(reads, 2);
+assert.deepEqual(view.lookAt, [0, 0, 0]);

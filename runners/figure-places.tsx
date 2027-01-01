@@ -131,8 +131,9 @@ function makePlace(index: number) {
     for (let j = -count; j <= count; j++) {
       const x = (j - (row % 2) * 0.5) * width;
       const shade = light * (0.91 + 0.09 * random());
-      const right = x + width - 0.006,
-        front = z + pitch - 0.007;
+      // Adjacent slabs meet edge to edge. Subpixel gaps shimmer during a pan.
+      const right = x + width,
+        front = z + pitch;
       const glow = day ? 0.16 : 0.69;
       const leftLight = shade * (1 + glow / (1 + x * x + z * z * 0.08));
       const rightLight = shade * (1 + glow / (1 + right * right + z * z * 0.08));

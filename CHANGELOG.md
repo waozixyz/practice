@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Sun Salutation moves the camera through three 3D settings with the mat fixed to the floor. Hands, knees and toes move more smoothly.
 - Practice saves progress locally, keeps recovery until saving succeeds and offers Discard on Results. Background sync retries stay quiet.
 - A running session goes on at the same moment when a newer version of the app takes over its window on Linux.
 - Tap your Dew in the skins shop to buy more. A skin, stars or Tai Chi you cannot pay for yet opens the same page.

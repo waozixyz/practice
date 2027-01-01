@@ -1,6 +1,5 @@
 import { matches } from "../picture-progress";
 import { PaletteIcon, FigureAppearance, resetFigureAppearance, figureBackground } from "../appearance";
-import { FigureBackground } from "./figure-background";
 import { breathTheme } from "./breath-background";
 import {
   bindingFrames,
@@ -22,7 +21,7 @@ import { numberSetting, setNumberSetting } from "../settings";
 import { finishSession, goHome } from "../state";
 import { durationLine } from "../results";
 import { t } from "../locale";
-import { inPicture, miniPlayer, systemPicture, PicturePractice, pictureSize } from "../picture-in-picture";
+import { inPicture, PicturePractice, pictureSize } from "../picture-in-picture";
 import { say, pauseNarration, resumeNarration, stopNarration } from "../narration";
 import { sessionMusic } from "../music";
 import { stepper } from "./controls";
@@ -97,7 +96,8 @@ let opening: { character: number; width: number; height: number; frame: FigureFr
 
 // Only an unmounted canvas can be handed to a new runner. The camera and
 // model read the settled pose until the first full-size mount takes ownership.
-let preparedStage: { model: Element; scene: Element; mount: () => void } | undefined;
+const poseSlot = "practice-salutation-slot";
+let preparedStage: { place: number; width: number; height: number; model: Element; scene: Element; mount: () => void } | undefined;
 
 function stageSize() {
   const artWidth = Math.max(1, Math.min(620, viewport().width - 32));
@@ -112,8 +112,12 @@ function stageSize() {
 // mount state or audio. The native intro ignores round and tempo settings.
 export function prepareSalutationOpening(character: number, android = false): void {
   const { artWidth: width, artHeight: height } = stageSize();
+  const place = android ? figureBackground("salutation") : 0;
+  const canvasWidth = place ? viewport().width : width;
+  const canvasHeight = place ? viewport().height : height;
   if (opening !== undefined && opening.character === character &&
-      opening.width === width && opening.height === height && (!android || preparedStage !== undefined)) return;
+      opening.width === width && opening.height === height && (!android ||
+      (preparedStage?.place === place && preparedStage.width === canvasWidth && preparedStage.height === canvasHeight))) return;
   preparedStage = undefined;
   const ticks = defaultStartSeconds * 60;
   const record = poseAt(phaseIntro, 0, 0, 0, ticks, ticks, character, width, height);
@@ -127,9 +131,10 @@ export function prepareSalutationOpening(character: number, android = false): vo
     let mounted = false;
     const scene = FigureScene({
       id: "practice-salutation-stage", yoga: true, nativeResolution: true,
-      width, height, model, frame: () => mounted ? figureFrame(width, height) : frame
+      width: canvasWidth, height: canvasHeight, place, poseSlot: place ? poseSlot : undefined,
+      model, frame: () => mounted ? figureFrame(width, height) : frame
     });
-    preparedStage = { model, scene, mount: () => { mounted = true; } };
+    preparedStage = { place, width: canvasWidth, height: canvasHeight, model, scene, mount: () => { mounted = true; } };
   }
 }
 
@@ -182,14 +187,16 @@ function figureFrame(width: number, height: number): FigureFrame {
   return shown;
 }
 
-function figure(width: number, height: number, nativeResolution = false): Element {
+function figure(width: number, height: number, nativeResolution = false, place = 0, expanded = false): Element {
+  const canvasWidth = expanded ? viewport().width : width;
+  const canvasHeight = expanded ? viewport().height : height;
   // Start can beat the home card's prefetch. Keep the controls mounted while
   // the same worker finishes, without joining it from the scene constructor.
   if (!figureRead(state.character)) {
     return (
       <div
         id="practice-salutation-preparing"
-        style={{ width, height }}
+        style={{ width: canvasWidth, height: canvasHeight }}
         onFrame={(time) =>
           figureRead(state.character) ? true : { nextFrame: time + 16 }
         }
@@ -200,7 +207,8 @@ function figure(width: number, height: number, nativeResolution = false): Elemen
   const model = figureModel(state.character, "salutation", frame);
   const prepared = preparedStage;
   preparedStage = undefined;
-  if (prepared !== undefined && nativeResolution && guide.phase === phaseIntro &&
+  if (prepared !== undefined && prepared.place === place &&
+      prepared.width === canvasWidth && prepared.height === canvasHeight && nativeResolution && guide.phase === phaseIntro &&
       prepared.model === model && opening !== undefined && opening.character === state.character &&
       opening.width === width && opening.height === height) {
     prepared.mount();
@@ -212,8 +220,10 @@ function figure(width: number, height: number, nativeResolution = false): Elemen
       id="practice-salutation-stage"
       yoga
       nativeResolution={nativeResolution}
-      width={width}
-      height={height}
+      width={canvasWidth}
+      height={canvasHeight}
+      place={place}
+      poseSlot={expanded ? poseSlot : undefined}
       frame={frame}
       model={model}
     />
@@ -671,8 +681,7 @@ export function SalutationRunner(props: {
     const width = pictureSize();
     return (
       <div className={breathTheme(background)} style="position:relative;">
-        <FigureBackground background={background} preview={miniPlayer.value && !systemPicture.value} />
-        <PicturePractice title={title} status={headingText(locale)} picture={figure(width, width)} />
+        <PicturePractice title={title} status={headingText(locale)} picture={figure(width, width, false, background)} />
       </div>
     );
   }
@@ -690,7 +699,13 @@ export function SalutationRunner(props: {
         className={"practice-runner salutation-runner" + breathTheme(background)}
         onFrame={bindingFrames(() => state.step)}
       >
-        <FigureBackground background={background} />
+        {background ? (
+          <div className="figure-place" id={"practice-place-" + background} aria-hidden={true}>
+            {figure(artWidth, artHeight, props.android, background, true)}
+            <div className="place-top" />
+            <div className="place-bottom" />
+          </div>
+        ) : undefined}
         <RunnerBar
           id="practice-salutation"
           title={() =>
@@ -721,7 +736,9 @@ export function SalutationRunner(props: {
             value={breath.value}
           />
         </div>
-        {figure(artWidth, artHeight, props.android)}
+        {background ? (
+          <div id={poseSlot} style={{ width: artWidth, height: artHeight }} />
+        ) : figure(artWidth, artHeight, props.android)}
         <p className="practice-hint">{() => cueText(locale)}</p>
         <PlaybackControls
           locale={locale()}

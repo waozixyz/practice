@@ -1,3 +1,5 @@
+import { bounds } from "ziran";
+import { figurePlace } from "./figure-places";
 import { Canvas } from "ziran/three/fiber";
 import { type FigureCamera, type Point } from "./framing";
 
@@ -142,11 +144,44 @@ export function FigureScene(props: {
   boxes?: () => FigureBox[];
   boxOpacity?: () => number;
   yoga?: boolean;
+  place?: number;
+  poseSlot?: string;
   nativeResolution?: boolean;
 }) {
   if (lights === undefined) lights = studioLights();
   const redraw = { scene: true as const };
   const style = `width:${props.width}px;height:${props.height}px`;
+  // The canvas grows behind the controls. Keep the centre of the mat and guide
+  // in the same slot between the breath bar and the instructions. Both camera
+  // points move together so this never tilts the floor or offsets the model.
+  let slot = props.poseSlot;
+  let shift = 0;
+  let source: FigureCamera | undefined;
+  let shifted: FigureCamera | undefined;
+  function camera(): FigureCamera {
+    const view = props.frame().camera;
+    if (!props.place) return view;
+    if (source === view && shifted !== undefined) return shifted;
+    source = view;
+    const eye = view.position, target = view.lookAt;
+    const dx = eye[0] - target[0], dz = eye[2] - target[2];
+    const dy = eye[1] - target[1];
+    const horizontal = Math.sqrt(dx * dx + dz * dz);
+    const distance = Math.sqrt(horizontal * horizontal + dy * dy);
+    const amount = shift / (view.zoom * distance);
+    const x = amount * dy * dx / horizontal;
+    const y = -amount * horizontal;
+    const z = amount * dy * dz / horizontal;
+    // Pull the orthographic eye back along its axis to include the near
+    // floor at shallow angles. This does not change the projected scale.
+    const back = 80 / distance - 1;
+    shifted = {
+      zoom: view.zoom,
+      position: [eye[0] + x + back * dx, eye[1] + y + back * dy, eye[2] + z + back * dz],
+      lookAt: [target[0] + x, target[1] + y, target[2] + z]
+    };
+    return shifted;
+  }
   let displayed = props.frame();
   let revision = displayed.revision;
   // The lights sit in plain world space beside the figure, like any
@@ -168,6 +203,17 @@ export function FigureScene(props: {
     if (props.active !== undefined && !props.active()) {
       return false;
     }
+    // A prepared stage has no layout until it is mounted. Measure once per
+    // canvas, after layout, so resizing and translated controls are respected.
+    if (slot !== undefined) {
+      const box = bounds(slot);
+      if (box && box.height > 0) {
+        shift = (props.height - box.height) / 2 - box.y;
+        slot = undefined;
+        source = undefined;
+        return redraw;
+      }
+    }
     const next = props.frame();
     if (next === displayed && next.revision === revision) {
       return false;
@@ -179,14 +225,15 @@ export function FigureScene(props: {
   return (
     <Canvas
       id={props.id}
-      gl={props.nativeResolution ? { antialias: false } : undefined}
+      gl={props.nativeResolution || props.place ? { antialias: false } : undefined}
       orthographic
       flat
-      camera={() => props.frame().camera}
+      camera={camera}
       style={style}
       onFrame={frame}
     >
       {lights}
+      {props.place ? figurePlace(props.place) : undefined}
       {props.yoga ? yogaMat() : <GroundShadow position={props.frame().position} />}
       {things}
       <group
