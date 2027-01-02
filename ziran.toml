@@ -15,7 +15,7 @@ xyz.waozi.practice.sessions = 1
 "react-native-svg" = "ziran/react/svg"
 
 [dependencies]
-"waozi/entity" = "a88294ac23f7a328969b8132b6701f11878b806c"
+"waozi/entity" = "61d4b12216272d029a67b6a3dc3cb46914fffaaf"
 "waozi/grants" = "bf0146d2bd0c4685f6e48ac5044b91f7992e282a"
 "ziran/app" = "3bdeacced203c5457c2e40cb97b7bf3c39714ae7"
 "ziran/argon2id" = "796d879c315f8d7b56d80fb6644273b0e9402aca"
